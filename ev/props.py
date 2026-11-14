@@ -250,8 +250,11 @@ def _mad(x) -> float:
     return float(np.median(np.abs(x - np.median(x)))) if len(x) else 0.0
 
 
-def build_consensus(quotes: list[Quote], devig_method: str = "proportional") -> dict:
-    """{(player_norm, stat, point): PropConsensus} for every point with >= 1 usable two-sided real book."""
+def build_consensus(quotes: list[Quote], devig_method: str = "proportional", devig_alpha: float = 1.0) -> dict:
+    """{(player_norm, stat, point): PropConsensus} for every point with >= 1 usable two-sided real book.
+
+    `devig_alpha` is the fitted Prelec curvature, used only when devig_method="prelec"
+    (RES-06); the default (proportional, alpha 1.0) is the long-standing behaviour."""
     groups: dict = {}
     for q in quotes:
         groups.setdefault((q.player_norm, q.stat, q.point), []).append(q)
@@ -270,7 +273,7 @@ def build_consensus(quotes: list[Quote], devig_method: str = "proportional") -> 
                 onesided.add(q.book)
                 continue
             fair_over, _ = devig_two_way(american_to_implied_prob(q.over), american_to_implied_prob(q.under),
-                                         devig_method)
+                                         devig_method, alpha=devig_alpha)
             per_book[q.book] = float(fair_over)
             prices[q.book] = (int(q.over), int(q.under))
         if not per_book:
@@ -343,13 +346,14 @@ POOL_MAX_GAP = {"pass_yds": 1.0, "rush_yds": 1.0, "rec_yds": 1.0}
 POOL_SD_FRAC = {"pass_yds": 0.22, "rush_yds": 0.65, "rec_yds": 0.55}
 
 
-def book_points(quotes: list[Quote], devig_method: str = "proportional") -> dict:
+def book_points(quotes: list[Quote], devig_method: str = "proportional", devig_alpha: float = 1.0) -> dict:
     """{(player_norm, stat): [(book, point, fair P(over)), ...]} -- one entry per real two-sided book quote."""
     out: dict = {}
     for q in quotes:
         if q.book in DFS_BOOKS or not q.two_sided:
             continue
-        fair_over, _ = devig_two_way(american_to_implied_prob(q.over), american_to_implied_prob(q.under), devig_method)
+        fair_over, _ = devig_two_way(american_to_implied_prob(q.over), american_to_implied_prob(q.under),
+                                     devig_method, alpha=devig_alpha)
         out.setdefault((q.player_norm, q.stat), []).append((q.book, q.point, float(fair_over)))
     return out
 

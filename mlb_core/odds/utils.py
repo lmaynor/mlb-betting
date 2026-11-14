@@ -129,12 +129,60 @@ def log_two_way(prob_a: float, prob_b: float) -> tuple:
     return prob_a ** k / tot, prob_b ** k / tot
 
 
-def devig_two_way(prob_a: float, prob_b: float, method: str = "proportional") -> tuple:
-    """Method-selectable two-way de-vig. method in {proportional, shin, log}."""
+def prelec_inverse(prob: float, alpha: float) -> float:
+    """Inverse one-parameter Prelec (1998) probability weighting, w^-1(q) = exp(-(-ln q) ** (1/alpha)).
+
+    Snowberg & Wolfers (2010) explain the favorite-longshot bias as probability weighting:
+    quoted/implied probabilities behave like w(p) = exp(-(-ln p) ** alpha) applied to true
+    probabilities (plus the over-round), so recovering fair probabilities means applying the
+    INVERSE weighting before normalizing. alpha == 1 is the identity (w(p) = p), so the
+    de-vig reduces exactly to proportional. alpha < 1 deflates longshots relative to
+    proportional (their implied probs are the most inflated); alpha > 1 does the opposite.
+    `prob` must lie in (0, 1) and alpha > 0; anything else raises ValueError.
+    """
+    if not (alpha > 0.0):
+        raise ValueError(f"prelec_inverse: alpha must be > 0, got {alpha!r}")
+    if pd.isna(prob) or not (0.0 < float(prob) < 1.0):
+        raise ValueError(f"prelec_inverse: prob must be in (0, 1), got {prob!r}")
+    return float(np.exp(-((-np.log(float(prob))) ** (1.0 / alpha))))
+
+
+def devig_prelec(probs, alpha: float) -> list:
+    """N-outcome Prelec de-vig: r_i = w^-1(q_i) (see prelec_inverse), fair_i = r_i / sum(r).
+
+    alpha is a SINGLE global curvature fitted out-of-sample (RES-06); it is not solved
+    per market. A book whose implied probs sum to <= 1 carries no over-round to
+    redistribute, so -- like shin/log -- it is only normalized (proportional). Inputs
+    must be vig-inclusive implied probs in (0, 1) with sum > 1 for the transform to act.
+    """
+    probs = [float(p) for p in probs]
+    if any(pd.isna(p) for p in probs):
+        return [np.nan] * len(probs)
+    s = float(sum(probs))
+    if s <= 0.0:
+        return [np.nan] * len(probs)
+    if s <= 1.0:
+        return [p / s for p in probs]
+    raw = [prelec_inverse(p, alpha) for p in probs]
+    tot = float(sum(raw))
+    if tot <= 0.0 or pd.isna(tot):
+        return [p / s for p in probs]
+    return [r / tot for r in raw]
+
+
+def devig_two_way(prob_a: float, prob_b: float, method: str = "proportional", alpha: float = 1.0) -> tuple:
+    """Method-selectable two-way de-vig. method in {proportional, shin, log, prelec}.
+
+    `alpha` is used only by method="prelec" (the Prelec curvature; 1.0 = proportional).
+    It is a fitted global constant (RES-06), never solved per market.
+    """
     if method == "shin":
         return shin_two_way(prob_a, prob_b)
     if method == "log":
         return log_two_way(prob_a, prob_b)
+    if method == "prelec":
+        fa, fb = devig_prelec([prob_a, prob_b], alpha)
+        return fa, fb
     return remove_vig(prob_a, prob_b)
 
 
@@ -221,7 +269,7 @@ def _shin_fair_n(probs, z: float) -> list:
     return [(np.sqrt(z * z + 4.0 * (1.0 - z) * p * p / s) - z) / (2.0 * (1.0 - z)) for p in probs]
 
 
-def devig_three_way(p_home: float, p_draw: float, p_away: float, method: str = "power") -> tuple:
+def devig_three_way(p_home: float, p_draw: float, p_away: float, method: str = "power", alpha: float = 1.0) -> tuple:
     """Remove vig from a THREE-way market (soccer 1X2: home / draw / away). Returns (fair_home, fair_draw, fair_away)
     summing to 1.0 within 1e-9.
 
@@ -233,6 +281,8 @@ def devig_three_way(p_home: float, p_draw: float, p_away: float, method: str = "
         probabilities proportionally more, pushing more of the overround onto the draw / underdog legs.
       * "shin": Shin (1993) insider-trading model generalized to three outcomes; solves for the insider fraction
         z in [0, 0.4). Also shades longshots harder than proportional.
+      * "prelec": inverse one-parameter Prelec weighting (see devig_prelec) with the fitted global
+        curvature `alpha` (1.0 = proportional). RES-06.
 
     Inputs must be vig-inclusive implied probabilities in (0, 1) with sum >= 1.0 (a sum below 1 is an arbitrage /
     data error, not a book); anything else raises ValueError -- callers must fail closed, never price a bad book.
@@ -243,10 +293,12 @@ def devig_three_way(p_home: float, p_draw: float, p_away: float, method: str = "
     s = sum(probs)
     if s < 1.0 - 1e-12:
         raise ValueError(f"devig_three_way: implied probs sum to {s:.6f} < 1.0 (not a valid book)")
-    if method not in ("proportional", "power", "shin"):
+    if method not in ("proportional", "power", "shin", "prelec"):
         raise ValueError(f"devig_three_way: unknown method {method!r}")
     if s <= 1.0 + 1e-12 or method == "proportional":
         return tuple(p / s for p in probs)
+    if method == "prelec":
+        return tuple(devig_prelec(probs, alpha))
     if method == "power":
         # sum(p_i**k) decreases in k for p_i in (0, 1); at k=1 it is s > 1, so the root has k > 1. 20-step bisection
         # on [0.5, 5.0] per the soccer spec; a final renormalization pins the sum to 1.0 exactly.
