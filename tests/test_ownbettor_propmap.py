@@ -309,6 +309,61 @@ def test_refresh_failure_with_no_cache_is_empty_not_raised(tmp_path):
     assert status["source"] == "empty" and table["entries"] == {}
 
 
+# ------------------------------------------------------- Los Angeles teams
+def _la_table(teams, ticker):
+    key = propmap.prop_key("nba", "rebounds", "brandin podziemski", 5.5, "2026-11-01")
+    entry = {"ticker": ticker, "ranges": [[0.0, 1.0, 0.01]], "exchange_index": 3,
+             "fee_multiplier": 1.0, "teams": teams,
+             "occurrence": "2026-11-02T04:40:00Z"}
+    return {"entries": {key: entry}}
+
+
+def _la_signal(matchup):
+    return signal(system="NBA_REB", stat="rebounds", player="Brandin Podziemski",
+                  line=5.5, matchup=matchup, game_day="2026-11-01",
+                  commence="2026-11-02T01:40:00+00:00")
+
+
+def test_los_angeles_c_resolves_for_clippers_feed_spellings():
+    table = _la_table(["Los Angeles C", "Golden State"],
+                      "KXNBAREB-26NOV01LACGSW-GSWBPODZIEMSKI2-6")
+    for matchup in ("L.A. Clippers @ Golden State Warriors",
+                    "LA Clippers @ Golden State Warriors",
+                    "Los Angeles Clippers @ Golden State Warriors"):
+        hit = PropTableResolver(table).resolve(_la_signal(matchup))
+        assert hit is not None and hit.ticker.endswith("GSWBPODZIEMSKI2-6"), matchup
+
+
+def test_los_angeles_c_never_resolves_for_the_lakers():
+    table = _la_table(["Los Angeles C", "Golden State"],
+                      "KXNBAREB-26NOV01LACGSW-GSWBPODZIEMSKI2-6")
+    for matchup in ("Los Angeles Lakers @ Golden State Warriors",
+                    "LA Lakers @ Golden State Warriors",
+                    "L.A. Lakers @ Golden State Warriors"):
+        assert PropTableResolver(table).resolve(_la_signal(matchup)) is None, matchup
+
+
+def test_los_angeles_l_resolves_for_lakers_not_clippers():
+    key = propmap.prop_key("nba", "rebounds", "jakob poeltl", 5.5, "2026-11-01")
+    entry = {"ticker": "KXNBAREB-26NOV01TORLAL-TORJPOELTL19-6",
+             "ranges": [[0.0, 1.0, 0.01]], "exchange_index": 3,
+             "fee_multiplier": 1.0, "teams": ["Toronto", "Los Angeles L"],
+             "occurrence": "2026-11-02T05:10:00Z"}
+    table = {"entries": {key: entry}}
+
+    def sig(matchup):
+        return signal(system="NBA_REB", stat="rebounds", player="Jakob Poeltl",
+                      line=5.5, matchup=matchup, game_day="2026-11-01",
+                      commence="2026-11-02T02:10:00+00:00")
+
+    assert PropTableResolver(table).resolve(
+        sig("Toronto Raptors @ Los Angeles Lakers")) is not None
+    assert PropTableResolver(table).resolve(
+        sig("Toronto Raptors @ LA Clippers")) is None
+    assert PropTableResolver(table).resolve(
+        sig("Toronto Raptors @ L.A. Clippers")) is None
+
+
 # ------------------------------------------------------- paper-job integration
 def test_paper_job_resolves_prop_signal_through_the_table(tmp_path):
     """The AUT-10 wiring: a FILLED prop signal that used to die as

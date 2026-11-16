@@ -431,13 +431,48 @@ def _matchup_teams(matchup: str) -> tuple[str, str] | None:
     return _fold_team(parts[0]), _fold_team(parts[1])
 
 
+def _team_tokens(s: str) -> list:
+    """Tokenize a folded team name.  One recorded alias: the odds feed writes
+    the Los Angeles teams as "LA Clippers" / "L.A. Clippers" (and Lakers);
+    Kalshi writes the city in full.  Expand that one abbreviation so both
+    sides compare in the same vocabulary -- a closed alias, not a guess."""
+    cleaned = "".join(ch if ch.isalnum() or ch.isspace() else " "
+                      for ch in _fold_team(s))
+    toks = cleaned.split()
+    if len(toks) >= 2 and toks[0] == "la" and toks[1] in ("clippers", "lakers"):
+        toks = ["los", "angeles"] + toks[1:]
+    return toks
+
+
+def _team_prefix_agree(kalshi_toks: list, signal_toks: list) -> bool:
+    """Kalshi's team tokens must match a leading run of the signal's full-name
+    tokens: every Kalshi token but the last must equal the signal token in its
+    position exactly; the last may be the full token or its single first
+    letter.  The single-letter case is Kalshi's own disambiguation for shared
+    cities, verified across the settled Nov 2026 tables (event titles carry
+    "Los Angeles C" for the Clippers and "Los Angeles L" for the Lakers, e.g.
+    events 26NOV01TORLAL vs 26NOV02TORLAC).  It cannot cross the two LA teams:
+    the letter must be the nickname's first letter, so "Los Angeles C" never
+    agrees with the Lakers."""
+    if not kalshi_toks or len(kalshi_toks) > len(signal_toks):
+        return False
+    for i, kt in enumerate(kalshi_toks):
+        st = signal_toks[i]
+        if i < len(kalshi_toks) - 1:
+            if kt != st:
+                return False
+        else:
+            return kt == st or (len(kt) == 1 and st.startswith(kt))
+    return True
+
+
 def teams_agree(kalshi_teams: list, signal_teams: tuple[str, str]) -> bool:
-    """Both Kalshi title teams (folded) must be exact prefixes of distinct
-    signal full team names, covering both.  No partial credit."""
-    remaining = list(signal_teams)
+    """Both Kalshi title teams must token-prefix-agree with distinct signal
+    full team names, covering both.  No partial credit."""
+    remaining = [_team_tokens(t) for t in signal_teams]
     for kt in kalshi_teams:
-        folded = _fold_team(kt)
-        hit = next((t for t in remaining if t.startswith(folded)), None)
+        ktoks = _team_tokens(kt)
+        hit = next((t for t in remaining if _team_prefix_agree(ktoks, t)), None)
         if hit is None:
             return False
         remaining.remove(hit)
