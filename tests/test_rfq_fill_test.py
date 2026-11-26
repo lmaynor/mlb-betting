@@ -958,3 +958,153 @@ def test_decision_log_storage_flush_retry(tmp_path):
     assert dlog.flush() == 1
     assert len(attempts) == 2 and attempts[0].startswith("Kalshi/fill_test/")
 
+
+# ----------------------------------------------------------------------- 11. RUL-20261126 caps-only & telemetry
+def test_pricer_and_filter_min_max_legs_parity():
+    assert PricerConfig().min_legs == FilterConfig().min_legs == 2
+    assert PricerConfig().max_legs == 16
+
+
+def test_caps_only_mode_quotes_past_kelly_ceiling():
+    # Reuse test_taper_ceiling numbers: balance=100, collateral=4.50, taper=0.25, tier A, no_bid=0.60, p_yes_true=0.20
+    kelly_cfg = FillTestConfig(sizing_mode="kelly")
+    caps_cfg = FillTestConfig(sizing_mode="caps_only_test")
+    view = _view(collateral=4.50, contracts=7.5, no_bid=0.60, p_yes_true=0.20, fire_tier="A", taper_weight=0.25)
+
+    ev_k = evaluate_fire(view, cfg=kelly_cfg, balance=100.0, committed=0.0, gate_ok=True, gate_reason="")
+    assert ev_k.outcome == "SKIPPED" and ev_k.reason == "KELLY_CEILING"
+
+    ev_c = evaluate_fire(view, cfg=caps_cfg, balance=100.0, committed=0.0, gate_ok=True, gate_reason="")
+    assert ev_c.outcome == "QUOTED"
+    assert ev_c.sizing_mode == "caps_only_test"
+    assert ev_c.would_pass_kelly is False
+    assert ev_c.kelly_ceiling == pytest.approx(3.125)
+    assert ev_c.caps_mode_limit == pytest.approx(5.0)
+    assert ev_c.would_quote_other_mode is False
+
+
+def test_caps_only_stale_book_45_hard_skip():
+    caps_cfg = FillTestConfig(sizing_mode="caps_only_test")
+    view = _view(collateral=4.50, contracts=7.5, no_bid=0.60, p_yes_true=0.20, fire_tier="A", taper_weight=0.0)
+    ev = evaluate_fire(view, cfg=caps_cfg, balance=100.0, committed=0.0, gate_ok=True, gate_reason="")
+    assert ev.outcome == "SKIPPED" and ev.reason == "STALE_BOOK_45"
+
+
+def test_caps_only_tier_b_multiplier_not_applied():
+    # balance=21, f0=0.25, taper=1.0, tier=B (0.75), no_bid=0.60, p_yes_true=0.20 (kf=0.50)
+    # kelly_ceiling = 21 * 0.25 * 1.0 * 0.75 * 0.50 = 1.96875 < collateral=3.00 <= 5.00
+    caps_cfg = FillTestConfig(sizing_mode="caps_only_test")
+    view = _view(collateral=3.00, contracts=5.0, no_bid=0.60, p_yes_true=0.20, fire_tier="B", taper_weight=1.0)
+    ev = evaluate_fire(view, cfg=caps_cfg, balance=21.0, committed=0.0, gate_ok=True, gate_reason="")
+    assert ev.outcome == "QUOTED"
+    assert ev.would_pass_kelly is False
+    assert ev.kelly_ceiling == pytest.approx(21.0 * 0.25 * 0.75 * 0.50)
+
+
+def test_caps_only_still_enforces_hard_caps():
+    caps_cfg = FillTestConfig(sizing_mode="caps_only_test")
+    ev_pq = evaluate_fire(
+        _view(collateral=5.50, contracts=11.0, no_bid=0.50, p_yes_true=0.01),
+        cfg=caps_cfg, balance=21.0, committed=0.0, gate_ok=True, gate_reason="",
+    )
+    assert ev_pq.outcome == "SKIPPED" and ev_pq.reason == "PER_QUOTE_CAP"
+
+    ev_agg = evaluate_fire(
+        _view(collateral=4.00, contracts=8.0, no_bid=0.50, p_yes_true=0.01),
+        cfg=caps_cfg, balance=21.0, committed=18.0, gate_ok=True, gate_reason="",
+    )
+    assert ev_agg.outcome == "SKIPPED" and ev_agg.reason == "AGGREGATE_CAP"
+
+
+def test_open_quotes_count_against_aggregate_cap():
+    book = ExposureBook()
+    book.add_open("q1", 18.0)
+    assert book.committed() == pytest.approx(18.0)
+    ev = evaluate_fire(
+        _view(collateral=4.00, contracts=8.0, no_bid=0.50, p_yes_true=0.01),
+        cfg=FillTestConfig(), balance=21.0, committed=book.committed(), gate_ok=True, gate_reason="",
+    )
+    assert ev.outcome == "SKIPPED" and ev.reason == "AGGREGATE_CAP"
+    book.mark_filled("q1")
+    assert book.committed() == pytest.approx(18.0)
+    book.settle("q1")
+    assert book.committed() == pytest.approx(0.0)
+
+
+def test_caps_only_startup_refusal(tmp_path):
+    # Case 1: aggregate_cap_abs > 50 -> start() raises RuntimeError & logs SESSION_START_REFUSED
+    dir1 = tmp_path / "c1"
+    dir1.mkdir()
+    with pytest.raises(RuntimeError):
+        _make_quoter(dir1, cfg=FillTestConfig(sizing_mode="caps_only_test", aggregate_cap_abs=100.0), balance_fn=lambda: 21.0)
+    rows1 = [json.loads(line) for line in (dir1 / "decisions.jsonl").read_text(encoding="ascii").splitlines()]
+    assert any(r.get("event") == "SESSION_START_REFUSED" and r.get("reason") == "CAPS_ONLY_TEST_BANKROLL_LIMIT" for r in rows1)
+
+    # Case 2: aggregate_cap_abs=21.0 but balance=100.0 -> refuses
+    dir2 = tmp_path / "c2"
+    dir2.mkdir()
+    with pytest.raises(RuntimeError):
+        _make_quoter(dir2, cfg=FillTestConfig(sizing_mode="caps_only_test", aggregate_cap_abs=21.0), balance_fn=lambda: 100.0)
+    rows2 = [json.loads(line) for line in (dir2 / "decisions.jsonl").read_text(encoding="ascii").splitlines()]
+    assert any(r.get("event") == "SESSION_START_REFUSED" and r.get("reason") == "CAPS_ONLY_TEST_BANKROLL_LIMIT" for r in rows2)
+
+    # Case 3: balance=21.0, cap=21.0 -> starts fine
+    dir3 = tmp_path / "c3"
+    dir3.mkdir()
+    quoter, _, log3 = _make_quoter(dir3, cfg=FillTestConfig(sizing_mode="caps_only_test", aggregate_cap_abs=21.0), balance_fn=lambda: 21.0)
+    rows3 = [json.loads(line) for line in log3.read_text(encoding="ascii").splitlines()]
+    assert any(r.get("event") == "SESSION_START" and r.get("sizing_mode") == "caps_only_test" for r in rows3)
+    assert quoter.balance == pytest.approx(21.0)
+
+
+def test_sizing_mode_validation():
+    with pytest.raises(ValueError):
+        FillTestConfig(sizing_mode="bogus")
+
+
+def test_decision_log_carries_size_fields(tmp_path):
+    decisions = {
+        "r-sf": _canned_decision("r-sf", no_bid=0.50, p_yes_true=0.01, contracts=10.0, collateral=5.00),
+    }
+    book = InMemoryFairBook(clock=lambda: NOW)
+    pricer = StubPricer(book, decisions)
+    quoter, _, log_path = _make_quoter(tmp_path, pricer=pricer, balance_fn=lambda: 100.0)
+    msg = _combo_msg("r-sf", contracts_fp="0.00", target_cost_dollars="5.0000")
+    quoter.on_rfq_created(msg)
+    rows = [json.loads(line) for line in log_path.read_text(encoding="ascii").splitlines()]
+    eval_rows = [r for r in rows if r.get("event") == "EVALUATION" and r.get("rfq_id") == "r-sf"]
+    assert len(eval_rows) == 1
+    assert eval_rows[0]["size_fields"] == {"contracts_fp": "0.00", "target_cost_dollars": "5.0000"}
+    assert eval_rows[0]["sizing_mode"] == "kelly"
+
+
+def test_shadow_fields_in_kelly_mode():
+    cfg = FillTestConfig()
+    view = _view(collateral=4.50, contracts=7.5, no_bid=0.60, p_yes_true=0.20, fire_tier="A", taper_weight=1.0)
+    ev = evaluate_fire(view, cfg=cfg, balance=100.0, committed=0.0, gate_ok=True, gate_reason="")
+    assert ev.outcome == "QUOTED"
+    assert ev.caps_mode_limit == pytest.approx(5.0)
+    assert ev.would_quote_other_mode is True
+
+
+def test_tape_view_cash_fallback_and_cli_sizing_mode(tmp_path):
+    import math
+    from scripts.kalshi_rfq_fill_test import _view_from_tape_record, build_parser
+
+    view = _view_from_tape_record({
+        "rfq_id": "r-cash",
+        "primary_class": "DENOMINATOR",
+        "disposition": "ADMITTED_FIRE",
+        "no_bid": 0.60,
+        "contracts_fp_num": 0.0,
+        "target_cost_dollars_num": 5.0,
+    })
+    expected = float(math.floor(5.0 / (1.0 - 0.60)) + 1)
+    assert view.contracts == pytest.approx(expected)
+    assert view.collateral == pytest.approx(expected * 0.60)
+
+    ap = build_parser()
+    assert ap.parse_args(["dry-run", "--tape-dir", "t", "--espn-json", "e", "--sizing-mode", "caps_only_test"]).sizing_mode == "caps_only_test"
+    assert ap.parse_args(["live", "--sizing-mode", "caps_only_test"]).sizing_mode == "caps_only_test"
+    assert ap.parse_args(["live"]).sizing_mode == "kelly"
+

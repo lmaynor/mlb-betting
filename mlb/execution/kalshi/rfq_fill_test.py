@@ -46,6 +46,9 @@ ENABLE_KEY = FLAG_PREFIX + "/ENABLE"
 STOP_KEY = FLAG_PREFIX + "/STOP"
 
 
+CAPS_ONLY_TEST_MAX_BANKROLL = 50.0
+
+
 @dataclass(frozen=True)
 class FillTestConfig:
     per_quote_collateral_cap: float = 5.00
@@ -55,6 +58,11 @@ class FillTestConfig:
     tipoff_buffer_sec: float = 600.0      # chosen parameter: 10-minute tip-off buffer
     snapshot_max_age_sec: float = 180.0
     poll_interval_sec: float = 60.0
+    sizing_mode: str = "kelly"
+
+    def __post_init__(self) -> None:
+        if self.sizing_mode not in ("kelly", "caps_only_test"):
+            raise ValueError(f"unsupported sizing_mode {self.sizing_mode!r}: expected 'kelly' or 'caps_only_test'")
 
 
 class GcsFlagSource:
@@ -125,6 +133,11 @@ class QuoteEvaluation:
     kelly_ceiling: float
     headroom: float
     committed_after: float
+    sizing_mode: str = "kelly"
+    would_pass_kelly: bool = False
+    kelly_mode_limit: float = 0.0
+    caps_mode_limit: float = 0.0
+    would_quote_other_mode: bool = False
 
 
 @dataclass
@@ -164,7 +177,15 @@ def evaluate_fire(
     """Pure 10-step gate pipeline in exact spec order (first failure wins)."""
     headroom = min(balance, cfg.aggregate_cap_abs) - committed
 
-    def _skip(reason: str, ceiling: float = 0.0) -> QuoteEvaluation:
+    def _skip(
+        reason: str,
+        ceiling: float = 0.0,
+        *,
+        would_pass_kelly: bool = False,
+        kelly_mode_limit: float = 0.0,
+        caps_mode_limit: float = 0.0,
+        would_quote_other_mode: bool = False,
+    ) -> QuoteEvaluation:
         return QuoteEvaluation(
             rfq_id=view.rfq_id,
             outcome="SKIPPED",
@@ -174,6 +195,11 @@ def evaluate_fire(
             kelly_ceiling=ceiling,
             headroom=headroom,
             committed_after=committed,
+            sizing_mode=cfg.sizing_mode,
+            would_pass_kelly=would_pass_kelly,
+            kelly_mode_limit=kelly_mode_limit,
+            caps_mode_limit=caps_mode_limit,
+            would_quote_other_mode=would_quote_other_mode,
         )
 
     if view.primary_class != "DENOMINATOR":
@@ -185,7 +211,7 @@ def evaluate_fire(
     if view.taper_weight is None:
         return _skip("TAPER_UNKNOWN")
     if view.taper_weight <= 0:
-        return _skip("STALE_ZERO")
+        return _skip("STALE_BOOK_45" if cfg.sizing_mode == "caps_only_test" else "STALE_ZERO")
     if view.collateral is None or view.collateral <= 0 or view.contracts is None:
         return _skip("SIZE_UNKNOWN")
 
@@ -197,14 +223,26 @@ def evaluate_fire(
         sizing = cfg.tier_b_sizing if view.fire_tier == "B" else 1.0
         ceiling = balance * cfg.f0 * float(view.taper_weight) * sizing * kf
 
-    if view.collateral > ceiling + 1e-9:
-        return _skip("KELLY_CEILING", ceiling)
+    kelly_mode_limit = min(ceiling, cfg.per_quote_collateral_cap, headroom)
+    caps_mode_limit = min(cfg.per_quote_collateral_cap, headroom)
+    would_pass_kelly = view.collateral <= ceiling + 1e-9
+    other_limit = caps_mode_limit if cfg.sizing_mode == "kelly" else kelly_mode_limit
+    would_quote_other_mode = bool(gate_ok and view.collateral <= other_limit + 1e-9)
+    shadow_kw = dict(
+        would_pass_kelly=would_pass_kelly,
+        kelly_mode_limit=kelly_mode_limit,
+        caps_mode_limit=caps_mode_limit,
+        would_quote_other_mode=would_quote_other_mode,
+    )
+
+    if cfg.sizing_mode == "kelly" and view.collateral > ceiling + 1e-9:
+        return _skip("KELLY_CEILING", ceiling, **shadow_kw)
     if view.collateral > cfg.per_quote_collateral_cap + 1e-9:
-        return _skip("PER_QUOTE_CAP", ceiling)
+        return _skip("PER_QUOTE_CAP", ceiling, **shadow_kw)
     if view.collateral > headroom + 1e-9:
-        return _skip("AGGREGATE_CAP", ceiling)
+        return _skip("AGGREGATE_CAP", ceiling, **shadow_kw)
     if not gate_ok:
-        return _skip(gate_reason, ceiling)
+        return _skip(gate_reason, ceiling, **shadow_kw)
 
     return QuoteEvaluation(
         rfq_id=view.rfq_id,
@@ -215,6 +253,8 @@ def evaluate_fire(
         kelly_ceiling=ceiling,
         headroom=headroom,
         committed_after=committed + view.collateral,
+        sizing_mode=cfg.sizing_mode,
+        **shadow_kw,
     )
 
 
@@ -373,6 +413,15 @@ class DryRunClient:
         return {"balance_dollars": f"{self.balance:.2f}"}
 
 
+_SIZE_FIELD_NAMES = ("contracts_fp", "contracts", "target_cost_dollars", "target_cost_centi_cents")
+
+
+def size_fields_of(msg: dict) -> dict:
+    """The size fields of a raw RFQ payload, exactly as received (names + raw values)."""
+    msg = msg or {}
+    return {k: msg[k] for k in _SIZE_FIELD_NAMES if k in msg}
+
+
 class FillTestQuoter:
     """Live/offline fill-test RFQ quoter wrapping pricer, classifier, tip-off gate, and exposure book."""
 
@@ -406,12 +455,33 @@ class FillTestQuoter:
         self.balance = 0.0
         self.exposure = ExposureBook()
         self._filter_state = RFQFilterState()
-        self._filter_cfg = FilterConfig()
+        pcfg = getattr(pricer, "cfg", None)
+        self._filter_cfg = (
+            FilterConfig(min_legs=pcfg.min_legs)
+            if pcfg is not None and hasattr(pcfg, "min_legs")
+            else FilterConfig()
+        )
         self._lock = threading.RLock()
 
     def start(self) -> None:
         with self._lock:
             self.balance = float(self.balance_provider())
+            if self.cfg.sizing_mode == "caps_only_test" and (
+                self.cfg.aggregate_cap_abs > CAPS_ONLY_TEST_MAX_BANKROLL
+                or self.balance > CAPS_ONLY_TEST_MAX_BANKROLL
+            ):
+                self.decision_log.record({
+                    "event": "SESSION_START_REFUSED",
+                    "rfq_id": "",
+                    "outcome": "SESSION_START_REFUSED",
+                    "reason": "CAPS_ONLY_TEST_BANKROLL_LIMIT",
+                    "balance": self.balance,
+                    "aggregate_cap_abs": self.cfg.aggregate_cap_abs,
+                    "sizing_mode": self.cfg.sizing_mode,
+                })
+                raise RuntimeError(
+                    "caps_only_test refuses to start: bankroll/cap above the $50 micro-test limit"
+                )
             enabled, stopped, readable = self.flag_source.flags()
             self.decision_log.record({
                 "event": "SESSION_START",
@@ -419,6 +489,7 @@ class FillTestQuoter:
                 "outcome": "SESSION_START",
                 "reason": "",
                 "balance": self.balance,
+                "sizing_mode": self.cfg.sizing_mode,
                 "enabled": enabled,
                 "stopped": stopped,
                 "readable": readable,
@@ -437,6 +508,7 @@ class FillTestQuoter:
             kelly_ceiling=0.0,
             headroom=headroom,
             committed_after=committed,
+            sizing_mode=self.cfg.sizing_mode,
         )
 
     def _sync_open_exposure(self) -> None:
@@ -461,6 +533,7 @@ class FillTestQuoter:
     def on_rfq_created(self, msg: dict, received_ts: float | None = None) -> QuoteEvaluation | None:
         with self._lock:
             now = self._clock()
+            sf = size_fields_of(msg)
             rfq_id_raw = str((msg or {}).get("id") or (msg or {}).get("rfq_id") or "")
             enabled, stopped, readable = self.flag_source.flags()
             if not readable:
@@ -469,6 +542,7 @@ class FillTestQuoter:
                     "rfq_id": rfq_id_raw,
                     "outcome": "SKIPPED",
                     "reason": "FLAG_UNREADABLE",
+                    "size_fields": sf,
                     "ts": now,
                 })
                 return self._skip_result(rfq_id_raw, "FLAG_UNREADABLE")
@@ -478,6 +552,7 @@ class FillTestQuoter:
                     "rfq_id": rfq_id_raw,
                     "outcome": "SKIPPED",
                     "reason": "STOPPED",
+                    "size_fields": sf,
                     "ts": now,
                 })
                 return self._skip_result(rfq_id_raw, "STOPPED")
@@ -487,6 +562,7 @@ class FillTestQuoter:
                     "rfq_id": rfq_id_raw,
                     "outcome": "SKIPPED",
                     "reason": "DISABLED",
+                    "size_fields": sf,
                     "ts": now,
                 })
                 return self._skip_result(rfq_id_raw, "DISABLED")
@@ -505,6 +581,7 @@ class FillTestQuoter:
                     "outcome": "SKIPPED",
                     "reason": d.reason,
                     "collateral": d.collateral,
+                    "size_fields": sf,
                     "ts": now,
                 })
                 return self._skip_result(rfq.rfq_id, d.reason, d.collateral)
@@ -531,6 +608,13 @@ class FillTestQuoter:
                 "kelly_ceiling": ev.kelly_ceiling,
                 "headroom": ev.headroom,
                 "committed_after": ev.committed_after,
+                "size_fields": sf,
+                "sizing_mode": ev.sizing_mode,
+                "taper_weight": view.taper_weight,
+                "would_pass_kelly": ev.would_pass_kelly,
+                "kelly_mode_limit": ev.kelly_mode_limit,
+                "caps_mode_limit": ev.caps_mode_limit,
+                "would_quote_other_mode": ev.would_quote_other_mode,
                 "ts": now,
             })
             if ev.outcome != "QUOTED":
@@ -589,6 +673,13 @@ class FillTestQuoter:
                 "kelly_ceiling": ev.kelly_ceiling,
                 "headroom": ev.headroom,
                 "committed_after": self.exposure.committed(),
+                "size_fields": sf,
+                "sizing_mode": ev.sizing_mode,
+                "taper_weight": view.taper_weight,
+                "would_pass_kelly": ev.would_pass_kelly,
+                "kelly_mode_limit": ev.kelly_mode_limit,
+                "caps_mode_limit": ev.caps_mode_limit,
+                "would_quote_other_mode": ev.would_quote_other_mode,
                 "ts": now,
             })
             return ev

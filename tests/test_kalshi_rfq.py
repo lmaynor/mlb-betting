@@ -1,6 +1,7 @@
 """Offline tests for the Kalshi RFQ maker: client invariants, stream, pricer, risk gate, last-look shield."""
 import asyncio
 import json
+import math
 import os
 from dataclasses import replace
 
@@ -310,16 +311,16 @@ def test_combo_not_a_longshot_is_rejected():
     assert d.reason == "REJ_COMBO_NOT_LONGSHOT"
 
 
-@pytest.mark.parametrize("mutate,why", [
-    (lambda ls: ls[:2], "missing leg"),
-    (lambda ls: [replace(ls[0], n_books=1)] + ls[1:], "thin"),
-    (lambda ls: [mk_leg("T1", ls[0].game_key, "p1", ts=NOW - 1600)] + ls[1:], "stale"),
-    (lambda ls: [mk_leg("T1", ls[0].game_key, "p1", disp=0.09)] + ls[1:], "dispersed"),
+@pytest.mark.parametrize("mutate,why,expected_reason", [
+    (lambda ls: ls[:2], "missing leg", "REJ_COMBO_LEG_UNCOVERED"),
+    (lambda ls: [replace(ls[0], n_books=1)] + ls[1:], "thin", "REJ_COMBO_LEG_UNVALIDATED"),
+    (lambda ls: [mk_leg("T1", ls[0].game_key, "p1", ts=NOW - 1600)] + ls[1:], "stale", "REJ_COMBO_LEG_UNVALIDATED"),
+    (lambda ls: [mk_leg("T1", ls[0].game_key, "p1", disp=0.09)] + ls[1:], "dispersed", "REJ_COMBO_LEG_UNVALIDATED"),
 ])
-def test_combo_any_bad_leg_rejects_everything(mutate, why):
+def test_combo_any_bad_leg_rejects_everything(mutate, why, expected_reason):
     legs = mutate(three_cross_game())
     d = KalshiRFQPricer(book_of(*legs)).price(combo_rfq(["T1", "T2", "T3"]), NOW)
-    assert d.reason == "REJ_COMBO_LEG_UNVALIDATED", why
+    assert d.reason == expected_reason, why
 
 
 def test_combo_hot_leg_and_unknown_side_and_duplicates():
@@ -328,7 +329,7 @@ def test_combo_hot_leg_and_unknown_side_and_duplicates():
     assert KalshiRFQPricer(b).price(combo_rfq(["T1", "T2", "T3"]), NOW).reason == "REJ_COMBO_LEG_UNVALIDATED"
     ok = KalshiRFQPricer(book_of(*three_cross_game()))
     assert ok.price(combo_rfq(["T1", "T2", "T3"], sides=["yes", "maybe", "yes"]), NOW).reason == "REJ_COMBO_LEG_UNVALIDATED"
-    assert ok.price(combo_rfq(["T1", "T1", "T3"]), NOW).reason == "REJ_COMBO_LEG_UNVALIDATED"
+    assert ok.price(combo_rfq(["T1", "T1", "T3"]), NOW).reason == "REJ_COMBO_LEG_COUNT"
 
 
 def same_game_book():
@@ -357,7 +358,7 @@ def test_candidate1_pure_cross_game_bounded_combo_is_still_rejected():
     # (the pure cross-game segment graded -5.4c/contract). A FULLY priced cross-game combo still quotes on its own legs.
     legs = three_cross_game()[:2]                                           # T3 is not in the book
     d = KalshiRFQPricer(book_of(*legs)).price(combo_rfq(["T1", "T2", "T3"]), NOW)
-    assert d.reason == "REJ_COMBO_LEG_UNVALIDATED" and d.notes["n_unpriced"] == 1
+    assert d.reason == "REJ_COMBO_LEG_UNCOVERED" and d.notes["n_unpriced"] == 1
     ok = KalshiRFQPricer(book_of(*three_cross_game())).price(combo_rfq(["T1", "T2", "T3"]), NOW)
     assert ok.quoted and not ok.notes["same_game"]
 
@@ -367,7 +368,7 @@ def test_candidate1_sgp_anchored_combo_quotes_with_up_to_three_unpriced_legs_at_
     d = KalshiRFQPricer(same_game_book()).price(combo_rfq(tickers), NOW)
     assert d.quoted and d.notes["bounded"] and d.notes["n_unpriced"] == 3 and d.notes["same_game"]
     over = KalshiRFQPricer(same_game_book()).price(combo_rfq(tickers + ["U4"]), NOW)
-    assert over.reason == "REJ_COMBO_LEG_UNVALIDATED" and over.notes["n_unpriced"] == 4     # the cap is 3, not 16
+    assert over.reason == "REJ_COMBO_LEG_UNCOVERED" and over.notes["n_unpriced"] == 4       # the cap is 3, not 16
 
 
 def test_same_game_combo_adds_positive_correlation_and_buffer():
@@ -413,7 +414,7 @@ def test_combo_contracts_estimated_from_target_cost():
     del rfq["contracts_fp"]
     rfq["target_cost_dollars"] = "10.00"
     d = KalshiRFQPricer(book_of(*three_cross_game())).price(rfq, NOW)
-    assert d.quoted and d.contracts == pytest.approx(10.0 / (1.0 - d.no_bid))
+    assert d.quoted and d.contracts == math.floor(10.0 / (1.0 - d.no_bid)) + 1
 
 
 # ------------------------------------------------------------------------------------------ risk gate + maker
@@ -909,7 +910,7 @@ def test_widened_gates_accept_borderline_legs():
 def test_every_combo_decision_records_per_leg_status():
     legs = three_cross_game()[:2] + [mk_leg("T3", "nfl:2026-10-25:A3@B3", "p3", n=1)]
     d = KalshiRFQPricer(book_of(*legs)).price(combo_rfq(["T1", "T2", "T3", "TX"]), NOW)
-    assert d.reason == "REJ_COMBO_LEG_UNVALIDATED"
+    assert d.reason == "REJ_COMBO_LEG_UNCOVERED"
     assert [x["status"] for x in d.notes["legs_status"]] == ["OK", "OK", "REJ_LOW_BOOKS", "REJ_UNMAPPED_TICKER"]
     assert d.notes["n_priced"] == 2 and d.notes["n_unpriced"] == 2
 
@@ -920,7 +921,7 @@ def test_unpriced_legs_are_dropped_as_an_upper_bound_up_to_the_limit():
     legs = [mk_leg("P", GK, "qb", stat="pass_yds"), mk_leg("R", GK, "wr", stat="rec_yds")]   # T3 is not in the book
     rfq = combo_rfq(["P", "R", "T3"])
     cross = KalshiRFQPricer(book_of(*three_cross_game()[:2]))
-    assert cross.price(combo_rfq(["T1", "T2", "T3"]), NOW).reason == "REJ_COMBO_LEG_UNVALIDATED"  # no SGP anchor: hard reject
+    assert cross.price(combo_rfq(["T1", "T2", "T3"]), NOW).reason == "REJ_COMBO_LEG_UNCOVERED"  # no SGP anchor: hard reject
     p = KalshiRFQPricer(book_of(*legs), PricerConfig(max_unpriced_legs=1))
     d = p.price(rfq, NOW)
     assert d.quoted and d.notes["bounded"] and d.notes["n_unpriced"] == 1
@@ -930,9 +931,9 @@ def test_unpriced_legs_are_dropped_as_an_upper_bound_up_to_the_limit():
     assert d.no_bid == floor_to_tick((1 - d.p_yes_cons) - 0.045)            # edge still scales with ALL 3 legs
     assert d.legs and len(d.legs) == 2                                      # last-look baseline covers only priced legs
     two_missing = KalshiRFQPricer(book_of(*legs[:1]), PricerConfig(max_unpriced_legs=1))
-    assert two_missing.price(rfq, NOW).reason == "REJ_COMBO_LEG_UNVALIDATED"                          # over the limit
+    assert two_missing.price(rfq, NOW).reason == "REJ_COMBO_LEG_UNCOVERED"                          # over the limit
     none_priced = KalshiRFQPricer(book_of(), PricerConfig(max_unpriced_legs=9))
-    assert none_priced.price(rfq, NOW).reason == "REJ_COMBO_LEG_UNVALIDATED"                          # nothing to anchor on
+    assert none_priced.price(rfq, NOW).reason == "REJ_COMBO_LEG_UNCOVERED"                          # nothing to anchor on
 
 
 def test_hot_leg_always_rejects_even_when_unpriced_legs_are_allowed():
@@ -1543,3 +1544,64 @@ def test_prot_pad_goes_on_yes_legs_only():
     no_side_plain, no_side_prot = run(False, ["no", "yes", "yes"]), run(True, ["no", "yes", "yes"])
     assert no_side_prot.p_yes_cons == pytest.approx(no_side_plain.p_yes_cons)       # a NO leg is already the favourable side
     assert prot.legs[0]["p_leg"] == plain.legs[0]["p_leg"]                          # the last-look baseline stays unpadded
+
+
+# ------------------------------------------------------------------ RUL-20261126 sizer & split telemetry
+class _FixedWhyBook(InMemoryFairBook):
+    def __init__(self, fixed_why: str):
+        super().__init__(clock=lambda: NOW)
+        self._fixed_why = fixed_why
+
+    def why_unmapped(self, ticker: str) -> str | None:
+        return self._fixed_why
+
+
+@pytest.mark.parametrize("why,expected_reason", [
+    ("no_game_line", "REJ_COMBO_LEG_LIVE"),
+    ("sport_not_covered", "REJ_COMBO_LEG_UNCOVERED"),
+    ("no_rung", "REJ_COMBO_LEG_MISSING_BOOK"),
+])
+def test_combo_leg_unvalidated_split_by_why_unmapped(why, expected_reason):
+    d = KalshiRFQPricer(_FixedWhyBook(why)).price(combo_rfq(["U1", "U2"]), NOW)
+    assert not d.quoted
+    assert d.reason == expected_reason
+    assert d.notes["legacy_reason"] == "REJ_COMBO_LEG_UNVALIDATED"
+
+
+def test_combo_leg_count_rejects_one_and_seventeen_legs():
+    p = KalshiRFQPricer(book_of(*three_cross_game()))
+    d1 = p.price(combo_rfq(["T1"]), NOW)
+    assert not d1.quoted and d1.reason == "REJ_COMBO_LEG_COUNT"
+    assert d1.notes["legacy_reason"] == "REJ_COMBO_LEG_UNVALIDATED"
+    d17 = p.price(combo_rfq([f"X{i}" for i in range(17)]), NOW)
+    assert not d17.quoted and d17.reason == "REJ_COMBO_LEG_COUNT"
+    assert d17.notes["legacy_reason"] == "REJ_COMBO_LEG_UNVALIDATED"
+
+
+def test_parse_rfq_real_tape_size_shapes():
+    r_a = parse_rfq({"id": "a", "contracts_fp": "95.51"})
+    assert r_a.contracts == pytest.approx(95.51) and r_a.target_cost is None
+
+    r_c = parse_rfq({"id": "c", "contracts_fp": "0.00", "target_cost_dollars": "5.0000"})
+    assert r_c.contracts is None and r_c.target_cost == pytest.approx(5.0)
+
+    r_d = parse_rfq({"id": "d", "target_cost_dollars": "10.0000"})
+    assert r_d.contracts is None and r_d.target_cost == pytest.approx(10.0)
+
+    r_cc = parse_rfq({"id": "cc", "target_cost_centi_cents": "50000"})
+    assert r_cc.contracts is None and r_cc.target_cost == pytest.approx(5.0)
+
+    r_empty = parse_rfq({})
+    assert r_empty.contracts is None and r_empty.target_cost is None
+
+
+def test_combo_cash_path_zero_contracts_fp_placeholder_quotes():
+    rfq = combo_rfq(["T1", "T2", "T3"])
+    rfq["contracts_fp"] = "0.00"
+    rfq["target_cost_dollars"] = "5.0000"
+    d = KalshiRFQPricer(book_of(*three_cross_game())).price(rfq, NOW)
+    expected_contracts = math.floor(5.0 / (1.0 - d.no_bid)) + 1
+    assert d.quoted
+    assert d.contracts == expected_contracts
+    assert d.collateral == pytest.approx(expected_contracts * d.no_bid)
+    assert d.collateral > 0

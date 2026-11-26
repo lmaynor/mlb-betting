@@ -110,6 +110,7 @@ class FilterMode(str, Enum):
 class FilterConfig:
     shed_armed: bool = False
     extra_exempt_creator_ids: frozenset[str] = frozenset()
+    min_legs: int = 2
 
 
 def mode_for_ram(ram_mb: float | None, armed: bool) -> FilterMode:
@@ -485,7 +486,7 @@ def classify_rfq_record(
         n_legs = int(record["n_legs"])
     else:
         n_legs = len(dlegs)
-    non_combo = n_legs < 2
+    non_combo = n_legs < cfg.min_legs
     if non_combo:
         mask |= FLAG_BITS["NON_COMBO"]
 

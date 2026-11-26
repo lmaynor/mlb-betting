@@ -64,6 +64,10 @@ REJ_HIGH_DISPERSION = "REJ_HIGH_DISPERSION"
 REJ_STALE_CONSENSUS = "REJ_STALE_CONSENSUS"
 REJ_HOT_LINEUP_SCRATCH = "REJ_HOT_LINEUP_SCRATCH"
 REJ_COMBO_LEG_UNVALIDATED = "REJ_COMBO_LEG_UNVALIDATED"
+REJ_COMBO_LEG_COUNT = "REJ_COMBO_LEG_COUNT"
+REJ_COMBO_LEG_LIVE = "REJ_COMBO_LEG_LIVE"
+REJ_COMBO_LEG_UNCOVERED = "REJ_COMBO_LEG_UNCOVERED"
+REJ_COMBO_LEG_MISSING_BOOK = "REJ_COMBO_LEG_MISSING_BOOK"
 REJ_SGP_DISABLED = "REJ_SGP_DISABLED"
 REJ_SGP_SAME_PLAYER = "REJ_SGP_SAME_PLAYER"
 REJ_SGP_COLLINEAR = "REJ_SGP_COLLINEAR"
@@ -71,6 +75,31 @@ REJ_COMBO_NOT_LONGSHOT = "REJ_COMBO_NOT_LONGSHOT"
 REJ_LOW_ROI = "REJ_LOW_ROI"
 REJ_NO_EDGE = "REJ_NO_EDGE"
 REJ_SINGLE_LEG_OFF = "REJ_SINGLE_LEG_OFF"
+
+# Telemetry split of the legacy REJ_COMBO_LEG_UNVALIDATED (RUL-20261126 Rank 3): the split is
+# attributed from the per-leg why_unmapped sub-causes in the decision's legs_status notes.
+_LIVE_WHY_UNMAPPED = frozenset({"no_game", "no_game_line"})
+_UNCOVERED_WHY_UNMAPPED = frozenset({"sport_not_covered", "unknown_series", "known_series_unpriced"})
+_MISSING_BOOK_WHY_UNMAPPED = frozenset(
+    {"no_rung", "no_player", "ambiguous_player", "team_mismatch", "no_stat", "no_sport_index"})
+
+
+def _unvalidated_split_reason(status: list) -> str:
+    """Attribute a combo leg-validation rejection to one cause class from the legs_status list.
+
+    Priority: a leg whose game is absent from the pregame book (started / not on the slate)
+    outranks uncovered flow, which outranks a covered-game missing book. Anything else
+    (soft leg-gate failures like thin / dispersed / stale books, or a mix that does not
+    resolve cleanly) keeps the legacy REJ_COMBO_LEG_UNVALIDATED code."""
+    whys = [s.get("why") for s in status if s.get("status") == REJ_UNMAPPED_TICKER]
+    if any(w in _LIVE_WHY_UNMAPPED for w in whys):
+        return REJ_COMBO_LEG_LIVE
+    if any(w in _UNCOVERED_WHY_UNMAPPED for w in whys):
+        return REJ_COMBO_LEG_UNCOVERED
+    unpriced = [s for s in status if s.get("status") != "OK"]
+    if unpriced and all(s.get("why") in _MISSING_BOOK_WHY_UNMAPPED for s in unpriced):
+        return REJ_COMBO_LEG_MISSING_BOOK
+    return REJ_COMBO_LEG_UNVALIDATED
 
 # ---- SGP correlation taxonomy (Workstream G, sgp-proxy-sweep-2026-11-11.md Part 3 section 3.2) -------------------------------------------
 # A same-game pair is identified by (relation, stat_a, stat_b), NOT by the stat pair alone: the old frozenset(stat_a, stat_b) key conflated
@@ -243,6 +272,7 @@ class PricerConfig:
     # the only segment with a positive lay point estimate (+12.5c/contract) and ~83% of the fully priced pool, while every
     # measured run (replay QUOTE_CFG, the recorder) ran with SGP on. Default now matches the tested configuration.
     allow_same_game_combos: bool = True
+    min_legs: int = 2
     max_legs: int = 16
     # A combo may carry up to this many legs we cannot price (unmapped / thin / dispersed / stale). Such a leg is DROPPED from
     # the joint, which is a sound UPPER bound on P(YES) (a leg's probability is <= 1), so the lay quote only gets more
@@ -509,9 +539,19 @@ def parse_rfq(p: dict) -> RFQ:
     raw_legs = p.get("mve_selected_legs") or p.get("legs") or []
     legs = tuple(RFQLeg(str(l.get("market_ticker") or l.get("ticker") or ""), str(l.get("side") or "").lower(),
                         l.get("event_ticker")) for l in raw_legs)
+    contracts = _num(p.get("contracts_fp", p.get("contracts")))
+    if contracts is not None and contracts <= 0:
+        contracts = None
+    target_cost = _num(p.get("target_cost_dollars"))
+    if target_cost is None:
+        centi = _num(p.get("target_cost_centi_cents"))
+        if centi is not None:
+            target_cost = centi / 10000.0
+    if target_cost is not None and target_cost <= 0:
+        target_cost = None
     return RFQ(rfq_id=str(p.get("id") or p.get("rfq_id") or ""), market_ticker=str(p.get("market_ticker") or ""),
-               legs=legs, contracts=_num(p.get("contracts_fp", p.get("contracts"))),
-               target_cost=_num(p.get("target_cost_dollars")), collection=p.get("mve_collection_ticker"))
+               legs=legs, contracts=contracts,
+               target_cost=target_cost, collection=p.get("mve_collection_ticker"))
 
 
 # ---- decision ------------------------------------------------------------------------------------------
@@ -659,10 +699,12 @@ class KalshiRFQPricer:
     def _price_combo(self, rfq: RFQ, now: float) -> QuoteDecision:
         cfg = self.cfg
         k = len(rfq.legs)
-        if k < 2 or k > cfg.max_legs:
-            return _reject(rfq.rfq_id, "combo", REJ_COMBO_LEG_UNVALIDATED, why=f"{k} legs")
+        if k < cfg.min_legs or k > cfg.max_legs:
+            return _reject(rfq.rfq_id, "combo", REJ_COMBO_LEG_COUNT,
+                           why=f"{k} legs", legacy_reason=REJ_COMBO_LEG_UNVALIDATED)
         if len({l.ticker for l in rfq.legs}) != k:
-            return _reject(rfq.rfq_id, "combo", REJ_COMBO_LEG_UNVALIDATED, why="duplicate leg ticker")
+            return _reject(rfq.rfq_id, "combo", REJ_COMBO_LEG_COUNT,
+                           why="duplicate leg ticker", legacy_reason=REJ_COMBO_LEG_UNVALIDATED)
         resolved: list[tuple[LegFairValue, str, float]] = []
         status: list[dict] = []                    # one entry per leg, ALWAYS recorded: shows which gate binds, and how many
         hot = bad_side = False
@@ -680,7 +722,10 @@ class KalshiRFQPricer:
         n_unpriced = k - len(resolved)
         notes = {"legs_status": status, "n_priced": len(resolved), "n_unpriced": n_unpriced}
         if hot or bad_side or not resolved:
-            return _reject(rfq.rfq_id, "combo", REJ_COMBO_LEG_UNVALIDATED, **notes)
+            reason = REJ_COMBO_LEG_UNVALIDATED if (hot or bad_side) else _unvalidated_split_reason(status)
+            if reason != REJ_COMBO_LEG_UNVALIDATED:
+                notes["legacy_reason"] = REJ_COMBO_LEG_UNVALIDATED
+            return _reject(rfq.rfq_id, "combo", reason, **notes)
 
         groups: dict[str, list[tuple[LegFairValue, str, float]]] = {}
         for item in resolved:
@@ -692,7 +737,10 @@ class KalshiRFQPricer:
         # combo -- no priced same-game pair -- keeps the hard rejection, i.e. its effective max_unpriced_legs is 0. A fully
         # priced cross-game combo is unaffected and still quotes on its own legs.
         if n_unpriced > cfg.max_unpriced_legs or (n_unpriced > 0 and not sgp and cfg.bounded_requires_sgp_anchor):
-            return _reject(rfq.rfq_id, "combo", REJ_COMBO_LEG_UNVALIDATED, **notes)
+            reason = _unvalidated_split_reason(status)
+            if reason != REJ_COMBO_LEG_UNVALIDATED:
+                notes["legacy_reason"] = REJ_COMBO_LEG_UNVALIDATED
+            return _reject(rfq.rfq_id, "combo", reason, **notes)
         for g in groups.values():
             m = len(g)
             for i in range(m):
@@ -727,8 +775,11 @@ class KalshiRFQPricer:
             return QuoteDecision("REJECT", REJ_LOW_ROI, rfq.rfq_id, "combo", 0.0, no_bid, p_true, p_cons, edge, ev, roi,
                                  legs=snaps, notes=notes)
         contracts = rfq.contracts
-        if contracts is None and rfq.target_cost:
-            contracts = rfq.target_cost / max(1.0 - no_bid, cfg.tick)   # requester pays (1 - no_bid) per YES contract
+        if not contracts and rfq.target_cost:
+            # Cash-denominated RFQ: the requester's target cost buys YES at (1 - no_bid) per
+            # contract. Floor + 1 is the conservative rounding (RUL-20261126 item 2): never
+            # understate the contract count, hence never understate the maker's collateral.
+            contracts = math.floor(rfq.target_cost / max(1.0 - no_bid, cfg.tick)) + 1
         return QuoteDecision("QUOTE", "PLAN", rfq.rfq_id, "combo", 0.0, no_bid, p_true, p_cons, edge, ev, roi,
                              contracts, (contracts or 0.0) * no_bid, snaps, notes)
 

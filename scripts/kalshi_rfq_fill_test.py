@@ -16,6 +16,7 @@ import asyncio
 import glob
 import json
 import logging
+import math
 import os
 import signal
 import sys
@@ -74,12 +75,12 @@ def _view_from_tape_record(rec: dict) -> FireView:
     no_bid = rec.get("no_bid")
     no_bid_f = float(no_bid) if no_bid is not None else None
     contracts = rec.get("contracts_fp_num")
-    if contracts is not None:
+    if contracts is not None and float(contracts) > 0:
         contracts_f: float | None = float(contracts)
     else:
         tcost = rec.get("target_cost_dollars_num")
         if tcost is not None and no_bid_f is not None and (1.0 - no_bid_f) > 0:
-            contracts_f = float(tcost) / (1.0 - no_bid_f)
+            contracts_f = float(math.floor(float(tcost) / (1.0 - no_bid_f)) + 1)
         else:
             contracts_f = None
     collateral = (contracts_f * no_bid_f) if (contracts_f is not None and no_bid_f is not None) else None
@@ -312,7 +313,7 @@ def _read_prod_credentials(env: Mapping[str, str] | None = None) -> tuple[str, b
 
 
 async def _run_live_async(args) -> int:
-    cfg = FillTestConfig()
+    cfg = FillTestConfig(sizing_mode=args.sizing_mode)
     key_id, pem = _read_prod_credentials()
     client = build_prod_client(key_id, pem)
     flag_source = GcsFlagSource()
@@ -464,6 +465,7 @@ def build_parser() -> argparse.ArgumentParser:
     dry.add_argument("--espn-json", required=True)
     dry.add_argument("--sport", default=None)
     dry.add_argument("--out", default=None)
+    dry.add_argument("--sizing-mode", choices=("kelly", "caps_only_test"), default="kelly")
 
     live = sub.add_parser("live", help="Live production quoting (refuses unless all arm/enable preconditions hold)")
     live.add_argument("--feed", default="EVSweep/nfl_props/latest.json")
@@ -482,6 +484,7 @@ def build_parser() -> argparse.ArgumentParser:
     live.add_argument("--reload-sec", type=float, default=60.0)
     live.add_argument("--banked-reload-sec", type=float, default=300.0)
     live.add_argument("--max-runtime-sec", type=float, default=0.0)
+    live.add_argument("--sizing-mode", choices=("kelly", "caps_only_test"), default="kelly")
     return ap
 
 
@@ -497,6 +500,7 @@ def main(argv=None) -> int:
             espn_json_path=args.espn_json,
             out_path=args.out,
             sport=args.sport,
+            cfg=replace(FillTestConfig(), sizing_mode=args.sizing_mode),
         )
         print(json.dumps(summary, indent=2, sort_keys=True))
         return 0
