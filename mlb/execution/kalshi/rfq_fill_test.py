@@ -33,6 +33,7 @@ from mlb.execution.kalshi.client import KalshiAPIError, ProductionNotEnabled
 from mlb.execution.kalshi.espn_tipoff import GameStateSnapshot, TipoffGate
 from mlb.execution.kalshi.rfq_client import RFQProdQuoteClient
 from mlb.execution.kalshi.rfq_maker import (
+    ACTIVE_STATES,
     RFQLedger,
     RFQMaker,
     _decimal_or_none,
@@ -45,6 +46,7 @@ from mlb.execution.kalshi.sizing import kelly_fraction
 log = logging.getLogger("kalshi_exec.rfq_fill_test")
 
 ENABLE_ENV = "KALSHI_RFQ_FILL_TEST_ENABLE"
+CREATOR_USER_ID_ENV = "KALSHI_CREATOR_USER_ID"
 FLAG_PREFIX = "Kalshi/rfq_fill_test"
 ENABLE_KEY = FLAG_PREFIX + "/ENABLE"
 STOP_KEY = FLAG_PREFIX + "/STOP"
@@ -80,6 +82,9 @@ class FillTestConfig:
     submit_max_age_sec: float = 25.0      # pre-submit age ceiling: older RFQs abort before the POST (Neon P2)
     reconcile_min_checks: int = 2         # ambiguous-submit reconcile: venue checks before a not-found release
     reconcile_min_span_sec: float = 60.0  # ...spanning at least this long (covers venue read-after-write lag)
+    creator_user_id: str | None = None    # our own Kalshi user id for the venue's mandatory quotes filter;
+                                          # None = resolve from KALSHI_CREATOR_USER_ID, else bootstrap from
+                                          # a single-quote read of any ledger quote id (see _resolve_creator_user_id)
 
     def __post_init__(self) -> None:
         if self.sizing_mode not in ("kelly", "caps_only_test"):
@@ -569,6 +574,12 @@ def sort_rfqs_newest_first(rfqs: list[dict]) -> list[dict]:
     return sorted(rfqs, key=_key, reverse=True)
 
 
+class _CreatorIdUnknown(RuntimeError):
+    """Our own Kalshi user id could not be determined from any source (cfg,
+    env, cache, ledger bootstrap). The venue's quotes list read 403s without
+    it, so callers fail closed rather than issue an unfiltered read."""
+
+
 class FillTestQuoter:
     """Live/offline fill-test RFQ quoter wrapping pricer, classifier, tip-off gate, and exposure book."""
 
@@ -624,12 +635,18 @@ class FillTestQuoter:
         #   is not thread-safe; classification is cheap next to copula pricing).
         # - _accept_lock: the early-acceptance buffer (leaf; entries are popped under
         #   it and replayed after it is released, never held across a _lock call).
+        # - _creator_id_lock: the cached own-user-id (leaf; held only for the
+        #   cache read/write, never across a venue call).
         # The ledger and the decision log carry their own internal locks.
         self._lock = threading.RLock()
         self._set_lock = threading.Lock()
         self._exposure_lock = threading.Lock()
         self._filter_lock = threading.Lock()
         self._accept_lock = threading.Lock()
+        # Our own Kalshi user id, resolved lazily by _resolve_creator_user_id
+        # and cached for the process. Guarded by its own leaf lock.
+        self._creator_id_lock = threading.Lock()
+        self._creator_user_id: str | None = None
         # Ambiguous submits awaiting venue reconciliation (Neon P0): rfq_id -> context.
         # Guarded by _exposure_lock, together with the ExposureBook.pending_reconcile
         # collateral they hold.
@@ -696,6 +713,77 @@ class FillTestQuoter:
                 "hydration": hydration,
             })
 
+    # Ledger quote states beyond the active set: a settled/expired/cancelled
+    # quote id bootstraps the creator id just as well as an open one.
+    _BOOTSTRAP_STATES = ACTIVE_STATES + ("settled", "expired", "cancelled", "aborted", "confirm_failed")
+
+    def _resolve_creator_user_id(self) -> str | None:
+        """Our own Kalshi user id, which GET /communications/quotes demands as
+        the creator_user_id filter (HTTP 403 without it; verified live
+        2026-11-27, when the unfiltered read failed this quoter's startup
+        hydration closed on kalshi-quoter-1).
+
+        Resolution order: cfg.creator_user_id -> the KALSHI_CREATOR_USER_ID env
+        var -> the process cache -> bootstrap from a single-quote read of any
+        quote id in our ledger (the by-id read needs no filter and the venue
+        stamps creator_user_id on our own quotes). GET /communications/id is
+        deliberately NOT a source: it returns the public communications id, a
+        salted-hash pseudonym distinct from the user id the filter compares
+        against. Returns None when no source yields an id; callers fail closed.
+        """
+        if self.cfg.creator_user_id:
+            return self.cfg.creator_user_id
+        env_id = (self._env.get(CREATOR_USER_ID_ENV) or "").strip()
+        if env_id:
+            return env_id
+        with self._creator_id_lock:
+            cached = self._creator_user_id
+        if cached:
+            return cached
+        get_quote = getattr(self.client, "get_quote", None)
+        if not callable(get_quote):
+            return None
+        try:
+            rows = self.ledger.quotes_in("live", self._BOOTSTRAP_STATES)
+        except Exception:  # noqa: BLE001 -- a ledger read failure is just a failed source
+            return None
+        for row in reversed(rows):  # most recently recorded quote first
+            quote_id = str(row.get("quote_id") or "")
+            if not quote_id:
+                continue
+            try:
+                vq = get_quote(quote_id)
+            except Exception:  # noqa: BLE001 -- try the next known quote id
+                continue
+            uid = str((vq or {}).get("creator_user_id") or "").strip()
+            if uid:
+                with self._creator_id_lock:
+                    self._creator_user_id = uid
+                return uid
+        return None
+
+    def _venue_open_quotes(self) -> list[dict]:
+        """Our open quotes at the venue, through the ONE filtered read that
+        startup hydration and pending-submit reconcile both use, so the two
+        paths can never drift into different call shapes again.
+
+        Raises RuntimeError when the client exposes no get_quotes, and
+        _CreatorIdUnknown when our user id cannot be determined (the venue
+        would 403 the unfiltered read anyway; refusing here keeps the failure
+        legible and off the wire). Venue read errors propagate as raised by
+        the client.
+        """
+        get_quotes = getattr(self.client, "get_quotes", None)
+        if not callable(get_quotes):
+            raise RuntimeError("client exposes no get_quotes")
+        creator_id = self._resolve_creator_user_id()
+        if not creator_id:
+            raise _CreatorIdUnknown(
+                "own creator_user_id undeterminable: set cfg.creator_user_id or "
+                f"{CREATOR_USER_ID_ENV}, or keep a quote in the ledger to bootstrap from"
+            )
+        return get_quotes(status="open", creator_user_id=creator_id) or []
+
     def _hydrate_from_venue(self) -> dict:
         """Seed exposure + claims from Kalshi's current state. Live mode only, and
         only when the client exposes the read surface (the production RFQ client
@@ -712,7 +800,10 @@ class FillTestQuoter:
         quotes whose market Kalshi has not settled seed `filled_unsettled`.
 
         Any venue read failure refuses the start (mirrors the caps refusal):
-        quoting unhydrated risks exactly the double-booking this prevents.
+        quoting unhydrated risks exactly the double-booking this prevents. The
+        read goes through _venue_open_quotes (the venue 403s an unfiltered
+        quotes list); an undeterminable own user id refuses with reason
+        CREATOR_ID_UNKNOWN instead.
         """
         counts = {"open_quotes": 0, "hydrated_quotes": 0, "filled_unsettled": 0, "skipped": False}
         if getattr(self.maker, "mode", None) != "live":
@@ -724,11 +815,25 @@ class FillTestQuoter:
             counts["skipped"] = True
             return counts
         try:
-            venue_quotes = get_quotes(status="open") or []
+            venue_quotes = self._venue_open_quotes()
             settlements = []
             get_settlements = getattr(self.client, "get_settlements", None)
             if callable(get_settlements):
                 settlements = get_settlements() or []
+        except _CreatorIdUnknown as exc:
+            # Distinct refusal reason: the venue was never called, so this is
+            # not a venue failure -- our own user id is simply not knowable
+            # from any configured source. Still fails closed.
+            self.decision_log.record({
+                "event": "SESSION_START_REFUSED",
+                "rfq_id": "",
+                "outcome": "SESSION_START_REFUSED",
+                "reason": "CREATOR_ID_UNKNOWN",
+                "error": str(exc)[:200],
+                "balance": self.balance,
+                "sizing_mode": self.cfg.sizing_mode,
+            })
+            raise RuntimeError(f"live start refused: {exc}") from exc
         except Exception as exc:  # noqa: BLE001 -- fail closed: never start unhydrated
             self.decision_log.record({
                 "event": "SESSION_START_REFUSED",
@@ -1278,13 +1383,10 @@ class FillTestQuoter:
             hydrated_ids = set(self.exposure.hydrated_quotes)
         if not pending and not hydrated_ids:
             return []
-        get_quotes = getattr(self.client, "get_quotes", None)
-        if not callable(get_quotes):
-            return []
         try:
-            venue_quotes = get_quotes(status="open") or []
+            venue_quotes = self._venue_open_quotes()
         except Exception as exc:  # noqa: BLE001 -- stay parked; retry next sweep
-            log.warning("pending-submit reconcile: get_quotes failed, staying parked: %r", exc)
+            log.warning("pending-submit reconcile: venue open-quotes read failed, staying parked: %r", exc)
             return []
         by_rfq: dict[str, dict] = {}
         open_quote_ids: set[str] = set()
