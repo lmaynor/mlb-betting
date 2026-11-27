@@ -75,8 +75,11 @@ class FillTestConfig:
     snapshot_max_age_sec: float = 180.0
     poll_interval_sec: float = 60.0
     sizing_mode: str = "kelly"
-    eval_workers: int = 8                 # parallel evaluation pool size (speed package)
-    queue_max_age_sec: float = 60.0       # dequeue age budget: older RFQs skip unpriced
+    eval_workers: int = 4                 # parallel evaluation pool size (speed package; Neon P1: was 8)
+    queue_max_age_sec: float = 20.0       # dequeue age budget: older RFQs skip unpriced (Neon P2: was 60)
+    submit_max_age_sec: float = 25.0      # pre-submit age ceiling: older RFQs abort before the POST (Neon P2)
+    reconcile_min_checks: int = 2         # ambiguous-submit reconcile: venue checks before a not-found release
+    reconcile_min_span_sec: float = 60.0  # ...spanning at least this long (covers venue read-after-write lag)
 
     def __post_init__(self) -> None:
         if self.sizing_mode not in ("kelly", "caps_only_test"):
@@ -85,6 +88,12 @@ class FillTestConfig:
             raise ValueError(f"eval_workers must be >= 1, got {self.eval_workers}")
         if self.queue_max_age_sec <= 0:
             raise ValueError(f"queue_max_age_sec must be > 0, got {self.queue_max_age_sec}")
+        if self.submit_max_age_sec <= 0:
+            raise ValueError(f"submit_max_age_sec must be > 0, got {self.submit_max_age_sec}")
+        if self.reconcile_min_checks < 1:
+            raise ValueError(f"reconcile_min_checks must be >= 1, got {self.reconcile_min_checks}")
+        if self.reconcile_min_span_sec < 0:
+            raise ValueError(f"reconcile_min_span_sec must be >= 0, got {self.reconcile_min_span_sec}")
 
 
 class GcsFlagSource:
@@ -170,12 +179,25 @@ class ExposureBook:
     # passed the caps holds its collateral here from the check-and-book critical section
     # until the submit resolves, so concurrent workers see the headroom as spent.
     reservations: dict[str, float] = field(default_factory=dict)
+    # Ambiguous submits (Neon P0, RUL-20261127): the POST's outcome is unknown (timeout,
+    # 5xx, transport drop, unparseable response), so the quote may exist at the venue.
+    # The collateral stays committed here, keyed by RFQ id, until reconciliation against
+    # the venue's open quotes resolves it found (converts to an open quote) or not found
+    # (released after the bounded check window).
+    pending_reconcile: dict[str, float] = field(default_factory=dict)
+    # Startup hydration (Neon P1): venue open quotes from a PREVIOUS process that have
+    # no row in this process's ledger (host swap with a fresh ledger file). Keyed by
+    # quote id; counted as committed so the collateral cannot be double-spent, and
+    # pruned by the reconcile sweep once the venue no longer lists them open.
+    hydrated_quotes: dict[str, float] = field(default_factory=dict)
 
     def committed(self) -> float:
         return (
             sum(self.open_quotes.values())
             + sum(self.filled_unsettled.values())
             + sum(self.reservations.values())
+            + sum(self.pending_reconcile.values())
+            + sum(self.hydrated_quotes.values())
         )
 
     def headroom(self, balance: float, cfg: FillTestConfig) -> float:
@@ -195,6 +217,22 @@ class ExposureBook:
         if collateral is not None:
             self.open_quotes[quote_id] = collateral
 
+    def mark_pending_reconcile(self, rfq_id: str, collateral: float) -> None:
+        """Move a reservation into pending_reconcile (headroom stays committed)."""
+        held = self.reservations.pop(rfq_id, None)
+        self.pending_reconcile[rfq_id] = float(held if held is not None else collateral)
+
+    def resolve_pending_found(self, rfq_id: str, quote_id: str) -> None:
+        collateral = self.pending_reconcile.pop(rfq_id, None)
+        if collateral is not None:
+            self.open_quotes[quote_id] = collateral
+
+    def resolve_pending_missing(self, rfq_id: str) -> None:
+        self.pending_reconcile.pop(rfq_id, None)
+
+    def release_hydrated(self, quote_id: str) -> None:
+        self.hydrated_quotes.pop(quote_id, None)
+
     def mark_filled(self, quote_id: str) -> None:
         if quote_id in self.open_quotes:
             self.filled_unsettled[quote_id] = self.open_quotes.pop(quote_id)
@@ -204,6 +242,27 @@ class ExposureBook:
 
     def release(self, quote_id: str) -> None:
         self.open_quotes.pop(quote_id, None)
+
+
+@dataclass
+class _PendingSubmit:
+    """Everything reconciliation needs to finish an ambiguous submit exactly as the
+    success path would have: the pricer's decision (for the ledger row), the pipeline
+    evaluation (for the decision-log stamps), and the reconcile bookkeeping."""
+
+    rfq_id: str
+    market_ticker: str
+    decision: QuoteDecision
+    evaluation: QuoteEvaluation
+    taper_weight: float | None
+    size_fields: dict
+    created_ts: float | None
+    queue_wait_sec: float | None
+    age_at_submit: float | None
+    failed_ts: float
+    error: str
+    checks: int = 0
+    first_check_ts: float | None = None
 
 
 def evaluate_fire(
@@ -563,11 +622,28 @@ class FillTestQuoter:
         #   evaluation path, including the check-and-book critical section.
         # - _filter_lock: classify_rfq_record (RFQFilterState is streaming state and
         #   is not thread-safe; classification is cheap next to copula pricing).
+        # - _accept_lock: the early-acceptance buffer (leaf; entries are popped under
+        #   it and replayed after it is released, never held across a _lock call).
         # The ledger and the decision log carry their own internal locks.
         self._lock = threading.RLock()
         self._set_lock = threading.Lock()
         self._exposure_lock = threading.Lock()
         self._filter_lock = threading.Lock()
+        self._accept_lock = threading.Lock()
+        # Ambiguous submits awaiting venue reconciliation (Neon P0): rfq_id -> context.
+        # Guarded by _exposure_lock, together with the ExposureBook.pending_reconcile
+        # collateral they hold.
+        self._pending_submits: dict[str, _PendingSubmit] = {}
+        # quote_accepted events that raced their own POST response (Neon P0): the
+        # acceptance arrived while the quote had no ledger row yet, so the maker
+        # could only IGNORE it. Buffered by rfq_id (first one wins) and replayed by
+        # the submit path the moment the ledger row exists. Guarded by _accept_lock;
+        # entries are popped under the lock and replayed outside it.
+        self._early_acceptances: dict[str, tuple[dict, float | None]] = {}
+        # Hydrated venue quotes with no ledger row in this process: quote_id -> rfq_id
+        # (the collateral lives in ExposureBook.hydrated_quotes). Guarded by
+        # _exposure_lock.
+        self._hydrated_rfq: dict[str, str] = {}
         # Claimed RFQ ids: atomic test-and-set at intake guarantees an RFQ is
         # evaluated at most once even when stream and poll deliver it concurrently.
         self._claimed_rfqs: OrderedDict[str, float] = OrderedDict()
@@ -600,6 +676,11 @@ class FillTestQuoter:
                 raise RuntimeError(
                     "caps_only_test refuses to start: bankroll/cap above the $200 test limit"
                 )
+            # Hydration BEFORE intake opens (Neon P1): seed the exposure book and
+            # the claim set from the venue's live state, so a restart (or the host
+            # swap) can never re-quote an RFQ that already carries a resting quote
+            # or double-spend collateral a fill already committed. Fails closed.
+            hydration = self._hydrate_from_venue()
             enabled, stopped, readable = self.flag_source.flags()
             self.decision_log.record({
                 "event": "SESSION_START",
@@ -612,7 +693,125 @@ class FillTestQuoter:
                 "stopped": stopped,
                 "readable": readable,
                 "env_enabled": self._env.get(ENABLE_ENV) == "1",
+                "hydration": hydration,
             })
+
+    def _hydrate_from_venue(self) -> dict:
+        """Seed exposure + claims from Kalshi's current state. Live mode only, and
+        only when the client exposes the read surface (the production RFQ client
+        does; offline stubs do not, and dry-run/shadow quoters skip by mode).
+
+        Open quotes are claimed by rfq_id so neither the stream nor the poll can
+        re-quote them. A quote with a ledger row in this process's ledger seeds
+        `open_quotes` at its recorded collateral (_sync_open_exposure keeps it:
+        the row's state is open). A quote with NO ledger row (host swap onto a
+        fresh ledger) seeds `hydrated_quotes` at reconstructed collateral --
+        contracts x max(yes_bid, no_bid), the pricer's own formula, falling back
+        to the per-quote cap -- because _sync_open_exposure would drop a
+        ledger-less open_quotes entry at the first acceptance event. Filled
+        quotes whose market Kalshi has not settled seed `filled_unsettled`.
+
+        Any venue read failure refuses the start (mirrors the caps refusal):
+        quoting unhydrated risks exactly the double-booking this prevents.
+        """
+        counts = {"open_quotes": 0, "hydrated_quotes": 0, "filled_unsettled": 0, "skipped": False}
+        if getattr(self.maker, "mode", None) != "live":
+            counts["skipped"] = True
+            return counts
+        get_quotes = getattr(self.client, "get_quotes", None)
+        if not callable(get_quotes):
+            log.warning("live start: client exposes no get_quotes; venue hydration skipped")
+            counts["skipped"] = True
+            return counts
+        try:
+            venue_quotes = get_quotes(status="open") or []
+            settlements = []
+            get_settlements = getattr(self.client, "get_settlements", None)
+            if callable(get_settlements):
+                settlements = get_settlements() or []
+        except Exception as exc:  # noqa: BLE001 -- fail closed: never start unhydrated
+            self.decision_log.record({
+                "event": "SESSION_START_REFUSED",
+                "rfq_id": "",
+                "outcome": "SESSION_START_REFUSED",
+                "reason": "HYDRATION_FAILED",
+                "error": repr(exc)[:200],
+                "balance": self.balance,
+                "sizing_mode": self.cfg.sizing_mode,
+            })
+            raise RuntimeError(f"live start refused: venue hydration failed: {exc!r}") from exc
+        settled_tickers = {
+            str(r.get("ticker"))
+            for r in settlements
+            if isinstance(r, dict) and r.get("ticker") and r.get("market_result") in ("yes", "no")
+        }
+        now = self._clock()
+        rfq_map: dict[str, dict] | None = None  # fetched lazily, only for reconstruction
+        for vq in venue_quotes:
+            if not isinstance(vq, dict):
+                continue
+            quote_id = str(vq.get("id") or vq.get("quote_id") or "")
+            rfq_id = str(vq.get("rfq_id") or "")
+            if not quote_id or not rfq_id:
+                continue
+            self._claim_rfq(rfq_id, now)
+            row = self.ledger.get_quote(quote_id)
+            if row is not None and row.get("collateral"):
+                with self._exposure_lock:
+                    self.exposure.add_open(quote_id, float(row["collateral"]))
+                counts["open_quotes"] += 1
+                continue
+            collateral: float | None = None
+            if rfq_map is None:
+                rfq_map = {}
+                get_rfqs = getattr(self.client, "get_rfqs", None)
+                if callable(get_rfqs):
+                    try:
+                        for r in get_rfqs(status="open") or []:
+                            if isinstance(r, dict):
+                                rfq_map[str(r.get("id") or r.get("rfq_id") or "")] = r
+                    except Exception as exc:  # noqa: BLE001 -- reconstruction degrades to the cap fallback
+                        log.warning("hydration: get_rfqs for collateral reconstruction failed: %r", exc)
+            rfq_row = rfq_map.get(rfq_id) if rfq_map else None
+            contracts = (
+                _float_or_none(rfq_row.get("contracts_fp", rfq_row.get("contracts")))
+                if rfq_row
+                else None
+            )
+            yes_bid = _float_or_none(vq.get("yes_bid"))
+            no_bid = _float_or_none(vq.get("no_bid"))
+            if contracts and (yes_bid is not None or no_bid is not None):
+                collateral = contracts * max(yes_bid or 0.0, no_bid or 0.0)
+            if not collateral or collateral <= 0:
+                collateral = float(self.cfg.per_quote_collateral_cap)
+                log.warning(
+                    "hydration: venue quote %s on %s has no ledger row and no "
+                    "reconstructable collateral; holding the per-quote cap $%.2f",
+                    quote_id, rfq_id, collateral,
+                )
+            with self._exposure_lock:
+                self.exposure.hydrated_quotes[quote_id] = float(collateral)
+                self._hydrated_rfq[quote_id] = rfq_id
+            counts["hydrated_quotes"] += 1
+        for row in self.ledger.quotes_in("live", ("filled",)):
+            if str(row.get("market_ticker") or "") in settled_tickers:
+                continue
+            if not row.get("collateral"):
+                continue
+            self._claim_rfq(str(row["rfq_id"]), now)
+            with self._exposure_lock:
+                self.exposure.filled_unsettled[str(row["quote_id"])] = float(row["collateral"])
+            counts["filled_unsettled"] += 1
+        if counts["open_quotes"] or counts["hydrated_quotes"] or counts["filled_unsettled"]:
+            self.decision_log.record({
+                "event": "HYDRATION",
+                "rfq_id": "",
+                "outcome": "HYDRATED",
+                "reason": "",
+                **counts,
+                "ts": now,
+            })
+        return counts
 
     def _skip_result(self, rfq_id: str, reason: str, collateral: float | None = None) -> QuoteEvaluation:
         with self._exposure_lock:
@@ -838,114 +1037,450 @@ class FillTestQuoter:
                                headroom=headroom_now, committed_after=committed_now)
             self.exposure.reserve(rfq.rfq_id, collateral)
 
-        # Pre-submit re-checks, immediately before the POST (mandatory, unchanged):
-        # a fresh deleted-set read and a fresh age read at the submit point.
-        submit_ts = self._clock()
-        age_at_submit = (submit_ts - created_ts) if created_ts is not None else None
-        if self._rfq_deleted_known(rfq.rfq_id):
-            # Deleted while we were pricing it: abort instead of POSTing into a
-            # known 409. The venue's rfq_closed stays the backstop for deletions
-            # that reach us after this check.
+        # From here the reservation must reach exactly one terminal state --
+        # converted (quote landed), released (quote provably never existed), or
+        # parked in pending_reconcile (venue state unknown). The `resolved` flag
+        # + finally guard enforce that on EVERY path, including exceptions in
+        # the ledger write or the decision log: an unresolved reservation is
+        # parked for reconciliation, never silently leaked and never released
+        # while a live quote may exist at the venue (Neon P0, RUL-20261127).
+        ctx = _PendingSubmit(
+            rfq_id=rfq.rfq_id,
+            market_ticker=rfq.market_ticker,
+            decision=d,
+            evaluation=ev,
+            taper_weight=view.taper_weight,
+            size_fields=sf,
+            created_ts=created_ts,
+            queue_wait_sec=queue_wait_sec,
+            age_at_submit=None,
+            failed_ts=now,
+            error="",
+        )
+        resolved = False
+        try:
+            # Pre-submit re-checks, immediately before the POST (mandatory):
+            # a fresh deleted-set read and a fresh age read at the submit point.
+            submit_ts = self._clock()
+            age_at_submit = (submit_ts - created_ts) if created_ts is not None else None
+            ctx.age_at_submit = age_at_submit
+            if self._rfq_deleted_known(rfq.rfq_id):
+                # Deleted while we were pricing it: abort instead of POSTing into a
+                # known 409. The venue's rfq_closed stays the backstop for deletions
+                # that reach us after this check. No POST was sent, so no quote can
+                # exist and the reservation releases outright.
+                with self._exposure_lock:
+                    self.exposure.release_reservation(rfq.rfq_id)
+                    committed_now = self.exposure.committed()
+                resolved = True
+                self._drop_buffered_acceptance(rfq.rfq_id, "RFQ_DELETED_BEFORE_SUBMIT")
+                self.decision_log.record({
+                    "event": "EVALUATION",
+                    "rfq_id": rfq.rfq_id,
+                    "outcome": "SKIPPED",
+                    "reason": "RFQ_DELETED_BEFORE_SUBMIT",
+                    "tier": ev.tier,
+                    "collateral": ev.collateral,
+                    "size_fields": sf,
+                    "sizing_mode": ev.sizing_mode,
+                    "rfq_age_at_submit_sec": age_at_submit,
+                    "rfq_created_ts": created_ts,
+                    "queue_wait_sec": queue_wait_sec,
+                    "ts": now,
+                })
+                return replace(ev, outcome="SKIPPED", reason="RFQ_DELETED_BEFORE_SUBMIT",
+                               committed_after=committed_now)
+            if age_at_submit is not None and age_at_submit > self.cfg.submit_max_age_sec:
+                # Pre-submit age ceiling (Neon P2): pricing took so long that the
+                # RFQ is past the observed survival window; a POST now buys a
+                # near-certain rfq_closed and adverse selection on the rare
+                # survivor. No POST was sent: release outright.
+                with self._exposure_lock:
+                    self.exposure.release_reservation(rfq.rfq_id)
+                    committed_now = self.exposure.committed()
+                resolved = True
+                self._drop_buffered_acceptance(rfq.rfq_id, "REJ_RFQ_STALE_SUBMIT")
+                self.decision_log.record({
+                    "event": "EVALUATION",
+                    "rfq_id": rfq.rfq_id,
+                    "outcome": "SKIPPED",
+                    "reason": "REJ_RFQ_STALE_SUBMIT",
+                    "tier": ev.tier,
+                    "collateral": ev.collateral,
+                    "size_fields": sf,
+                    "sizing_mode": ev.sizing_mode,
+                    "rfq_age_at_submit_sec": age_at_submit,
+                    "rfq_created_ts": created_ts,
+                    "queue_wait_sec": queue_wait_sec,
+                    "ts": now,
+                })
+                return replace(ev, outcome="SKIPPED", reason="REJ_RFQ_STALE_SUBMIT",
+                               committed_after=committed_now)
+
+            try:
+                resp = self.client.create_quote(rfq.rfq_id, d.yes_bid_fp, d.no_bid_fp)
+            except KalshiAPIError as exc:
+                if 400 <= exc.status < 500:
+                    # Definitive rejection (incl. 409 rfq_closed and 429, which
+                    # Kalshi rejects BEFORE processing): the quote provably does
+                    # not exist, so the reservation releases as before.
+                    with self._exposure_lock:
+                        self.exposure.release_reservation(rfq.rfq_id)
+                        committed_now = self.exposure.committed()
+                    resolved = True
+                    self._drop_buffered_acceptance(rfq.rfq_id, "SUBMIT_ERROR")
+                    self.decision_log.record({
+                        "event": "SUBMIT_ERROR",
+                        "rfq_id": rfq.rfq_id,
+                        "outcome": "SUBMIT_ERROR",
+                        "reason": "SUBMIT_ERROR",
+                        "error": str(exc)[:200],
+                        "rfq_age_at_submit_sec": age_at_submit,
+                        "rfq_created_ts": created_ts,
+                        "queue_wait_sec": queue_wait_sec,
+                        "ts": now,
+                    })
+                    return replace(ev, outcome="SKIPPED", reason="SUBMIT_ERROR", committed_after=committed_now)
+                # 5xx: Kalshi may have accepted before failing. Ambiguous.
+                ctx.error = str(exc)[:200]
+                ctx.failed_ts = self._clock()
+                committed_now = self._park_pending_reconcile(ctx)
+                resolved = True
+                self._record_submit_ambiguous(ctx, committed_now)
+                return replace(ev, outcome="SKIPPED", reason="SUBMIT_AMBIGUOUS",
+                               committed_after=committed_now)
+            except Exception as exc:  # noqa: BLE001 -- ambiguous failure: the quote may exist at the venue
+                ctx.error = repr(exc)[:200]
+                ctx.failed_ts = self._clock()
+                committed_now = self._park_pending_reconcile(ctx)
+                resolved = True
+                self._record_submit_ambiguous(ctx, committed_now)
+                return replace(ev, outcome="SKIPPED", reason="SUBMIT_AMBIGUOUS",
+                               committed_after=committed_now)
+
+            quote_id = str(resp.get("id") or "") if isinstance(resp, dict) else ""
+            if not quote_id:
+                # Response-parse failure: a 201 whose body we cannot read is the
+                # same ambiguity as a dropped socket -- the quote may be live.
+                ctx.error = f"create_quote response carried no quote id: {str(resp)[:120]!r}"
+                ctx.failed_ts = self._clock()
+                committed_now = self._park_pending_reconcile(ctx)
+                resolved = True
+                self._record_submit_ambiguous(ctx, committed_now)
+                return replace(ev, outcome="SKIPPED", reason="SUBMIT_AMBIGUOUS",
+                               committed_after=committed_now)
+
+            held = "no" if d.yes_bid <= 0 else "yes" if d.no_bid <= 0 else "both"
+            self.ledger.add_quote(
+                quote_id=quote_id,
+                rfq_id=rfq.rfq_id,
+                mode="live",
+                kind=d.kind,
+                market_ticker=rfq.market_ticker,
+                held_side=held,
+                yes_bid=d.yes_bid,
+                no_bid=d.no_bid,
+                contracts=d.contracts,
+                collateral=d.collateral,
+                ev=d.ev_per_contract,
+                p_yes_true=d.p_yes_true,
+                legs=d.legs,
+                ts_epoch=now,
+            )
             with self._exposure_lock:
-                self.exposure.release_reservation(rfq.rfq_id)
-                committed_now = self.exposure.committed()
+                self.exposure.convert_reservation(rfq.rfq_id, quote_id)
+                committed_after = self.exposure.committed()
+            resolved = True
             self.decision_log.record({
-                "event": "EVALUATION",
+                "event": "QUOTED",
                 "rfq_id": rfq.rfq_id,
-                "outcome": "SKIPPED",
-                "reason": "RFQ_DELETED_BEFORE_SUBMIT",
+                "quote_id": quote_id,
+                "outcome": "QUOTED",
+                "reason": "",
                 "tier": ev.tier,
-                "collateral": ev.collateral,
+                "collateral": d.collateral,
+                "kelly_ceiling": ev.kelly_ceiling,
+                "headroom": ev.headroom,
+                "committed_after": committed_after,
                 "size_fields": sf,
                 "sizing_mode": ev.sizing_mode,
+                "taper_weight": view.taper_weight,
+                "would_pass_kelly": ev.would_pass_kelly,
+                "kelly_mode_limit": ev.kelly_mode_limit,
+                "caps_mode_limit": ev.caps_mode_limit,
+                "would_quote_other_mode": ev.would_quote_other_mode,
                 "rfq_age_at_submit_sec": age_at_submit,
                 "rfq_created_ts": created_ts,
                 "queue_wait_sec": queue_wait_sec,
                 "ts": now,
             })
-            return replace(ev, outcome="SKIPPED", reason="RFQ_DELETED_BEFORE_SUBMIT",
-                           committed_after=committed_now)
+            # An acceptance may have raced this POST and been buffered (Neon P0):
+            # the ledger row exists now, so replay it and let the maker confirm
+            # inside whatever is left of the window.
+            self._replay_buffered_acceptance(rfq.rfq_id)
+            return ev
+        finally:
+            if not resolved:
+                # An exception escaped the handled paths above (ledger write,
+                # decision log, ...). The venue state is unknown, so park the
+                # reservation for reconciliation instead of leaking it or
+                # freeing headroom a live quote may be holding.
+                try:
+                    ctx.error = "unhandled exception in submit path"
+                    ctx.failed_ts = self._clock()
+                    committed_now = self._park_pending_reconcile(ctx)
+                    self._record_submit_ambiguous(ctx, committed_now)
+                except Exception:  # noqa: BLE001 -- never mask the original exception
+                    log.exception("failed to park pending reconcile for %s", rfq.rfq_id)
 
-        try:
-            resp = self.client.create_quote(rfq.rfq_id, d.yes_bid_fp, d.no_bid_fp)
-        except KalshiAPIError as exc:
-            with self._exposure_lock:
-                self.exposure.release_reservation(rfq.rfq_id)
-                committed_now = self.exposure.committed()
-            self.decision_log.record({
-                "event": "SUBMIT_ERROR",
-                "rfq_id": rfq.rfq_id,
-                "outcome": "SUBMIT_ERROR",
-                "reason": "SUBMIT_ERROR",
-                "error": str(exc)[:200],
-                "rfq_age_at_submit_sec": age_at_submit,
-                "rfq_created_ts": created_ts,
-                "queue_wait_sec": queue_wait_sec,
-                "ts": now,
-            })
-            return replace(ev, outcome="SKIPPED", reason="SUBMIT_ERROR", committed_after=committed_now)
-        except Exception as exc:  # noqa: BLE001 -- ambiguous failure: do not record quote
-            with self._exposure_lock:
-                self.exposure.release_reservation(rfq.rfq_id)
-                committed_now = self.exposure.committed()
-            self.decision_log.record({
-                "event": "SUBMIT_ERROR",
-                "rfq_id": rfq.rfq_id,
-                "outcome": "SUBMIT_ERROR",
-                "reason": "SUBMIT_ERROR",
-                "error": repr(exc)[:200],
-                "rfq_age_at_submit_sec": age_at_submit,
-                "rfq_created_ts": created_ts,
-                "queue_wait_sec": queue_wait_sec,
-                "ts": now,
-            })
-            return replace(ev, outcome="SKIPPED", reason="SUBMIT_ERROR", committed_after=committed_now)
-
-        quote_id = str((resp or {}).get("id") or "")
-        held = "no" if d.yes_bid <= 0 else "yes" if d.no_bid <= 0 else "both"
-        self.ledger.add_quote(
-            quote_id=quote_id,
-            rfq_id=rfq.rfq_id,
-            mode="live",
-            kind=d.kind,
-            market_ticker=rfq.market_ticker,
-            held_side=held,
-            yes_bid=d.yes_bid,
-            no_bid=d.no_bid,
-            contracts=d.contracts,
-            collateral=d.collateral,
-            ev=d.ev_per_contract,
-            p_yes_true=d.p_yes_true,
-            legs=d.legs,
-            ts_epoch=now,
-        )
+    # ------------------------------------------- ambiguous submits + early accepts
+    def _park_pending_reconcile(self, ctx: _PendingSubmit) -> float:
+        """Move ctx's reservation into pending_reconcile (headroom stays committed)
+        and register the context for the reconcile sweep. Returns committed()."""
         with self._exposure_lock:
-            self.exposure.convert_reservation(rfq.rfq_id, quote_id)
-            committed_after = self.exposure.committed()
+            self.exposure.mark_pending_reconcile(ctx.rfq_id, float(ctx.evaluation.collateral or 0.0))
+            self._pending_submits[ctx.rfq_id] = ctx
+            return self.exposure.committed()
+
+    def _record_submit_ambiguous(self, ctx: _PendingSubmit, committed_after: float) -> None:
         self.decision_log.record({
-            "event": "QUOTED",
-            "rfq_id": rfq.rfq_id,
-            "quote_id": quote_id,
-            "outcome": "QUOTED",
-            "reason": "",
-            "tier": ev.tier,
-            "collateral": d.collateral,
-            "kelly_ceiling": ev.kelly_ceiling,
-            "headroom": ev.headroom,
+            "event": "SUBMIT_AMBIGUOUS",
+            "rfq_id": ctx.rfq_id,
+            "outcome": "SKIPPED",
+            "reason": "SUBMIT_AMBIGUOUS",
+            "tier": ctx.evaluation.tier,
+            "collateral": ctx.evaluation.collateral,
+            "error": ctx.error,
             "committed_after": committed_after,
-            "size_fields": sf,
-            "sizing_mode": ev.sizing_mode,
-            "taper_weight": view.taper_weight,
-            "would_pass_kelly": ev.would_pass_kelly,
-            "kelly_mode_limit": ev.kelly_mode_limit,
-            "caps_mode_limit": ev.caps_mode_limit,
-            "would_quote_other_mode": ev.would_quote_other_mode,
-            "rfq_age_at_submit_sec": age_at_submit,
-            "rfq_created_ts": created_ts,
-            "queue_wait_sec": queue_wait_sec,
-            "ts": now,
+            "size_fields": ctx.size_fields,
+            "sizing_mode": ctx.evaluation.sizing_mode,
+            "rfq_age_at_submit_sec": ctx.age_at_submit,
+            "rfq_created_ts": ctx.created_ts,
+            "queue_wait_sec": ctx.queue_wait_sec,
+            "ts": self._clock(),
         })
-        return ev
+
+    def reconcile_pending_submits(self) -> list[str]:
+        """Resolve pending_reconcile reservations against the venue's open quotes.
+
+        Runs on the runner's 60s sweep cadence. FOUND: the ledger row is written
+        exactly as the submit success path writes it and the held collateral
+        converts to an open quote; a buffered early acceptance (if any) replays.
+        NOT FOUND: the reservation releases only after cfg.reconcile_min_checks
+        checks spanning at least cfg.reconcile_min_span_sec (the span covers the
+        venue's read-after-write lag, so a just-landed quote is never mistaken
+        for a missing one). A failed venue read leaves everything parked for the
+        next sweep. The same venue snapshot also prunes hydrated quotes the
+        venue no longer lists open. Returns the rfq_ids resolved this pass.
+        """
+        with self._exposure_lock:
+            pending = dict(self._pending_submits)
+            hydrated_ids = set(self.exposure.hydrated_quotes)
+        if not pending and not hydrated_ids:
+            return []
+        get_quotes = getattr(self.client, "get_quotes", None)
+        if not callable(get_quotes):
+            return []
+        try:
+            venue_quotes = get_quotes(status="open") or []
+        except Exception as exc:  # noqa: BLE001 -- stay parked; retry next sweep
+            log.warning("pending-submit reconcile: get_quotes failed, staying parked: %r", exc)
+            return []
+        by_rfq: dict[str, dict] = {}
+        open_quote_ids: set[str] = set()
+        for vq in venue_quotes:
+            if not isinstance(vq, dict):
+                continue
+            qid = str(vq.get("id") or vq.get("quote_id") or "")
+            if qid:
+                open_quote_ids.add(qid)
+            rfq_id = str(vq.get("rfq_id") or "")
+            if rfq_id and qid:
+                by_rfq[rfq_id] = vq
+        resolved: list[str] = []
+        now = self._clock()
+        for rfq_id, ctx in pending.items():
+            vq = by_rfq.get(rfq_id)
+            if vq is not None:
+                quote_id = str(vq.get("id") or vq.get("quote_id") or "")
+                d = ctx.decision
+                held = "no" if d.yes_bid <= 0 else "yes" if d.no_bid <= 0 else "both"
+                if self.ledger.get_quote(quote_id) is None:
+                    self.ledger.add_quote(
+                        quote_id=quote_id,
+                        rfq_id=rfq_id,
+                        mode="live",
+                        kind=d.kind,
+                        market_ticker=ctx.market_ticker,
+                        held_side=held,
+                        yes_bid=d.yes_bid,
+                        no_bid=d.no_bid,
+                        contracts=d.contracts,
+                        collateral=d.collateral,
+                        ev=d.ev_per_contract,
+                        p_yes_true=d.p_yes_true,
+                        legs=d.legs,
+                        ts_epoch=now,
+                    )
+                with self._exposure_lock:
+                    self.exposure.resolve_pending_found(rfq_id, quote_id)
+                    self._pending_submits.pop(rfq_id, None)
+                    committed_after = self.exposure.committed()
+                self.decision_log.record({
+                    "event": "SUBMIT_RECONCILED",
+                    "rfq_id": rfq_id,
+                    "quote_id": quote_id,
+                    "outcome": "QUOTED",
+                    "reason": "",
+                    "resolution": "FOUND",
+                    "tier": ctx.evaluation.tier,
+                    "collateral": d.collateral,
+                    "committed_after": committed_after,
+                    "size_fields": ctx.size_fields,
+                    "sizing_mode": ctx.evaluation.sizing_mode,
+                    "rfq_age_at_submit_sec": ctx.age_at_submit,
+                    "rfq_created_ts": ctx.created_ts,
+                    "queue_wait_sec": ctx.queue_wait_sec,
+                    "ts": now,
+                })
+                resolved.append(rfq_id)
+                self._replay_buffered_acceptance(rfq_id)
+                continue
+            with self._exposure_lock:
+                ctx.checks += 1
+                if ctx.first_check_ts is None:
+                    ctx.first_check_ts = now
+                checks, first_check_ts = ctx.checks, ctx.first_check_ts
+            if (
+                checks >= self.cfg.reconcile_min_checks
+                and first_check_ts is not None
+                and (now - first_check_ts) >= self.cfg.reconcile_min_span_sec
+            ):
+                with self._exposure_lock:
+                    self.exposure.resolve_pending_missing(rfq_id)
+                    self._pending_submits.pop(rfq_id, None)
+                    committed_after = self.exposure.committed()
+                self.decision_log.record({
+                    "event": "SUBMIT_RECONCILED",
+                    "rfq_id": rfq_id,
+                    "outcome": "SKIPPED",
+                    "reason": "SUBMIT_AMBIGUOUS",
+                    "resolution": "NOT_FOUND_RELEASED",
+                    "tier": ctx.evaluation.tier,
+                    "collateral": ctx.evaluation.collateral,
+                    "checks": checks,
+                    "committed_after": committed_after,
+                    "size_fields": ctx.size_fields,
+                    "sizing_mode": ctx.evaluation.sizing_mode,
+                    "ts": now,
+                })
+                self._drop_buffered_acceptance(rfq_id, "RECONCILE_NOT_FOUND")
+                resolved.append(rfq_id)
+        # Hydrated-quote pruning: a quote seeded at startup that the venue no
+        # longer lists open has expired, been deleted with its RFQ, or filled.
+        # A ledger row in state "filled" means it filled: move the held
+        # collateral to filled_unsettled so the settlement sweep grades it.
+        # Anything else releases.
+        for quote_id in sorted(hydrated_ids - open_quote_ids):
+            row = self.ledger.get_quote(quote_id)
+            with self._exposure_lock:
+                collateral = self.exposure.hydrated_quotes.pop(quote_id, None)
+                rfq_id = self._hydrated_rfq.pop(quote_id, "")
+                if collateral is not None and row is not None and row.get("state") == "filled":
+                    self.exposure.filled_unsettled[quote_id] = collateral
+            if collateral is not None:
+                self.decision_log.record({
+                    "event": "HYDRATED_RELEASED",
+                    "rfq_id": rfq_id,
+                    "quote_id": quote_id,
+                    "outcome": "HYDRATED_RELEASED",
+                    "reason": "",
+                    "collateral": collateral,
+                    "to_filled_unsettled": bool(row is not None and row.get("state") == "filled"),
+                    "ts": now,
+                })
+        return resolved
+
+    def _maybe_buffer_early_acceptance(self, msg: dict, received_ts: float | None) -> bool:
+        """Buffer a quote_accepted the maker had to IGNORE because the quote has
+        no ledger row yet -- its POST response is still in flight (Neon P0).
+
+        Buffering is deliberately narrow: the quote_id must be unknown to the
+        ledger (a known quote in a non-open state is a genuine ignore) AND the
+        rfq must hold an in-flight reservation or a pending_reconcile entry (an
+        acceptance for anything else is not ours to confirm). First one wins;
+        a duplicate delivery is a no-op. The submit path replays the buffer the
+        moment the ledger row exists.
+        """
+        quote_id = str((msg or {}).get("quote_id") or "")
+        rfq_id = str((msg or {}).get("rfq_id") or "")
+        if not quote_id or not rfq_id:
+            return False
+        if self.ledger.get_quote(quote_id) is not None:
+            return False
+        with self._exposure_lock:
+            in_flight = (
+                rfq_id in self.exposure.reservations
+                or rfq_id in self.exposure.pending_reconcile
+            )
+        if not in_flight:
+            return False
+        with self._accept_lock:
+            if rfq_id in self._early_acceptances:
+                return True
+            self._early_acceptances[rfq_id] = (dict(msg), received_ts)
+        self.decision_log.record({
+            "event": "QUOTE_ACCEPTED_EARLY",
+            "rfq_id": rfq_id,
+            "quote_id": quote_id,
+            "outcome": "BUFFERED",
+            "reason": "ACCEPTANCE_BEFORE_SUBMIT_RETURN",
+            "ts": self._clock(),
+        })
+        return True
+
+    def _replay_buffered_acceptance(self, rfq_id: str) -> None:
+        """Replay a buffered early acceptance now that the ledger row exists.
+
+        Exactly-once rests on the maker's own state machine: the replay runs the
+        normal on_quote_accepted path (flags, last look, confirm), and the quote
+        transitions open -> accepted -> confirmed, so no second delivery can
+        confirm it again. If the replay still IGNOREs (a quote_id mismatch),
+        the buffer condition no longer holds -- the reservation has converted --
+        so it cannot re-buffer; the dead end is logged instead.
+        """
+        with self._accept_lock:
+            item = self._early_acceptances.pop(rfq_id, None)
+        if item is None:
+            return
+        msg, received_ts = item
+        res = self.on_quote_accepted(msg, received_ts)
+        if res == "IGNORED":
+            self.decision_log.record({
+                "event": "QUOTE_ACCEPTED_EARLY",
+                "rfq_id": rfq_id,
+                "quote_id": str(msg.get("quote_id") or ""),
+                "outcome": "REPLAY_IGNORED",
+                "reason": "QUOTE_ID_MISMATCH",
+                "ts": self._clock(),
+            })
+
+    def _drop_buffered_acceptance(self, rfq_id: str, why: str) -> None:
+        """Drop a buffered acceptance whose quote provably never existed (the
+        submit definitively failed or never happened)."""
+        with self._accept_lock:
+            item = self._early_acceptances.pop(rfq_id, None)
+        if item is None:
+            return
+        msg, _received_ts = item
+        self.decision_log.record({
+            "event": "QUOTE_ACCEPTED_EARLY",
+            "rfq_id": rfq_id,
+            "quote_id": str(msg.get("quote_id") or ""),
+            "outcome": "DROPPED",
+            "reason": why,
+            "ts": self._clock(),
+        })
 
     # ------------------------------------------------------- parallel eval pool
     def submit_rfq_created(self, msg: dict, received_ts: float | None = None) -> bool:
@@ -1060,6 +1595,11 @@ class FillTestQuoter:
                 })
                 return "CONFIRM_WITHHELD_STOPPED"
             res = self.maker.on_quote_accepted(msg, received_ts=received_ts)
+            if res == "IGNORED" and self._maybe_buffer_early_acceptance(msg, received_ts):
+                # The acceptance raced its own POST response: the quote has no
+                # ledger row yet, so the maker could not see it. Buffered; the
+                # submit path replays it the moment the row exists (Neon P0).
+                return "BUFFERED_EARLY_ACCEPTANCE"
             self._sync_open_exposure()
             return res
 
@@ -1098,6 +1638,13 @@ class FillTestQuoter:
             if res == "EXPIRED" and q is not None:
                 with self._exposure_lock:
                     self.exposure.release(q["quote_id"])
+            # Hydrated quotes have no ledger row, so the maker cannot expire
+            # them; the RFQ's deletion is their terminal venue event too.
+            if rfq_id:
+                with self._exposure_lock:
+                    for qid in [k for k, r in self._hydrated_rfq.items() if r == rfq_id]:
+                        self.exposure.release_hydrated(qid)
+                        self._hydrated_rfq.pop(qid, None)
             return res
 
     def settle(self, quote_id: str, won: bool | None) -> None:
@@ -1133,6 +1680,14 @@ class FillTestQuoter:
         and `market_result` ("yes"/"no"). `won` is graded against the ledger's held
         side when it is one-sided, else logged as None (offline grading joins the
         tape's settlement stream regardless). Returns the settled quote ids.
+
+        Sweep-safety audit (Neon P1, RUL-20261127): this sweep iterates ONLY
+        `filled_unsettled` and `settle()` pops only from `filled_unsettled`, so it
+        cannot clear reservations, pending_reconcile entries, or hydrated quotes.
+        `_sync_open_exposure` likewise touches only `open_quotes`, and a fresh
+        quote enters `open_quotes` strictly AFTER its ledger row exists (the
+        submit path and the reconcile-found path both add the row first), so the
+        sync can never clobber a just-created quote. Regression tests pin both.
         """
         results: dict[str, str] = {}
         for row in settlements or ():

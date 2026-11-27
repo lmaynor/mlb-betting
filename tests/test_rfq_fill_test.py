@@ -16,6 +16,7 @@ from mlb.execution.kalshi.client import (
     PROD_QUOTES_ARM_ENV,
     PROD_QUOTES_ENV,
     PROD_QUOTES_URL,
+    KalshiAPIError,
     KalshiClient,
     ProductionNotEnabled,
 )
@@ -1197,7 +1198,11 @@ def test_quote_record_carries_rfq_age_at_submit(tmp_path):
     }
     book = InMemoryFairBook(clock=lambda: NOW)
     pricer = StubPricer(book, decisions)
-    quoter, client, log_path = _make_quoter(tmp_path, pricer=pricer)
+    # submit_max_age_sec pinned wide: this test measures the age STAMP on a 42s-old
+    # RFQ; the 25s default ceiling (REJ_RFQ_STALE_SUBMIT) has its own test below.
+    quoter, client, log_path = _make_quoter(
+        tmp_path, pricer=pricer, cfg=FillTestConfig(submit_max_age_sec=120.0)
+    )
 
     msg = _combo_msg("r-age")
     msg["created_ts"] = _iso(NOW - 42.0)
@@ -1444,7 +1449,10 @@ def test_pool_stale_queue_skip(tmp_path):
 
 
 def test_pool_deleted_before_submit_aborts_inside_worker(tmp_path):
-    cfg = FillTestConfig(sizing_mode="caps_only_test", eval_workers=2)
+    # Age budgets pinned wide: the RFQ is 30s old by design (its stamps are
+    # asserted), and this test's subject is the deletion abort, not staleness.
+    cfg = FillTestConfig(sizing_mode="caps_only_test", eval_workers=2,
+                         queue_max_age_sec=120.0, submit_max_age_sec=120.0)
     book = InMemoryFairBook(clock=lambda: NOW)
     pricer = _DeletingPricer(book, {
         "w-mid": _canned_decision("w-mid", no_bid=0.50, p_yes_true=0.01,
@@ -1506,3 +1514,449 @@ def test_pool_intake_prunes_known_deleted_without_claiming(tmp_path):
     hits = [r for r in _rows(log_path) if r.get("reason") == "REJ_RFQ_DELETED"]
     assert len(hits) == 2
     assert client.create_calls == []
+
+
+# ------------------------------------- Neon pre-deploy fixes (RUL-20261127): P0/P1/P2
+# P0a: ambiguous submit errors park in pending_reconcile instead of releasing.
+# P0b: quote_accepted racing its own POST response is buffered and replayed.
+# P1: startup hydration from the venue; settlement-sweep safety.
+# P2: tightened defaults (4 workers / 20s queue budget / 25s submit ceiling).
+
+_PROVEN_DECISION = dict(no_bid=0.50, p_yes_true=0.01, contracts=9.0, collateral=4.50)
+
+
+class _AmbiguousClient(CountingClient):
+    """create_quote fails in a switchable way (or succeeds); the venue side is
+    faked through `venue_quotes`, which get_quotes reports as open quotes."""
+
+    def __init__(self, failure: str = "ok", balance: float = 100.0):
+        super().__init__(balance=balance)
+        self.failure = failure
+        self.venue_quotes: list[dict] = []
+
+    def create_quote(self, rfq_id: str, yes_bid_fp: str, no_bid_fp: str, **kw) -> dict:
+        self.create_calls.append({"rfq_id": rfq_id, "yes_bid_fp": yes_bid_fp, "no_bid_fp": no_bid_fp, **kw})
+        if self.failure == "conn":
+            raise ConnectionError("socket reset by peer")
+        if self.failure == "http503":
+            raise KalshiAPIError(503, "upstream unavailable", "POST", "/communications/quotes")
+        if self.failure == "http409":
+            raise KalshiAPIError(409, "rfq_closed", "POST", "/communications/quotes")
+        if self.failure == "noid":
+            return {}
+        return {"id": f"q-{len(self.create_calls)}"}
+
+    def get_quotes(self, status: str = "open") -> list[dict]:
+        return [dict(q) for q in self.venue_quotes]
+
+    def get_settlements(self) -> list[dict]:
+        return []
+
+
+class _RaceClient(CountingClient):
+    """Delivers quote_accepted from inside create_quote, before the POST
+    response returns: the websocket racing the REST response (Neon P0b)."""
+
+    def __init__(self, balance: float = 100.0):
+        super().__init__(balance=balance)
+        self.quoter = None
+        self.acceptance_result = None
+
+    def create_quote(self, rfq_id: str, yes_bid_fp: str, no_bid_fp: str, **kw) -> dict:
+        self.create_calls.append({"rfq_id": rfq_id, "yes_bid_fp": yes_bid_fp, "no_bid_fp": no_bid_fp, **kw})
+        quote_id = f"q-{len(self.create_calls)}"
+        if self.quoter is not None:
+            self.acceptance_result = self.quoter.on_quote_accepted(
+                {"quote_id": quote_id, "rfq_id": rfq_id}, received_ts=NOW
+            )
+        return {"id": quote_id}
+
+
+class _AmbiguousRaceClient(_AmbiguousClient):
+    """The acceptance lands AND the POST response is lost: the quote exists at
+    the venue, the submit outcome is ambiguous, the acceptance is buffered."""
+
+    def __init__(self):
+        super().__init__(failure="conn")
+        self.quoter = None
+
+    def create_quote(self, rfq_id: str, yes_bid_fp: str, no_bid_fp: str, **kw) -> dict:
+        self.create_calls.append({"rfq_id": rfq_id, "yes_bid_fp": yes_bid_fp, "no_bid_fp": no_bid_fp, **kw})
+        if self.quoter is not None:
+            self.quoter.on_quote_accepted({"quote_id": "q-amb", "rfq_id": rfq_id}, received_ts=NOW)
+        raise ConnectionError("socket reset after the venue accepted the quote")
+
+
+class _VenueClient(CountingClient):
+    """Venue-side state (open quotes, settlements, open RFQs) set by the test;
+    used for startup-hydration scenarios."""
+
+    def __init__(self, *, open_quotes=(), settlements=(), open_rfqs=(), fail_quotes=False,
+                 balance: float = 100.0):
+        super().__init__(balance=balance)
+        self._open_quotes = [dict(q) for q in open_quotes]
+        self._settlements = list(settlements)
+        self._open_rfqs = [dict(r) for r in open_rfqs]
+        self._fail_quotes = fail_quotes
+
+    def get_quotes(self, status: str = "open") -> list[dict]:
+        if self._fail_quotes:
+            raise ConnectionError("venue unreachable")
+        return [dict(q) for q in self._open_quotes]
+
+    def get_settlements(self) -> list[dict]:
+        return list(self._settlements)
+
+    def get_rfqs(self, status: str = "open", ticker=None, limit: int = 100) -> list[dict]:
+        return [dict(r) for r in self._open_rfqs]
+
+
+def _manual_quoter(tmp_path, *, ledger, client, clock=lambda: NOW, balance: float = 100.0,
+                   cfg: FillTestConfig = FillTestConfig()):
+    """_make_quoter wiring but with a caller-supplied ledger and NO start() call,
+    so restart/hydration tests control both the ledger's lifetime and start."""
+    book = InMemoryFairBook(clock=clock)
+    book.replace_all([
+        LegFairValue(
+            ticker="KXNFLRECYDS-26NOV26CHIDET-T1", sport="nfl", game_key=GK,
+            market_class="player_prop", player_norm="player_0", stat="rec_yds",
+            strike=50.5, p_cons_yes=0.50, n_books=5, disp=0.01, p_model_yes=None,
+            pooled=False, updated_ts=NOW - 100.0,
+        ),
+        LegFairValue(
+            ticker="KXNFLRECYDS-26NOV26CHIDET-T2", sport="nfl", game_key=GK,
+            market_class="player_prop", player_norm="player_1", stat="rec_yds",
+            strike=50.5, p_cons_yes=0.50, n_books=5, disp=0.01, p_model_yes=None,
+            pooled=False, updated_ts=NOW - 100.0,
+        ),
+    ])
+    pricer = StubPricer(book, {})
+    pricer.default_decision = _canned_decision(**_PROVEN_DECISION)
+    risk_gate = RFQRiskGate(RFQConfig(), ledger, "live")
+    maker = RFQMaker(pricer, risk_gate, ledger, client, mode="live", clock=clock,
+                     env={"KALSHI_RFQ_LIVE": "1"})
+    log_path = tmp_path / "decisions.jsonl"
+    quoter = FillTestQuoter(
+        pricer=pricer,
+        client=client,
+        ledger=ledger,
+        maker=maker,
+        gate=TipoffGate(buffer_sec=cfg.tipoff_buffer_sec, max_snapshot_age_sec=cfg.snapshot_max_age_sec),
+        snapshot_provider=lambda: _snapshot(),
+        flag_source=MemoryFlagSource(enabled=True, stopped=False, readable=True),
+        balance_provider=lambda: balance,
+        decision_log=DecisionLog(path=log_path, clock=clock),
+        cfg=cfg,
+        clock=clock,
+        env={ENABLE_ENV: "1"},
+    )
+    return quoter, log_path
+
+
+def test_ambiguous_submit_holds_headroom_and_logs(tmp_path):
+    decisions = {rid: _canned_decision(rid, **_PROVEN_DECISION) for rid in ("r-amb", "r-next")}
+    client = _AmbiguousClient(failure="conn")
+    quoter, client, log_path = _make_quoter(
+        tmp_path, client=client, decisions=decisions, balance_fn=lambda: 100.0,
+        cfg=FillTestConfig(aggregate_cap_abs=8.00),
+    )
+    ev = quoter.on_rfq_created(_combo_msg("r-amb"))
+    assert ev.outcome == "SKIPPED" and ev.reason == "SUBMIT_AMBIGUOUS"
+    # The headroom stays committed: the venue may hold a live quote for it.
+    assert set(quoter.exposure.pending_reconcile) == {"r-amb"}
+    assert quoter.exposure.pending_reconcile["r-amb"] == pytest.approx(4.50)
+    assert quoter.exposure.reservations == {}
+    assert quoter.exposure.committed() == pytest.approx(4.50)
+    hits = [r for r in _rows(log_path) if r.get("event") == "SUBMIT_AMBIGUOUS"]
+    assert len(hits) == 1 and hits[0]["rfq_id"] == "r-amb"
+    # The next fire sees only $3.50 of headroom and never reaches the POST.
+    client.failure = "ok"
+    ev2 = quoter.on_rfq_created(_combo_msg("r-next"))
+    assert ev2.outcome == "SKIPPED" and ev2.reason == "AGGREGATE_CAP"
+    assert len(client.create_calls) == 1
+
+
+def test_ambiguous_5xx_parks_and_definitive_4xx_releases(tmp_path):
+    decisions = {rid: _canned_decision(rid, **_PROVEN_DECISION) for rid in ("r-503", "r-409")}
+    client = _AmbiguousClient(failure="http503")
+    quoter, client, log_path = _make_quoter(
+        tmp_path, client=client, decisions=decisions, balance_fn=lambda: 100.0
+    )
+    ev = quoter.on_rfq_created(_combo_msg("r-503"))
+    assert ev.outcome == "SKIPPED" and ev.reason == "SUBMIT_AMBIGUOUS"
+    assert set(quoter.exposure.pending_reconcile) == {"r-503"}
+
+    client.failure = "http409"
+    ev2 = quoter.on_rfq_created(_combo_msg("r-409"))
+    assert ev2.outcome == "SKIPPED" and ev2.reason == "SUBMIT_ERROR"
+    # The definitive rejection released outright; the 5xx park is untouched.
+    assert quoter.exposure.reservations == {}
+    assert set(quoter.exposure.pending_reconcile) == {"r-503"}
+    rows = _rows(log_path)
+    assert any(r.get("event") == "SUBMIT_ERROR" and r.get("rfq_id") == "r-409" for r in rows)
+
+
+def test_ambiguous_response_without_quote_id_parks(tmp_path):
+    decisions = {"r-noid": _canned_decision("r-noid", **_PROVEN_DECISION)}
+    client = _AmbiguousClient(failure="noid")
+    quoter, client, log_path = _make_quoter(
+        tmp_path, client=client, decisions=decisions, balance_fn=lambda: 100.0
+    )
+    ev = quoter.on_rfq_created(_combo_msg("r-noid"))
+    assert ev.outcome == "SKIPPED" and ev.reason == "SUBMIT_AMBIGUOUS"
+    assert set(quoter.exposure.pending_reconcile) == {"r-noid"}
+    # No ledger row was fabricated for a quote whose id we never learned.
+    assert quoter.ledger.quote_for_rfq("r-noid", "live") is None
+
+
+def test_reconcile_found_books_the_quote(tmp_path):
+    decisions = {"r-amb": _canned_decision("r-amb", **_PROVEN_DECISION)}
+    client = _AmbiguousClient(failure="conn")
+    quoter, client, log_path = _make_quoter(
+        tmp_path, client=client, decisions=decisions, balance_fn=lambda: 100.0
+    )
+    ev = quoter.on_rfq_created(_combo_msg("r-amb"))
+    assert ev.reason == "SUBMIT_AMBIGUOUS"
+
+    client.venue_quotes = [{"id": "q-amb", "rfq_id": "r-amb"}]
+    assert quoter.reconcile_pending_submits() == ["r-amb"]
+    q = quoter.ledger.get_quote("q-amb")
+    assert q is not None and q["state"] == "open"
+    assert q["collateral"] == pytest.approx(4.50)
+    assert set(quoter.exposure.open_quotes) == {"q-amb"}
+    assert quoter.exposure.pending_reconcile == {}
+    assert quoter.exposure.committed() == pytest.approx(4.50)
+    hits = [r for r in _rows(log_path) if r.get("event") == "SUBMIT_RECONCILED"]
+    assert len(hits) == 1 and hits[0]["resolution"] == "FOUND" and hits[0]["quote_id"] == "q-amb"
+
+
+def test_reconcile_not_found_releases_only_after_the_window(tmp_path):
+    cell = {"t": NOW}
+    decisions = {"r-amb": _canned_decision("r-amb", **_PROVEN_DECISION)}
+    client = _AmbiguousClient(failure="conn")
+    quoter, client, log_path = _make_quoter(
+        tmp_path, client=client, decisions=decisions, balance_fn=lambda: 100.0,
+        clock=lambda: cell["t"],
+    )
+    ev = quoter.on_rfq_created(_combo_msg("r-amb"))
+    assert ev.reason == "SUBMIT_AMBIGUOUS"
+
+    # Check 1: counted, but a single check never releases.
+    assert quoter.reconcile_pending_submits() == []
+    assert set(quoter.exposure.pending_reconcile) == {"r-amb"}
+    # Check 2 only 30s after the first: the 60s span is not satisfied either.
+    cell["t"] = NOW + 30.0
+    assert quoter.reconcile_pending_submits() == []
+    assert set(quoter.exposure.pending_reconcile) == {"r-amb"}
+    # Check 3, 61s after the first check: window satisfied, headroom released.
+    cell["t"] = NOW + 61.0
+    assert quoter.reconcile_pending_submits() == ["r-amb"]
+    assert quoter.exposure.pending_reconcile == {}
+    assert quoter.exposure.committed() == pytest.approx(0.0)
+    hits = [r for r in _rows(log_path) if r.get("event") == "SUBMIT_RECONCILED"]
+    assert len(hits) == 1 and hits[0]["resolution"] == "NOT_FOUND_RELEASED"
+    assert hits[0]["checks"] >= 2
+
+
+def test_acceptance_racing_submit_is_buffered_and_confirmed_once(tmp_path):
+    decisions = {"r1": _canned_decision("r1", **_PROVEN_DECISION)}
+    client = _RaceClient()
+    quoter, client, log_path = _make_quoter(
+        tmp_path, client=client, decisions=decisions, balance_fn=lambda: 100.0
+    )
+    client.quoter = quoter
+    ev = quoter.on_rfq_created(_combo_msg("r1"))
+    assert ev.outcome == "QUOTED"
+    # Inside the POST the acceptance found no ledger row: it was BUFFERED, and
+    # pre-fix code returned IGNORED here and never confirmed at all.
+    assert client.acceptance_result == "BUFFERED_EARLY_ACCEPTANCE"
+    # After the POST returned and the row landed, the replay confirmed once.
+    assert client.confirm_calls == [{"quote_id": "q-1", "rfq_id": "r1"}]
+    assert quoter.ledger.get_quote("q-1")["state"] == "confirmed"
+    assert set(quoter.exposure.open_quotes) == {"q-1"}
+    assert quoter.exposure.committed() == pytest.approx(4.50)  # booked once, not twice
+    early = [r for r in _rows(log_path) if r.get("event") == "QUOTE_ACCEPTED_EARLY"]
+    assert len(early) == 1 and early[0]["outcome"] == "BUFFERED"
+    # A duplicate acceptance delivery cannot confirm a second time.
+    assert quoter.on_quote_accepted({"quote_id": "q-1", "rfq_id": "r1"}) == "IGNORED"
+    assert len(client.confirm_calls) == 1
+
+
+def test_acceptance_during_ambiguous_submit_confirms_after_reconcile(tmp_path):
+    decisions = {"r1": _canned_decision("r1", **_PROVEN_DECISION)}
+    client = _AmbiguousRaceClient()
+    quoter, client, log_path = _make_quoter(
+        tmp_path, client=client, decisions=decisions, balance_fn=lambda: 100.0
+    )
+    client.quoter = quoter
+    ev = quoter.on_rfq_created(_combo_msg("r1"))
+    assert ev.reason == "SUBMIT_AMBIGUOUS"
+    assert client.confirm_calls == []  # no ledger row existed yet: nothing confirmed
+
+    client.venue_quotes = [{"id": "q-amb", "rfq_id": "r1"}]
+    assert quoter.reconcile_pending_submits() == ["r1"]
+    # The reconcile wrote the row, converted the hold, and replayed the
+    # buffered acceptance: exactly one confirm, exactly one booking.
+    assert client.confirm_calls == [{"quote_id": "q-amb", "rfq_id": "r1"}]
+    assert quoter.ledger.get_quote("q-amb")["state"] == "confirmed"
+    assert set(quoter.exposure.open_quotes) == {"q-amb"}
+    assert quoter.exposure.pending_reconcile == {}
+    assert quoter.exposure.committed() == pytest.approx(4.50)
+
+
+def test_hydration_restart_seeds_open_quote_and_claim(tmp_path):
+    ledger = RFQLedger(":memory:")
+    q1, _ = _manual_quoter(tmp_path, ledger=ledger, client=CountingClient(balance=100.0))
+    q1.start()
+    ev = q1.on_rfq_created(_combo_msg("r1"))
+    assert ev.outcome == "QUOTED"  # q-1 at $4.50 in the shared ledger
+
+    # Restart: a new quoter on the same ledger; the venue still lists q-1 open.
+    client2 = _VenueClient(open_quotes=[
+        {"id": "q-1", "rfq_id": "r1", "yes_bid": "0.0000", "no_bid": "0.5000"},
+    ])
+    q2, log2 = _manual_quoter(tmp_path, ledger=ledger, client=client2)
+    q2.start()
+    assert set(q2.exposure.open_quotes) == {"q-1"}
+    assert q2.exposure.open_quotes["q-1"] == pytest.approx(4.50)
+    assert q2.exposure.committed() == pytest.approx(4.50)
+    # The claim set was seeded: the poll can never re-quote this RFQ.
+    assert q2.submit_rfq_created(_combo_msg("r1")) is False
+    rows = _rows(log2)
+    assert any(r.get("event") == "HYDRATION" and r.get("open_quotes") == 1 for r in rows)
+    # q1 and q2 share this log path (same tmp_path); q2's SESSION_START is last.
+    start = [r for r in rows if r.get("event") == "SESSION_START"]
+    assert start and start[-1]["hydration"]["open_quotes"] == 1
+
+
+def test_hydration_fresh_ledger_reconstructs_and_releases_on_delete(tmp_path):
+    # Host swap: fresh ledger, but the venue still holds our resting quote.
+    ledger = RFQLedger(":memory:")
+    client = _VenueClient(
+        open_quotes=[{"id": "q-x", "rfq_id": "rfq-x", "yes_bid": "0.0000", "no_bid": "0.6000"}],
+        open_rfqs=[{"id": "rfq-x", "contracts_fp": "7.50"}],
+    )
+    quoter, log_path = _manual_quoter(tmp_path, ledger=ledger, client=client)
+    quoter.start()
+    # Collateral reconstructed with the pricer's formula: 7.5 x max(0, 0.60).
+    # It sits in hydrated_quotes, not open_quotes: _sync_open_exposure would
+    # drop a ledger-less open quote at the first lifecycle event.
+    assert set(quoter.exposure.hydrated_quotes) == {"q-x"}
+    assert quoter.exposure.hydrated_quotes["q-x"] == pytest.approx(4.50)
+    assert quoter.exposure.committed() == pytest.approx(4.50)
+    assert quoter.submit_rfq_created(_combo_msg("rfq-x")) is False
+    # rfq_deleted is the terminal venue event for a hydrated quote too.
+    quoter.on_event("rfq_deleted", {"id": "rfq-x"})
+    assert quoter.exposure.hydrated_quotes == {}
+    assert quoter.exposure.committed() == pytest.approx(0.0)
+
+
+def test_hydration_seeds_unsettled_fills_only(tmp_path):
+    ledger = RFQLedger(":memory:")
+    q1, _ = _manual_quoter(tmp_path, ledger=ledger, client=CountingClient(balance=100.0))
+    q1.start()
+    assert q1.on_rfq_created(_combo_msg("r1")).outcome == "QUOTED"
+    assert q1.on_quote_accepted({"quote_id": "q-1", "rfq_id": "r1"}) == "CONFIRMED"
+    assert q1.on_quote_executed({"quote_id": "q-1"}) == "FILLED"
+
+    # Restart, market not yet settled at the venue: the fill's collateral seeds.
+    q2, _ = _manual_quoter(tmp_path, ledger=ledger, client=_VenueClient())
+    q2.start()
+    assert set(q2.exposure.filled_unsettled) == {"q-1"}
+    assert q2.exposure.committed() == pytest.approx(4.50)
+
+    # Restart, market already settled: nothing seeds (the sweep owns it now).
+    q3, _ = _manual_quoter(
+        tmp_path, ledger=ledger,
+        client=_VenueClient(settlements=[{"ticker": "KXMVE-r1", "market_result": "no"}]),
+    )
+    q3.start()
+    assert q3.exposure.filled_unsettled == {}
+    assert q3.exposure.committed() == pytest.approx(0.0)
+
+
+def test_hydration_failure_refuses_start(tmp_path):
+    ledger = RFQLedger(":memory:")
+    quoter, log_path = _manual_quoter(
+        tmp_path, ledger=ledger, client=_VenueClient(fail_quotes=True)
+    )
+    with pytest.raises(RuntimeError, match="hydration failed"):
+        quoter.start()
+    refused = [r for r in _rows(log_path) if r.get("event") == "SESSION_START_REFUSED"]
+    assert len(refused) == 1 and refused[0]["reason"] == "HYDRATION_FAILED"
+
+
+def test_neon_defaults_and_config_validation():
+    cfg = FillTestConfig()
+    assert cfg.eval_workers == 4
+    assert cfg.queue_max_age_sec == pytest.approx(20.0)
+    assert cfg.submit_max_age_sec == pytest.approx(25.0)
+    with pytest.raises(ValueError):
+        FillTestConfig(submit_max_age_sec=0.0)
+    with pytest.raises(ValueError):
+        FillTestConfig(reconcile_min_checks=0)
+    with pytest.raises(ValueError):
+        FillTestConfig(reconcile_min_span_sec=-1.0)
+
+
+def test_stale_at_submit_skip(tmp_path):
+    decisions = {"r-old": _canned_decision("r-old", **_PROVEN_DECISION)}
+    quoter, client, log_path = _make_quoter(
+        tmp_path, decisions=decisions, balance_fn=lambda: 100.0
+    )
+    msg = _combo_msg("r-old")
+    msg["created_ts"] = _iso(NOW - 30.0)  # past the 25s submit ceiling at the POST point
+    ev = quoter.on_rfq_created(msg)
+    assert ev.outcome == "SKIPPED" and ev.reason == "REJ_RFQ_STALE_SUBMIT"
+    assert client.create_calls == []
+    assert quoter.exposure.reservations == {}
+    assert quoter.exposure.committed() == pytest.approx(0.0)
+    hits = [r for r in _rows(log_path) if r.get("reason") == "REJ_RFQ_STALE_SUBMIT"]
+    assert len(hits) == 1
+    assert hits[0]["rfq_age_at_submit_sec"] == pytest.approx(30.0)
+    assert hits[0]["queue_wait_sec"] == pytest.approx(0.0)
+
+
+def test_runner_pins_blas_thread_env(monkeypatch):
+    import importlib
+    import os
+
+    for var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+        monkeypatch.delenv(var, raising=False)
+    import scripts.kalshi_rfq_fill_test as runner
+
+    importlib.reload(runner)
+    for var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+        assert os.environ[var] == "1"
+
+
+def test_sweep_and_sync_never_touch_reservations_pending_or_open(tmp_path):
+    decisions = {rid: _canned_decision(rid, **_PROVEN_DECISION)
+                 for rid in ("r-fill", "r-open", "r-pend")}
+    client = _AmbiguousClient(failure="ok")
+    quoter, client, log_path = _make_quoter(
+        tmp_path, client=client, decisions=decisions, balance_fn=lambda: 100.0
+    )
+    assert quoter.on_rfq_created(_combo_msg("r-fill")).outcome == "QUOTED"  # q-1
+    assert quoter.on_quote_accepted({"quote_id": "q-1", "rfq_id": "r-fill"}) == "CONFIRMED"
+    assert quoter.on_quote_executed({"quote_id": "q-1"}) == "FILLED"
+    assert quoter.on_rfq_created(_combo_msg("r-open")).outcome == "QUOTED"  # q-2
+    client.failure = "conn"
+    ev = quoter.on_rfq_created(_combo_msg("r-pend"))
+    assert ev.reason == "SUBMIT_AMBIGUOUS"
+    client.failure = "ok"
+    quoter.exposure.reserve("r-held", 3.25)
+
+    # The exposure sync that runs on every acceptance keeps the fresh open quote.
+    quoter._sync_open_exposure()
+    assert set(quoter.exposure.open_quotes) == {"q-2"}
+
+    settled = quoter.sweep_settlements([{"ticker": "KXMVE-r-fill", "market_result": "no"}])
+    assert settled == ["q-1"]
+    # ONLY the filled quote's collateral moved; every other bucket is untouched.
+    assert quoter.exposure.filled_unsettled == {}
+    assert set(quoter.exposure.open_quotes) == {"q-2"}
+    assert set(quoter.exposure.pending_reconcile) == {"r-pend"}
+    assert quoter.exposure.pending_reconcile["r-pend"] == pytest.approx(4.50)
+    assert quoter.exposure.reservations == {"r-held": 3.25}
+    assert quoter.exposure.committed() == pytest.approx(4.50 + 4.50 + 3.25)

@@ -24,6 +24,12 @@ import time
 from dataclasses import replace
 from typing import Mapping
 
+# Pin the BLAS thread pools to 1 BEFORE the pricer stack (numpy) is imported
+# (Neon P1, RUL-20261127): the evaluation pool runs several pricing threads in
+# one process, and nested per-thread BLAS pools would oversubscribe the cores.
+for _blas_var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ.setdefault(_blas_var, "1")
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from ev.kalshi_rfq_pricer import InMemoryFairBook, KalshiRFQPricer, PricerConfig  # noqa: E402
@@ -318,6 +324,7 @@ async def _run_live_async(args) -> int:
         sizing_mode=args.sizing_mode,
         eval_workers=args.eval_workers,
         queue_max_age_sec=args.queue_max_age_sec,
+        submit_max_age_sec=args.submit_max_age_sec,
     )
     key_id, pem = _read_prod_credentials()
     client = build_prod_client(key_id, pem)
@@ -404,7 +411,10 @@ async def _run_live_async(args) -> int:
 
     async def sweep():
         # Rollover: release settled fills and refresh the balance so the same
-        # capital can work the next game's pregame window.
+        # capital can work the next game's pregame window. The same cadence
+        # reconciles ambiguous submits against the venue's open quotes (Neon
+        # P0): a quote whose POST outcome was unknown is found and booked, or
+        # released after the bounded not-found window.
         while True:
             await asyncio.sleep(60.0)
             try:
@@ -414,6 +424,12 @@ async def _run_live_async(args) -> int:
                     log.info("settlement sweep released %d quote(s): %s", len(done), done)
             except Exception as exc:  # noqa: BLE001
                 log.warning("settlement sweep failed: %r", exc)
+            try:
+                resolved = await asyncio.to_thread(quoter.reconcile_pending_submits)
+                if resolved:
+                    log.info("pending-submit reconcile resolved %d rfq(s): %s", len(resolved), resolved)
+            except Exception as exc:  # noqa: BLE001
+                log.warning("pending-submit reconcile failed: %r", exc)
 
     async def reload_props():
         while True:
@@ -504,10 +520,12 @@ def build_parser() -> argparse.ArgumentParser:
     live.add_argument("--banked-reload-sec", type=float, default=300.0)
     live.add_argument("--max-runtime-sec", type=float, default=0.0)
     live.add_argument("--sizing-mode", choices=("kelly", "caps_only_test"), default="kelly")
-    live.add_argument("--eval-workers", type=int, default=8,
+    live.add_argument("--eval-workers", type=int, default=4,
                       help="Parallel evaluation pool size (speed package); 1 reproduces serial evaluation")
-    live.add_argument("--queue-max-age-sec", type=float, default=60.0,
+    live.add_argument("--queue-max-age-sec", type=float, default=20.0,
                       help="Dequeue age budget: RFQs older than this skip unpriced (REJ_RFQ_STALE_QUEUE)")
+    live.add_argument("--submit-max-age-sec", type=float, default=25.0,
+                      help="Pre-submit age ceiling: RFQs older than this abort before the POST (REJ_RFQ_STALE_SUBMIT)")
     return ap
 
 
