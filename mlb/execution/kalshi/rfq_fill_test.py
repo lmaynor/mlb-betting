@@ -28,8 +28,9 @@ from pathlib import Path
 from typing import Callable, Mapping
 
 from ev.kalshi_rfq_filter import FilterConfig, RFQFilterState, classify_rfq_record
-from ev.kalshi_rfq_pricer import QuoteDecision, parse_rfq
+from ev.kalshi_rfq_pricer import REJ_NO_EDGE, QuoteDecision, floor_to_tick, parse_rfq
 from mlb.execution.kalshi.client import KalshiAPIError, ProductionNotEnabled
+from mlb.execution.kalshi.fees import taker_fee
 from mlb.execution.kalshi.espn_tipoff import GameStateSnapshot, TipoffGate
 from mlb.execution.kalshi.rfq_client import RFQProdQuoteClient
 from mlb.execution.kalshi.rfq_maker import (
@@ -68,6 +69,14 @@ CLAIMED_RFQ_SET_MAX = 100_000
 @dataclass(frozen=True)
 class FillTestConfig:
     per_quote_collateral_cap: float = 10.00
+    # Tier-aware per-quote raise (Luc, Nov 27, 2026, on Neon's RUL-20261127b
+    # recommendation: at ~90c NO prices a $10 cap covers ~11 contracts, which
+    # locks the quoter out of all but $1-$2 micro-stakes): in caps_only_test
+    # mode a Tier A fire (zero unpriced legs) may post up to this cap; Tier B
+    # (1-3 unpriced legs, strict bound) keeps the flat cap above. Kelly mode
+    # ignores this field -- the paper/evidence path keeps the flat cap for
+    # both tiers, so Window-1 grading is unchanged.
+    tier_a_per_quote_cap: float = 40.00
     aggregate_cap_abs: float = 100.00
     f0: float = 0.25                      # ratified base Kelly scalar (spec Section 3)
     tier_b_sizing: float = 0.75           # ratified Tier B live sizing (spec Section 4)
@@ -80,6 +89,26 @@ class FillTestConfig:
     submit_max_age_sec: float = 25.0      # pre-submit age ceiling: older RFQs abort before the POST (Neon P2)
     reconcile_min_checks: int = 2         # ambiguous-submit reconcile: venue checks before a not-found release
     reconcile_min_span_sec: float = 60.0  # ...spanning at least this long (covers venue read-after-write lag)
+    # Thin pricing (Luc, Nov 27, 2026: "price thin in general... compound pennies";
+    # schedule per Neon RUL-20261127b): in the live caps_only_test path the
+    # submitted NO price is the conservative fair minus a TAIL-AWARE shade,
+    # replacing the shared pricer's fat demanded edge (1.5c/leg, 3.5c floor, 6c
+    # cap). A flat shade is a 20-50% tax on the buyer's YES price at the
+    # longshot tails where this flow lives (fair NO 90-95c), so the shade scales
+    # with the YES price; thin_shade_cents is the schedule's MID-BAND ANCHOR and
+    # the other bands derive from it (see _thin_schedule). The bar stays in the
+    # pricer and the paper filter untouched -- it is Window-1 evidence design,
+    # not a price policy. Range-checked at live startup (start() refuses when
+    # any schedule value falls outside [0, 5]), deliberately NOT in
+    # __post_init__: the refusal is a session-level fail-closed with a
+    # SESSION_START_REFUSED record, like the caps refusal.
+    thin_shade_cents: float = 1.0
+    # Resting-quote TTL (RUL-20261127b): an unaccepted quote older than this is
+    # venue-cancelled so its collateral recycles to fresh flow instead of
+    # locking the aggregate cap until the venue's ~3h auto-close. A buyer who
+    # has not accepted within the TTL is gone (retail parlay execution is
+    # synchronous). Enforced by cancel_expired_quotes() on the runner's sweep.
+    quote_ttl_sec: float = 60.0
 
     def __post_init__(self) -> None:
         if self.sizing_mode not in ("kelly", "caps_only_test"):
@@ -94,6 +123,10 @@ class FillTestConfig:
             raise ValueError(f"reconcile_min_checks must be >= 1, got {self.reconcile_min_checks}")
         if self.reconcile_min_span_sec < 0:
             raise ValueError(f"reconcile_min_span_sec must be >= 0, got {self.reconcile_min_span_sec}")
+        if self.quote_ttl_sec <= 0:
+            raise ValueError(f"quote_ttl_sec must be > 0, got {self.quote_ttl_sec}")
+        if self.tier_a_per_quote_cap <= 0:
+            raise ValueError(f"tier_a_per_quote_cap must be > 0, got {self.tier_a_per_quote_cap}")
 
 
 class GcsFlagSource:
@@ -169,6 +202,9 @@ class QuoteEvaluation:
     kelly_mode_limit: float = 0.0
     caps_mode_limit: float = 0.0
     would_quote_other_mode: bool = False
+    # The per-quote cap this evaluation actually applied (tier-aware in caps
+    # mode), so a PER_QUOTE_CAP record names the cap it enforced.
+    per_quote_cap: float = 0.0
 
 
 @dataclass
@@ -263,6 +299,69 @@ class _PendingSubmit:
     error: str
     checks: int = 0
     first_check_ts: float | None = None
+    # Thin-pricing shadow (the bar price this submit would have carried before
+    # the thin re-derivation, and the shade applied; None in Kelly mode), so
+    # SUBMIT_AMBIGUOUS / SUBMIT_RECONCILED records grade thin-vs-bar too.
+    bar_price_cents: float | None = None
+    thin_shade_cents: float | None = None
+    thin_band: str | None = None
+
+
+def _thin_schedule(anchor_cents: float) -> dict[str, float]:
+    """Tail-aware shade schedule (Neon RUL-20261127b, adopted by Luc Nov 27, 2026).
+
+    A flat shade on the NO side is a 20-50% tax on the buyer's YES price at the
+    longshot tails where this flow lives (fair NO 90-95c = YES 5-10c), so the
+    shade scales with the YES price instead. `anchor_cents` is the config's
+    mid-band value; the other bands derive from it, reproducing the ratified
+    schedule at the default anchor of 1.0: low 2c, mid 1c, tail-with-correlation
+    0c, tail-without 1c. Values are RAW (tail_corr is anchor - 1, negative for
+    an anchor below 1): live startup refuses any schedule with a value outside
+    [0, 5], and the applied tail_corr shade is floored at 0 at use time.
+    """
+    return {
+        "low": anchor_cents + 1.0,
+        "mid": anchor_cents,
+        "tail_corr": anchor_cents - 1.0,
+        "tail": anchor_cents,
+    }
+
+
+def _thin_shade_for(fair_no_cents: float, d: QuoteDecision, anchor_cents: float) -> tuple[str, float]:
+    """Pick the (band, shade_cents) for a combo decision under the schedule.
+
+    Bands key on the fair NO price in cents (the conservative fair the quote
+    derives from): below 86 the YES price is fat enough to carry anchor+1c;
+    86-92 takes the anchor; at 93+ the YES price is 7c or less, where even the
+    anchor is a 14%+ buyer tax, so the shade drops to anchor-1 ONLY when the
+    copula joint exceeds the independent-legs product (positive correlation:
+    independent pricers overprice NO there, so quoting copula fair still holds
+    hidden edge). The product runs over the decision's leg snapshots (p_leg,
+    the side-adjusted leg fairs -- the same legs the joint covers); a missing
+    snapshot fails to the full anchor shade, never to the discount. A sub-50
+    fair cannot occur for a combo that passed the pricer's longshot gate
+    (p_cons <= 0.35 leaves fair NO >= 65c) and takes the low band if one ever
+    appears.
+    """
+    schedule = _thin_schedule(anchor_cents)
+    if fair_no_cents < 86.0:
+        return "low", schedule["low"]
+    if fair_no_cents < 93.0:
+        return "mid", schedule["mid"]
+    product: float | None = 1.0
+    for leg in d.legs or ():
+        p_leg = leg.get("p_leg") if isinstance(leg, dict) else None
+        if p_leg is None:
+            product = None
+            break
+        product *= float(p_leg)
+    corr_lift = product is not None and d.p_yes_true is not None and float(d.p_yes_true) > product + 1e-9
+    if corr_lift:
+        # Floored at 0 at use: a validated live start already guarantees
+        # tail_corr >= 0 (anchor >= 1); the floor keeps an unvalidated
+        # (dry-run) config from ever pricing through fair.
+        return "tail_corr", max(0.0, schedule["tail_corr"])
+    return "tail", schedule["tail"]
 
 
 def evaluate_fire(
@@ -276,6 +375,13 @@ def evaluate_fire(
 ) -> QuoteEvaluation:
     """Pure 10-step gate pipeline in exact spec order (first failure wins)."""
     headroom = min(balance, cfg.aggregate_cap_abs) - committed
+    # Tier-aware per-quote cap: a Tier A fire's cap is cfg.tier_a_per_quote_cap
+    # in caps_only_test mode (the live raise); every other combination -- Tier
+    # B in caps mode, both tiers in Kelly mode -- uses the flat cap. The caps
+    # mode's shadow limit always reflects the tier cap, so would-quote
+    # telemetry grades the live policy faithfully from either mode.
+    tier_cap = cfg.tier_a_per_quote_cap if view.fire_tier == "A" else cfg.per_quote_collateral_cap
+    applied_cap = tier_cap if cfg.sizing_mode == "caps_only_test" else cfg.per_quote_collateral_cap
 
     def _skip(
         reason: str,
@@ -300,6 +406,7 @@ def evaluate_fire(
             kelly_mode_limit=kelly_mode_limit,
             caps_mode_limit=caps_mode_limit,
             would_quote_other_mode=would_quote_other_mode,
+            per_quote_cap=applied_cap,
         )
 
     if view.primary_class != "DENOMINATOR":
@@ -324,7 +431,7 @@ def evaluate_fire(
         ceiling = balance * cfg.f0 * float(view.taper_weight) * sizing * kf
 
     kelly_mode_limit = min(ceiling, cfg.per_quote_collateral_cap, headroom)
-    caps_mode_limit = min(cfg.per_quote_collateral_cap, headroom)
+    caps_mode_limit = min(tier_cap, headroom)
     would_pass_kelly = view.collateral <= ceiling + 1e-9
     other_limit = caps_mode_limit if cfg.sizing_mode == "kelly" else kelly_mode_limit
     would_quote_other_mode = bool(gate_ok and view.collateral <= other_limit + 1e-9)
@@ -337,7 +444,7 @@ def evaluate_fire(
 
     if cfg.sizing_mode == "kelly" and view.collateral > ceiling + 1e-9:
         return _skip("KELLY_CEILING", ceiling, **shadow_kw)
-    if view.collateral > cfg.per_quote_collateral_cap + 1e-9:
+    if view.collateral > applied_cap + 1e-9:
         return _skip("PER_QUOTE_CAP", ceiling, **shadow_kw)
     if view.collateral > headroom + 1e-9:
         return _skip("AGGREGATE_CAP", ceiling, **shadow_kw)
@@ -354,6 +461,7 @@ def evaluate_fire(
         headroom=headroom,
         committed_after=committed + view.collateral,
         sizing_mode=cfg.sizing_mode,
+        per_quote_cap=applied_cap,
         **shadow_kw,
     )
 
@@ -676,6 +784,35 @@ class FillTestQuoter:
                 raise RuntimeError(
                     "caps_only_test refuses to start: bankroll/cap above the $200 test limit"
                 )
+            _thin_sched = _thin_schedule(float(self.cfg.thin_shade_cents))
+            if (
+                self.cfg.sizing_mode == "caps_only_test"
+                and getattr(self.maker, "mode", None) == "live"
+                and any(v < 0.0 or v > 5.0 for v in _thin_sched.values())
+            ):
+                # Thin-pricing config guard (Luc, Nov 27, 2026; schedule per
+                # RUL-20261127b): EVERY schedule value must sit in [0, 5] -- a
+                # negative value quotes THROUGH fair (paying the requester to
+                # take our quote) and a value above 5c is no longer thin by
+                # any definition. With the bands deriving from the anchor this
+                # admits anchors in [1, 4]. Refused at live startup exactly
+                # like the caps limit: a SESSION_START_REFUSED record, then a
+                # raise, before intake.
+                self.decision_log.record({
+                    "event": "SESSION_START_REFUSED",
+                    "rfq_id": "",
+                    "outcome": "SESSION_START_REFUSED",
+                    "reason": "THIN_SHADE_INVALID",
+                    "balance": self.balance,
+                    "thin_shade_cents": self.cfg.thin_shade_cents,
+                    "thin_schedule_cents": _thin_sched,
+                    "sizing_mode": self.cfg.sizing_mode,
+                })
+                raise RuntimeError(
+                    "caps_only_test live start refuses: every thin-schedule value must be in "
+                    f"[0, 5] cents (anchor in [1, 4]); got anchor {self.cfg.thin_shade_cents} "
+                    f"-> schedule {_thin_sched}"
+                )
             # Hydration BEFORE intake opens (Neon P1): seed the exposure book and
             # the claim set from the venue's live state, so a restart (or the host
             # swap) can never re-quote an RFQ that already carries a resting quote
@@ -689,6 +826,16 @@ class FillTestQuoter:
                 "reason": "",
                 "balance": self.balance,
                 "sizing_mode": self.cfg.sizing_mode,
+                "thin_shade_cents": (
+                    self.cfg.thin_shade_cents if self.cfg.sizing_mode == "caps_only_test" else None
+                ),
+                "thin_schedule_cents": (
+                    _thin_schedule(float(self.cfg.thin_shade_cents))
+                    if self.cfg.sizing_mode == "caps_only_test" else None
+                ),
+                "quote_ttl_sec": self.cfg.quote_ttl_sec,
+                "per_quote_collateral_cap": self.cfg.per_quote_collateral_cap,
+                "tier_a_per_quote_cap": self.cfg.tier_a_per_quote_cap,
                 "enabled": enabled,
                 "stopped": stopped,
                 "readable": readable,
@@ -783,10 +930,14 @@ class FillTestQuoter:
             if contracts and (yes_bid is not None or no_bid is not None):
                 collateral = contracts * max(yes_bid or 0.0, no_bid or 0.0)
             if not collateral or collateral <= 0:
-                collateral = float(self.cfg.per_quote_collateral_cap)
+                # Conservative hold: the largest per-quote cap a live quote
+                # could carry (the Tier A cap in caps mode), so an
+                # unreconstructable quote can never understate committed.
+                collateral = float(max(self.cfg.per_quote_collateral_cap,
+                                       self.cfg.tier_a_per_quote_cap))
                 log.warning(
                     "hydration: venue quote %s on %s has no ledger row and no "
-                    "reconstructable collateral; holding the per-quote cap $%.2f",
+                    "reconstructable collateral; holding the max per-quote cap $%.2f",
                     quote_id, rfq_id, collateral,
                 )
             with self._exposure_lock:
@@ -883,6 +1034,64 @@ class FillTestQuoter:
         """
         return self._evaluate_rfq_created(msg, received_ts, queue_wait_sec=0.0)
 
+    def _apply_thin_pricing(self, d: QuoteDecision, rfq) -> tuple[QuoteDecision, dict | None]:
+        """Re-derive a quoted combo decision at the thin shade (live caps_only_test).
+
+        The shared pricer's combo derivation sets the NO bid off the conservative
+        joint fair (1 - p_yes_cons) minus a fat demanded edge (1.5c per leg,
+        floored at 3.5c, capped at 6c). That bar is Window-1 evidence design,
+        not a money-making price policy, and the pricer is shared with the
+        paper filter and tape grading, so the bar stays there untouched. Here,
+        in the live test path only, the SAME derivation is re-run with the
+        demanded edge replaced by the tail-aware shade schedule (RUL-20261127b;
+        see _thin_shade_for): the same fair (Tier B's strict p-bar_u = 1.0
+        bound lives inside p_yes_cons and is inherited unchanged -- the shade
+        applies on top of the bounded fair exactly as on Tier A's), the same
+        tick flooring, the same 0.99 cap, and the pricer's own
+        contracts/collateral arithmetic (a cash-denominated RFQ buys more
+        contracts at the thinner YES price, floor+1 rounding unchanged). EV
+        and ROI are recomputed at the submitted price so the ledger grades the
+        quote actually sent. Returns (decision, thin_info) where thin_info is
+        {"shade_cents": applied shade, "band": band name} or None when
+        unapplied (a non-combo decision or one without a conservative joint;
+        singles are off in the deployed PricerConfig and keep the pricer
+        derivation).
+        """
+        if d.kind != "combo" or d.p_yes_cons is None:
+            return d, None
+        pcfg = getattr(self.pricer, "cfg", None)
+        tick = float(getattr(pcfg, "tick", 0.01) or 0.01)
+        fair_no = 1.0 - float(d.p_yes_cons)
+        band, shade_cents = _thin_shade_for(fair_no * 100.0, d, float(self.cfg.thin_shade_cents))
+        shade = shade_cents / 100.0
+        no_bid = min(0.99, floor_to_tick(fair_no - shade, tick))
+        thin_info = {"shade_cents": shade_cents, "band": band}
+        if no_bid <= 0.0:
+            # Mirror the pricer's own REJ_NO_EDGE: no positive bid exists at
+            # this fair. Unreachable for a combo that passed the pricer's
+            # longshot gate (p_cons <= 0.35 leaves fair_NO >= 0.65), but the
+            # fail-closed shape is kept rather than ever quoting at 0.
+            return replace(d, action="REJECT", reason=REJ_NO_EDGE, no_bid=no_bid, collateral=0.0), thin_info
+        contracts = d.contracts
+        if not rfq.contracts and rfq.target_cost:
+            # Cash-denominated RFQ: the pricer's contract count at the
+            # SUBMITTED price (floor + 1, RUL-20261126 item 2, unchanged).
+            contracts = math.floor(rfq.target_cost / max(1.0 - no_bid, tick)) + 1
+        collateral = (contracts or 0.0) * no_bid
+        ev = (1.0 - float(d.p_yes_true)) - no_bid if d.p_yes_true is not None else d.ev_per_contract
+        fee_mult = float(getattr(pcfg, "maker_fee_mult", 0.5) or 0.5)
+        fee = taker_fee(no_bid, 100, fee_mult) / 100.0
+        roi = (ev - fee) / no_bid if ev is not None else d.roi_on_collateral
+        return replace(
+            d,
+            no_bid=no_bid,
+            edge=shade,
+            ev_per_contract=ev,
+            roi_on_collateral=roi,
+            contracts=contracts,
+            collateral=collateral,
+        ), thin_info
+
     def _evaluate_rfq_created(
         self,
         msg: dict,
@@ -951,6 +1160,24 @@ class FillTestQuoter:
             return None
 
         d = self.pricer.price(rfq, now)
+        bar_no_bid = d.no_bid
+        thin_info: dict | None = None
+        if d.quoted and self.cfg.sizing_mode == "caps_only_test":
+            # Thin pricing (Luc, Nov 27, 2026): the live test path re-derives
+            # the submitted price at the tail-aware shade schedule off the
+            # same fair the pricer used, replacing ONLY its demanded edge.
+            # Kelly mode (the paper/evidence path) never reaches this and
+            # keeps the bar price. bar_no_bid keeps the pre-thin price for the
+            # shadow fields below; thin_shade_cents on the records is the
+            # APPLIED shade for this quote and thin_band the schedule band
+            # that produced it.
+            d, thin_info = self._apply_thin_pricing(d, rfq)
+        price_shadow = {
+            "price_cents": round(float(d.no_bid) * 100.0, 4),
+            "bar_price_cents": round(float(bar_no_bid) * 100.0, 4),
+            "thin_shade_cents": thin_info["shade_cents"] if thin_info else None,
+            "thin_band": thin_info["band"] if thin_info else None,
+        }
         if not d.quoted:
             self.decision_log.record({
                 "event": "EVALUATION",
@@ -995,6 +1222,7 @@ class FillTestQuoter:
             "would_pass_kelly": ev.would_pass_kelly,
             "kelly_mode_limit": ev.kelly_mode_limit,
             "caps_mode_limit": ev.caps_mode_limit,
+            "per_quote_cap": ev.per_quote_cap,
             "would_quote_other_mode": ev.would_quote_other_mode,
             "ts": now,
         })
@@ -1030,6 +1258,7 @@ class FillTestQuoter:
                     "would_pass_kelly": ev.would_pass_kelly,
                     "kelly_mode_limit": ev.kelly_mode_limit,
                     "caps_mode_limit": ev.caps_mode_limit,
+                    "per_quote_cap": ev.per_quote_cap,
                     "would_quote_other_mode": ev.would_quote_other_mode,
                     "ts": now,
                 })
@@ -1056,6 +1285,9 @@ class FillTestQuoter:
             age_at_submit=None,
             failed_ts=now,
             error="",
+            bar_price_cents=price_shadow["bar_price_cents"],
+            thin_shade_cents=price_shadow["thin_shade_cents"],
+            thin_band=price_shadow["thin_band"],
         )
         resolved = False
         try:
@@ -1138,6 +1370,7 @@ class FillTestQuoter:
                         "rfq_age_at_submit_sec": age_at_submit,
                         "rfq_created_ts": created_ts,
                         "queue_wait_sec": queue_wait_sec,
+                        **price_shadow,
                         "ts": now,
                     })
                     return replace(ev, outcome="SKIPPED", reason="SUBMIT_ERROR", committed_after=committed_now)
@@ -1208,10 +1441,12 @@ class FillTestQuoter:
                 "would_pass_kelly": ev.would_pass_kelly,
                 "kelly_mode_limit": ev.kelly_mode_limit,
                 "caps_mode_limit": ev.caps_mode_limit,
+                "per_quote_cap": ev.per_quote_cap,
                 "would_quote_other_mode": ev.would_quote_other_mode,
                 "rfq_age_at_submit_sec": age_at_submit,
                 "rfq_created_ts": created_ts,
                 "queue_wait_sec": queue_wait_sec,
+                **price_shadow,
                 "ts": now,
             })
             # An acceptance may have raced this POST and been buffered (Neon P0):
@@ -1257,6 +1492,10 @@ class FillTestQuoter:
             "rfq_age_at_submit_sec": ctx.age_at_submit,
             "rfq_created_ts": ctx.created_ts,
             "queue_wait_sec": ctx.queue_wait_sec,
+            "price_cents": round(float(ctx.decision.no_bid) * 100.0, 4),
+            "bar_price_cents": ctx.bar_price_cents,
+            "thin_shade_cents": ctx.thin_shade_cents,
+            "thin_band": ctx.thin_band,
             "ts": self._clock(),
         })
 
@@ -1341,6 +1580,10 @@ class FillTestQuoter:
                     "rfq_age_at_submit_sec": ctx.age_at_submit,
                     "rfq_created_ts": ctx.created_ts,
                     "queue_wait_sec": ctx.queue_wait_sec,
+                    "price_cents": round(float(d.no_bid) * 100.0, 4),
+                    "bar_price_cents": ctx.bar_price_cents,
+                    "thin_shade_cents": ctx.thin_shade_cents,
+                    "thin_band": ctx.thin_band,
                     "ts": now,
                 })
                 resolved.append(rfq_id)
@@ -1372,6 +1615,10 @@ class FillTestQuoter:
                     "committed_after": committed_after,
                     "size_fields": ctx.size_fields,
                     "sizing_mode": ctx.evaluation.sizing_mode,
+                    "price_cents": round(float(ctx.decision.no_bid) * 100.0, 4),
+                    "bar_price_cents": ctx.bar_price_cents,
+                    "thin_shade_cents": ctx.thin_shade_cents,
+                    "thin_band": ctx.thin_band,
                     "ts": now,
                 })
                 self._drop_buffered_acceptance(rfq_id, "RECONCILE_NOT_FOUND")
@@ -1672,6 +1919,51 @@ class FillTestQuoter:
                 "committed_after": committed_after,
                 "ts": self._clock(),
             })
+
+    def cancel_expired_quotes(self) -> int:
+        """TTL-cancel resting quotes older than cfg.quote_ttl_sec (RUL-20261127b).
+
+        Retail parlay execution is synchronous: a buyer who has not accepted
+        within the TTL is gone, and an unaccepted quote otherwise rests until
+        the venue's ~3h auto-close, locking its collateral out of the
+        aggregate cap the whole time. The venue cancel is real
+        (RFQProdQuoteClient.delete_quote -> DELETE /communications/quotes/{id},
+        the same call the maker's cancel path uses). The exposure hold is
+        released ONLY on venue confirmation: a failed delete keeps the quote
+        and its hold untouched for the next sweep (fail closed, never a
+        bookkeeping-only release). Only ledger state "open" (resting,
+        unaccepted) is eligible -- accepted/confirmed quotes belong to the
+        3-second confirm path and are never TTL-cancelled. Live mode only;
+        the runner calls this on its 60-second sweep cadence.
+        """
+        if getattr(self.maker, "mode", None) != "live" or self.client is None:
+            return 0
+        now = self._clock()
+        cancelled = 0
+        for q in self.ledger.quotes_in("live", ("open",)):
+            age = now - float(q["ts_epoch"])
+            if age < self.cfg.quote_ttl_sec:
+                continue
+            try:
+                self.client.delete_quote(q["quote_id"])
+            except Exception:  # noqa: BLE001 -- not venue-confirmed: hold stays, retry next sweep
+                continue
+            self.ledger.set_state(q["quote_id"], "cancelled", "QUOTE_TTL")
+            with self._exposure_lock:
+                self.exposure.release(q["quote_id"])
+            self.decision_log.record({
+                "event": "QUOTE_TTL_CANCELLED",
+                "rfq_id": q["rfq_id"],
+                "outcome": "QUOTE_TTL_CANCELLED",
+                "reason": "QUOTE_TTL",
+                "quote_id": q["quote_id"],
+                "age_sec": round(age, 1),
+                "collateral": float(q["collateral"]),
+                "quote_ttl_sec": self.cfg.quote_ttl_sec,
+                "ts": now,
+            })
+            cancelled += 1
+        return cancelled
 
     def sweep_settlements(self, settlements) -> list[str]:
         """Release filled-unsettled exposure for every quote whose market has settled.

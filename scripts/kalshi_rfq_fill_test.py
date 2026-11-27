@@ -325,6 +325,9 @@ async def _run_live_async(args) -> int:
         eval_workers=args.eval_workers,
         queue_max_age_sec=args.queue_max_age_sec,
         submit_max_age_sec=args.submit_max_age_sec,
+        thin_shade_cents=args.thin_shade_cents,
+        quote_ttl_sec=args.quote_ttl_sec,
+        tier_a_per_quote_cap=args.tier_a_per_quote_cap,
     )
     key_id, pem = _read_prod_credentials()
     client = build_prod_client(key_id, pem)
@@ -430,6 +433,12 @@ async def _run_live_async(args) -> int:
                     log.info("pending-submit reconcile resolved %d rfq(s): %s", len(resolved), resolved)
             except Exception as exc:  # noqa: BLE001
                 log.warning("pending-submit reconcile failed: %r", exc)
+            try:
+                ttl_cancelled = await asyncio.to_thread(quoter.cancel_expired_quotes)
+                if ttl_cancelled:
+                    log.info("quote TTL sweep cancelled %d expired quote(s)", ttl_cancelled)
+            except Exception as exc:  # noqa: BLE001
+                log.warning("quote TTL sweep failed: %r", exc)
 
     async def reload_props():
         while True:
@@ -526,6 +535,16 @@ def build_parser() -> argparse.ArgumentParser:
                       help="Dequeue age budget: RFQs older than this skip unpriced (REJ_RFQ_STALE_QUEUE)")
     live.add_argument("--submit-max-age-sec", type=float, default=25.0,
                       help="Pre-submit age ceiling: RFQs older than this abort before the POST (REJ_RFQ_STALE_SUBMIT)")
+    live.add_argument("--thin-shade-cents", type=float, default=1.0,
+                      help="Thin pricing (caps_only_test live path): the shade schedule's mid-band anchor in "
+                           "cents; the submitted NO price is fair minus the band's shade, replacing the pricer's "
+                           "demanded edge; live startup refuses when any schedule value falls outside [0, 5]")
+    live.add_argument("--quote-ttl-sec", type=float, default=60.0,
+                      help="Resting-quote TTL: unaccepted quotes older than this are venue-cancelled on the "
+                           "sweep cadence so their collateral recycles to fresh flow (RUL-20261127b)")
+    live.add_argument("--tier-a-per-quote-cap", type=float, default=40.0,
+                      help="Tier A per-quote collateral cap in caps_only_test mode (zero unpriced legs); "
+                           "Tier B keeps the flat $10 per-quote cap (Luc, Nov 27, 2026)")
     return ap
 
 
