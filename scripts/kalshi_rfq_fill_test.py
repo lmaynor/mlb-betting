@@ -42,6 +42,7 @@ from mlb.execution.kalshi.espn_tipoff import (  # noqa: E402
 )
 from mlb.execution.kalshi.rfq_client import KalshiRFQStream  # noqa: E402
 from mlb.execution.kalshi.rfq_fill_test import (  # noqa: E402
+    CREATOR_USER_ID_ENV,
     ENABLE_ENV,
     DecisionLog,
     FillTestConfig,
@@ -328,6 +329,9 @@ async def _run_live_async(args) -> int:
         thin_shade_cents=args.thin_shade_cents,
         quote_ttl_sec=args.quote_ttl_sec,
         tier_a_per_quote_cap=args.tier_a_per_quote_cap,
+        # Explicit override only; when unset the quoter bootstraps our user id
+        # from a single-quote read of a ledger quote id (see _resolve_creator_user_id).
+        creator_user_id=os.environ.get(CREATOR_USER_ID_ENV) or None,
     )
     key_id, pem = _read_prod_credentials()
     client = build_prod_client(key_id, pem)

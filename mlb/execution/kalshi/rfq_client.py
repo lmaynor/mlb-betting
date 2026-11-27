@@ -18,6 +18,14 @@ Wire facts (verified against docs.kalshi.com 2026-10-25; the original spec diffe
     `mve_selected_legs` = [{event_ticker, market_ticker, side}]; contracts_fp / target_cost_dollars size it.
   * WS channel "communications" events: rfq_created, rfq_deleted, quote_created, quote_accepted
     (carries accepted_side, yes_bid_dollars, no_bid_dollars, contracts_accepted_fp), quote_executed.
+  * GET /communications/quotes REQUIRES a creator filter: without creator_user_id or
+    rfq_creator_user_id it returns HTTP 403 "Either creator_user_id or rfq_creator_user_id must be
+    filled." (verified live 2026-11-27, when an unfiltered call failed the fill-test quoter's
+    startup hydration closed). A quote object carries BOTH creator_user_id (the quote's maker)
+    and rfq_creator_user_id. GET /communications/quotes/{quote_id} needs no filter and returns
+    the quote with its creator_user_id, which is how a maker bootstraps its own id from any
+    quote id it already knows. GET /communications/id is NOT that id: it returns the public
+    communications id, a salted-hash pseudonym distinct from the user id the filter compares.
 """
 
 from __future__ import annotations
@@ -85,6 +93,29 @@ class _RFQReads:
                 break
         return out[:limit]
 
+    def get_quote(self, quote_id: str) -> dict:
+        """One quote by id. Needs NO creator filter (unlike the list read) and the
+        response stamps creator_user_id on the quote, so a maker can bootstrap its
+        own user id from any quote id it already knows (e.g. its ledger)."""
+        data = self.request("GET", f"/communications/quotes/{quote_id}")
+        if isinstance(data, dict):
+            inner = data.get("quote")
+            if isinstance(inner, dict):
+                return inner
+            return data
+        return {}
+
+    def get_quotes(self, status: str = "open", creator_user_id: str | None = None) -> list[dict]:
+        """List quotes. THE shared implementation for every RFQ client (demo,
+        production quoting, read-only): the venue rejects an unfiltered list read
+        with HTTP 403, so callers listing their OWN quotes must pass
+        creator_user_id (see FillTestQuoter._resolve_creator_user_id)."""
+        params: dict = {"status": status}
+        if creator_user_id:
+            params["creator_user_id"] = creator_user_id
+        data = self.request("GET", "/communications/quotes", params=params)
+        return data.get("quotes", []) or []
+
 
 class RFQReadOnlyClient(_RFQReads, KalshiClient):
     """Signed GETs against PRODUCTION for tape recording. It has NO create_quote / confirm_quote / delete_quote, and
@@ -130,21 +161,12 @@ class RFQClient(_RFQReads, _RFQQuoting, KalshiClient):
                 "enables production.")
         super().__init__(env, key_id, private_key_pem, **kw)
 
-    # ---- queries ----
-    def get_quotes(self, status: str = "open") -> list[dict]:
-        data = self.request("GET", "/communications/quotes", params={"status": status})
-        return data.get("quotes", []) or []
-
 
 class RFQProdQuoteClient(_RFQReads, _RFQQuoting, KalshiClient):
     """Signed production RFQ quoting client. Arm-flag enforcement lives in KalshiClient."""
 
     def __init__(self, key_id: str | None, private_key_pem: bytes | None, **kw):
         super().__init__(PROD_QUOTES_ENV, key_id, private_key_pem, **kw)
-
-    def get_quotes(self, status: str = "open") -> list[dict]:
-        data = self.request("GET", "/communications/quotes", params={"status": status})
-        return data.get("quotes", []) or []
 
 
 # --------------------------------------------------------------------------------------------- WebSocket
