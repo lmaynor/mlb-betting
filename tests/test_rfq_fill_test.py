@@ -974,7 +974,8 @@ def test_pricer_and_filter_min_max_legs_parity():
 def test_caps_only_mode_quotes_past_kelly_ceiling():
     # Reuse test_taper_ceiling numbers: balance=100, collateral=4.50, taper=0.25, tier A, no_bid=0.60, p_yes_true=0.20
     kelly_cfg = FillTestConfig(sizing_mode="kelly")
-    caps_cfg = FillTestConfig(sizing_mode="caps_only_test", per_quote_collateral_cap=5.00)
+    caps_cfg = FillTestConfig(sizing_mode="caps_only_test", per_quote_collateral_cap=5.00,
+                              tier_a_per_quote_cap=5.00)
     view = _view(collateral=4.50, contracts=7.5, no_bid=0.60, p_yes_true=0.20, fire_tier="A", taper_weight=0.25)
 
     ev_k = evaluate_fire(view, cfg=kelly_cfg, balance=100.0, committed=0.0, gate_ok=True, gate_reason="")
@@ -1008,7 +1009,8 @@ def test_caps_only_tier_b_multiplier_not_applied():
 
 
 def test_caps_only_still_enforces_hard_caps():
-    caps_cfg = FillTestConfig(sizing_mode="caps_only_test", per_quote_collateral_cap=5.00)
+    caps_cfg = FillTestConfig(sizing_mode="caps_only_test", per_quote_collateral_cap=5.00,
+                              tier_a_per_quote_cap=5.00)
     ev_pq = evaluate_fire(
         _view(collateral=5.50, contracts=11.0, no_bid=0.50, p_yes_true=0.01),
         cfg=caps_cfg, balance=21.0, committed=0.0, gate_ok=True, gate_reason="",
@@ -1018,6 +1020,53 @@ def test_caps_only_still_enforces_hard_caps():
     ev_agg = evaluate_fire(
         _view(collateral=4.00, contracts=8.0, no_bid=0.50, p_yes_true=0.01),
         cfg=caps_cfg, balance=21.0, committed=18.0, gate_ok=True, gate_reason="",
+    )
+    assert ev_agg.outcome == "SKIPPED" and ev_agg.reason == "AGGREGATE_CAP"
+
+
+def test_caps_only_tier_a_per_quote_cap_raised():
+    # Luc, Nov 27, 2026 (RUL-20261127b): Tier A per-quote cap $40 in caps
+    # mode; Tier B stays $10; Kelly mode keeps the flat $10 for both tiers.
+    caps_cfg = FillTestConfig(sizing_mode="caps_only_test")
+    # Tier A needing $25: admitted (was PER_QUOTE_CAP at the flat $10).
+    ev_a25 = evaluate_fire(
+        _view(collateral=25.00, contracts=50.0, no_bid=0.50, p_yes_true=0.01, fire_tier="A"),
+        cfg=caps_cfg, balance=171.0, committed=0.0, gate_ok=True, gate_reason="",
+    )
+    assert ev_a25.outcome == "QUOTED" and ev_a25.per_quote_cap == pytest.approx(40.0)
+    assert ev_a25.caps_mode_limit == pytest.approx(40.0)
+    # Tier A at exactly $40 admitted; $40.01 rejected, cap named on the eval.
+    ev_a40 = evaluate_fire(
+        _view(collateral=40.00, contracts=80.0, no_bid=0.50, p_yes_true=0.01, fire_tier="A"),
+        cfg=caps_cfg, balance=171.0, committed=0.0, gate_ok=True, gate_reason="",
+    )
+    assert ev_a40.outcome == "QUOTED"
+    ev_a_over = evaluate_fire(
+        _view(collateral=40.01, contracts=80.0, no_bid=0.50, p_yes_true=0.01, fire_tier="A"),
+        cfg=caps_cfg, balance=171.0, committed=0.0, gate_ok=True, gate_reason="",
+    )
+    assert ev_a_over.outcome == "SKIPPED" and ev_a_over.reason == "PER_QUOTE_CAP"
+    assert ev_a_over.per_quote_cap == pytest.approx(40.0)
+    # Tier B needing $25: still rejected at the flat $10.
+    ev_b25 = evaluate_fire(
+        _view(collateral=25.00, contracts=50.0, no_bid=0.50, p_yes_true=0.01, fire_tier="B"),
+        cfg=caps_cfg, balance=171.0, committed=0.0, gate_ok=True, gate_reason="",
+    )
+    assert ev_b25.outcome == "SKIPPED" and ev_b25.reason == "PER_QUOTE_CAP"
+    assert ev_b25.per_quote_cap == pytest.approx(10.0)
+    # Kelly mode: Tier A $25 still hits the flat cap (the raise is live-only).
+    ev_k = evaluate_fire(
+        _view(collateral=25.00, contracts=31.25, no_bid=0.80, p_yes_true=0.05, fire_tier="A"),
+        cfg=FillTestConfig(sizing_mode="kelly"), balance=500.0, committed=0.0,
+        gate_ok=True, gate_reason="",
+    )
+    assert ev_k.outcome == "SKIPPED" and ev_k.reason == "PER_QUOTE_CAP"
+    assert ev_k.per_quote_cap == pytest.approx(10.0)
+    # Aggregate accounting unchanged: the $100 committed ceiling binds a
+    # third $40 Tier A quote regardless of the raised per-quote cap.
+    ev_agg = evaluate_fire(
+        _view(collateral=40.00, contracts=80.0, no_bid=0.50, p_yes_true=0.01, fire_tier="A"),
+        cfg=caps_cfg, balance=171.0, committed=61.0, gate_ok=True, gate_reason="",
     )
     assert ev_agg.outcome == "SKIPPED" and ev_agg.reason == "AGGREGATE_CAP"
 
@@ -1085,7 +1134,7 @@ def test_decision_log_carries_size_fields(tmp_path):
 
 
 def test_shadow_fields_in_kelly_mode():
-    cfg = FillTestConfig(per_quote_collateral_cap=5.00)
+    cfg = FillTestConfig(per_quote_collateral_cap=5.00, tier_a_per_quote_cap=5.00)
     view = _view(collateral=4.50, contracts=7.5, no_bid=0.60, p_yes_true=0.20, fire_tier="A", taper_weight=1.0)
     ev = evaluate_fire(view, cfg=cfg, balance=100.0, committed=0.0, gate_ok=True, gate_reason="")
     assert ev.outcome == "QUOTED"
@@ -1329,8 +1378,14 @@ def test_pool_parallel_quotes_never_overspend_headroom(tmp_path):
     )
     book = InMemoryFairBook(clock=lambda: NOW)
     pricer = _SlowPricer(book, {}, delay=0.05)
+    # Thin-consistent fixture: p_yes_cons = 0.48 (fair NO 0.52, LOW schedule
+    # band), so the quoter's thin re-derivation submits
+    # floor_to_tick(0.52 - 0.02) = 0.50 and books 9 x 0.50 = 4.50 -- the
+    # arithmetic this test pins. The canned no_bid/collateral are the bar
+    # derivation on the same fair (floor_to_tick(0.52 - 0.035) = 0.48;
+    # 9 x 0.48 = 4.32).
     pricer.default_decision = _canned_decision(
-        no_bid=0.50, p_yes_true=0.01, contracts=9.0, collateral=4.50
+        no_bid=0.48, p_yes_true=0.46, contracts=9.0, collateral=4.32
     )
     quoter, client, log_path = _pool_quoter(tmp_path, cfg=cfg, pricer=pricer)
     try:
@@ -1361,18 +1416,27 @@ def test_pool_per_quote_cap_holds_under_parallel_load(tmp_path):
     cfg = FillTestConfig(
         sizing_mode="caps_only_test",
         per_quote_collateral_cap=10.0,
+        # The Tier A cap is pinned to $10 here: this test's subject is pool
+        # cap enforcement at a configured cap, not the production $40 default.
+        tier_a_per_quote_cap=10.0,
         aggregate_cap_abs=13.50,
         eval_workers=8,
     )
     book = InMemoryFairBook(clock=lambda: NOW)
     decisions = {
-        f"big{i}": _canned_decision(f"big{i}", no_bid=0.50, p_yes_true=0.01,
-                                    contracts=21.0, collateral=10.50)
+        f"big{i}": _canned_decision(f"big{i}", no_bid=0.48, p_yes_true=0.46,
+                                    contracts=21.0, collateral=10.08)
         for i in range(3)
     }
     pricer = _SlowPricer(book, decisions, delay=0.05)
+    # Thin-consistent fixture: p_yes_cons = 0.48 (fair NO 0.52, LOW schedule
+    # band), so the quoter's thin re-derivation submits
+    # floor_to_tick(0.52 - 0.02) = 0.50 and books 9 x 0.50 = 4.50 -- the
+    # arithmetic this test pins. The canned no_bid/collateral are the bar
+    # derivation on the same fair (floor_to_tick(0.52 - 0.035) = 0.48;
+    # 9 x 0.48 = 4.32).
     pricer.default_decision = _canned_decision(
-        no_bid=0.50, p_yes_true=0.01, contracts=9.0, collateral=4.50
+        no_bid=0.48, p_yes_true=0.46, contracts=9.0, collateral=4.32
     )
     quoter, client, log_path = _pool_quoter(tmp_path, cfg=cfg, pricer=pricer)
     try:
@@ -1395,8 +1459,14 @@ def test_pool_duplicate_delivery_evaluated_once(tmp_path):
     cfg = FillTestConfig(sizing_mode="caps_only_test", eval_workers=4)
     book = InMemoryFairBook(clock=lambda: NOW)
     pricer = _SlowPricer(book, {}, delay=0.05)
+    # Thin-consistent fixture: p_yes_cons = 0.48 (fair NO 0.52, LOW schedule
+    # band), so the quoter's thin re-derivation submits
+    # floor_to_tick(0.52 - 0.02) = 0.50 and books 9 x 0.50 = 4.50 -- the
+    # arithmetic this test pins. The canned no_bid/collateral are the bar
+    # derivation on the same fair (floor_to_tick(0.52 - 0.035) = 0.48;
+    # 9 x 0.48 = 4.32).
     pricer.default_decision = _canned_decision(
-        no_bid=0.50, p_yes_true=0.01, contracts=9.0, collateral=4.50
+        no_bid=0.48, p_yes_true=0.46, contracts=9.0, collateral=4.32
     )
     quoter, client, log_path = _pool_quoter(tmp_path, cfg=cfg, pricer=pricer)
     try:
@@ -1430,8 +1500,14 @@ def test_pool_stale_queue_skip(tmp_path):
     cfg = FillTestConfig(sizing_mode="caps_only_test", eval_workers=2, queue_max_age_sec=60.0)
     book = InMemoryFairBook(clock=lambda: NOW)
     pricer = _SlowPricer(book, {}, delay=0.0)
+    # Thin-consistent fixture: p_yes_cons = 0.48 (fair NO 0.52, LOW schedule
+    # band), so the quoter's thin re-derivation submits
+    # floor_to_tick(0.52 - 0.02) = 0.50 and books 9 x 0.50 = 4.50 -- the
+    # arithmetic this test pins. The canned no_bid/collateral are the bar
+    # derivation on the same fair (floor_to_tick(0.52 - 0.035) = 0.48;
+    # 9 x 0.48 = 4.32).
     pricer.default_decision = _canned_decision(
-        no_bid=0.50, p_yes_true=0.01, contracts=9.0, collateral=4.50
+        no_bid=0.48, p_yes_true=0.46, contracts=9.0, collateral=4.32
     )
     quoter, client, log_path = _pool_quoter(tmp_path, cfg=cfg, pricer=pricer)
     try:
@@ -1479,8 +1555,14 @@ def test_pool_single_worker_quotes_and_stamps_queue_wait(tmp_path):
     cfg = FillTestConfig(sizing_mode="caps_only_test", eval_workers=1)
     book = InMemoryFairBook(clock=lambda: NOW)
     pricer = _SlowPricer(book, {}, delay=0.0)
+    # Thin-consistent fixture: p_yes_cons = 0.48 (fair NO 0.52, LOW schedule
+    # band), so the quoter's thin re-derivation submits
+    # floor_to_tick(0.52 - 0.02) = 0.50 and books 9 x 0.50 = 4.50 -- the
+    # arithmetic this test pins. The canned no_bid/collateral are the bar
+    # derivation on the same fair (floor_to_tick(0.52 - 0.035) = 0.48;
+    # 9 x 0.48 = 4.32).
     pricer.default_decision = _canned_decision(
-        no_bid=0.50, p_yes_true=0.01, contracts=9.0, collateral=4.50
+        no_bid=0.48, p_yes_true=0.46, contracts=9.0, collateral=4.32
     )
     quoter, client, log_path = _pool_quoter(tmp_path, cfg=cfg, pricer=pricer)
     try:
@@ -1960,3 +2042,358 @@ def test_sweep_and_sync_never_touch_reservations_pending_or_open(tmp_path):
     assert quoter.exposure.pending_reconcile["r-pend"] == pytest.approx(4.50)
     assert quoter.exposure.reservations == {"r-held": 3.25}
     assert quoter.exposure.committed() == pytest.approx(4.50 + 4.50 + 3.25)
+
+
+# ------------------------------------- thin pricing (Luc, Nov 27, 2026)
+# The live caps_only_test path re-derives the submitted NO price off the
+# decision's conservative fair (1 - p_yes_cons) at the TAIL-AWARE shade
+# schedule (RUL-20261127b), replacing ONLY the shared pricer's demanded edge.
+# cfg.thin_shade_cents is the schedule's mid-band anchor (default 1.0): fair
+# NO < 86c shades anchor+1, 86-92c shades the anchor, 93c+ shades anchor-1
+# only when the copula joint beats the independent-legs product (else the
+# anchor). The bar price is shadow-logged (bar_price_cents) and the applied
+# shade + band ride every quote record (thin_shade_cents / thin_band) so
+# fills grade thin-vs-bar. Kelly mode (the paper/evidence path) keeps the
+# bar price byte-for-byte.
+#
+# Fixture arithmetic: the canned builder sets p_yes_cons = p_yes_true + 0.02.
+# With p_yes_true = 0.10, fair_NO = 0.88 (MID band); the k=2 bar (3.5c
+# demanded edge) is floor_to_tick(0.88 - 0.035) = 0.84 and the thin price is
+# floor_to_tick(0.88 - 0.01) = 0.87.
+
+
+def test_thin_pricing_tier_a_price_is_fair_minus_shade(tmp_path):
+    decisions = {"r-thin": _canned_decision("r-thin", no_bid=0.84, p_yes_true=0.10,
+                                            contracts=5.0, collateral=4.20)}
+    quoter, client, log_path = _make_quoter(
+        tmp_path, decisions=decisions, balance_fn=lambda: 100.0,
+        cfg=FillTestConfig(sizing_mode="caps_only_test"),
+    )
+    ev = quoter.on_rfq_created(_combo_msg("r-thin"))
+    assert ev.outcome == "QUOTED" and ev.tier == "A"
+    # The POST carries the thin price, not the bar price.
+    assert client.create_calls[0]["no_bid_fp"] == "0.8700"
+    q = quoter.ledger.get_quote("q-1")
+    assert q["no_bid"] == pytest.approx(0.87)
+    assert q["collateral"] == pytest.approx(5.0 * 0.87)
+    quoted = [r for r in _rows(log_path) if r.get("event") == "QUOTED"]
+    assert len(quoted) == 1
+    assert quoted[0]["price_cents"] == pytest.approx(87.0)
+    assert quoted[0]["bar_price_cents"] == pytest.approx(84.0)
+    assert quoted[0]["thin_shade_cents"] == pytest.approx(1.0)
+    assert quoted[0]["thin_band"] == "mid"
+
+
+def test_thin_pricing_tier_b_applies_on_bounded_fair(tmp_path):
+    # Tier B (2 unpriced legs): the strict p-bar_u = 1.0 bound lives inside
+    # p_yes_cons and is NOT loosened; the thin shade replaces the k=4 bar
+    # (6c) on top of that same bounded fair: floor_to_tick(0.88 - 0.01) = 0.87.
+    decisions = {"r-thinb": _canned_decision("r-thinb", no_bid=0.82, p_yes_true=0.10,
+                                             contracts=5.0, collateral=4.10, n_unpriced=2)}
+    quoter, client, log_path = _make_quoter(
+        tmp_path, decisions=decisions, balance_fn=lambda: 100.0,
+        cfg=FillTestConfig(sizing_mode="caps_only_test"),
+    )
+    ev = quoter.on_rfq_created(_combo_msg("r-thinb"))
+    assert ev.outcome == "QUOTED" and ev.tier == "B"
+    assert client.create_calls[0]["no_bid_fp"] == "0.8700"
+    quoted = [r for r in _rows(log_path) if r.get("event") == "QUOTED"]
+    assert len(quoted) == 1
+    assert quoted[0]["price_cents"] == pytest.approx(87.0)
+    assert quoted[0]["bar_price_cents"] == pytest.approx(82.0)
+    assert quoted[0]["thin_shade_cents"] == pytest.approx(1.0)
+    assert quoted[0]["thin_band"] == "mid"
+
+
+def test_thin_pricing_custom_shade_and_tick_flooring(tmp_path):
+    decisions = {"r-shade": _canned_decision("r-shade", no_bid=0.84, p_yes_true=0.10,
+                                             contracts=5.0, collateral=4.20)}
+    quoter, client, log_path = _make_quoter(
+        tmp_path, decisions=decisions, balance_fn=lambda: 100.0,
+        cfg=FillTestConfig(sizing_mode="caps_only_test", thin_shade_cents=2.5),
+    )
+    ev = quoter.on_rfq_created(_combo_msg("r-shade"))
+    assert ev.outcome == "QUOTED"
+    # floor_to_tick(0.88 - 0.025) = floor_to_tick(0.855) = 0.85: the shade is
+    # exact, the tick flooring rounds DOWN (the safe direction), as the bar
+    # derivation does.
+    assert client.create_calls[0]["no_bid_fp"] == "0.8500"
+    quoted = [r for r in _rows(log_path) if r.get("event") == "QUOTED"]
+    assert quoted[0]["price_cents"] == pytest.approx(85.0)
+    assert quoted[0]["thin_shade_cents"] == pytest.approx(2.5)
+    assert quoted[0]["thin_band"] == "mid"
+
+
+def test_thin_pricing_cash_denominated_recomputes_contracts(tmp_path):
+    # Cash RFQ: the requester's $5 buys YES at (1 - no_bid); at the thinner
+    # price that is MORE contracts, recomputed with the pricer's floor+1
+    # formula at the SUBMITTED price. fair_NO = 1 - 0.42 = 0.58 (LOW band,
+    # shade = anchor + 1 = 2c), thin 0.56, contracts = floor(5 / 0.44) + 1 =
+    # 12 (bar: floor(5 / 0.46) + 1 = 11).
+    decisions = {"r-cash": _canned_decision("r-cash", no_bid=0.54, p_yes_true=0.40,
+                                            contracts=11.0, collateral=5.94)}
+    quoter, client, log_path = _make_quoter(
+        tmp_path, decisions=decisions, balance_fn=lambda: 100.0,
+        cfg=FillTestConfig(sizing_mode="caps_only_test"),
+    )
+    msg = _combo_msg("r-cash", contracts_fp="0.00", target_cost_dollars="5.0000")
+    ev = quoter.on_rfq_created(msg)
+    assert ev.outcome == "QUOTED"
+    assert client.create_calls[0]["no_bid_fp"] == "0.5600"
+    q = quoter.ledger.get_quote("q-1")
+    assert q["contracts"] == pytest.approx(12.0)
+    assert q["collateral"] == pytest.approx(12.0 * 0.56)
+    quoted = [r for r in _rows(log_path) if r.get("event") == "QUOTED"]
+    assert quoted[0]["price_cents"] == pytest.approx(56.0)
+    assert quoted[0]["bar_price_cents"] == pytest.approx(54.0)
+    assert quoted[0]["thin_shade_cents"] == pytest.approx(2.0)
+    assert quoted[0]["thin_band"] == "low"
+
+
+def test_thin_pricing_kelly_mode_keeps_bar_price(tmp_path):
+    decisions = {"r-kelly": _canned_decision("r-kelly", no_bid=0.84, p_yes_true=0.10,
+                                             contracts=5.0, collateral=4.20)}
+    quoter, client, log_path = _make_quoter(
+        tmp_path, decisions=decisions, balance_fn=lambda: 100.0,
+    )
+    ev = quoter.on_rfq_created(_combo_msg("r-kelly"))
+    assert ev.outcome == "QUOTED"
+    assert client.create_calls[0]["no_bid_fp"] == "0.8400"
+    quoted = [r for r in _rows(log_path) if r.get("event") == "QUOTED"]
+    assert len(quoted) == 1
+    assert quoted[0]["price_cents"] == pytest.approx(84.0)
+    assert quoted[0]["bar_price_cents"] == pytest.approx(84.0)
+    assert quoted[0]["thin_shade_cents"] is None
+    assert quoted[0]["thin_band"] is None
+    start = [r for r in _rows(log_path) if r.get("event") == "SESSION_START"]
+    assert start and start[-1]["thin_shade_cents"] is None
+    assert start[-1]["thin_schedule_cents"] is None
+
+
+def test_thin_pricing_caps_enforced_at_thin_collateral(tmp_path):
+    # Caps bind at the SUBMITTED (thin) price's collateral. Tier B: bar
+    # collateral 11.7 x 0.82 = 9.59 fits the $10 Tier B cap; the thin
+    # collateral 11.7 x 0.87 = 10.18 does not, so the fire skips
+    # PER_QUOTE_CAP and the evaluation names the $10 cap it enforced.
+    decisions = {"r-capb": _canned_decision("r-capb", no_bid=0.82, p_yes_true=0.10,
+                                            contracts=11.7, collateral=9.59, n_unpriced=2)}
+    quoter, client, log_path = _make_quoter(
+        tmp_path, decisions=decisions, balance_fn=lambda: 100.0,
+        cfg=FillTestConfig(sizing_mode="caps_only_test"),
+    )
+    ev = quoter.on_rfq_created(_combo_msg("r-capb"))
+    assert ev.outcome == "SKIPPED" and ev.reason == "PER_QUOTE_CAP"
+    assert ev.per_quote_cap == pytest.approx(10.0)
+    assert client.create_calls == []
+    # The same size as Tier A is admitted under the raised $40 Tier A cap:
+    # thin collateral 11.7 x 0.87 = 10.18 posts at the thin price.
+    decisions_a = {"r-capa": _canned_decision("r-capa", no_bid=0.84, p_yes_true=0.10,
+                                              contracts=11.7, collateral=9.83)}
+    da = tmp_path / "tiera"
+    da.mkdir()
+    quoter_a, client_a, _ = _make_quoter(
+        da, decisions=decisions_a, balance_fn=lambda: 100.0,
+        cfg=FillTestConfig(sizing_mode="caps_only_test"),
+    )
+    ev_a = quoter_a.on_rfq_created(_combo_msg("r-capa"))
+    assert ev_a.outcome == "QUOTED" and ev_a.per_quote_cap == pytest.approx(40.0)
+    assert client_a.create_calls[0]["no_bid_fp"] == "0.8700"
+
+
+def test_thin_pricing_aggregate_cap_at_thin_collateral(tmp_path):
+    decisions = {rid: _canned_decision(rid, no_bid=0.84, p_yes_true=0.10,
+                                       contracts=5.0, collateral=4.20)
+                 for rid in ("r-a1", "r-a2")}
+    quoter, client, log_path = _make_quoter(
+        tmp_path, decisions=decisions, balance_fn=lambda: 100.0,
+        cfg=FillTestConfig(sizing_mode="caps_only_test", aggregate_cap_abs=5.00),
+    )
+    # Each fire books 5 x 0.87 = 4.35 of thin collateral: one fits the $5
+    # aggregate, the second sees $0.65 of headroom.
+    assert quoter.on_rfq_created(_combo_msg("r-a1")).outcome == "QUOTED"
+    ev2 = quoter.on_rfq_created(_combo_msg("r-a2"))
+    assert ev2.outcome == "SKIPPED" and ev2.reason == "AGGREGATE_CAP"
+    assert len(client.create_calls) == 1
+    assert quoter.exposure.committed() == pytest.approx(4.35)
+
+
+def test_thin_pricing_submit_error_carries_shadow_fields(tmp_path):
+    decisions = {"r-err": _canned_decision("r-err", no_bid=0.84, p_yes_true=0.10,
+                                           contracts=5.0, collateral=4.20)}
+    client = _AmbiguousClient(failure="http409")
+    quoter, client, log_path = _make_quoter(
+        tmp_path, client=client, decisions=decisions, balance_fn=lambda: 100.0,
+        cfg=FillTestConfig(sizing_mode="caps_only_test"),
+    )
+    ev = quoter.on_rfq_created(_combo_msg("r-err"))
+    assert ev.outcome == "SKIPPED" and ev.reason == "SUBMIT_ERROR"
+    # The attempted POST itself carried the thin price.
+    assert client.create_calls[0]["no_bid_fp"] == "0.8700"
+    hits = [r for r in _rows(log_path) if r.get("event") == "SUBMIT_ERROR"]
+    assert len(hits) == 1
+    assert hits[0]["price_cents"] == pytest.approx(87.0)
+    assert hits[0]["bar_price_cents"] == pytest.approx(84.0)
+    assert hits[0]["thin_shade_cents"] == pytest.approx(1.0)
+    assert hits[0]["thin_band"] == "mid"
+
+
+def test_thin_shade_startup_refusal_and_session_log(tmp_path):
+    # Every schedule value must sit in [0, 5]: anchor 0 puts the tail-corr
+    # band at -1 (paying through fair), anchor 5 puts the low band at 6 (not
+    # thin), negative and 6 are worse. All refused at live startup,
+    # fail-closed, like the caps refusal -- a SESSION_START_REFUSED record,
+    # then the raise.
+    for i, bad in enumerate((0.0, -1.0, 5.0, 6.0)):
+        d = tmp_path / f"bad{i}"
+        d.mkdir()
+        with pytest.raises(RuntimeError):
+            _make_quoter(d, cfg=FillTestConfig(sizing_mode="caps_only_test",
+                                               thin_shade_cents=bad))
+        rows = [json.loads(line) for line in (d / "decisions.jsonl").read_text(encoding="ascii").splitlines()]
+        assert any(
+            r.get("event") == "SESSION_START_REFUSED" and r.get("reason") == "THIN_SHADE_INVALID"
+            for r in rows
+        )
+    # The upper boundary anchor 4.0 is allowed (its low band is exactly 5c),
+    # and the anchor + full schedule land on SESSION_START.
+    d4 = tmp_path / "ok4"
+    d4.mkdir()
+    _, _, log4 = _make_quoter(d4, cfg=FillTestConfig(sizing_mode="caps_only_test",
+                                                    thin_shade_cents=4.0))
+    start4 = [r for r in _rows(log4) if r.get("event") == "SESSION_START"]
+    assert start4 and start4[-1]["thin_shade_cents"] == pytest.approx(4.0)
+    assert start4[-1]["thin_schedule_cents"] == {
+        "low": 5.0, "mid": 4.0, "tail_corr": 3.0, "tail": 4.0}
+    # Default anchor 1.0: schedule is the ratified 2 / 1 / 0 / 1.
+    dd = tmp_path / "okd"
+    dd.mkdir()
+    _, _, logd = _make_quoter(dd, cfg=FillTestConfig(sizing_mode="caps_only_test"))
+    startd = [r for r in _rows(logd) if r.get("event") == "SESSION_START"]
+    assert startd and startd[-1]["thin_shade_cents"] == pytest.approx(1.0)
+    assert startd[-1]["thin_schedule_cents"] == {
+        "low": 2.0, "mid": 1.0, "tail_corr": 0.0, "tail": 1.0}
+    assert startd[-1]["quote_ttl_sec"] == pytest.approx(60.0)
+
+
+def test_runner_thin_shade_flag():
+    from scripts.kalshi_rfq_fill_test import build_parser
+
+    ap = build_parser()
+    assert ap.parse_args(["live"]).thin_shade_cents == pytest.approx(1.0)
+    assert ap.parse_args(["live", "--thin-shade-cents", "2.5"]).thin_shade_cents == pytest.approx(2.5)
+    assert ap.parse_args(["live"]).quote_ttl_sec == pytest.approx(60.0)
+    assert ap.parse_args(["live", "--quote-ttl-sec", "45"]).quote_ttl_sec == pytest.approx(45.0)
+    assert ap.parse_args(["live"]).tier_a_per_quote_cap == pytest.approx(40.0)
+    assert ap.parse_args(["live", "--tier-a-per-quote-cap", "25"]).tier_a_per_quote_cap == pytest.approx(25.0)
+
+
+def test_thin_schedule_bands(tmp_path):
+    # The schedule (RUL-20261127b) at the default anchor 1.0, keyed on the
+    # fair NO price in cents (p_yes_cons = p_yes_true + 0.02 in the canned
+    # builder). Bar prices are the k=2 derivation on the same fair
+    # (floor_to_tick(fair - 0.035)); each case pins the submitted price, the
+    # applied shade, and the band on the QUOTED record.
+    #   rid, p_yes_true, leg_p, bar, expected_fp, shade, band
+    cases = [
+        ("r-low", 0.30, None, 0.64, "0.6600", 2.0, "low"),          # fair 68c
+        ("r-low85", 0.13, None, 0.81, "0.8300", 2.0, "low"),        # fair 85c: low-band edge
+        ("r-mid86", 0.12, None, 0.82, "0.8500", 1.0, "mid"),        # fair 86c: mid-band edge
+        ("r-tailcorr", 0.05, 0.2, 0.89, "0.9300", 0.0, "tail_corr"),  # fair 93c, joint .05 > .2*.2
+        ("r-tailflat", 0.03, 0.2, 0.91, "0.9400", 1.0, "tail"),     # fair 95c, joint .03 < .2*.2
+    ]
+    for i, (rid, p_true, leg_p, bar, fp, shade, band) in enumerate(cases):
+        d = tmp_path / f"band{i}"
+        d.mkdir()
+        decision = _canned_decision(rid, no_bid=bar, p_yes_true=p_true,
+                                    contracts=5.0, collateral=5.0 * bar)
+        if leg_p is not None:
+            from dataclasses import replace as _repl
+
+            decision = _repl(decision, legs=tuple({**leg, "p_leg": leg_p} for leg in decision.legs))
+        quoter, client, log_path = _make_quoter(
+            d, decisions={rid: decision}, balance_fn=lambda: 100.0,
+            cfg=FillTestConfig(sizing_mode="caps_only_test"),
+        )
+        ev = quoter.on_rfq_created(_combo_msg(rid))
+        assert ev.outcome == "QUOTED", (rid, ev)
+        assert client.create_calls[0]["no_bid_fp"] == fp, rid
+        quoted = [r for r in _rows(log_path) if r.get("event") == "QUOTED"]
+        assert len(quoted) == 1
+        assert quoted[0]["price_cents"] == pytest.approx(float(fp) * 100.0), rid
+        assert quoted[0]["bar_price_cents"] == pytest.approx(bar * 100.0), rid
+        assert quoted[0]["thin_shade_cents"] == pytest.approx(shade), rid
+        assert quoted[0]["thin_band"] == band, rid
+
+
+# --------------------------- resting-quote TTL (RUL-20261127b)
+# An unaccepted quote is venue-cancelled at cfg.quote_ttl_sec so its
+# collateral recycles; the exposure release happens ONLY on a confirmed
+# delete_quote. Confirmed quotes (the 3s confirm path owns them) are never
+# TTL-cancelled.
+
+
+def test_quote_ttl_cancels_expired_and_recycles_collateral(tmp_path):
+    decisions = {"r-ttl": _canned_decision("r-ttl", no_bid=0.84, p_yes_true=0.10,
+                                           contracts=5.0, collateral=4.20)}
+    t = [NOW]
+    quoter, client, log_path = _make_quoter(
+        tmp_path, decisions=decisions, balance_fn=lambda: 100.0,
+        cfg=FillTestConfig(sizing_mode="caps_only_test"), clock=lambda: t[0],
+    )
+    ev = quoter.on_rfq_created(_combo_msg("r-ttl"))
+    assert ev.outcome == "QUOTED"
+    assert quoter.exposure.committed() == pytest.approx(4.35)
+    # Inside the TTL: nothing is cancelled.
+    t[0] += 30.0
+    assert quoter.cancel_expired_quotes() == 0
+    assert client.delete_calls == []
+    # Past the TTL (age 61s): venue cancel, ledger state, exposure release,
+    # and the QUOTE_TTL_CANCELLED record.
+    t[0] += 31.0
+    assert quoter.cancel_expired_quotes() == 1
+    assert client.delete_calls == ["q-1"]
+    assert quoter.ledger.get_quote("q-1")["state"] == "cancelled"
+    assert quoter.exposure.committed() == pytest.approx(0.0)
+    hits = [r for r in _rows(log_path) if r.get("event") == "QUOTE_TTL_CANCELLED"]
+    assert len(hits) == 1 and hits[0]["quote_id"] == "q-1"
+    assert hits[0]["age_sec"] == pytest.approx(61.0)
+    assert hits[0]["collateral"] == pytest.approx(4.35)
+    # Idempotent: a second sweep finds nothing open.
+    assert quoter.cancel_expired_quotes() == 0
+
+
+def test_quote_ttl_failed_delete_keeps_hold(tmp_path):
+    class _DeleteFailClient(CountingClient):
+        def delete_quote(self, quote_id: str) -> dict:
+            raise RuntimeError("venue unreachable")
+
+    decisions = {"r-ttlf": _canned_decision("r-ttlf", no_bid=0.84, p_yes_true=0.10,
+                                            contracts=5.0, collateral=4.20)}
+    t = [NOW]
+    quoter, client, log_path = _make_quoter(
+        tmp_path, client=_DeleteFailClient(), decisions=decisions, balance_fn=lambda: 100.0,
+        cfg=FillTestConfig(sizing_mode="caps_only_test"), clock=lambda: t[0],
+    )
+    assert quoter.on_rfq_created(_combo_msg("r-ttlf")).outcome == "QUOTED"
+    t[0] += 3600.0
+    # Not venue-confirmed: the quote and its hold stay exactly as they were.
+    assert quoter.cancel_expired_quotes() == 0
+    assert quoter.ledger.get_quote("q-1")["state"] == "open"
+    assert quoter.exposure.committed() == pytest.approx(4.35)
+    assert [r for r in _rows(log_path) if r.get("event") == "QUOTE_TTL_CANCELLED"] == []
+
+
+def test_quote_ttl_never_cancels_confirmed_quotes(tmp_path):
+    decisions = {"r-ttlc": _canned_decision("r-ttlc", no_bid=0.84, p_yes_true=0.10,
+                                            contracts=5.0, collateral=4.20)}
+    t = [NOW]
+    quoter, client, log_path = _make_quoter(
+        tmp_path, decisions=decisions, balance_fn=lambda: 100.0,
+        cfg=FillTestConfig(sizing_mode="caps_only_test"), clock=lambda: t[0],
+    )
+    assert quoter.on_rfq_created(_combo_msg("r-ttlc")).outcome == "QUOTED"
+    quoter.ledger.set_state("q-1", "confirmed")
+    t[0] += 3600.0
+    assert quoter.cancel_expired_quotes() == 0
+    assert client.delete_calls == []
+    assert quoter.ledger.get_quote("q-1")["state"] == "confirmed"
