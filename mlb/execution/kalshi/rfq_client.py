@@ -18,14 +18,21 @@ Wire facts (verified against docs.kalshi.com 2026-10-25; the original spec diffe
     `mve_selected_legs` = [{event_ticker, market_ticker, side}]; contracts_fp / target_cost_dollars size it.
   * WS channel "communications" events: rfq_created, rfq_deleted, quote_created, quote_accepted
     (carries accepted_side, yes_bid_dollars, no_bid_dollars, contracts_accepted_fp), quote_executed.
-  * GET /communications/quotes REQUIRES a creator filter: without creator_user_id or
-    rfq_creator_user_id it returns HTTP 403 "Either creator_user_id or rfq_creator_user_id must be
-    filled." (verified live 2026-11-27, when an unfiltered call failed the fill-test quoter's
-    startup hydration closed). A quote object carries BOTH creator_user_id (the quote's maker)
-    and rfq_creator_user_id. GET /communications/quotes/{quote_id} needs no filter and returns
-    the quote with its creator_user_id, which is how a maker bootstraps its own id from any
-    quote id it already knows. GET /communications/id is NOT that id: it returns the public
-    communications id, a salted-hash pseudonym distinct from the user id the filter compares.
+  * GET /communications/quotes REQUIRES a creator-side filter, and the filter's
+    parameter names are the trap: the OpenAPI spec (docs.kalshi.com/openapi.yaml,
+    re-read 2026-11-27) names quote_creator_user_id (deprecated) and the modern
+    user_filter=self ("Filter for quotes created by the authenticated user"). A
+    parameter named creator_user_id is NOT in the spec: the venue ignores it and
+    answers HTTP 403 "Either creator_user_id or rfq_creator_user_id must be
+    filled." -- the exact failure that closed the fill-test quoter's startup
+    hydration on kalshi-quoter-1 on 2026-11-27, after the hydration fix shipped
+    the unrecognized name (its permissive test fake accepted any kwarg, so the
+    defect passed the suite). Verified live 2026-11-27 with the production
+    read-only client: user_filter=self -> 200, quote_creator_user_id=<our id>
+    -> 200. get_quotes therefore sends user_filter=self for a caller's own
+    quotes. GET /communications/quotes/{quote_id} needs no filter. GET
+    /communications/id is NOT the user id the deprecated filter compares: it
+    returns the public communications id, a salted-hash pseudonym.
 """
 
 from __future__ import annotations
@@ -94,9 +101,7 @@ class _RFQReads:
         return out[:limit]
 
     def get_quote(self, quote_id: str) -> dict:
-        """One quote by id. Needs NO creator filter (unlike the list read) and the
-        response stamps creator_user_id on the quote, so a maker can bootstrap its
-        own user id from any quote id it already knows (e.g. its ledger)."""
+        """One quote by id. Needs NO creator filter (unlike the list read)."""
         data = self.request("GET", f"/communications/quotes/{quote_id}")
         if isinstance(data, dict):
             inner = data.get("quote")
@@ -105,14 +110,21 @@ class _RFQReads:
             return data
         return {}
 
-    def get_quotes(self, status: str = "open", creator_user_id: str | None = None) -> list[dict]:
+    def get_quotes(self, status: str = "open", own: bool = False,
+                   quote_creator_user_id: str | None = None) -> list[dict]:
         """List quotes. THE shared implementation for every RFQ client (demo,
-        production quoting, read-only): the venue rejects an unfiltered list read
-        with HTTP 403, so callers listing their OWN quotes must pass
-        creator_user_id (see FillTestQuoter._resolve_creator_user_id)."""
+        production quoting, read-only). The venue rejects a list read carrying
+        no RECOGNIZED creator filter with HTTP 403, so a caller listing its
+        OWN quotes passes own=True, which sends user_filter=self (the spec's
+        self filter, verified live 2026-11-27); an explicit-id caller may pass
+        quote_creator_user_id instead (the spec's deprecated name). A
+        parameter named creator_user_id does not exist in the spec and is
+        silently ignored by the venue -- the defect this signature replaces."""
         params: dict = {"status": status}
-        if creator_user_id:
-            params["creator_user_id"] = creator_user_id
+        if own:
+            params["user_filter"] = "self"
+        if quote_creator_user_id:
+            params["quote_creator_user_id"] = quote_creator_user_id
         data = self.request("GET", "/communications/quotes", params=params)
         return data.get("quotes", []) or []
 

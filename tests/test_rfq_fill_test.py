@@ -53,9 +53,9 @@ GK2 = "nfl:2026-11-26:KC@BUF"
 
 # Synthetic venue identity for the fake clients below: the user id the venue
 # stamps on OUR quotes. The fake quotes reads enforce the real venue contract
-# (HTTP 403 without a creator filter; see _AmbiguousClient.get_quotes), and the
-# quoter harness wires this id into cfg by default, exactly as production wires
-# KALSHI_CREATOR_USER_ID or bootstraps it from the ledger.
+# (HTTP 403 without a recognized creator filter; see _AmbiguousClient.get_quotes):
+# the self filter (own=True -> user_filter=self) returns our quotes, an explicit
+# quote_creator_user_id filters to that id, and anything else 403s.
 _VENUE_CREATOR_ID = "venue-test-creator-0001"
 
 
@@ -270,10 +270,7 @@ def _make_quoter(
     env=None,
     cfg: FillTestConfig = FillTestConfig(),
     clock=lambda: NOW,
-    wire_creator_id: bool = True,
 ) -> tuple[FillTestQuoter, CountingClient, Path]:
-    if wire_creator_id and cfg.creator_user_id is None:
-        cfg = replace(cfg, creator_user_id=_VENUE_CREATOR_ID)
     client = client or CountingClient()
     flag_source = flag_source or MemoryFlagSource(enabled=True, stopped=False, readable=True)
     balance_fn = balance_fn or (lambda: 21.00)
@@ -1622,10 +1619,15 @@ class _AmbiguousClient(CountingClient):
     """create_quote fails in a switchable way (or succeeds); the venue side is
     faked through `venue_quotes`, which get_quotes reports as open quotes.
 
-    get_quotes enforces the REAL venue contract: GET /communications/quotes
-    raises HTTP 403 unless a creator filter is supplied (verified live
-    2026-11-27; the pre-fix permissive fake is why the unfiltered call shape
-    shipped and failed the quoter's startup hydration closed)."""
+    get_quotes enforces the REAL venue contract (docs.kalshi.com OpenAPI,
+    verified live 2026-11-27): GET /communications/quotes raises HTTP 403
+    unless a RECOGNIZED creator filter is supplied -- user_filter=self (the
+    client's own=True) or the deprecated quote_creator_user_id. A parameter
+    named creator_user_id is not in the spec and the venue ignores it; the
+    first hydration fix shipped exactly that name behind a permissive fake
+    and failed the quoter's startup hydration closed on kalshi-quoter-1.
+    This fake therefore accepts ONLY the real client's signature: any other
+    kwarg is a TypeError, as a contract break should be."""
 
     creator_user_id = _VENUE_CREATOR_ID
 
@@ -1634,6 +1636,7 @@ class _AmbiguousClient(CountingClient):
         self.failure = failure
         self.venue_quotes: list[dict] = []
         self.quote_requests: list[dict] = []
+        self.quotes_read_error: Exception | None = None
 
     def create_quote(self, rfq_id: str, yes_bid_fp: str, no_bid_fp: str, **kw) -> dict:
         self.create_calls.append({"rfq_id": rfq_id, "yes_bid_fp": yes_bid_fp, "no_bid_fp": no_bid_fp, **kw})
@@ -1647,16 +1650,20 @@ class _AmbiguousClient(CountingClient):
             return {}
         return {"id": f"q-{len(self.create_calls)}"}
 
-    def get_quotes(self, status: str = "open", creator_user_id=None, rfq_creator_user_id=None) -> list[dict]:
+    def get_quotes(self, status: str = "open", own: bool = False,
+                   quote_creator_user_id=None) -> list[dict]:
+        if self.quotes_read_error is not None:
+            raise self.quotes_read_error
         self.quote_requests.append(
-            {"status": status, "creator_user_id": creator_user_id, "rfq_creator_user_id": rfq_creator_user_id}
+            {"status": status, "user_filter": "self" if own else None,
+             "quote_creator_user_id": quote_creator_user_id}
         )
-        if not creator_user_id and not rfq_creator_user_id:
+        if not own and not quote_creator_user_id:
             raise KalshiAPIError(
                 403, "Either creator_user_id or rfq_creator_user_id must be filled.",
                 "GET", "/communications/quotes",
             )
-        if creator_user_id and creator_user_id != self.creator_user_id:
+        if quote_creator_user_id and quote_creator_user_id != self.creator_user_id:
             return []
         return [dict(q) for q in self.venue_quotes]
 
@@ -1701,9 +1708,9 @@ class _AmbiguousRaceClient(_AmbiguousClient):
 class _VenueClient(CountingClient):
     """Venue-side state (open quotes, settlements, open RFQs) set by the test;
     used for startup-hydration scenarios. Like _AmbiguousClient, its quotes
-    read enforces the venue's creator-filter contract (403 unfiltered), and
-    get_quote serves the filter-free by-id read the quoter bootstraps our
-    creator_user_id from."""
+    read enforces the venue's real creator-filter contract (403 without a
+    recognized filter; see _AmbiguousClient), and get_quote serves the
+    filter-free by-id read."""
 
     creator_user_id = _VENUE_CREATOR_ID
 
@@ -1716,18 +1723,20 @@ class _VenueClient(CountingClient):
         self._fail_quotes = fail_quotes
         self.quote_requests: list[dict] = []
 
-    def get_quotes(self, status: str = "open", creator_user_id=None, rfq_creator_user_id=None) -> list[dict]:
+    def get_quotes(self, status: str = "open", own: bool = False,
+                   quote_creator_user_id=None) -> list[dict]:
         if self._fail_quotes:
             raise ConnectionError("venue unreachable")
         self.quote_requests.append(
-            {"status": status, "creator_user_id": creator_user_id, "rfq_creator_user_id": rfq_creator_user_id}
+            {"status": status, "user_filter": "self" if own else None,
+             "quote_creator_user_id": quote_creator_user_id}
         )
-        if not creator_user_id and not rfq_creator_user_id:
+        if not own and not quote_creator_user_id:
             raise KalshiAPIError(
                 403, "Either creator_user_id or rfq_creator_user_id must be filled.",
                 "GET", "/communications/quotes",
             )
-        if creator_user_id and creator_user_id != self.creator_user_id:
+        if quote_creator_user_id and quote_creator_user_id != self.creator_user_id:
             return []
         return [dict(q) for q in self._open_quotes]
 
@@ -1747,11 +1756,9 @@ class _VenueClient(CountingClient):
 
 
 def _manual_quoter(tmp_path, *, ledger, client, clock=lambda: NOW, balance: float = 100.0,
-                   cfg: FillTestConfig = FillTestConfig(), wire_creator_id: bool = True):
+                   cfg: FillTestConfig = FillTestConfig()):
     """_make_quoter wiring but with a caller-supplied ledger and NO start() call,
     so restart/hydration tests control both the ledger's lifetime and start."""
-    if wire_creator_id and cfg.creator_user_id is None:
-        cfg = replace(cfg, creator_user_id=_VENUE_CREATOR_ID)
     book = InMemoryFairBook(clock=clock)
     book.replace_all([
         LegFairValue(
@@ -1859,10 +1866,10 @@ def test_reconcile_found_books_the_quote(tmp_path):
     assert quoter.reconcile_pending_submits() == ["r-amb"]
     q = quoter.ledger.get_quote("q-amb")
     assert q is not None and q["state"] == "open"
-    # The reconcile read satisfied the venue contract: our creator filter was
+    # The reconcile read satisfied the venue contract: the self filter was
     # on the wire for every quotes list call (an unfiltered call 403s here).
     assert client.quote_requests
-    assert all(r["creator_user_id"] == _VENUE_CREATOR_ID for r in client.quote_requests)
+    assert all(r["user_filter"] == "self" for r in client.quote_requests)
     assert q["collateral"] == pytest.approx(4.50)
     assert set(quoter.exposure.open_quotes) == {"q-amb"}
     assert quoter.exposure.pending_reconcile == {}
@@ -2027,11 +2034,13 @@ def test_hydration_failure_refuses_start(tmp_path):
     assert len(refused) == 1 and refused[0]["reason"] == "HYDRATION_FAILED"
 
 
-def test_hydration_bootstraps_creator_id_from_ledger_quote(tmp_path):
-    # No cfg/env override anywhere (wire_creator_id=False): the quoter must
-    # learn our user id from a single-quote read of a quote id already in the
-    # ledger, then use it as the filter on the list read. This is the exact
-    # production path that failed closed on kalshi-quoter-1 (Nov 27, 2026).
+def test_hydration_reads_own_quotes_through_the_self_filter(tmp_path):
+    # The venue's user_filter=self names the authenticated user server-side,
+    # so hydration needs NO creator id from cfg, env, or a ledger bootstrap
+    # (the machinery whose wrongly named creator_user_id parameter the venue
+    # ignored, failing the Nov 27, 2026 host start closed). A ledger quote
+    # the venue still lists open seeds at its recorded collateral, and every
+    # list read carries the self filter.
     ledger = RFQLedger(":memory:")
     ledger.add_quote(
         quote_id="q-old", rfq_id="r-old", mode="live", kind="combo",
@@ -2042,41 +2051,19 @@ def test_hydration_bootstraps_creator_id_from_ledger_quote(tmp_path):
     client = _VenueClient(open_quotes=[
         {"id": "q-old", "rfq_id": "r-old", "yes_bid": "0.0000", "no_bid": "0.5000"},
     ])
-    quoter, log_path = _manual_quoter(
-        tmp_path, ledger=ledger, client=client, wire_creator_id=False
-    )
+    quoter, log_path = _manual_quoter(tmp_path, ledger=ledger, client=client)
     quoter.start()
     assert set(quoter.exposure.open_quotes) == {"q-old"}
     assert quoter.exposure.committed() == pytest.approx(4.50)
-    # Every list read carried the bootstrapped filter, and the id is cached
-    # for the reconcile path.
     assert client.quote_requests
-    assert all(r["creator_user_id"] == _VENUE_CREATOR_ID for r in client.quote_requests)
-    assert quoter._creator_user_id == _VENUE_CREATOR_ID
+    assert all(r["user_filter"] == "self" for r in client.quote_requests)
 
 
-def test_hydration_missing_creator_id_refuses_start(tmp_path):
-    # Fresh ledger (nothing to bootstrap from) and no cfg/env override: the
-    # session refuses BEFORE any unfiltered list read is attempted.
-    ledger = RFQLedger(":memory:")
-    client = _VenueClient(open_quotes=[
-        {"id": "q-x", "rfq_id": "rfq-x", "yes_bid": "0.0000", "no_bid": "0.5000"},
-    ])
-    quoter, log_path = _manual_quoter(
-        tmp_path, ledger=ledger, client=client, wire_creator_id=False
-    )
-    with pytest.raises(RuntimeError, match="creator_user_id undeterminable"):
-        quoter.start()
-    refused = [r for r in _rows(log_path) if r.get("event") == "SESSION_START_REFUSED"]
-    assert len(refused) == 1 and refused[0]["reason"] == "CREATOR_ID_UNKNOWN"
-    assert client.quote_requests == []  # the unfiltered call was never made
-
-
-def test_reconcile_missing_creator_id_stays_parked(tmp_path):
-    # The reconcile twin of the refusal above: if the id source is lost after
-    # start (cfg override removed, cache cleared, ledger holds no quote to
-    # bootstrap from), the sweep leaves the ambiguous submit parked instead of
-    # issuing a doomed unfiltered read.
+def test_reconcile_failed_venue_read_stays_parked(tmp_path):
+    # Fail-closed twin of the hydration refusal: a venue read that FAILS
+    # during reconcile leaves the ambiguous submit parked for the next sweep
+    # (the reservation never releases on a guess), and the same sweep
+    # resolves it once the read recovers.
     decisions = {"r-amb": _canned_decision("r-amb", **_PROVEN_DECISION)}
     client = _AmbiguousClient(failure="conn")
     quoter, client, log_path = _make_quoter(
@@ -2084,13 +2071,13 @@ def test_reconcile_missing_creator_id_stays_parked(tmp_path):
     )
     ev = quoter.on_rfq_created(_combo_msg("r-amb"))
     assert ev.reason == "SUBMIT_AMBIGUOUS"
-    quoter.cfg = replace(quoter.cfg, creator_user_id=None)
-    quoter._creator_user_id = None
-    client.venue_quotes = [{"id": "q-amb", "rfq_id": "r-amb"}]
-    before = len(client.quote_requests)
+    client.quotes_read_error = ConnectionError("venue unreachable")
     assert quoter.reconcile_pending_submits() == []
     assert set(quoter.exposure.pending_reconcile) == {"r-amb"}
-    assert len(client.quote_requests) == before  # no read was attempted
+    client.quotes_read_error = None
+    client.venue_quotes = [{"id": "q-amb", "rfq_id": "r-amb"}]
+    assert quoter.reconcile_pending_submits() == ["r-amb"]
+    assert quoter.exposure.pending_reconcile == {}
 
 
 def test_neon_defaults_and_config_validation():
