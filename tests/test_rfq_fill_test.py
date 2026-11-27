@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import threading
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -1250,3 +1252,257 @@ def test_deleted_set_fifo_bound(tmp_path, monkeypatch):
     ev_old = quoter.on_rfq_created(_combo_msg("d0"))
     assert ev_old is not None and ev_old.outcome == "QUOTED"
 
+
+
+# ------------------------------------------------- speed package: parallel evaluation pool
+
+class _SlowPricer(StubPricer):
+    """StubPricer with a real per-call delay, forcing worker overlap in pool tests."""
+
+    def __init__(self, book, decisions=None, delay: float = 0.05):
+        super().__init__(book, decisions)
+        self.delay = delay
+        self.price_calls = 0
+        self._count_lock = threading.Lock()
+
+    def price(self, rfq, now):
+        with self._count_lock:
+            self.price_calls += 1
+        if self.delay:
+            time.sleep(self.delay)
+        return super().price(rfq, now)
+
+
+def _pool_quoter(tmp_path, *, cfg, pricer, balance: float = 100.0):
+    quoter, client, log_path = _make_quoter(
+        tmp_path, pricer=pricer, balance_fn=lambda: balance, cfg=cfg
+    )
+    quoter.start_eval_pool()
+    return quoter, client, log_path
+
+
+def _pool_msg(rfq_id: str, *, created_ago: float = 1.0) -> dict:
+    msg = _combo_msg(rfq_id)
+    msg["created_ts"] = _iso(NOW - created_ago)
+    return msg
+
+
+def test_exposure_book_reservations():
+    book = ExposureBook()
+    cfg = FillTestConfig(aggregate_cap_abs=20.0)
+    book.reserve("r1", 7.50)
+    assert book.committed() == pytest.approx(7.50)
+    assert book.headroom(100.0, cfg) == pytest.approx(12.50)
+    book.convert_reservation("r1", "q1")
+    assert book.reservations == {}
+    assert book.open_quotes == {"q1": 7.50}
+    assert book.committed() == pytest.approx(7.50)
+    book.reserve("r2", 5.00)
+    book.release_reservation("r2")
+    assert book.committed() == pytest.approx(7.50)
+
+
+def test_pool_config_validation():
+    with pytest.raises(ValueError):
+        FillTestConfig(eval_workers=0)
+    with pytest.raises(ValueError):
+        FillTestConfig(queue_max_age_sec=0.0)
+    with pytest.raises(ValueError):
+        FillTestConfig(queue_max_age_sec=-5.0)
+
+
+def test_pool_parallel_quotes_never_overspend_headroom(tmp_path):
+    # 12 quotable fires at $4.50 collateral; aggregate headroom fits exactly 3.
+    # However the 8 workers interleave, exactly 3 quotes may be booked: the
+    # check-and-book critical section makes overspend impossible, and every
+    # loser surfaces as AGGREGATE_CAP (from the snapshot pipeline or the re-check).
+    cfg = FillTestConfig(
+        sizing_mode="caps_only_test",
+        per_quote_collateral_cap=10.0,
+        aggregate_cap_abs=13.50,
+        eval_workers=8,
+    )
+    book = InMemoryFairBook(clock=lambda: NOW)
+    pricer = _SlowPricer(book, {}, delay=0.05)
+    pricer.default_decision = _canned_decision(
+        no_bid=0.50, p_yes_true=0.01, contracts=9.0, collateral=4.50
+    )
+    quoter, client, log_path = _pool_quoter(tmp_path, cfg=cfg, pricer=pricer)
+    try:
+        for i in range(12):
+            assert quoter.submit_rfq_created(_pool_msg(f"p{i}")) is True
+        assert quoter.wait_for_eval_idle(timeout=30.0)
+    finally:
+        quoter.stop_eval_pool()
+
+    assert len(client.create_calls) == 3
+    assert quoter.exposure.committed() == pytest.approx(13.50)
+    assert quoter.exposure.reservations == {}
+    rows = _rows(log_path)
+    quoted = [r for r in rows if r.get("event") == "QUOTED"]
+    assert len(quoted) == 3
+    assert all(r["queue_wait_sec"] == pytest.approx(1.0) for r in quoted)
+    evals = [r for r in rows if r.get("event") == "EVALUATION"]
+    assert {r["rfq_id"] for r in evals} == {f"p{i}" for i in range(12)}
+    # Each loser surfaces exactly one SKIPPED / AGGREGATE_CAP record: from the
+    # pipeline itself when its snapshot already saw the spent headroom, else from
+    # the check-and-book re-check (its pipeline record said QUOTED on a snapshot).
+    skips = [r for r in evals if r.get("outcome") == "SKIPPED"]
+    assert len(skips) == 9
+    assert all(r.get("reason") == "AGGREGATE_CAP" for r in skips)
+
+
+def test_pool_per_quote_cap_holds_under_parallel_load(tmp_path):
+    cfg = FillTestConfig(
+        sizing_mode="caps_only_test",
+        per_quote_collateral_cap=10.0,
+        aggregate_cap_abs=13.50,
+        eval_workers=8,
+    )
+    book = InMemoryFairBook(clock=lambda: NOW)
+    decisions = {
+        f"big{i}": _canned_decision(f"big{i}", no_bid=0.50, p_yes_true=0.01,
+                                    contracts=21.0, collateral=10.50)
+        for i in range(3)
+    }
+    pricer = _SlowPricer(book, decisions, delay=0.05)
+    pricer.default_decision = _canned_decision(
+        no_bid=0.50, p_yes_true=0.01, contracts=9.0, collateral=4.50
+    )
+    quoter, client, log_path = _pool_quoter(tmp_path, cfg=cfg, pricer=pricer)
+    try:
+        ids = ["ok0", "big0", "ok1", "big1", "ok2", "big2"]
+        for rid in ids:
+            assert quoter.submit_rfq_created(_pool_msg(rid)) is True
+        assert quoter.wait_for_eval_idle(timeout=30.0)
+    finally:
+        quoter.stop_eval_pool()
+
+    assert len(client.create_calls) == 3
+    assert {c["rfq_id"] for c in client.create_calls} == {"ok0", "ok1", "ok2"}
+    rows = _rows(log_path)
+    pq = [r for r in rows if r.get("event") == "EVALUATION" and r.get("reason") == "PER_QUOTE_CAP"]
+    assert len(pq) == 3
+    assert quoter.exposure.committed() == pytest.approx(13.50)
+
+
+def test_pool_duplicate_delivery_evaluated_once(tmp_path):
+    cfg = FillTestConfig(sizing_mode="caps_only_test", eval_workers=4)
+    book = InMemoryFairBook(clock=lambda: NOW)
+    pricer = _SlowPricer(book, {}, delay=0.05)
+    pricer.default_decision = _canned_decision(
+        no_bid=0.50, p_yes_true=0.01, contracts=9.0, collateral=4.50
+    )
+    quoter, client, log_path = _pool_quoter(tmp_path, cfg=cfg, pricer=pricer)
+    try:
+        msg = _pool_msg("dup-1")
+        barrier = threading.Barrier(2)
+        results: list[bool] = []
+
+        def _submit():
+            barrier.wait(timeout=10.0)
+            results.append(quoter.submit_rfq_created(msg))
+
+        threads = [threading.Thread(target=_submit) for _ in range(2)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join(timeout=10.0)
+        assert sorted(results) == [False, True]
+        # A later re-delivery (the 5s poll) also loses the claim.
+        assert quoter.submit_rfq_created(msg) is False
+        assert quoter.wait_for_eval_idle(timeout=30.0)
+    finally:
+        quoter.stop_eval_pool()
+
+    assert pricer.price_calls == 1
+    assert len(client.create_calls) == 1
+    evals = [r for r in _rows(log_path) if r.get("event") == "EVALUATION" and r.get("rfq_id") == "dup-1"]
+    assert len(evals) == 1 and evals[0]["outcome"] == "QUOTED"
+
+
+def test_pool_stale_queue_skip(tmp_path):
+    cfg = FillTestConfig(sizing_mode="caps_only_test", eval_workers=2, queue_max_age_sec=60.0)
+    book = InMemoryFairBook(clock=lambda: NOW)
+    pricer = _SlowPricer(book, {}, delay=0.0)
+    pricer.default_decision = _canned_decision(
+        no_bid=0.50, p_yes_true=0.01, contracts=9.0, collateral=4.50
+    )
+    quoter, client, log_path = _pool_quoter(tmp_path, cfg=cfg, pricer=pricer)
+    try:
+        assert quoter.submit_rfq_created(_pool_msg("stale-1", created_ago=3600.0)) is True
+        assert quoter.wait_for_eval_idle(timeout=30.0)
+    finally:
+        quoter.stop_eval_pool()
+
+    assert pricer.price_calls == 0
+    assert client.create_calls == []
+    hits = [r for r in _rows(log_path) if r.get("reason") == "REJ_RFQ_STALE_QUEUE"]
+    assert len(hits) == 1
+    assert hits[0]["rfq_id"] == "stale-1"
+    assert hits[0]["queue_wait_sec"] == pytest.approx(3600.0)
+
+
+def test_pool_deleted_before_submit_aborts_inside_worker(tmp_path):
+    cfg = FillTestConfig(sizing_mode="caps_only_test", eval_workers=2)
+    book = InMemoryFairBook(clock=lambda: NOW)
+    pricer = _DeletingPricer(book, {
+        "w-mid": _canned_decision("w-mid", no_bid=0.50, p_yes_true=0.01,
+                                  contracts=10.0, collateral=5.00),
+    })
+    quoter, client, log_path = _pool_quoter(tmp_path, cfg=cfg, pricer=pricer)
+    pricer.on_price = lambda rfq: quoter.on_event("rfq_deleted", {"id": rfq.rfq_id})
+    try:
+        assert quoter.submit_rfq_created(_pool_msg("w-mid", created_ago=30.0)) is True
+        assert quoter.wait_for_eval_idle(timeout=30.0)
+    finally:
+        quoter.stop_eval_pool()
+
+    assert client.create_calls == []
+    assert quoter.exposure.committed() == pytest.approx(0.0)
+    assert quoter.exposure.reservations == {}
+    hits = [r for r in _rows(log_path) if r.get("reason") == "RFQ_DELETED_BEFORE_SUBMIT"]
+    assert len(hits) == 1
+    assert hits[0]["rfq_age_at_submit_sec"] == pytest.approx(30.0)
+    assert hits[0]["queue_wait_sec"] == pytest.approx(30.0)
+
+
+def test_pool_single_worker_quotes_and_stamps_queue_wait(tmp_path):
+    cfg = FillTestConfig(sizing_mode="caps_only_test", eval_workers=1)
+    book = InMemoryFairBook(clock=lambda: NOW)
+    pricer = _SlowPricer(book, {}, delay=0.0)
+    pricer.default_decision = _canned_decision(
+        no_bid=0.50, p_yes_true=0.01, contracts=9.0, collateral=4.50
+    )
+    quoter, client, log_path = _pool_quoter(tmp_path, cfg=cfg, pricer=pricer)
+    try:
+        for i in range(3):
+            assert quoter.submit_rfq_created(_pool_msg(f"s{i}", created_ago=2.0)) is True
+        assert quoter.wait_for_eval_idle(timeout=30.0)
+    finally:
+        quoter.stop_eval_pool()
+
+    assert len(client.create_calls) == 3
+    quoted = [r for r in _rows(log_path) if r.get("event") == "QUOTED"]
+    assert len(quoted) == 3
+    assert all(r["queue_wait_sec"] == pytest.approx(2.0) for r in quoted)
+    assert all(r["rfq_age_at_submit_sec"] == pytest.approx(2.0) for r in quoted)
+
+
+def test_pool_intake_prunes_known_deleted_without_claiming(tmp_path):
+    cfg = FillTestConfig(sizing_mode="caps_only_test", eval_workers=2)
+    quoter, client, log_path = _pool_quoter(
+        tmp_path, cfg=cfg, pricer=_SlowPricer(InMemoryFairBook(clock=lambda: NOW), {}, delay=0.0)
+    )
+    try:
+        quoter.on_event("rfq_deleted", {"id": "gone-1"})
+        assert quoter.submit_rfq_created(_pool_msg("gone-1")) is False
+        # Not claimed: a second delivery prunes (and logs) again, as the serial path did.
+        assert quoter.submit_rfq_created(_pool_msg("gone-1")) is False
+        assert quoter.wait_for_eval_idle(timeout=30.0)
+    finally:
+        quoter.stop_eval_pool()
+
+    hits = [r for r in _rows(log_path) if r.get("reason") == "REJ_RFQ_DELETED"]
+    assert len(hits) == 2
+    assert client.create_calls == []

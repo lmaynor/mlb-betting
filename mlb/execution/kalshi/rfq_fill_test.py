@@ -12,9 +12,12 @@ Safety invariants:
 from __future__ import annotations
 
 import hashlib
+import itertools
 import json
 import logging
+import math
 import os
+import queue
 import threading
 import time
 from collections import OrderedDict
@@ -54,6 +57,13 @@ CAPS_ONLY_TEST_MAX_BANKROLL = 200.0  # raised Nov 26 evening: Luc set a $100 bud
 # 50k ids covers days of deletions while capping the set's memory on a multi-day run.
 DELETED_RFQ_SET_MAX = 50_000
 
+# Bound on the in-memory claimed-RFQ set (speed package, Nov 27, 2026): an RFQ id is
+# claimed exactly once for evaluation (atomic test-and-set at intake), so stream and
+# poll deliveries of the same id can never double-evaluate. FIFO eviction past this
+# many ids; an evicted id simply returns to being re-evaluable, which is the pre-pool
+# behavior and therefore the safe direction to fail.
+CLAIMED_RFQ_SET_MAX = 100_000
+
 
 @dataclass(frozen=True)
 class FillTestConfig:
@@ -65,10 +75,16 @@ class FillTestConfig:
     snapshot_max_age_sec: float = 180.0
     poll_interval_sec: float = 60.0
     sizing_mode: str = "kelly"
+    eval_workers: int = 8                 # parallel evaluation pool size (speed package)
+    queue_max_age_sec: float = 60.0       # dequeue age budget: older RFQs skip unpriced
 
     def __post_init__(self) -> None:
         if self.sizing_mode not in ("kelly", "caps_only_test"):
             raise ValueError(f"unsupported sizing_mode {self.sizing_mode!r}: expected 'kelly' or 'caps_only_test'")
+        if self.eval_workers < 1:
+            raise ValueError(f"eval_workers must be >= 1, got {self.eval_workers}")
+        if self.queue_max_age_sec <= 0:
+            raise ValueError(f"queue_max_age_sec must be > 0, got {self.queue_max_age_sec}")
 
 
 class GcsFlagSource:
@@ -150,15 +166,34 @@ class QuoteEvaluation:
 class ExposureBook:
     open_quotes: dict[str, float] = field(default_factory=dict)
     filled_unsettled: dict[str, float] = field(default_factory=dict)
+    # In-flight quote reservations, keyed by RFQ id (speed package): a worker that has
+    # passed the caps holds its collateral here from the check-and-book critical section
+    # until the submit resolves, so concurrent workers see the headroom as spent.
+    reservations: dict[str, float] = field(default_factory=dict)
 
     def committed(self) -> float:
-        return sum(self.open_quotes.values()) + sum(self.filled_unsettled.values())
+        return (
+            sum(self.open_quotes.values())
+            + sum(self.filled_unsettled.values())
+            + sum(self.reservations.values())
+        )
 
     def headroom(self, balance: float, cfg: FillTestConfig) -> float:
         return min(balance, cfg.aggregate_cap_abs) - self.committed()
 
     def add_open(self, quote_id: str, collateral: float) -> None:
         self.open_quotes[quote_id] = float(collateral)
+
+    def reserve(self, rfq_id: str, collateral: float) -> None:
+        self.reservations[rfq_id] = float(collateral)
+
+    def release_reservation(self, rfq_id: str) -> None:
+        self.reservations.pop(rfq_id, None)
+
+    def convert_reservation(self, rfq_id: str, quote_id: str) -> None:
+        collateral = self.reservations.pop(rfq_id, None)
+        if collateral is not None:
+            self.open_quotes[quote_id] = collateral
 
     def mark_filled(self, quote_id: str) -> None:
         if quote_id in self.open_quotes:
@@ -517,7 +552,34 @@ class FillTestQuoter:
             if pcfg is not None and hasattr(pcfg, "min_legs")
             else FilterConfig()
         )
+        # Locking (speed package): the pre-pool code held one RLock around the whole
+        # evaluation, which serialized pricing AND blocked the confirm path behind it.
+        # The locks are now leaf-level, with a strict partial order (lifecycle lock
+        # first, leaf locks singly, never the reverse):
+        # - _lock: lifecycle events only (quote_accepted/executed, rfq_deleted,
+        #   settle, sweep) -- serialized exactly as before, never held by workers.
+        # - _set_lock: the deleted-RFQ set and the claimed-RFQ set.
+        # - _exposure_lock: the exposure book and balance reads/writes on the
+        #   evaluation path, including the check-and-book critical section.
+        # - _filter_lock: classify_rfq_record (RFQFilterState is streaming state and
+        #   is not thread-safe; classification is cheap next to copula pricing).
+        # The ledger and the decision log carry their own internal locks.
         self._lock = threading.RLock()
+        self._set_lock = threading.Lock()
+        self._exposure_lock = threading.Lock()
+        self._filter_lock = threading.Lock()
+        # Claimed RFQ ids: atomic test-and-set at intake guarantees an RFQ is
+        # evaluated at most once even when stream and poll deliver it concurrently.
+        self._claimed_rfqs: OrderedDict[str, float] = OrderedDict()
+        # Parallel evaluation pool: priority queue newest-first by Kalshi creation
+        # time (unknown ages last), a monotonic sequence as stable tiebreak so heap
+        # comparisons never reach the payload dicts.
+        self._eval_queue: queue.PriorityQueue = queue.PriorityQueue()
+        self._eval_seq = itertools.count()
+        self._eval_threads: list[threading.Thread] = []
+        self._pool_stop = threading.Event()
+        self._pending_cond = threading.Condition()
+        self._pending_evals = 0
 
     def start(self) -> None:
         with self._lock:
@@ -553,8 +615,10 @@ class FillTestQuoter:
             })
 
     def _skip_result(self, rfq_id: str, reason: str, collateral: float | None = None) -> QuoteEvaluation:
-        committed = self.exposure.committed()
-        headroom = self.exposure.headroom(self.balance, self.cfg)
+        with self._exposure_lock:
+            committed = self.exposure.committed()
+            balance = self.balance
+        headroom = min(balance, self.cfg.aggregate_cap_abs) - committed
         return QuoteEvaluation(
             rfq_id=rfq_id,
             outcome="SKIPPED",
@@ -568,22 +632,36 @@ class FillTestQuoter:
         )
 
     def _note_rfq_deleted(self, rfq_id: str, ts: float) -> None:
-        """Record an rfq_deleted receipt (caller holds the lock). FIFO-bounded."""
+        """Record an rfq_deleted receipt. FIFO-bounded; takes _set_lock itself."""
         if not rfq_id:
             return
-        self._deleted_rfqs[rfq_id] = ts
-        self._deleted_rfqs.move_to_end(rfq_id)
-        while len(self._deleted_rfqs) > DELETED_RFQ_SET_MAX:
-            self._deleted_rfqs.popitem(last=False)
+        with self._set_lock:
+            self._deleted_rfqs[rfq_id] = ts
+            self._deleted_rfqs.move_to_end(rfq_id)
+            while len(self._deleted_rfqs) > DELETED_RFQ_SET_MAX:
+                self._deleted_rfqs.popitem(last=False)
 
     def _rfq_deleted_known(self, rfq_id: str) -> bool:
-        return rfq_id in self._deleted_rfqs
+        with self._set_lock:
+            return rfq_id in self._deleted_rfqs
+
+    def _claim_rfq(self, rfq_id: str, ts: float) -> bool:
+        """Atomic test-and-set: True iff this caller claimed the id for evaluation."""
+        with self._set_lock:
+            if rfq_id in self._claimed_rfqs:
+                return False
+            self._claimed_rfqs[rfq_id] = ts
+            self._claimed_rfqs.move_to_end(rfq_id)
+            while len(self._claimed_rfqs) > CLAIMED_RFQ_SET_MAX:
+                self._claimed_rfqs.popitem(last=False)
+            return True
 
     def _sync_open_exposure(self) -> None:
-        for qid in list(self.exposure.open_quotes):
-            q = self.ledger.get_quote(qid)
-            if q is None or q["state"] not in ("open", "accepted", "confirmed"):
-                self.exposure.release(qid)
+        with self._exposure_lock:
+            for qid in list(self.exposure.open_quotes):
+                q = self.ledger.get_quote(qid)
+                if q is None or q["state"] not in ("open", "accepted", "confirmed"):
+                    self.exposure.release(qid)
 
     def on_event(self, typ: str, msg: dict, received_ts: float | None = None):
         received_ts = self._clock() if received_ts is None else received_ts
@@ -599,201 +677,370 @@ class FillTestQuoter:
         return None
 
     def on_rfq_created(self, msg: dict, received_ts: float | None = None) -> QuoteEvaluation | None:
-        with self._lock:
-            now = self._clock()
-            sf = size_fields_of(msg)
-            created_ts = rfq_created_ts(msg)
-            rfq_id_raw = str((msg or {}).get("id") or (msg or {}).get("rfq_id") or "")
-            enabled, stopped, readable = self.flag_source.flags()
-            if not readable:
-                self.decision_log.record({
-                    "event": "EVALUATION",
-                    "rfq_id": rfq_id_raw,
-                    "outcome": "SKIPPED",
-                    "reason": "FLAG_UNREADABLE",
-                    "size_fields": sf,
-                    "ts": now,
-                })
-                return self._skip_result(rfq_id_raw, "FLAG_UNREADABLE")
-            if stopped:
-                self.decision_log.record({
-                    "event": "EVALUATION",
-                    "rfq_id": rfq_id_raw,
-                    "outcome": "SKIPPED",
-                    "reason": "STOPPED",
-                    "size_fields": sf,
-                    "ts": now,
-                })
-                return self._skip_result(rfq_id_raw, "STOPPED")
-            if not enabled or self._env.get(ENABLE_ENV) != "1":
-                self.decision_log.record({
-                    "event": "EVALUATION",
-                    "rfq_id": rfq_id_raw,
-                    "outcome": "SKIPPED",
-                    "reason": "DISABLED",
-                    "size_fields": sf,
-                    "ts": now,
-                })
-                return self._skip_result(rfq_id_raw, "DISABLED")
+        """Synchronous evaluation (offline/tests and any non-pool caller).
 
-            if rfq_id_raw and self._rfq_deleted_known(rfq_id_raw):
-                # Kalshi already told us this RFQ is gone (rfq_deleted): never price
-                # it. This is the cheap rejection the 2026-11-26 rfq_closed 409s paid
-                # full pricing latency for.
-                self.decision_log.record({
-                    "event": "EVALUATION",
-                    "rfq_id": rfq_id_raw,
-                    "outcome": "SKIPPED",
-                    "reason": "REJ_RFQ_DELETED",
-                    "size_fields": sf,
-                    "ts": now,
-                })
-                return self._skip_result(rfq_id_raw, "REJ_RFQ_DELETED")
+        The live runner uses the pool instead: `submit_rfq_created` + workers.
+        queue_wait_sec is 0.0 here by definition: nothing queued ahead of this call.
+        """
+        return self._evaluate_rfq_created(msg, received_ts, queue_wait_sec=0.0)
 
-            rfq = parse_rfq(msg)
-            if not rfq.rfq_id:
-                return None
-            if self.ledger.quote_for_rfq(rfq.rfq_id, "live"):
-                return None
-
-            d = self.pricer.price(rfq, now)
-            if not d.quoted:
-                self.decision_log.record({
-                    "event": "EVALUATION",
-                    "rfq_id": rfq.rfq_id,
-                    "outcome": "SKIPPED",
-                    "reason": d.reason,
-                    "collateral": d.collateral,
-                    "size_fields": sf,
-                    "ts": now,
-                })
-                return self._skip_result(rfq.rfq_id, d.reason, d.collateral)
-
-            record = build_classification_record(msg, d, now)
-            stamp = classify_rfq_record(record, self._filter_state, self._filter_cfg)
-            view = build_fire_view(msg, d, stamp, now)
-            gate_ok, gate_reason = self.gate.check(view.game_keys, now, self.snapshot_provider())
-            ev = evaluate_fire(
-                view,
-                cfg=self.cfg,
-                balance=self.balance,
-                committed=self.exposure.committed(),
-                gate_ok=gate_ok,
-                gate_reason=gate_reason,
-            )
+    def _evaluate_rfq_created(
+        self,
+        msg: dict,
+        received_ts: float | None = None,
+        *,
+        queue_wait_sec: float | None = None,
+    ) -> QuoteEvaluation | None:
+        # No quoter-wide lock is held anywhere in this path (speed package): the
+        # copula pricing pass and the create_quote POST run unlocked so workers
+        # proceed concurrently and lifecycle events (the 3s confirm window) never
+        # wait behind pricing. Shared state is touched only in leaf-lock sections.
+        now = self._clock()
+        sf = size_fields_of(msg)
+        created_ts = rfq_created_ts(msg)
+        rfq_id_raw = str((msg or {}).get("id") or (msg or {}).get("rfq_id") or "")
+        enabled, stopped, readable = self.flag_source.flags()
+        if not readable:
             self.decision_log.record({
                 "event": "EVALUATION",
-                "rfq_id": ev.rfq_id,
-                "outcome": ev.outcome,
-                "reason": ev.reason,
-                "tier": ev.tier,
-                "collateral": ev.collateral,
-                "kelly_ceiling": ev.kelly_ceiling,
-                "headroom": ev.headroom,
-                "committed_after": ev.committed_after,
+                "rfq_id": rfq_id_raw,
+                "outcome": "SKIPPED",
+                "reason": "FLAG_UNREADABLE",
                 "size_fields": sf,
-                "sizing_mode": ev.sizing_mode,
-                "taper_weight": view.taper_weight,
-                "would_pass_kelly": ev.would_pass_kelly,
-                "kelly_mode_limit": ev.kelly_mode_limit,
-                "caps_mode_limit": ev.caps_mode_limit,
-                "would_quote_other_mode": ev.would_quote_other_mode,
                 "ts": now,
             })
-            if ev.outcome != "QUOTED":
-                return ev
+            return self._skip_result(rfq_id_raw, "FLAG_UNREADABLE")
+        if stopped:
+            self.decision_log.record({
+                "event": "EVALUATION",
+                "rfq_id": rfq_id_raw,
+                "outcome": "SKIPPED",
+                "reason": "STOPPED",
+                "size_fields": sf,
+                "ts": now,
+            })
+            return self._skip_result(rfq_id_raw, "STOPPED")
+        if not enabled or self._env.get(ENABLE_ENV) != "1":
+            self.decision_log.record({
+                "event": "EVALUATION",
+                "rfq_id": rfq_id_raw,
+                "outcome": "SKIPPED",
+                "reason": "DISABLED",
+                "size_fields": sf,
+                "ts": now,
+            })
+            return self._skip_result(rfq_id_raw, "DISABLED")
 
-            submit_ts = self._clock()
-            age_at_submit = (submit_ts - created_ts) if created_ts is not None else None
-            if self._rfq_deleted_known(rfq.rfq_id):
-                # Deleted while we were pricing it: abort instead of POSTing into a
-                # known 409. The venue's rfq_closed stays the backstop for deletions
-                # that reach us after this check.
+        if rfq_id_raw and self._rfq_deleted_known(rfq_id_raw):
+            # Kalshi already told us this RFQ is gone (rfq_deleted): never price
+            # it. This is the cheap rejection the 2026-11-26 rfq_closed 409s paid
+            # full pricing latency for.
+            self.decision_log.record({
+                "event": "EVALUATION",
+                "rfq_id": rfq_id_raw,
+                "outcome": "SKIPPED",
+                "reason": "REJ_RFQ_DELETED",
+                "size_fields": sf,
+                "ts": now,
+            })
+            return self._skip_result(rfq_id_raw, "REJ_RFQ_DELETED")
+
+        rfq = parse_rfq(msg)
+        if not rfq.rfq_id:
+            return None
+        if self.ledger.quote_for_rfq(rfq.rfq_id, "live"):
+            return None
+
+        d = self.pricer.price(rfq, now)
+        if not d.quoted:
+            self.decision_log.record({
+                "event": "EVALUATION",
+                "rfq_id": rfq.rfq_id,
+                "outcome": "SKIPPED",
+                "reason": d.reason,
+                "collateral": d.collateral,
+                "size_fields": sf,
+                "ts": now,
+            })
+            return self._skip_result(rfq.rfq_id, d.reason, d.collateral)
+
+        record = build_classification_record(msg, d, now)
+        with self._filter_lock:
+            stamp = classify_rfq_record(record, self._filter_state, self._filter_cfg)
+        view = build_fire_view(msg, d, stamp, now)
+        gate_ok, gate_reason = self.gate.check(view.game_keys, now, self.snapshot_provider())
+        with self._exposure_lock:
+            committed_snapshot = self.exposure.committed()
+            balance_snapshot = self.balance
+        ev = evaluate_fire(
+            view,
+            cfg=self.cfg,
+            balance=balance_snapshot,
+            committed=committed_snapshot,
+            gate_ok=gate_ok,
+            gate_reason=gate_reason,
+        )
+        self.decision_log.record({
+            "event": "EVALUATION",
+            "rfq_id": ev.rfq_id,
+            "outcome": ev.outcome,
+            "reason": ev.reason,
+            "tier": ev.tier,
+            "collateral": ev.collateral,
+            "kelly_ceiling": ev.kelly_ceiling,
+            "headroom": ev.headroom,
+            "committed_after": ev.committed_after,
+            "size_fields": sf,
+            "sizing_mode": ev.sizing_mode,
+            "taper_weight": view.taper_weight,
+            "would_pass_kelly": ev.would_pass_kelly,
+            "kelly_mode_limit": ev.kelly_mode_limit,
+            "caps_mode_limit": ev.caps_mode_limit,
+            "would_quote_other_mode": ev.would_quote_other_mode,
+            "ts": now,
+        })
+        if ev.outcome != "QUOTED":
+            return ev
+
+        # Check-and-book, atomic (speed package): evaluate_fire decided on a
+        # snapshot; under concurrency another worker may have spent the headroom
+        # since. Re-check the aggregate headroom against the CURRENT book and
+        # reserve this quote's collateral in the same critical section, so two
+        # workers can never spend the same dollar. The per-quote cap is a config
+        # constant evaluate_fire already enforced; it cannot move. Reservations
+        # count toward committed() (pessimistic, the book's existing semantics),
+        # so later evaluations see this quote's collateral as spent.
+        collateral = float(ev.collateral or 0.0)
+        with self._exposure_lock:
+            headroom_now = self.exposure.headroom(self.balance, self.cfg)
+            if collateral > headroom_now + 1e-9:
+                committed_now = self.exposure.committed()
                 self.decision_log.record({
                     "event": "EVALUATION",
-                    "rfq_id": rfq.rfq_id,
+                    "rfq_id": ev.rfq_id,
                     "outcome": "SKIPPED",
-                    "reason": "RFQ_DELETED_BEFORE_SUBMIT",
+                    "reason": "AGGREGATE_CAP",
                     "tier": ev.tier,
                     "collateral": ev.collateral,
+                    "kelly_ceiling": ev.kelly_ceiling,
+                    "headroom": headroom_now,
+                    "committed_after": committed_now,
                     "size_fields": sf,
                     "sizing_mode": ev.sizing_mode,
-                    "rfq_age_at_submit_sec": age_at_submit,
-                    "rfq_created_ts": created_ts,
+                    "taper_weight": view.taper_weight,
+                    "would_pass_kelly": ev.would_pass_kelly,
+                    "kelly_mode_limit": ev.kelly_mode_limit,
+                    "caps_mode_limit": ev.caps_mode_limit,
+                    "would_quote_other_mode": ev.would_quote_other_mode,
                     "ts": now,
                 })
-                return replace(ev, outcome="SKIPPED", reason="RFQ_DELETED_BEFORE_SUBMIT",
-                               committed_after=self.exposure.committed())
+                return replace(ev, outcome="SKIPPED", reason="AGGREGATE_CAP",
+                               headroom=headroom_now, committed_after=committed_now)
+            self.exposure.reserve(rfq.rfq_id, collateral)
 
-            try:
-                resp = self.client.create_quote(rfq.rfq_id, d.yes_bid_fp, d.no_bid_fp)
-            except KalshiAPIError as exc:
-                self.decision_log.record({
-                    "event": "SUBMIT_ERROR",
-                    "rfq_id": rfq.rfq_id,
-                    "outcome": "SUBMIT_ERROR",
-                    "reason": "SUBMIT_ERROR",
-                    "error": str(exc)[:200],
-                    "rfq_age_at_submit_sec": age_at_submit,
-                    "rfq_created_ts": created_ts,
-                    "ts": now,
-                })
-                return replace(ev, outcome="SKIPPED", reason="SUBMIT_ERROR", committed_after=self.exposure.committed())
-            except Exception as exc:  # noqa: BLE001 -- ambiguous failure: do not record quote
-                self.decision_log.record({
-                    "event": "SUBMIT_ERROR",
-                    "rfq_id": rfq.rfq_id,
-                    "outcome": "SUBMIT_ERROR",
-                    "reason": "SUBMIT_ERROR",
-                    "error": repr(exc)[:200],
-                    "rfq_age_at_submit_sec": age_at_submit,
-                    "rfq_created_ts": created_ts,
-                    "ts": now,
-                })
-                return replace(ev, outcome="SKIPPED", reason="SUBMIT_ERROR", committed_after=self.exposure.committed())
-
-            quote_id = str((resp or {}).get("id") or "")
-            held = "no" if d.yes_bid <= 0 else "yes" if d.no_bid <= 0 else "both"
-            self.ledger.add_quote(
-                quote_id=quote_id,
-                rfq_id=rfq.rfq_id,
-                mode="live",
-                kind=d.kind,
-                market_ticker=rfq.market_ticker,
-                held_side=held,
-                yes_bid=d.yes_bid,
-                no_bid=d.no_bid,
-                contracts=d.contracts,
-                collateral=d.collateral,
-                ev=d.ev_per_contract,
-                p_yes_true=d.p_yes_true,
-                legs=d.legs,
-                ts_epoch=now,
-            )
-            self.exposure.add_open(quote_id, d.collateral)
+        # Pre-submit re-checks, immediately before the POST (mandatory, unchanged):
+        # a fresh deleted-set read and a fresh age read at the submit point.
+        submit_ts = self._clock()
+        age_at_submit = (submit_ts - created_ts) if created_ts is not None else None
+        if self._rfq_deleted_known(rfq.rfq_id):
+            # Deleted while we were pricing it: abort instead of POSTing into a
+            # known 409. The venue's rfq_closed stays the backstop for deletions
+            # that reach us after this check.
+            with self._exposure_lock:
+                self.exposure.release_reservation(rfq.rfq_id)
+                committed_now = self.exposure.committed()
             self.decision_log.record({
-                "event": "QUOTED",
+                "event": "EVALUATION",
                 "rfq_id": rfq.rfq_id,
-                "quote_id": quote_id,
-                "outcome": "QUOTED",
-                "reason": "",
+                "outcome": "SKIPPED",
+                "reason": "RFQ_DELETED_BEFORE_SUBMIT",
                 "tier": ev.tier,
-                "collateral": d.collateral,
-                "kelly_ceiling": ev.kelly_ceiling,
-                "headroom": ev.headroom,
-                "committed_after": self.exposure.committed(),
+                "collateral": ev.collateral,
                 "size_fields": sf,
                 "sizing_mode": ev.sizing_mode,
-                "taper_weight": view.taper_weight,
-                "would_pass_kelly": ev.would_pass_kelly,
-                "kelly_mode_limit": ev.kelly_mode_limit,
-                "caps_mode_limit": ev.caps_mode_limit,
-                "would_quote_other_mode": ev.would_quote_other_mode,
                 "rfq_age_at_submit_sec": age_at_submit,
-                    "rfq_created_ts": created_ts,
+                "rfq_created_ts": created_ts,
+                "queue_wait_sec": queue_wait_sec,
                 "ts": now,
             })
-            return ev
+            return replace(ev, outcome="SKIPPED", reason="RFQ_DELETED_BEFORE_SUBMIT",
+                           committed_after=committed_now)
+
+        try:
+            resp = self.client.create_quote(rfq.rfq_id, d.yes_bid_fp, d.no_bid_fp)
+        except KalshiAPIError as exc:
+            with self._exposure_lock:
+                self.exposure.release_reservation(rfq.rfq_id)
+                committed_now = self.exposure.committed()
+            self.decision_log.record({
+                "event": "SUBMIT_ERROR",
+                "rfq_id": rfq.rfq_id,
+                "outcome": "SUBMIT_ERROR",
+                "reason": "SUBMIT_ERROR",
+                "error": str(exc)[:200],
+                "rfq_age_at_submit_sec": age_at_submit,
+                "rfq_created_ts": created_ts,
+                "queue_wait_sec": queue_wait_sec,
+                "ts": now,
+            })
+            return replace(ev, outcome="SKIPPED", reason="SUBMIT_ERROR", committed_after=committed_now)
+        except Exception as exc:  # noqa: BLE001 -- ambiguous failure: do not record quote
+            with self._exposure_lock:
+                self.exposure.release_reservation(rfq.rfq_id)
+                committed_now = self.exposure.committed()
+            self.decision_log.record({
+                "event": "SUBMIT_ERROR",
+                "rfq_id": rfq.rfq_id,
+                "outcome": "SUBMIT_ERROR",
+                "reason": "SUBMIT_ERROR",
+                "error": repr(exc)[:200],
+                "rfq_age_at_submit_sec": age_at_submit,
+                "rfq_created_ts": created_ts,
+                "queue_wait_sec": queue_wait_sec,
+                "ts": now,
+            })
+            return replace(ev, outcome="SKIPPED", reason="SUBMIT_ERROR", committed_after=committed_now)
+
+        quote_id = str((resp or {}).get("id") or "")
+        held = "no" if d.yes_bid <= 0 else "yes" if d.no_bid <= 0 else "both"
+        self.ledger.add_quote(
+            quote_id=quote_id,
+            rfq_id=rfq.rfq_id,
+            mode="live",
+            kind=d.kind,
+            market_ticker=rfq.market_ticker,
+            held_side=held,
+            yes_bid=d.yes_bid,
+            no_bid=d.no_bid,
+            contracts=d.contracts,
+            collateral=d.collateral,
+            ev=d.ev_per_contract,
+            p_yes_true=d.p_yes_true,
+            legs=d.legs,
+            ts_epoch=now,
+        )
+        with self._exposure_lock:
+            self.exposure.convert_reservation(rfq.rfq_id, quote_id)
+            committed_after = self.exposure.committed()
+        self.decision_log.record({
+            "event": "QUOTED",
+            "rfq_id": rfq.rfq_id,
+            "quote_id": quote_id,
+            "outcome": "QUOTED",
+            "reason": "",
+            "tier": ev.tier,
+            "collateral": d.collateral,
+            "kelly_ceiling": ev.kelly_ceiling,
+            "headroom": ev.headroom,
+            "committed_after": committed_after,
+            "size_fields": sf,
+            "sizing_mode": ev.sizing_mode,
+            "taper_weight": view.taper_weight,
+            "would_pass_kelly": ev.would_pass_kelly,
+            "kelly_mode_limit": ev.kelly_mode_limit,
+            "caps_mode_limit": ev.caps_mode_limit,
+            "would_quote_other_mode": ev.would_quote_other_mode,
+            "rfq_age_at_submit_sec": age_at_submit,
+            "rfq_created_ts": created_ts,
+            "queue_wait_sec": queue_wait_sec,
+            "ts": now,
+        })
+        return ev
+
+    # ------------------------------------------------------- parallel eval pool
+    def submit_rfq_created(self, msg: dict, received_ts: float | None = None) -> bool:
+        """Intake for the live runner: claim + enqueue an RFQ for the worker pool.
+
+        Returns True iff the RFQ was enqueued. Known-deleted RFQs are pruned here
+        (REJ_RFQ_DELETED, the same record the evaluator writes) and never claimed;
+        a duplicate delivery (stream + poll) loses the atomic claim and is dropped
+        silently, so an RFQ is evaluated at most once. Flag checks stay in the
+        evaluator, exactly as the synchronous path applies them.
+        """
+        received_ts = self._clock() if received_ts is None else received_ts
+        rfq_id_raw = str((msg or {}).get("id") or (msg or {}).get("rfq_id") or "")
+        if not rfq_id_raw:
+            return False
+        if self._rfq_deleted_known(rfq_id_raw):
+            self.decision_log.record({
+                "event": "EVALUATION",
+                "rfq_id": rfq_id_raw,
+                "outcome": "SKIPPED",
+                "reason": "REJ_RFQ_DELETED",
+                "size_fields": size_fields_of(msg),
+                "ts": received_ts,
+            })
+            return False
+        if not self._claim_rfq(rfq_id_raw, received_ts):
+            return False
+        created_ts = rfq_created_ts(msg)
+        # Priority: newest first; unknown creation times after every known one.
+        key = -created_ts if created_ts is not None else math.inf
+        with self._pending_cond:
+            self._pending_evals += 1
+        self._eval_queue.put((key, next(self._eval_seq), created_ts, received_ts, msg))
+        return True
+
+    def start_eval_pool(self) -> None:
+        """Start cfg.eval_workers daemon worker threads. Idempotent."""
+        if any(t.is_alive() for t in self._eval_threads):
+            return
+        self._pool_stop.clear()
+        self._eval_threads = []
+        for i in range(self.cfg.eval_workers):
+            t = threading.Thread(
+                target=self._eval_worker_loop, name=f"rfq-eval-{i}", daemon=True
+            )
+            t.start()
+            self._eval_threads.append(t)
+
+    def stop_eval_pool(self, timeout: float = 30.0) -> None:
+        """Stop dequeuing new work; in-flight evaluations finish (a submit in
+        flight must not be cut mid-POST). Bounded join per thread."""
+        self._pool_stop.set()
+        for t in self._eval_threads:
+            t.join(timeout=timeout)
+        self._eval_threads = [t for t in self._eval_threads if t.is_alive()]
+
+    def wait_for_eval_idle(self, timeout: float | None = None) -> bool:
+        """True once every enqueued evaluation has completed (tests, shutdown)."""
+        with self._pending_cond:
+            return self._pending_cond.wait_for(lambda: self._pending_evals == 0, timeout=timeout)
+
+    def _eval_worker_loop(self) -> None:
+        while not self._pool_stop.is_set():
+            try:
+                _key, _seq, created_ts, received_ts, msg = self._eval_queue.get(timeout=0.1)
+            except queue.Empty:
+                continue
+            try:
+                now = self._clock()
+                if created_ts is not None and (now - created_ts) > self.cfg.queue_max_age_sec:
+                    # Queue-age budget: the RFQ sat too long behind other work.
+                    # Survival is a seconds game (Nov 26: 8.7s landed, 19.8s and
+                    # 90.5s died), so an over-budget RFQ is skipped unpriced and
+                    # the worker moves to fresher flow.
+                    self.decision_log.record({
+                        "event": "EVALUATION",
+                        "rfq_id": str((msg or {}).get("id") or (msg or {}).get("rfq_id") or ""),
+                        "outcome": "SKIPPED",
+                        "reason": "REJ_RFQ_STALE_QUEUE",
+                        "size_fields": size_fields_of(msg),
+                        "rfq_created_ts": created_ts,
+                        "queue_wait_sec": now - created_ts,
+                        "ts": now,
+                    })
+                else:
+                    queue_wait = (now - created_ts) if created_ts is not None else None
+                    self._evaluate_rfq_created(msg, received_ts, queue_wait_sec=queue_wait)
+            except Exception:  # noqa: BLE001 -- one bad RFQ must never kill a worker
+                log.exception("eval worker failed on rfq %r",
+                              str((msg or {}).get("id") or (msg or {}).get("rfq_id") or ""))
+            finally:
+                self._eval_queue.task_done()
+                with self._pending_cond:
+                    self._pending_evals -= 1
+                    self._pending_cond.notify_all()
 
     def on_quote_accepted(self, msg: dict, received_ts: float | None = None) -> str:
         with self._lock:
@@ -821,8 +1068,11 @@ class FillTestQuoter:
             res = self.maker.on_quote_executed(msg)
             if res == "FILLED":
                 quote_id = str((msg or {}).get("quote_id") or "")
-                self.exposure.mark_filled(quote_id)
-                self.balance = float(self.balance_provider())
+                with self._exposure_lock:
+                    self.exposure.mark_filled(quote_id)
+                    self.balance = float(self.balance_provider())
+                    committed_after = self.exposure.committed()
+                    balance_now = self.balance
                 q = self.ledger.get_quote(quote_id)
                 self.decision_log.record({
                     "event": "FILLED",
@@ -830,8 +1080,8 @@ class FillTestQuoter:
                     "quote_id": quote_id,
                     "outcome": "FILLED",
                     "reason": "",
-                    "balance": self.balance,
-                    "committed_after": self.exposure.committed(),
+                    "balance": balance_now,
+                    "committed_after": committed_after,
                     "ts": self._clock(),
                 })
             return res
@@ -846,20 +1096,24 @@ class FillTestQuoter:
             q = self.ledger.quote_for_rfq(rfq_id, "live") if rfq_id else None
             res = self.maker.on_rfq_deleted(msg)
             if res == "EXPIRED" and q is not None:
-                self.exposure.release(q["quote_id"])
+                with self._exposure_lock:
+                    self.exposure.release(q["quote_id"])
             return res
 
     def settle(self, quote_id: str, won: bool | None) -> None:
         with self._lock:
             q = self.ledger.get_quote(quote_id)
-            self.exposure.settle(quote_id)
-            # ROLLOVER (Luc, Nov 26, 2026): settlement frees the collateral AND the
-            # aggregate cap re-reads the live balance, so the same capital can work
-            # the next game's pregame window instead of staying locked all day.
-            try:
-                self.balance = float(self.balance_provider())
-            except Exception:  # noqa: BLE001 -- keep the last known balance on a failed re-read
-                log.warning("balance refresh after settlement of %s failed", quote_id, exc_info=True)
+            with self._exposure_lock:
+                self.exposure.settle(quote_id)
+                # ROLLOVER (Luc, Nov 26, 2026): settlement frees the collateral AND the
+                # aggregate cap re-reads the live balance, so the same capital can work
+                # the next game's pregame window instead of staying locked all day.
+                try:
+                    self.balance = float(self.balance_provider())
+                except Exception:  # noqa: BLE001 -- keep the last known balance on a failed re-read
+                    log.warning("balance refresh after settlement of %s failed", quote_id, exc_info=True)
+                balance_now = self.balance
+                committed_after = self.exposure.committed()
             self.decision_log.record({
                 "event": "SETTLED",
                 "rfq_id": q["rfq_id"] if q else "",
@@ -867,8 +1121,8 @@ class FillTestQuoter:
                 "outcome": "SETTLED",
                 "reason": "",
                 "won": won,
-                "balance": self.balance,
-                "committed_after": self.exposure.committed(),
+                "balance": balance_now,
+                "committed_after": committed_after,
                 "ts": self._clock(),
             })
 

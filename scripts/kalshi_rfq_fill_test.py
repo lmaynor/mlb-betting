@@ -314,7 +314,11 @@ def _read_prod_credentials(env: Mapping[str, str] | None = None) -> tuple[str, b
 
 
 async def _run_live_async(args) -> int:
-    cfg = FillTestConfig(sizing_mode=args.sizing_mode)
+    cfg = FillTestConfig(
+        sizing_mode=args.sizing_mode,
+        eval_workers=args.eval_workers,
+        queue_max_age_sec=args.queue_max_age_sec,
+    )
     key_id, pem = _read_prod_credentials()
     client = build_prod_client(key_id, pem)
     flag_source = GcsFlagSource()
@@ -372,8 +376,15 @@ async def _run_live_async(args) -> int:
         cfg=cfg,
     )
     quoter.start()
+    quoter.start_eval_pool()
 
     async def on_event(typ, msg, ts):
+        if typ == "rfq_created":
+            # Pool intake is a claim + heap push (never blocks on pricing), so it
+            # runs inline; lifecycle events keep the serialized to_thread path so
+            # the confirm path is never queued behind evaluations.
+            quoter.submit_rfq_created(msg, ts)
+            return
         await asyncio.to_thread(quoter.on_event, typ, msg, ts)
 
     stream = KalshiRFQStream(PROD_QUOTES_ENV, key_id, load_private_key(pem), on_event)
@@ -382,10 +393,11 @@ async def _run_live_async(args) -> int:
         while True:
             try:
                 rfqs = await asyncio.to_thread(client.get_rfqs, "open")
-                # Newest-first: a slow serial pass prices fresh RFQs before stale
-                # ones (stale ones are the likeliest already deleted by their creator).
+                # Intake order only breaks creation-time ties in the pool's
+                # priority queue (which orders newest-first itself); feeding
+                # newest-first keeps even the ties fresh-first.
                 for rfq in sort_rfqs_newest_first(rfqs):
-                    await on_event("rfq_created", rfq, time.time())
+                    quoter.submit_rfq_created(rfq, time.time())
             except Exception as exc:  # noqa: BLE001
                 log.warning("rfq poll failed: %r", exc)
             await asyncio.sleep(args.poll_sec)
@@ -442,6 +454,9 @@ async def _run_live_async(args) -> int:
     finally:
         stream.stop()
         poller.stop()
+        # Drain the pool before cancelling open quotes: in-flight evaluations
+        # finish their submits so no quote lands after the cancel sweep.
+        quoter.stop_eval_pool()
         for t in (main_task, stop_task):
             t.cancel()
         await asyncio.gather(main_task, stop_task, return_exceptions=True)
@@ -489,6 +504,10 @@ def build_parser() -> argparse.ArgumentParser:
     live.add_argument("--banked-reload-sec", type=float, default=300.0)
     live.add_argument("--max-runtime-sec", type=float, default=0.0)
     live.add_argument("--sizing-mode", choices=("kelly", "caps_only_test"), default="kelly")
+    live.add_argument("--eval-workers", type=int, default=8,
+                      help="Parallel evaluation pool size (speed package); 1 reproduces serial evaluation")
+    live.add_argument("--queue-max-age-sec", type=float, default=60.0,
+                      help="Dequeue age budget: RFQs older than this skip unpriced (REJ_RFQ_STALE_QUEUE)")
     return ap
 
 
