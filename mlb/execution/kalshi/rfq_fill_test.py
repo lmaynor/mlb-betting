@@ -51,7 +51,7 @@ ENABLE_KEY = FLAG_PREFIX + "/ENABLE"
 STOP_KEY = FLAG_PREFIX + "/STOP"
 
 
-CAPS_ONLY_TEST_MAX_BANKROLL = 200.0  # raised Nov 26 evening: Luc set a $100 budget (account balance $171.32)
+CAPS_ONLY_TEST_MAX_BANKROLL = 272.0  # Luc's caps_only_test ceiling: $200 on Nov 26 (account $171.32); raised Nov 27 evening when Luc set the aggregate cap to $271 against a $271.3163 balance -- the ceiling must clear BOTH the aggregate and the unrounded live balance the startup check compares against, so it is the smallest whole dollar above both
 
 # Bound on the in-memory deleted-RFQ set (latency fix, Nov 26, 2026): FIFO eviction
 # past this many ids. Observed flow is ~4-8k RFQs/day in our delivery partition, so
@@ -103,12 +103,15 @@ class FillTestConfig:
     # __post_init__: the refusal is a session-level fail-closed with a
     # SESSION_START_REFUSED record, like the caps refusal.
     thin_shade_cents: float = 1.0
-    # Resting-quote TTL (RUL-20261127b): an unaccepted quote older than this is
+    # Resting-quote TTL (RUL-20261127b; raised 60 -> 300 on Nov 27, 2026 per
+    # the fill-test root-cause memo): an unaccepted quote older than this is
     # venue-cancelled so its collateral recycles to fresh flow instead of
-    # locking the aggregate cap until the venue's ~3h auto-close. A buyer who
-    # has not accepted within the TTL is gone (retail parlay execution is
-    # synchronous). Enforced by cancel_expired_quotes() on the runner's sweep.
-    quote_ttl_sec: float = 60.0
+    # locking the aggregate cap until the venue's ~3h auto-close. The 60s
+    # value assumed synchronous retail acceptance; the tape says otherwise
+    # (execution time from RFQ creation: median 131s, only ~28% within 60s),
+    # so 300s covers roughly two-thirds of the execution window. Enforced by
+    # cancel_expired_quotes() on the runner's sweep.
+    quote_ttl_sec: float = 300.0
 
     def __post_init__(self) -> None:
         if self.sizing_mode not in ("kelly", "caps_only_test"):
@@ -677,6 +680,22 @@ def sort_rfqs_newest_first(rfqs: list[dict]) -> list[dict]:
     return sorted(rfqs, key=_key, reverse=True)
 
 
+def _venue_not_found(exc: BaseException) -> bool:
+    """True iff the venue answered with its not_found error: HTTP 404 carrying
+    the venue's "not_found" code in the error body.
+
+    Kalshi purges a quote when its RFQ dies, so a request against the purged
+    quote returns exactly this. That answer is positive venue confirmation
+    the resource does not exist -- the strongest confirmation there is --
+    NOT an absence of information. A network error, 5xx, auth failure, or a
+    404 without the venue's code says nothing about the resource's state and
+    returns False (callers keep failing closed on those).
+    """
+    if getattr(exc, "status", None) != 404:
+        return False
+    return "not_found" in str(getattr(exc, "body", "") or "")
+
+
 class FillTestQuoter:
     """Live/offline fill-test RFQ quoter wrapping pricer, classifier, tip-off gate, and exposure book."""
 
@@ -752,6 +771,12 @@ class FillTestQuoter:
         # (the collateral lives in ExposureBook.hydrated_quotes). Guarded by
         # _exposure_lock.
         self._hydrated_rfq: dict[str, str] = {}
+        # Open-quote venue reconciliation (Nov 27 wedge fix): quote_id -> count
+        # of CONSECUTIVE sweep reads on which the venue's open-quotes list did
+        # not contain the quote. Guarded by _exposure_lock. A quote is released
+        # only at cfg.reconcile_min_checks consecutive absences; presence on
+        # any read, or a failed read, resets/keeps the count as-is.
+        self._open_absent_checks: dict[str, int] = {}
         # Claimed RFQ ids: atomic test-and-set at intake guarantees an RFQ is
         # evaluated at most once even when stream and poll deliver it concurrently.
         self._claimed_rfqs: OrderedDict[str, float] = OrderedDict()
@@ -1940,30 +1965,71 @@ class FillTestQuoter:
     def cancel_expired_quotes(self) -> int:
         """TTL-cancel resting quotes older than cfg.quote_ttl_sec (RUL-20261127b).
 
-        Retail parlay execution is synchronous: a buyer who has not accepted
-        within the TTL is gone, and an unaccepted quote otherwise rests until
-        the venue's ~3h auto-close, locking its collateral out of the
-        aggregate cap the whole time. The venue cancel is real
-        (RFQProdQuoteClient.delete_quote -> DELETE /communications/quotes/{id},
-        the same call the maker's cancel path uses). The exposure hold is
-        released ONLY on venue confirmation: a failed delete keeps the quote
-        and its hold untouched for the next sweep (fail closed, never a
-        bookkeeping-only release). Only ledger state "open" (resting,
+        An unaccepted quote otherwise rests until the venue's ~3h auto-close,
+        locking its collateral out of the aggregate cap the whole time. The
+        venue cancel is real (RFQProdQuoteClient.delete_quote -> DELETE
+        /communications/quotes/{id}, the same call the maker's cancel path
+        uses). The exposure hold is released ONLY on venue confirmation, and
+        confirmation comes in two forms:
+
+        - the DELETE succeeds (the quote existed and is now cancelled), or
+        - the DELETE answers the venue's not_found error: Kalshi purges a
+          quote when its RFQ dies, so a purged quote's DELETE 404s. That 404
+          IS venue confirmation the quote does not exist -- the row is
+          expired and the hold released (QUOTE_EXPIRED_VENUE_GONE /
+          DELETE_NOT_FOUND). The Nov 27 wedge was this branch missing: 15
+          purged quotes failed closed on their 404s every sweep, silently,
+          pinning $99.96 of the $100 aggregate cap for hours.
+
+        Any other delete failure (network, 5xx, auth, timeout) is NOT
+        confirmation: the hold stays for the next sweep (fail closed), and
+        the failure is written to the decision log (QUOTE_TTL_DELETE_FAILED)
+        -- no silent path remains. Only ledger state "open" (resting,
         unaccepted) is eligible -- accepted/confirmed quotes belong to the
         3-second confirm path and are never TTL-cancelled. Live mode only;
-        the runner calls this on its 60-second sweep cadence.
+        the runner calls this on its 60-second sweep cadence. Returns the
+        number of quotes whose holds were released this pass.
         """
         if getattr(self.maker, "mode", None) != "live" or self.client is None:
             return 0
         now = self._clock()
-        cancelled = 0
+        released = 0
         for q in self.ledger.quotes_in("live", ("open",)):
             age = now - float(q["ts_epoch"])
             if age < self.cfg.quote_ttl_sec:
                 continue
             try:
                 self.client.delete_quote(q["quote_id"])
-            except Exception:  # noqa: BLE001 -- not venue-confirmed: hold stays, retry next sweep
+            except Exception as exc:  # noqa: BLE001 -- classified below; never silently swallowed
+                if _venue_not_found(exc):
+                    self.ledger.set_state(q["quote_id"], "expired", "QUOTE_VENUE_GONE")
+                    with self._exposure_lock:
+                        self.exposure.release(q["quote_id"])
+                        committed_after = self.exposure.committed()
+                    self.decision_log.record({
+                        "event": "QUOTE_EXPIRED_VENUE_GONE",
+                        "rfq_id": q["rfq_id"],
+                        "outcome": "QUOTE_EXPIRED_VENUE_GONE",
+                        "reason": "DELETE_NOT_FOUND",
+                        "quote_id": q["quote_id"],
+                        "age_sec": round(age, 1),
+                        "collateral": float(q["collateral"]),
+                        "committed_after": committed_after,
+                        "ts": now,
+                    })
+                    released += 1
+                else:
+                    self.decision_log.record({
+                        "event": "QUOTE_TTL_DELETE_FAILED",
+                        "rfq_id": q["rfq_id"],
+                        "outcome": "QUOTE_TTL_DELETE_FAILED",
+                        "reason": "DELETE_FAILED_HOLD_KEPT",
+                        "quote_id": q["quote_id"],
+                        "age_sec": round(age, 1),
+                        "collateral": float(q["collateral"]),
+                        "error": repr(exc)[:200],
+                        "ts": now,
+                    })
                 continue
             self.ledger.set_state(q["quote_id"], "cancelled", "QUOTE_TTL")
             with self._exposure_lock:
@@ -1979,8 +2045,79 @@ class FillTestQuoter:
                 "quote_ttl_sec": self.cfg.quote_ttl_sec,
                 "ts": now,
             })
-            cancelled += 1
-        return cancelled
+            released += 1
+        return released
+
+    def reconcile_open_quotes(self) -> list[str]:
+        """Release ledger-open quotes the venue no longer lists as ours.
+
+        Self-healing backstop for the whole class of release-path leaks the
+        Nov 27 wedge exposed (root-cause memo, 2026-11-27): any path that
+        strands a ledger "open" row whose quote is gone at the venue pins
+        its collateral against the aggregate cap forever. On the runner's
+        sweep cadence this compares ledger-open quotes against the venue's
+        own open-quotes list (the user_filter=self read startup hydration
+        uses, via _venue_open_quotes). A quote absent on
+        cfg.reconcile_min_checks CONSECUTIVE successful reads is expired,
+        its hold released, and the release logged
+        (QUOTE_EXPIRED_VENUE_GONE / RECONCILE_ABSENT) -- the same two-check
+        rule the ambiguous-submit reconcile uses, bounding the venue list's
+        read-after-write lag. A failed read is no evidence: counters stay
+        untouched and nothing releases. Presence on any read resets the
+        count. Hydrated quotes are NOT touched here (the pending-submit
+        reconcile already prunes them). Live mode only. Returns the quote
+        ids released this pass.
+        """
+        if getattr(self.maker, "mode", None) != "live" or self.client is None:
+            return []
+        open_rows = self.ledger.quotes_in("live", ("open",))
+        open_ids = {str(q["quote_id"]) for q in open_rows}
+        with self._exposure_lock:
+            for qid in [k for k in self._open_absent_checks if k not in open_ids]:
+                self._open_absent_checks.pop(qid, None)
+        if not open_rows:
+            return []
+        try:
+            venue_quotes = self._venue_open_quotes()
+        except Exception as exc:  # noqa: BLE001 -- no evidence: stay held, retry next sweep
+            log.warning("open-quote reconcile: venue open-quotes read failed, staying held: %r", exc)
+            return []
+        venue_ids = {
+            str(vq.get("id") or vq.get("quote_id") or "")
+            for vq in venue_quotes
+            if isinstance(vq, dict)
+        }
+        venue_ids.discard("")
+        now = self._clock()
+        released: list[str] = []
+        for q in open_rows:
+            qid = str(q["quote_id"])
+            with self._exposure_lock:
+                if qid in venue_ids:
+                    self._open_absent_checks.pop(qid, None)
+                    continue
+                checks = self._open_absent_checks.get(qid, 0) + 1
+                self._open_absent_checks[qid] = checks
+            if checks < self.cfg.reconcile_min_checks:
+                continue
+            self.ledger.set_state(qid, "expired", "QUOTE_VENUE_GONE")
+            with self._exposure_lock:
+                self.exposure.release(qid)
+                self._open_absent_checks.pop(qid, None)
+                committed_after = self.exposure.committed()
+            self.decision_log.record({
+                "event": "QUOTE_EXPIRED_VENUE_GONE",
+                "rfq_id": q["rfq_id"],
+                "outcome": "QUOTE_EXPIRED_VENUE_GONE",
+                "reason": "RECONCILE_ABSENT",
+                "quote_id": qid,
+                "checks": checks,
+                "collateral": float(q["collateral"]),
+                "committed_after": committed_after,
+                "ts": now,
+            })
+            released.append(qid)
+        return released
 
     def sweep_settlements(self, settlements) -> list[str]:
         """Release filled-unsettled exposure for every quote whose market has settled.

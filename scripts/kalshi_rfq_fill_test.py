@@ -328,6 +328,7 @@ async def _run_live_async(args) -> int:
         thin_shade_cents=args.thin_shade_cents,
         quote_ttl_sec=args.quote_ttl_sec,
         tier_a_per_quote_cap=args.tier_a_per_quote_cap,
+        aggregate_cap_abs=args.aggregate_cap,
     )
     key_id, pem = _read_prod_credentials()
     client = build_prod_client(key_id, pem)
@@ -439,6 +440,12 @@ async def _run_live_async(args) -> int:
                     log.info("quote TTL sweep cancelled %d expired quote(s)", ttl_cancelled)
             except Exception as exc:  # noqa: BLE001
                 log.warning("quote TTL sweep failed: %r", exc)
+            try:
+                gone = await asyncio.to_thread(quoter.reconcile_open_quotes)
+                if gone:
+                    log.info("open-quote reconcile released %d venue-gone quote(s): %s", len(gone), gone)
+            except Exception as exc:  # noqa: BLE001
+                log.warning("open-quote reconcile failed: %r", exc)
 
     async def reload_props():
         while True:
@@ -539,12 +546,16 @@ def build_parser() -> argparse.ArgumentParser:
                       help="Thin pricing (caps_only_test live path): the shade schedule's mid-band anchor in "
                            "cents; the submitted NO price is fair minus the band's shade, replacing the pricer's "
                            "demanded edge; live startup refuses when any schedule value falls outside [0, 5]")
-    live.add_argument("--quote-ttl-sec", type=float, default=60.0,
+    live.add_argument("--quote-ttl-sec", type=float, default=300.0,
                       help="Resting-quote TTL: unaccepted quotes older than this are venue-cancelled on the "
-                           "sweep cadence so their collateral recycles to fresh flow (RUL-20261127b)")
+                           "sweep cadence so their collateral recycles to fresh flow (RUL-20261127b; raised "
+                           "from 60s on Nov 27, 2026: tape median execution is 131s after RFQ creation)")
     live.add_argument("--tier-a-per-quote-cap", type=float, default=40.0,
                       help="Tier A per-quote collateral cap in caps_only_test mode (zero unpriced legs); "
                            "Tier B keeps the flat $10 per-quote cap (Luc, Nov 27, 2026)")
+    live.add_argument("--aggregate-cap", type=float, default=100.0,
+                      help="Aggregate committed-collateral cap in caps_only_test mode; the host config "
+                           "sets Luc's current value (Nov 27, 2026: $271, Tier A $125)")
     return ap
 
 

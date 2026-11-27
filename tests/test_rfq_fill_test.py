@@ -1095,19 +1095,21 @@ def test_open_quotes_count_against_aggregate_cap():
 
 
 def test_caps_only_startup_refusal(tmp_path):
-    # Case 1: aggregate_cap_abs > 200 -> start() raises RuntimeError & logs SESSION_START_REFUSED
+    # The ceiling is CAPS_ONLY_TEST_MAX_BANKROLL ($272 since Nov 27, 2026,
+    # when Luc set the aggregate to $271 against a $271.3163 balance).
+    # Case 1: aggregate_cap_abs above the ceiling -> start() raises RuntimeError & logs SESSION_START_REFUSED
     dir1 = tmp_path / "c1"
     dir1.mkdir()
     with pytest.raises(RuntimeError):
-        _make_quoter(dir1, cfg=FillTestConfig(sizing_mode="caps_only_test", aggregate_cap_abs=250.0), balance_fn=lambda: 21.0)
+        _make_quoter(dir1, cfg=FillTestConfig(sizing_mode="caps_only_test", aggregate_cap_abs=300.0), balance_fn=lambda: 21.0)
     rows1 = [json.loads(line) for line in (dir1 / "decisions.jsonl").read_text(encoding="ascii").splitlines()]
     assert any(r.get("event") == "SESSION_START_REFUSED" and r.get("reason") == "CAPS_ONLY_TEST_BANKROLL_LIMIT" for r in rows1)
 
-    # Case 2: aggregate_cap_abs=21.0 but balance=250.0 -> refuses
+    # Case 2: aggregate_cap_abs=21.0 but balance above the ceiling -> refuses
     dir2 = tmp_path / "c2"
     dir2.mkdir()
     with pytest.raises(RuntimeError):
-        _make_quoter(dir2, cfg=FillTestConfig(sizing_mode="caps_only_test", aggregate_cap_abs=21.0), balance_fn=lambda: 250.0)
+        _make_quoter(dir2, cfg=FillTestConfig(sizing_mode="caps_only_test", aggregate_cap_abs=21.0), balance_fn=lambda: 300.0)
     rows2 = [json.loads(line) for line in (dir2 / "decisions.jsonl").read_text(encoding="ascii").splitlines()]
     assert any(r.get("event") == "SESSION_START_REFUSED" and r.get("reason") == "CAPS_ONLY_TEST_BANKROLL_LIMIT" for r in rows2)
 
@@ -2384,7 +2386,7 @@ def test_thin_shade_startup_refusal_and_session_log(tmp_path):
     assert startd and startd[-1]["thin_shade_cents"] == pytest.approx(1.0)
     assert startd[-1]["thin_schedule_cents"] == {
         "low": 2.0, "mid": 1.0, "tail_corr": 0.0, "tail": 1.0}
-    assert startd[-1]["quote_ttl_sec"] == pytest.approx(60.0)
+    assert startd[-1]["quote_ttl_sec"] == pytest.approx(300.0)
 
 
 def test_runner_thin_shade_flag():
@@ -2393,10 +2395,12 @@ def test_runner_thin_shade_flag():
     ap = build_parser()
     assert ap.parse_args(["live"]).thin_shade_cents == pytest.approx(1.0)
     assert ap.parse_args(["live", "--thin-shade-cents", "2.5"]).thin_shade_cents == pytest.approx(2.5)
-    assert ap.parse_args(["live"]).quote_ttl_sec == pytest.approx(60.0)
+    assert ap.parse_args(["live"]).quote_ttl_sec == pytest.approx(300.0)
     assert ap.parse_args(["live", "--quote-ttl-sec", "45"]).quote_ttl_sec == pytest.approx(45.0)
     assert ap.parse_args(["live"]).tier_a_per_quote_cap == pytest.approx(40.0)
     assert ap.parse_args(["live", "--tier-a-per-quote-cap", "25"]).tier_a_per_quote_cap == pytest.approx(25.0)
+    assert ap.parse_args(["live"]).aggregate_cap == pytest.approx(100.0)
+    assert ap.parse_args(["live", "--aggregate-cap", "271"]).aggregate_cap == pytest.approx(271.0)
 
 
 def test_thin_schedule_bands(tmp_path):
@@ -2450,7 +2454,7 @@ def test_quote_ttl_cancels_expired_and_recycles_collateral(tmp_path):
     t = [NOW]
     quoter, client, log_path = _make_quoter(
         tmp_path, decisions=decisions, balance_fn=lambda: 100.0,
-        cfg=FillTestConfig(sizing_mode="caps_only_test"), clock=lambda: t[0],
+        cfg=FillTestConfig(sizing_mode="caps_only_test", quote_ttl_sec=60.0), clock=lambda: t[0],
     )
     ev = quoter.on_rfq_created(_combo_msg("r-ttl"))
     assert ev.outcome == "QUOTED"
@@ -2509,3 +2513,135 @@ def test_quote_ttl_never_cancels_confirmed_quotes(tmp_path):
     assert quoter.cancel_expired_quotes() == 0
     assert client.delete_calls == []
     assert quoter.ledger.get_quote("q-1")["state"] == "confirmed"
+
+
+# --------------------------- wedge fix (Nov 27, 2026 root-cause memo)
+# Kalshi purges a quote when its RFQ dies, so the TTL sweep's DELETE against
+# a purged quote answers the venue's not_found error. Before the fix that
+# 404 was swallowed like any failure: 15 of 17 landed quotes wedged "open"
+# forever and pinned $99.96 of the $100 aggregate cap. A not_found IS venue
+# confirmation the quote is gone (expire + release + log); every other
+# delete failure still fails closed, now logged. The reconcile sweep is the
+# backstop: a ledger-open quote absent from the venue's own open-quotes
+# list on two consecutive checks is released the same way.
+
+_NOT_FOUND_BODY = '{"error": {"code": "not_found", "message": "quote not found"}}'
+
+
+class _DeleteNotFoundClient(CountingClient):
+    """The venue purged our quote with its RFQ: DELETE answers 404 not_found."""
+
+    def delete_quote(self, quote_id: str) -> dict:
+        self.delete_calls.append(quote_id)
+        raise KalshiAPIError(404, _NOT_FOUND_BODY, "DELETE", f"/communications/quotes/{quote_id}")
+
+
+class _Delete500Client(CountingClient):
+    def delete_quote(self, quote_id: str) -> dict:
+        self.delete_calls.append(quote_id)
+        raise KalshiAPIError(500, '{"error": {"code": "internal_error", "message": "boom"}}',
+                             "DELETE", f"/communications/quotes/{quote_id}")
+
+
+def test_quote_ttl_delete_not_found_releases_hold(tmp_path):
+    # The wedge reproduction: quote lands, its RFQ dies, the venue purges
+    # the quote, and the TTL sweep's delete answers 404 not_found.
+    decisions = {"r-wedge": _canned_decision("r-wedge", no_bid=0.84, p_yes_true=0.10,
+                                             contracts=5.0, collateral=4.20)}
+    t = [NOW]
+    quoter, client, log_path = _make_quoter(
+        tmp_path, client=_DeleteNotFoundClient(), decisions=decisions, balance_fn=lambda: 100.0,
+        cfg=FillTestConfig(sizing_mode="caps_only_test"), clock=lambda: t[0],
+    )
+    assert quoter.on_rfq_created(_combo_msg("r-wedge")).outcome == "QUOTED"
+    assert quoter.exposure.committed() == pytest.approx(4.35)
+    t[0] += 3600.0
+    # Venue-confirmed gone: the row expires, the aggregate book returns to
+    # zero, and the release is on the decision log.
+    assert quoter.cancel_expired_quotes() == 1
+    assert client.delete_calls == ["q-1"]
+    assert quoter.ledger.get_quote("q-1")["state"] == "expired"
+    assert quoter.exposure.committed() == pytest.approx(0.0)
+    hits = [r for r in _rows(log_path) if r.get("event") == "QUOTE_EXPIRED_VENUE_GONE"]
+    assert len(hits) == 1 and hits[0]["quote_id"] == "q-1"
+    assert hits[0]["reason"] == "DELETE_NOT_FOUND"
+    assert hits[0]["collateral"] == pytest.approx(4.35)
+    assert hits[0]["committed_after"] == pytest.approx(0.0)
+    # Idempotent: the expired row is never swept again.
+    assert quoter.cancel_expired_quotes() == 0
+    assert client.delete_calls == ["q-1"]
+
+
+def test_quote_ttl_delete_500_keeps_hold_and_logs(tmp_path):
+    decisions = {"r-ttl500": _canned_decision("r-ttl500", no_bid=0.84, p_yes_true=0.10,
+                                              contracts=5.0, collateral=4.20)}
+    t = [NOW]
+    quoter, client, log_path = _make_quoter(
+        tmp_path, client=_Delete500Client(), decisions=decisions, balance_fn=lambda: 100.0,
+        cfg=FillTestConfig(sizing_mode="caps_only_test"), clock=lambda: t[0],
+    )
+    assert quoter.on_rfq_created(_combo_msg("r-ttl500")).outcome == "QUOTED"
+    t[0] += 3600.0
+    # A 5xx says nothing about the quote's existence: hold NOT released,
+    # state untouched -- but the failure is logged, never silent.
+    assert quoter.cancel_expired_quotes() == 0
+    assert quoter.ledger.get_quote("q-1")["state"] == "open"
+    assert quoter.exposure.committed() == pytest.approx(4.35)
+    hits = [r for r in _rows(log_path) if r.get("event") == "QUOTE_TTL_DELETE_FAILED"]
+    assert len(hits) == 1 and hits[0]["quote_id"] == "q-1"
+    assert "500" in hits[0]["error"]
+    assert [r for r in _rows(log_path) if r.get("event") == "QUOTE_EXPIRED_VENUE_GONE"] == []
+
+
+def test_reconcile_open_quotes_absent_twice_releases(tmp_path):
+    # The venue's open-quotes list never contains our landed quote (its RFQ
+    # died and the quote was purged before the TTL ever came due).
+    decisions = {"r-rec": _canned_decision("r-rec", no_bid=0.84, p_yes_true=0.10,
+                                           contracts=5.0, collateral=4.20)}
+    quoter, client, log_path = _make_quoter(
+        tmp_path, client=_VenueClient(open_quotes=[]), decisions=decisions,
+        balance_fn=lambda: 100.0, cfg=FillTestConfig(sizing_mode="caps_only_test"),
+    )
+    assert quoter.on_rfq_created(_combo_msg("r-rec")).outcome == "QUOTED"
+    assert quoter.exposure.committed() == pytest.approx(4.35)
+    # Absent once: still held, still open.
+    assert quoter.reconcile_open_quotes() == []
+    assert quoter.ledger.get_quote("q-1")["state"] == "open"
+    assert quoter.exposure.committed() == pytest.approx(4.35)
+    # Absent twice in a row: expired, released, logged.
+    assert quoter.reconcile_open_quotes() == ["q-1"]
+    assert quoter.ledger.get_quote("q-1")["state"] == "expired"
+    assert quoter.exposure.committed() == pytest.approx(0.0)
+    hits = [r for r in _rows(log_path) if r.get("event") == "QUOTE_EXPIRED_VENUE_GONE"]
+    assert len(hits) == 1 and hits[0]["quote_id"] == "q-1"
+    assert hits[0]["reason"] == "RECONCILE_ABSENT" and hits[0]["checks"] == 2
+    assert hits[0]["committed_after"] == pytest.approx(0.0)
+
+
+def test_reconcile_open_quotes_present_or_unreadable_never_releases(tmp_path):
+    decisions = {"r-recp": _canned_decision("r-recp", no_bid=0.84, p_yes_true=0.10,
+                                            contracts=5.0, collateral=4.20)}
+    client = _VenueClient(open_quotes=[])
+    quoter, client, log_path = _make_quoter(
+        tmp_path, client=client, decisions=decisions,
+        balance_fn=lambda: 100.0, cfg=FillTestConfig(sizing_mode="caps_only_test"),
+    )
+    assert quoter.on_rfq_created(_combo_msg("r-recp")).outcome == "QUOTED"
+    # One absence, then the venue lists the quote again: the consecutive
+    # count resets, so a later single absence still cannot release it.
+    assert quoter.reconcile_open_quotes() == []
+    client._open_quotes = [{"id": "q-1", "rfq_id": "r-recp"}]
+    assert quoter.reconcile_open_quotes() == []
+    client._open_quotes = []
+    assert quoter.reconcile_open_quotes() == []
+    assert quoter.ledger.get_quote("q-1")["state"] == "open"
+    assert quoter.exposure.committed() == pytest.approx(4.35)
+    # A failed venue read is no evidence: it neither releases nor advances
+    # the count, so the next successful absence is only the second one.
+    client._fail_quotes = True
+    assert quoter.reconcile_open_quotes() == []
+    assert quoter.ledger.get_quote("q-1")["state"] == "open"
+    client._fail_quotes = False
+    assert quoter.reconcile_open_quotes() == ["q-1"]
+    assert quoter.ledger.get_quote("q-1")["state"] == "expired"
+    assert quoter.exposure.committed() == pytest.approx(0.0)
