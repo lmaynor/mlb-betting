@@ -1,10 +1,21 @@
 #!/usr/bin/env python3
-"""OPS-20 gate-read demonstration: reproduce a known NHL saves grading figure
+"""OPS-20 gate-read demonstration: reproduce known NHL saves grading figures
 from the banked walk-forward table as a pure lookup (no source files read).
 
-Default window = the Nov 24, 2026 probability-gap memo's population
-(paper-track settled days Nov 2-23): n 305, model log-loss 0.69551, market
-log-loss 0.69219, blend c 0.909 (t 1.55), bias -7.1pp.
+Verified Nov 27, 2026 against the bank at ~/workspace/ops20-wf-bank: every
+figure below is reproduced EXACTLY (full float precision) by the repo's own
+nhl.props.paper_track.report_from run on the source files the same day --
+the bank is a faithful copy of the current source population, and the read
+is reproducible from the immutable bank forever.
+
+Why these are not the Nov 24 memo's numbers: the memo (saves-probability-gap
+-2026-11-24.md) read n 305 / LL 0.69551 / 0.69219 / c 0.909 on settled days
+Nov 2-23. The settled ledger is APPEND-MUTABLE: 12 more graded saves records
+(7 more games) were appended to those same files after the memo's read, so
+the memo's exact population no longer exists in the source. The bank freezes
+the Nov 27 state: n 317 / LL 0.69421 / 0.69188 / c 0.877 (t 1.519) /
+bias -6.41pp on the identical window and convention. Freezing exactly this
+class of drift is what the bank is for.
 
     python scripts/ops20_gate_read.py --bank ~/workspace/ops20-wf-bank
 """
@@ -21,8 +32,8 @@ if str(_REPO_ROOT) not in sys.path:
 
 from ev import walkforward_bank as WB  # noqa: E402
 
-EXPECTED = {"n": 305, "logloss_model": 0.69551, "logloss_market": 0.69219,
-            "blend_c": 0.909, "blend_t": 1.55, "bias_model_pp": -7.1}
+EXPECTED = {"n": 317, "logloss_model": 0.69421, "logloss_market": 0.69188,
+            "blend_c": 0.877, "blend_t": 1.519, "bias_model_pp": -6.41}
 TOL = {"n": 0, "logloss_model": 5e-4, "logloss_market": 5e-4,
        "blend_c": 0.01, "blend_t": 0.05, "bias_model_pp": 0.15}
 
