@@ -47,7 +47,7 @@ ENABLE_KEY = FLAG_PREFIX + "/ENABLE"
 STOP_KEY = FLAG_PREFIX + "/STOP"
 
 
-CAPS_ONLY_TEST_MAX_BANKROLL = 50.0
+CAPS_ONLY_TEST_MAX_BANKROLL = 200.0  # raised Nov 26 evening: Luc set a $100 budget (account balance $171.32)
 
 # Bound on the in-memory deleted-RFQ set (latency fix, Nov 26, 2026): FIFO eviction
 # past this many ids. Observed flow is ~4-8k RFQs/day in our delivery partition, so
@@ -57,8 +57,8 @@ DELETED_RFQ_SET_MAX = 50_000
 
 @dataclass(frozen=True)
 class FillTestConfig:
-    per_quote_collateral_cap: float = 5.00
-    aggregate_cap_abs: float = 21.00
+    per_quote_collateral_cap: float = 10.00
+    aggregate_cap_abs: float = 100.00
     f0: float = 0.25                      # ratified base Kelly scalar (spec Section 3)
     tier_b_sizing: float = 0.75           # ratified Tier B live sizing (spec Section 4)
     tipoff_buffer_sec: float = 600.0      # chosen parameter: 10-minute tip-off buffer
@@ -536,7 +536,7 @@ class FillTestQuoter:
                     "sizing_mode": self.cfg.sizing_mode,
                 })
                 raise RuntimeError(
-                    "caps_only_test refuses to start: bankroll/cap above the $50 micro-test limit"
+                    "caps_only_test refuses to start: bankroll/cap above the $200 test limit"
                 )
             enabled, stopped, readable = self.flag_source.flags()
             self.decision_log.record({

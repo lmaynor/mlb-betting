@@ -325,7 +325,7 @@ def _make_quoter(
 
 # ----------------------------------------------------------------------- 1. per-quote cap
 def test_per_quote_cap():
-    cfg = FillTestConfig()
+    cfg = FillTestConfig(per_quote_collateral_cap=5.00)
     # Large balance so Kelly ceiling never binds before the $5.00 dollar cap.
     ev_over = evaluate_fire(
         _view(collateral=5.01, contracts=5.01 / 0.80),
@@ -767,7 +767,8 @@ def test_decision_log_jsonl_flow(tmp_path):
         "r-q": _canned_decision("r-q", no_bid=0.50, p_yes_true=0.01, contracts=8.0, collateral=4.00),
         "r-skip": _canned_decision("r-skip", no_bid=0.50, p_yes_true=0.01, contracts=12.0, collateral=6.00),
     }
-    quoter, _, log_path = _make_quoter(tmp_path, decisions=decisions, balance_fn=lambda: 100.0)
+    quoter, _, log_path = _make_quoter(tmp_path, decisions=decisions, balance_fn=lambda: 100.0,
+                                       cfg=FillTestConfig(per_quote_collateral_cap=5.00))
 
     ev_q = quoter.on_rfq_created(_combo_msg("r-q"))
     assert ev_q.outcome == "QUOTED"
@@ -970,7 +971,7 @@ def test_pricer_and_filter_min_max_legs_parity():
 def test_caps_only_mode_quotes_past_kelly_ceiling():
     # Reuse test_taper_ceiling numbers: balance=100, collateral=4.50, taper=0.25, tier A, no_bid=0.60, p_yes_true=0.20
     kelly_cfg = FillTestConfig(sizing_mode="kelly")
-    caps_cfg = FillTestConfig(sizing_mode="caps_only_test")
+    caps_cfg = FillTestConfig(sizing_mode="caps_only_test", per_quote_collateral_cap=5.00)
     view = _view(collateral=4.50, contracts=7.5, no_bid=0.60, p_yes_true=0.20, fire_tier="A", taper_weight=0.25)
 
     ev_k = evaluate_fire(view, cfg=kelly_cfg, balance=100.0, committed=0.0, gate_ok=True, gate_reason="")
@@ -1004,7 +1005,7 @@ def test_caps_only_tier_b_multiplier_not_applied():
 
 
 def test_caps_only_still_enforces_hard_caps():
-    caps_cfg = FillTestConfig(sizing_mode="caps_only_test")
+    caps_cfg = FillTestConfig(sizing_mode="caps_only_test", per_quote_collateral_cap=5.00)
     ev_pq = evaluate_fire(
         _view(collateral=5.50, contracts=11.0, no_bid=0.50, p_yes_true=0.01),
         cfg=caps_cfg, balance=21.0, committed=0.0, gate_ok=True, gate_reason="",
@@ -1034,19 +1035,19 @@ def test_open_quotes_count_against_aggregate_cap():
 
 
 def test_caps_only_startup_refusal(tmp_path):
-    # Case 1: aggregate_cap_abs > 50 -> start() raises RuntimeError & logs SESSION_START_REFUSED
+    # Case 1: aggregate_cap_abs > 200 -> start() raises RuntimeError & logs SESSION_START_REFUSED
     dir1 = tmp_path / "c1"
     dir1.mkdir()
     with pytest.raises(RuntimeError):
-        _make_quoter(dir1, cfg=FillTestConfig(sizing_mode="caps_only_test", aggregate_cap_abs=100.0), balance_fn=lambda: 21.0)
+        _make_quoter(dir1, cfg=FillTestConfig(sizing_mode="caps_only_test", aggregate_cap_abs=250.0), balance_fn=lambda: 21.0)
     rows1 = [json.loads(line) for line in (dir1 / "decisions.jsonl").read_text(encoding="ascii").splitlines()]
     assert any(r.get("event") == "SESSION_START_REFUSED" and r.get("reason") == "CAPS_ONLY_TEST_BANKROLL_LIMIT" for r in rows1)
 
-    # Case 2: aggregate_cap_abs=21.0 but balance=100.0 -> refuses
+    # Case 2: aggregate_cap_abs=21.0 but balance=250.0 -> refuses
     dir2 = tmp_path / "c2"
     dir2.mkdir()
     with pytest.raises(RuntimeError):
-        _make_quoter(dir2, cfg=FillTestConfig(sizing_mode="caps_only_test", aggregate_cap_abs=21.0), balance_fn=lambda: 100.0)
+        _make_quoter(dir2, cfg=FillTestConfig(sizing_mode="caps_only_test", aggregate_cap_abs=21.0), balance_fn=lambda: 250.0)
     rows2 = [json.loads(line) for line in (dir2 / "decisions.jsonl").read_text(encoding="ascii").splitlines()]
     assert any(r.get("event") == "SESSION_START_REFUSED" and r.get("reason") == "CAPS_ONLY_TEST_BANKROLL_LIMIT" for r in rows2)
 
@@ -1081,7 +1082,7 @@ def test_decision_log_carries_size_fields(tmp_path):
 
 
 def test_shadow_fields_in_kelly_mode():
-    cfg = FillTestConfig()
+    cfg = FillTestConfig(per_quote_collateral_cap=5.00)
     view = _view(collateral=4.50, contracts=7.5, no_bid=0.60, p_yes_true=0.20, fire_tier="A", taper_weight=1.0)
     ev = evaluate_fire(view, cfg=cfg, balance=100.0, committed=0.0, gate_ok=True, gate_reason="")
     assert ev.outcome == "QUOTED"
