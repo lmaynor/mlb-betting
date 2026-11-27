@@ -1211,7 +1211,7 @@ def blend_ab(sport: str | None, stat: str | None) -> tuple[float, float]:
 
 def blend_p_over(p_model_over: float | None, p_mkt_over: float | None, c: float | None = None,
                  sport: str | None = None, stat: str | None = None, a: float | None = None, b: float | None = None,
-                 trained: bool = False) -> float | None:
+                 trained: bool = False, audit: dict | None = None) -> float | None:
     """Market-anchored posterior: logit(p) = a + b logit(market) + c (logit(model) - logit(market)).
 
     This is the form the repo's own model-vs-market studies test (blend coefficient `c`; docs/analysis/
@@ -1224,12 +1224,23 @@ def blend_p_over(p_model_over: float | None, p_mkt_over: float | None, c: float 
 
     `c` explicit wins; else the per-stat weight for (sport, stat) (blend_c); else BLEND_C.
 
+    OPS-20 (D): when `audit` (a dict) is passed, it is filled IN HERE, after the calibration
+    and the clamp, with the exact decomposition that produced the return value (inputs,
+    calibrated model probability, resolved a/b/c, clamp state) for ev.serve_audit. Filling it
+    anywhere else would record intentions, not the served number.
+
     PRE-BLEND CALIBRATION (Argon model-improvement D2 / data-methods D4, 2026-11-10): when a per-stat
     isotonic calibrator has been registered in mlb_core.risk.calibration for (sport, stat), the MODEL
     probability is calibrated BEFORE it enters this blend (target ECE <= 0.015 on validation). With
     nothing registered -- the default -- this is a passthrough and the blend is exactly as before."""
     if p_model_over is None or p_mkt_over is None:
+        if audit is not None:
+            audit.update(p_model_input=p_model_over, p_model_calibrated=None, was_calibrated=False,
+                         p_market=p_mkt_over, a=a, b=b, c=c, p_pre_clamp=None, clamped=False,
+                         clamp_lo=None, clamp_hi=None, p_final=None)
         return None
+    p_model_in = float(p_model_over)
+    _was_calibrated = False
     if sport is not None and stat is not None:
         from mlb_core.risk.calibration import pre_blend_calibrate
         p_model_over, _was_calibrated = pre_blend_calibrate(p_model_over, sport, stat)
@@ -1245,8 +1256,16 @@ def blend_p_over(p_model_over: float | None, p_mkt_over: float | None, c: float 
     lk = math.log(pk / (1 - pk))
     z = a + b * lk + c * (math.log(pm / (1 - pm)) - lk)
     p = 1.0 / (1.0 + math.exp(-z))
+    p_pre_clamp, clamped = p, False
     if explicit_ab or (a, b) != (0.0, 1.0):
         p = min(max(p, pk - BLEND_MAX_SHIFT), pk + BLEND_MAX_SHIFT)
+        clamped = p != p_pre_clamp
+    if audit is not None:
+        audit.update(p_model_input=p_model_in, p_model_calibrated=float(p_model_over),
+                     was_calibrated=bool(_was_calibrated), p_market=float(p_mkt_over),
+                     a=float(a), b=float(b), c=float(c), p_pre_clamp=p_pre_clamp,
+                     clamped=clamped, clamp_lo=pk - BLEND_MAX_SHIFT, clamp_hi=pk + BLEND_MAX_SHIFT,
+                     p_final=p)
     return p
 
 
@@ -1899,6 +1918,76 @@ def _row_engine(extra: dict, nb, hier) -> str:
     return ENGINE
 
 
+def _serve_audit_record(sport, stat, player, pn, team, opp, gk, start, line, side, engine, extra,
+                        family, mu_raw, mult, mu, p_model_over, blend_audit, p_blend_over,
+                        blend_ev, blend_ev_shrunk, saves_hard, p_hardened) -> dict:
+    """The OPS-20 (D) audit decomposition of one served row, built from make_row's own locals
+    AFTER every transform has run (ev.serve_audit). `p_final` is the probability the row
+    actually serves as its headline: p_over_blend when the blend ran, else p_over_model."""
+    from ev import serve_audit as _sa
+
+    def num(x):
+        return None if x is None else float(x)
+
+    adjustments = [{"name": "env_calib_mult", "stage": "mu", "applied": bool(mult != 1.0),
+                    "factor": num(mult), "before": num(mu_raw), "after": num(mu)}]
+    blend = blend_audit or None
+    if blend is not None and blend.get("p_final") is not None:
+        adjustments.append({"name": "pre_blend_calibration", "stage": "blend_input",
+                            "applied": bool(blend.get("was_calibrated")),
+                            "before": num(blend.get("p_model_input")),
+                            "after": num(blend.get("p_model_calibrated")),
+                            "delta": None if blend.get("p_model_input") is None or blend.get("p_model_calibrated") is None
+                            else float(blend["p_model_calibrated"]) - float(blend["p_model_input"])})
+        adjustments.append({"name": "blend_max_shift_clamp", "stage": "blend_output",
+                            "applied": bool(blend.get("clamped")),
+                            "before": num(blend.get("p_pre_clamp")), "after": num(blend.get("p_final")),
+                            "delta": None if blend.get("p_pre_clamp") is None
+                            else float(blend["p_final"]) - float(blend["p_pre_clamp"])})
+    if saves_hard is not None:
+        adjustments.append({"name": "saves_hardening", "stage": "post_stamp", "served": False,
+                            "before": num(p_model_over), "after": num(p_hardened),
+                            "delta": None if p_hardened is None or p_model_over is None
+                            else float(p_hardened) - float(p_model_over)})
+    if blend_ev is not None and blend_ev_shrunk is not None:
+        adjustments.append({"name": "concave_shrink_blend_ev", "stage": "ev",
+                            "applied": bool(blend_ev_shrunk != blend_ev),
+                            "before": num(blend_ev), "after": num(blend_ev_shrunk),
+                            "delta": float(blend_ev_shrunk) - float(blend_ev)})
+    if p_blend_over is not None:
+        p_final, p_final_field = float(p_blend_over), "p_over_blend"
+    elif p_model_over is not None:
+        p_final, p_final_field = float(p_model_over), "p_over_model"
+    else:
+        p_final, p_final_field = None, None
+    try:
+        params = list(stat_params(sport, stat))
+    except Exception:  # noqa: BLE001
+        params = None
+    commence = None if start is None else start.isoformat()
+    return {
+        "prediction_id": _sa.prediction_id(sport, stat, pn, gk, line, commence),
+        "serve_ts": _sa.now_iso(), "serve_ts_epoch": _sa.now_epoch(),
+        "sport": sport, "stat": stat, "player": player, "player_norm": pn,
+        "team": team, "opp": opp, "game_key": gk, "commence": commence,
+        "line": num(line), "side": side,
+        "engine": engine, "nhl_model": extra.get("nhl_model"),
+        "trained_version": extra.get("trained_version"),
+        "mu_raw": num(mu_raw), "calib_mult": num(mult), "mu": num(mu),
+        "p_model_served": num(p_model_over),
+        "blend": blend,
+        "adjustments": adjustments,
+        "p_final": p_final, "p_final_field": p_final_field,
+        "p_final_stamped": _f(p_final),
+        "blend_ev": num(blend_ev), "blend_ev_shrunk": num(blend_ev_shrunk),
+        "feature_schema_hash": _sa.feature_schema_hash(
+            {"sport": sport, "stat": stat, "family": family, "engine": engine,
+             "trained_version": extra.get("trained_version"), "stat_params": params}),
+        "postproc_version": _sa.POSTPROC_VERSION,
+        "code_git_sha": _sa.git_sha(),
+    }
+
+
 def make_row(sport, stat, player, pn, rows, sdef, logs, line, cons, at_pt, team, opp, gk, start, mins,
              has_line: bool = True, roster=None, all_quotes=None) -> dict | None:
     family = PROJECT_STATS[sport][stat]
@@ -1977,6 +2066,7 @@ def make_row(sport, stat, player, pn, rows, sdef, logs, line, cons, at_pt, team,
     # saves_p_hardened for the record and is NOT served. Gate inputs are still stamped on the row for
     # ev.model_picks.qualifies. Other stats / engines are untouched.
     saves_hard = None
+    p_hardened = None
     if sport == "nhl" and stat == "saves" and extra.get("nhl_model") == "trained_v1" and p_model_over is not None:
         p_hardened, saves_hard = _saves_hardening_fields(logs, p_model_over, p_mkt_over, team, player, as_of)
         saves_hard["saves_p_hardened"] = _f(p_hardened)
@@ -1993,7 +2083,9 @@ def make_row(sport, stat, player, pn, rows, sdef, logs, line, cons, at_pt, team,
     p_mkt_side = None if p_mkt_over is None or side is None else (p_mkt_over if side == "over" else 1 - p_mkt_over)
     score, basis = score_inputs(ef, cons.n_books if cons is not None else None, p_model_side, p_mkt_side)
     bo, bu = best["over"], best["under"]
-    p_blend_over = blend_p_over(p_model_over, p_mkt_over, sport=sport, stat=stat, trained=extra.get("nhl_model") == "trained_v1")
+    blend_audit: dict = {}
+    p_blend_over = blend_p_over(p_model_over, p_mkt_over, sport=sport, stat=stat, trained=extra.get("nhl_model") == "trained_v1",
+                                audit=blend_audit)
     p_blend_side, blend_ev = blend_side_ev(p_blend_over, side, best)
     # Winner's-curse concave shrinkage (Argon data-methods D4): the blended edge is damped by the RAW
     # model-vs-market gap -- edge_shrunk = edge_blend * exp(-max(0, |gap_raw| - 0.08) / 0.04). Stamped
@@ -2049,6 +2141,16 @@ def make_row(sport, stat, player, pn, rows, sdef, logs, line, cons, at_pt, team,
         if saves_hard is not None:
             row.update(saves_hard)
     row["pick_tier"] = pick_tier(row)
+    # OPS-20 (D): emit this row's audit decomposition from the serving path itself, after the
+    # final transform (ev.serve_audit). Fail-soft: audit trouble must never break serving.
+    try:
+        from ev import serve_audit as _sa
+        _sa.emit(_serve_audit_record(sport, stat, player, pn, team, opp, gk, start, line, side,
+                                     engine, extra, family, mu_raw, mult, mu, p_model_over,
+                                     blend_audit, p_blend_over, blend_ev, blend_ev_shrunk,
+                                     saves_hard, p_hardened))
+    except Exception as exc:  # noqa: BLE001
+        log.warning("serve audit record build failed for %s/%s/%s: %s", sport, stat, pn, exc)
     return row
 
 
