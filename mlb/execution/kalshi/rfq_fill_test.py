@@ -17,6 +17,7 @@ import logging
 import os
 import threading
 import time
+from collections import OrderedDict
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -47,6 +48,11 @@ STOP_KEY = FLAG_PREFIX + "/STOP"
 
 
 CAPS_ONLY_TEST_MAX_BANKROLL = 50.0
+
+# Bound on the in-memory deleted-RFQ set (latency fix, Nov 26, 2026): FIFO eviction
+# past this many ids. Observed flow is ~4-8k RFQs/day in our delivery partition, so
+# 50k ids covers days of deletions while capping the set's memory on a multi-day run.
+DELETED_RFQ_SET_MAX = 50_000
 
 
 @dataclass(frozen=True)
@@ -422,6 +428,53 @@ def size_fields_of(msg: dict) -> dict:
     return {k: msg[k] for k in _SIZE_FIELD_NAMES if k in msg}
 
 
+def rfq_created_ts(msg: dict) -> float | None:
+    """Kalshi's creation timestamp for an RFQ payload as epoch seconds, or None.
+
+    The wire carries `created_ts` as an ISO-8601 UTC string on BOTH the rfq_created
+    websocket payload and the REST RFQ object (verified on the 2026-11-26 production
+    tape: present on 60/60 sampled payloads across both sources). A numeric epoch is
+    also accepted defensively. Absence or an unparseable value returns None; callers
+    treat None as 'age unknown', never as epoch 0.
+    """
+    raw = (msg or {}).get("created_ts")
+    if raw is None:
+        return None
+    if isinstance(raw, (int, float)):
+        return float(raw)
+    if isinstance(raw, str):
+        text = raw.strip()
+        if not text:
+            return None
+        try:
+            return float(text)
+        except ValueError:
+            pass
+        try:
+            parsed = datetime.fromisoformat(text.replace("Z", "+00:00"))
+        except ValueError:
+            return None
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return parsed.timestamp()
+    return None
+
+
+def sort_rfqs_newest_first(rfqs: list[dict]) -> list[dict]:
+    """Order an intake batch newest-first by Kalshi creation time.
+
+    RFQs whose creation time is unknown sort after every timestamped one and keep
+    their original relative order (the sort is stable), so a fresh RFQ is always
+    priced before a stale one, never the reverse.
+    """
+
+    def _key(msg: dict) -> float:
+        ts = rfq_created_ts(msg)
+        return ts if ts is not None else float("-inf")
+
+    return sorted(rfqs, key=_key, reverse=True)
+
+
 class FillTestQuoter:
     """Live/offline fill-test RFQ quoter wrapping pricer, classifier, tip-off gate, and exposure book."""
 
@@ -454,6 +507,9 @@ class FillTestQuoter:
         self._env = os.environ if env is None else env
         self.balance = 0.0
         self.exposure = ExposureBook()
+        # RFQ ids Kalshi has told us (rfq_deleted) are gone: never price them, never
+        # submit to them. Insertion-ordered so eviction is FIFO past DELETED_RFQ_SET_MAX.
+        self._deleted_rfqs: OrderedDict[str, float] = OrderedDict()
         self._filter_state = RFQFilterState()
         pcfg = getattr(pricer, "cfg", None)
         self._filter_cfg = (
@@ -511,6 +567,18 @@ class FillTestQuoter:
             sizing_mode=self.cfg.sizing_mode,
         )
 
+    def _note_rfq_deleted(self, rfq_id: str, ts: float) -> None:
+        """Record an rfq_deleted receipt (caller holds the lock). FIFO-bounded."""
+        if not rfq_id:
+            return
+        self._deleted_rfqs[rfq_id] = ts
+        self._deleted_rfqs.move_to_end(rfq_id)
+        while len(self._deleted_rfqs) > DELETED_RFQ_SET_MAX:
+            self._deleted_rfqs.popitem(last=False)
+
+    def _rfq_deleted_known(self, rfq_id: str) -> bool:
+        return rfq_id in self._deleted_rfqs
+
     def _sync_open_exposure(self) -> None:
         for qid in list(self.exposure.open_quotes):
             q = self.ledger.get_quote(qid)
@@ -534,6 +602,7 @@ class FillTestQuoter:
         with self._lock:
             now = self._clock()
             sf = size_fields_of(msg)
+            created_ts = rfq_created_ts(msg)
             rfq_id_raw = str((msg or {}).get("id") or (msg or {}).get("rfq_id") or "")
             enabled, stopped, readable = self.flag_source.flags()
             if not readable:
@@ -566,6 +635,20 @@ class FillTestQuoter:
                     "ts": now,
                 })
                 return self._skip_result(rfq_id_raw, "DISABLED")
+
+            if rfq_id_raw and self._rfq_deleted_known(rfq_id_raw):
+                # Kalshi already told us this RFQ is gone (rfq_deleted): never price
+                # it. This is the cheap rejection the 2026-11-26 rfq_closed 409s paid
+                # full pricing latency for.
+                self.decision_log.record({
+                    "event": "EVALUATION",
+                    "rfq_id": rfq_id_raw,
+                    "outcome": "SKIPPED",
+                    "reason": "REJ_RFQ_DELETED",
+                    "size_fields": sf,
+                    "ts": now,
+                })
+                return self._skip_result(rfq_id_raw, "REJ_RFQ_DELETED")
 
             rfq = parse_rfq(msg)
             if not rfq.rfq_id:
@@ -620,6 +703,28 @@ class FillTestQuoter:
             if ev.outcome != "QUOTED":
                 return ev
 
+            submit_ts = self._clock()
+            age_at_submit = (submit_ts - created_ts) if created_ts is not None else None
+            if self._rfq_deleted_known(rfq.rfq_id):
+                # Deleted while we were pricing it: abort instead of POSTing into a
+                # known 409. The venue's rfq_closed stays the backstop for deletions
+                # that reach us after this check.
+                self.decision_log.record({
+                    "event": "EVALUATION",
+                    "rfq_id": rfq.rfq_id,
+                    "outcome": "SKIPPED",
+                    "reason": "RFQ_DELETED_BEFORE_SUBMIT",
+                    "tier": ev.tier,
+                    "collateral": ev.collateral,
+                    "size_fields": sf,
+                    "sizing_mode": ev.sizing_mode,
+                    "rfq_age_at_submit_sec": age_at_submit,
+                    "rfq_created_ts": created_ts,
+                    "ts": now,
+                })
+                return replace(ev, outcome="SKIPPED", reason="RFQ_DELETED_BEFORE_SUBMIT",
+                               committed_after=self.exposure.committed())
+
             try:
                 resp = self.client.create_quote(rfq.rfq_id, d.yes_bid_fp, d.no_bid_fp)
             except KalshiAPIError as exc:
@@ -629,6 +734,8 @@ class FillTestQuoter:
                     "outcome": "SUBMIT_ERROR",
                     "reason": "SUBMIT_ERROR",
                     "error": str(exc)[:200],
+                    "rfq_age_at_submit_sec": age_at_submit,
+                    "rfq_created_ts": created_ts,
                     "ts": now,
                 })
                 return replace(ev, outcome="SKIPPED", reason="SUBMIT_ERROR", committed_after=self.exposure.committed())
@@ -639,6 +746,8 @@ class FillTestQuoter:
                     "outcome": "SUBMIT_ERROR",
                     "reason": "SUBMIT_ERROR",
                     "error": repr(exc)[:200],
+                    "rfq_age_at_submit_sec": age_at_submit,
+                    "rfq_created_ts": created_ts,
                     "ts": now,
                 })
                 return replace(ev, outcome="SKIPPED", reason="SUBMIT_ERROR", committed_after=self.exposure.committed())
@@ -680,6 +789,8 @@ class FillTestQuoter:
                 "kelly_mode_limit": ev.kelly_mode_limit,
                 "caps_mode_limit": ev.caps_mode_limit,
                 "would_quote_other_mode": ev.would_quote_other_mode,
+                "rfq_age_at_submit_sec": age_at_submit,
+                    "rfq_created_ts": created_ts,
                 "ts": now,
             })
             return ev
@@ -728,6 +839,9 @@ class FillTestQuoter:
     def on_rfq_deleted(self, msg: dict) -> str:
         with self._lock:
             rfq_id = str((msg or {}).get("id") or (msg or {}).get("rfq_id") or "")
+            # Prune target for the latency fix: from this moment the id is known-dead
+            # to the pre-pricing check and the pre-submit re-check, quoted or not.
+            self._note_rfq_deleted(rfq_id, self._clock())
             # quotes are always recorded under mode "live" (see on_rfq_created)
             q = self.ledger.quote_for_rfq(rfq_id, "live") if rfq_id else None
             res = self.maker.on_rfq_deleted(msg)

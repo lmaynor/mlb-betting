@@ -38,6 +38,8 @@ from mlb.execution.kalshi.rfq_fill_test import (
     build_classification_record,
     build_prod_client,
     evaluate_fire,
+    rfq_created_ts,
+    sort_rfqs_newest_first,
 )
 from mlb.execution.kalshi.rfq_maker import RFQConfig, RFQLedger, RFQMaker, RFQRiskGate, RFQTape
 
@@ -1107,4 +1109,143 @@ def test_tape_view_cash_fallback_and_cli_sizing_mode(tmp_path):
     assert ap.parse_args(["dry-run", "--tape-dir", "t", "--espn-json", "e", "--sizing-mode", "caps_only_test"]).sizing_mode == "caps_only_test"
     assert ap.parse_args(["live", "--sizing-mode", "caps_only_test"]).sizing_mode == "caps_only_test"
     assert ap.parse_args(["live"]).sizing_mode == "kelly"
+
+
+# ------------------------------------------------- latency fix: deleted-set pruning, age telemetry, newest-first
+
+def _iso(epoch: float) -> str:
+    return datetime.fromtimestamp(epoch, timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+class _CountingPricer(StubPricer):
+    def __init__(self, book, decisions=None):
+        super().__init__(book, decisions)
+        self.price_calls = 0
+
+    def price(self, rfq, now):
+        self.price_calls += 1
+        return super().price(rfq, now)
+
+
+class _DeletingPricer(StubPricer):
+    """Pricer whose price() first delivers a deletion for the same RFQ (as if the
+    rfq_deleted stream event landed while the copula pass was running)."""
+
+    def __init__(self, book, decisions=None):
+        super().__init__(book, decisions)
+        self.on_price = None
+
+    def price(self, rfq, now):
+        if self.on_price is not None:
+            self.on_price(rfq)
+        return super().price(rfq, now)
+
+
+def _rows(log_path: Path) -> list[dict]:
+    return [json.loads(line) for line in log_path.read_text(encoding="ascii").splitlines()]
+
+
+def test_deleted_rfq_skipped_before_pricing(tmp_path):
+    book = InMemoryFairBook(clock=lambda: NOW)
+    pricer = _CountingPricer(book, {
+        "r-del": _canned_decision("r-del", no_bid=0.50, p_yes_true=0.01, contracts=10.0, collateral=5.00),
+        "r-live": _canned_decision("r-live", no_bid=0.50, p_yes_true=0.01, contracts=10.0, collateral=5.00),
+    })
+    quoter, client, log_path = _make_quoter(tmp_path, pricer=pricer)
+    quoter.on_event("rfq_deleted", {"id": "r-del"})
+
+    ev = quoter.on_rfq_created(_combo_msg("r-del"))
+    assert ev is not None and ev.outcome == "SKIPPED" and ev.reason == "REJ_RFQ_DELETED"
+    assert pricer.price_calls == 0
+    assert client.create_calls == []
+    hits = [r for r in _rows(log_path) if r.get("rfq_id") == "r-del" and r.get("reason") == "REJ_RFQ_DELETED"]
+    assert len(hits) == 1
+
+    # Control: an RFQ Kalshi has not deleted still prices and quotes.
+    ev2 = quoter.on_rfq_created(_combo_msg("r-live"))
+    assert ev2 is not None and ev2.outcome == "QUOTED"
+    assert pricer.price_calls == 1
+    assert len(client.create_calls) == 1
+
+
+def test_deletion_during_pricing_aborts_submit(tmp_path):
+    book = InMemoryFairBook(clock=lambda: NOW)
+    pricer = _DeletingPricer(book, {
+        "r-mid": _canned_decision("r-mid", no_bid=0.50, p_yes_true=0.01, contracts=10.0, collateral=5.00),
+    })
+    quoter, client, log_path = _make_quoter(tmp_path, pricer=pricer)
+    pricer.on_price = lambda rfq: quoter.on_event("rfq_deleted", {"id": rfq.rfq_id})
+
+    msg = _combo_msg("r-mid")
+    msg["created_ts"] = _iso(NOW - 30.0)
+    ev = quoter.on_rfq_created(msg)
+    assert ev is not None and ev.outcome == "SKIPPED" and ev.reason == "RFQ_DELETED_BEFORE_SUBMIT"
+    assert client.create_calls == []
+    assert quoter.exposure.committed() == pytest.approx(0.0)
+    hits = [r for r in _rows(log_path) if r.get("rfq_id") == "r-mid" and r.get("reason") == "RFQ_DELETED_BEFORE_SUBMIT"]
+    assert len(hits) == 1
+    assert hits[0]["rfq_age_at_submit_sec"] == pytest.approx(30.0)
+
+
+def test_quote_record_carries_rfq_age_at_submit(tmp_path):
+    decisions = {
+        "r-age": _canned_decision("r-age", no_bid=0.50, p_yes_true=0.01, contracts=10.0, collateral=5.00),
+        "r-noage": _canned_decision("r-noage", no_bid=0.50, p_yes_true=0.01, contracts=10.0, collateral=5.00),
+    }
+    book = InMemoryFairBook(clock=lambda: NOW)
+    pricer = StubPricer(book, decisions)
+    quoter, client, log_path = _make_quoter(tmp_path, pricer=pricer)
+
+    msg = _combo_msg("r-age")
+    msg["created_ts"] = _iso(NOW - 42.0)
+    ev = quoter.on_rfq_created(msg)
+    assert ev is not None and ev.outcome == "QUOTED"
+
+    ev2 = quoter.on_rfq_created(_combo_msg("r-noage"))
+    assert ev2 is not None and ev2.outcome == "QUOTED"
+
+    rows = _rows(log_path)
+    q_age = [r for r in rows if r.get("event") == "QUOTED" and r.get("rfq_id") == "r-age"]
+    assert len(q_age) == 1 and q_age[0]["rfq_age_at_submit_sec"] == pytest.approx(42.0)
+    q_noage = [r for r in rows if r.get("event") == "QUOTED" and r.get("rfq_id") == "r-noage"]
+    assert len(q_noage) == 1 and q_noage[0]["rfq_age_at_submit_sec"] is None
+
+
+def test_rfq_created_ts_parsing():
+    assert rfq_created_ts({"created_ts": _iso(NOW - 5.0)}) == pytest.approx(NOW - 5.0)
+    assert rfq_created_ts({"created_ts": NOW - 5.0}) == pytest.approx(NOW - 5.0)
+    assert rfq_created_ts({"created_ts": "not-a-timestamp"}) is None
+    assert rfq_created_ts({"created_ts": ""}) is None
+    assert rfq_created_ts({}) is None
+    assert rfq_created_ts({"created_ts": None}) is None
+
+
+def test_sort_rfqs_newest_first():
+    msgs = [
+        {"id": "old", "created_ts": _iso(NOW - 300.0)},
+        {"id": "unknown-1"},
+        {"id": "new", "created_ts": _iso(NOW - 10.0)},
+        {"id": "mid", "created_ts": _iso(NOW - 100.0)},
+        {"id": "unknown-2", "created_ts": "not-a-timestamp"},
+        {"id": "epoch", "created_ts": NOW - 50.0},
+    ]
+    ordered = sort_rfqs_newest_first(msgs)
+    assert [m["id"] for m in ordered] == ["new", "epoch", "mid", "old", "unknown-1", "unknown-2"]
+
+
+def test_deleted_set_fifo_bound(tmp_path, monkeypatch):
+    import mlb.execution.kalshi.rfq_fill_test as ft
+
+    monkeypatch.setattr(ft, "DELETED_RFQ_SET_MAX", 3)
+    quoter, client, _ = _make_quoter(tmp_path, balance_fn=lambda: 100.0)
+    for i in range(5):
+        quoter.on_event("rfq_deleted", {"id": f"d{i}"})
+    assert len(quoter._deleted_rfqs) == 3
+
+    # Newest deletion is still pruned; the evicted oldest is evaluated normally again
+    # (fail-closed is per-RFQ state, and an evicted id simply returns to the 409 backstop).
+    ev_new = quoter.on_rfq_created(_combo_msg("d4"))
+    assert ev_new is not None and ev_new.reason == "REJ_RFQ_DELETED"
+    ev_old = quoter.on_rfq_created(_combo_msg("d0"))
+    assert ev_old is not None and ev_old.outcome == "QUOTED"
 

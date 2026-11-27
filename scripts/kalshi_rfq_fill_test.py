@@ -44,6 +44,7 @@ from mlb.execution.kalshi.rfq_fill_test import (  # noqa: E402
     GcsFlagSource,
     build_prod_client,
     evaluate_fire,
+    sort_rfqs_newest_first,
 )
 from mlb.execution.kalshi.rfq_maker import (  # noqa: E402
     LIVE_ENV_FLAG,
@@ -380,7 +381,10 @@ async def _run_live_async(args) -> int:
     async def poll():
         while True:
             try:
-                for rfq in await asyncio.to_thread(client.get_rfqs, "open"):
+                rfqs = await asyncio.to_thread(client.get_rfqs, "open")
+                # Newest-first: a slow serial pass prices fresh RFQs before stale
+                # ones (stale ones are the likeliest already deleted by their creator).
+                for rfq in sort_rfqs_newest_first(rfqs):
                     await on_event("rfq_created", rfq, time.time())
             except Exception as exc:  # noqa: BLE001
                 log.warning("rfq poll failed: %r", exc)
