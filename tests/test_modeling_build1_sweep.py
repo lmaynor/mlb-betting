@@ -197,3 +197,112 @@ def test_game_outcomes_and_team_pit_asof() -> None:
     joined = pd.concat([panel, feat], axis=1)
     audit = assert_open_asof_discipline(joined, label="game_pit_test")
     assert all(v == 0 for v in audit["violations"].values())
+
+
+def test_nfl_injury_asof_qb_status_and_no_timestamp_fallback() -> None:
+    """Verify NFL injury open-as-of (team_max date_modified <= open), QB join, DNP team fallback, and 2025 NaT fallback."""
+    sched = pd.DataFrame([
+        {"game_id": "2024_01_KC_BAL", "season": 2024, "week": 1, "game_type": "REG",
+         "gameday": "2024-09-05", "gametime": "20:20", "away_team": "BAL", "home_team": "KC"},
+        {"game_id": "2024_02_KC_CIN", "season": 2024, "week": 2, "game_type": "REG",
+         "gameday": "2024-09-15", "gametime": "16:25", "away_team": "CIN", "home_team": "KC"},
+        {"game_id": "2025_01_KC_LAC", "season": 2025, "week": 1, "game_type": "REG",
+         "gameday": "2025-09-05", "gametime": "20:00", "away_team": "KC", "home_team": "LAC"},
+    ])
+    players = pd.DataFrame([
+        {"gsis_id": "00-QB1", "pfr_id": "QbOne00", "display_name": "Patrick Mahomes"},
+        {"gsis_id": "00-WR1", "pfr_id": "WrOne00", "display_name": "Rashee Rice"},
+        {"gsis_id": "00-WR2", "pfr_id": "WrTwo00", "display_name": "Xavier Worthy"},
+    ])
+    ps = pd.DataFrame([
+        # 2024 Week 1 (ends 2024-09-06T03:50Z) -> establishes KC starting QB = 00-QB1 and WR1/WR2 team_c = KC
+        {"game_id": "2024_01_KC_BAL", "player_id": "00-QB1", "player_display_name": "Patrick Mahomes",
+         "team": "KC", "position": "QB", "passing_yards": 291.0, "attempts": 28.0, "receiving_yards": 0.0, "targets": 0.0},
+        {"game_id": "2024_01_KC_BAL", "player_id": "00-WR1", "player_display_name": "Rashee Rice",
+         "team": "KC", "position": "WR", "passing_yards": 0.0, "attempts": 0.0, "receiving_yards": 103.0, "targets": 9.0},
+        {"game_id": "2024_01_KC_BAL", "player_id": "00-WR2", "player_display_name": "Xavier Worthy",
+         "team": "KC", "position": "WR", "passing_yards": 0.0, "attempts": 0.0, "receiving_yards": 47.0, "targets": 3.0},
+        # 2024 Week 2: WR2 did not play (DNP -> absent from ps & sc in Week 2), WR1 played
+        {"game_id": "2024_02_KC_CIN", "player_id": "00-QB1", "player_display_name": "Patrick Mahomes",
+         "team": "KC", "position": "QB", "passing_yards": 240.0, "attempts": 25.0, "receiving_yards": 0.0, "targets": 0.0},
+        {"game_id": "2024_02_KC_CIN", "player_id": "00-WR1", "player_display_name": "Rashee Rice",
+         "team": "KC", "position": "WR", "passing_yards": 0.0, "attempts": 0.0, "receiving_yards": 75.0, "targets": 6.0},
+    ])
+    sc = pd.DataFrame([
+        {"game_id": "2024_01_KC_BAL", "pfr_player_id": "WrTwo00", "player": "Xavier Worthy",
+         "team": "KC", "offense_snaps": 42.0},
+    ])
+    # 2024 Week 2 KC injury report: QB1 modified Thu 18:00Z, WR2 modified Fri 20:00Z -> team_max_dm = Fri 20:00Z
+    # 2025 Week 1 KC injury report: date_modified is NaT (dropped in 2025 nflverse) -> must get no-report state
+    injuries = pd.DataFrame([
+        {"season": 2024, "week": 2, "team": "KC", "gsis_id": "00-QB1",
+         "report_status": "Questionable", "practice_status": "Limited Participation in Practice",
+         "date_modified": "2024-09-12T18:00:00Z"},
+        {"season": 2024, "week": 2, "team": "KC", "gsis_id": "00-WR2",
+         "report_status": "Out", "practice_status": "Did Not Participate In Practice",
+         "date_modified": "2024-09-13T20:00:00Z"},
+        {"season": 2025, "week": 1, "team": "KC", "gsis_id": "00-WR1",
+         "report_status": "Questionable", "practice_status": "Limited Participation in Practice",
+         "date_modified": pd.NaT},
+    ])
+    assets = {"schedules": sched, "players": players, "player_stats": ps, "snap_counts": sc, "injuries": injuries}
+
+    # Note: row 0 has later open_upd_utc than row 1 (tests row_pos alignment on DNP fallback),
+    # row 1 is WR2 (DNP in Week 2!) open BEFORE team_max_dm (Fri 20:00Z) -> uncovered no-report state!
+    # row 2 is WR1 in 2025 Week 1 (NaT date_modified) -> uncovered no-report state!
+    # row 3 is WR2 (DNP in Week 2!) open AFTER team_max_dm (Sat 12:00Z) -> DNP team fallback resolves KC & own Out+DNP!
+    panel = pd.DataFrame([
+        {"event_id": 10, "game_id": "2024_02_KC_CIN", "native_id": "00-WR1", "g_date": "2024-09-15",
+         "open_line": 65.5, "open_upd_utc": "2024-09-14T12:00:00Z"},
+        {"event_id": 10, "game_id": "2024_02_KC_CIN", "native_id": "00-WR2", "g_date": "2024-09-15",
+         "open_line": 40.5, "open_upd_utc": "2024-09-13T15:00:00Z"},
+        {"event_id": 11, "game_id": "2025_01_KC_LAC", "native_id": "00-WR1", "g_date": "2025-09-05",
+         "open_line": 65.5, "open_upd_utc": "2025-09-04T15:00:00Z"},
+        {"event_id": 10, "game_id": "2024_02_KC_CIN", "native_id": "00-WR2", "g_date": "2024-09-15",
+         "open_line": 40.5, "open_upd_utc": "2024-09-14T12:00:00Z"},
+    ])
+    p_rec, f_rec = _build_nfl_outcome_and_features(panel, assets, "nfl/props/receiving-yards", use_injuries=True)
+
+    # Row 0: covered (open Sat 12:00Z >= team_max_dm Fri 20:00Z), WR1 unlisted, teammate WR2 Out (42 snaps), QB1 Q+LP
+    assert f_rec.loc[0, "inj_covered"] == 1.0
+    assert f_rec.loc[0, "own_inj_listed"] == 0.0
+    assert f_rec.loc[0, "team_out_count"] == 1.0
+    assert f_rec.loc[0, "team_q_count"] == 1.0  # QB1 is Questionable
+    assert f_rec.loc[0, "team_missing_min_l10"] == 42.0
+    assert f_rec.loc[0, "qb_inj_q_or_worse"] == 1.0
+    assert f_rec.loc[0, "qb_prac_dnp_or_lp"] == 1.0
+
+    # Row 1: open Fri 15:00Z < team_max_dm Fri 20:00Z -> strict no-report state
+    assert f_rec.loc[1, "inj_covered"] == 0.0
+    assert f_rec.loc[1, "own_inj_listed"] == 0.0
+    assert f_rec.loc[1, "qb_inj_q_or_worse"] == 0.0
+    assert f_rec.loc[1, "team_missing_min_l10"] == 0.0
+
+    # Row 2: 2025 NaT date_modified -> strict no-report state
+    assert f_rec.loc[2, "inj_covered"] == 0.0
+    assert f_rec.loc[2, "own_inj_q_or_worse"] == 0.0
+
+    # Row 3: DNP fallback assigns KC, covered -> WR2 own Out+DNP, own subtracted from team_out_count & missing_min
+    assert f_rec.loc[3, "inj_covered"] == 1.0
+    assert f_rec.loc[3, "own_inj_listed"] == 1.0
+    assert f_rec.loc[3, "own_inj_q_or_worse"] == 1.0
+    assert f_rec.loc[3, "own_prac_dnp_or_lp"] == 1.0
+    assert f_rec.loc[3, "team_out_count"] == 0.0
+    assert f_rec.loc[3, "team_missing_min_l10"] == 0.0
+    assert f_rec.loc[3, "qb_inj_q_or_worse"] == 1.0
+
+    joined = pd.concat([p_rec, f_rec], axis=1)
+    audit = assert_open_asof_discipline(joined, label="nfl_inj_test")
+    assert all(v == 0 for v in audit["violations"].values())
+
+    # Passing family leaves QB companion columns zero even when covered
+    _, f_pass = _build_nfl_outcome_and_features(panel.iloc[[0]].copy(), assets, "nfl/props/passing-yards", use_injuries=True)
+    assert f_pass.loc[0, "inj_covered"] == 1.0
+    assert f_pass.loc[0, "qb_inj_q_or_worse"] == 0.0
+    assert f_pass.loc[0, "qb_prac_dnp_or_lp"] == 0.0
+
+    # Hard assert fails loudly if an uncovered row has non-zero practice/QB column
+    bad = joined.copy()
+    bad.loc[1, "own_prac_dnp_or_lp"] = 1.0
+    with pytest.raises(AssertionError, match="uncov_nonzero=1"):
+        assert_open_asof_discipline(bad, label="nfl_inj_bad")

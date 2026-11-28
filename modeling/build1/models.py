@@ -49,6 +49,21 @@ NBA_OUTSIDE_FEATURES = [
     "team_missing_min_l10",
 ]
 
+NFL_INJURY_BASE_FEATURES = [
+    "inj_covered",
+    "own_inj_listed",
+    "own_inj_q_or_worse",
+    "own_prac_dnp_or_lp",
+    "team_out_count",
+    "team_q_count",
+    "team_missing_min_l10",
+]
+
+NFL_INJURY_QB_FEATURES = NFL_INJURY_BASE_FEATURES + [
+    "qb_inj_q_or_worse",
+    "qb_prac_dnp_or_lp",
+]
+
 NHL_SOG_FEATURES = [
     "sog_per60_l20",
     "opp_sa_l10",
@@ -81,6 +96,15 @@ MIN_BOOK_OBS_TRAIN = 200
 def family_feature_names(series: str) -> list[str]:
     if series.startswith("nba/"):
         return SHARED_OPEN_FEATURES + NBA_OUTSIDE_FEATURES
+    if series.startswith("nfl/props/"):
+        if series in {
+            "nfl/props/receiving-yards",
+            "nfl/props/receptions",
+            "nfl/props/rushing-attempts",
+            "nfl/props/rushing-yards",
+        }:
+            return SHARED_OPEN_FEATURES + NFL_INJURY_QB_FEATURES
+        return SHARED_OPEN_FEATURES + NFL_INJURY_BASE_FEATURES
     if series == "nhl/props/assists":
         return SHARED_OPEN_FEATURES + NHL_ASSISTS_FEATURES
     return SHARED_OPEN_FEATURES + NHL_SOG_FEATURES

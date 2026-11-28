@@ -274,9 +274,12 @@ BOXSCORE_DURATION_HOURS = 3.0
 INJURY_ZERO_COLS = (
     "own_inj_listed",
     "own_inj_q_or_worse",
+    "own_prac_dnp_or_lp",
     "team_out_count",
     "team_q_count",
     "team_missing_min_l10",
+    "qb_inj_q_or_worse",
+    "qb_prac_dnp_or_lp",
 )
 
 
