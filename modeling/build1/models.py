@@ -485,6 +485,8 @@ def calibration_slope_and_ece(y: np.ndarray, p: np.ndarray, bins: int = 10) -> d
     """Logistic calibration slope (y ~ a + b*logit(p)) and 10-bin ECE."""
     y = np.asarray(y, dtype=float)
     p = np.clip(np.asarray(p, dtype=float), *CLIP)
+    if len(y) < 2:
+        return {"intercept": 0.0, "slope": float("nan"), "ece": float("nan")}
     lp = logit_arr(p)
     X = np.column_stack([np.ones(len(y)), lp])
     beta = np.array([0.0, 1.0])
@@ -562,8 +564,13 @@ def grade_close_predictions(scored_df: pd.DataFrame, model_col: str) -> dict:
     }
 
 
-def grade_bet_rule(scored_df: pd.DataFrame, model_col: str, threshold: float) -> dict:
-    """Grade bet rule: bet when predicted close beats available opening implied prob by >= threshold."""
+def grade_bet_rule(
+    scored_df: pd.DataFrame,
+    model_col: str,
+    threshold: float,
+    max_edge: float | None = None,
+) -> dict:
+    """Grade bet rule: bet when predicted close beats available opening implied prob by >= threshold (<= max_edge)."""
     p_hat = scored_df[model_col].to_numpy(dtype=float)
     imp_o = scored_df["imp_open_over"].to_numpy(dtype=float)
     imp_u = scored_df["imp_open_under"].to_numpy(dtype=float)
@@ -577,6 +584,10 @@ def grade_bet_rule(scored_df: pd.DataFrame, model_col: str, threshold: float) ->
     bet_over = edge_o >= edge_u
     best_edge = np.where(bet_over, edge_o, edge_u)
     fire = best_edge >= float(threshold)
+    n_over_cap = 0
+    if max_edge is not None:
+        n_over_cap = int((best_edge > float(max_edge)).sum())
+        fire = fire & (best_edge <= float(max_edge))
 
     dates_all = pd.to_datetime(scored_df["date"].astype(str).str[:10])
     span_days = max(int((dates_all.max() - dates_all.min()).days) + 1, 1) if len(dates_all) else 1
@@ -616,7 +627,12 @@ def grade_bet_rule(scored_df: pd.DataFrame, model_col: str, threshold: float) ->
         scored_df["med_close_over_at_open"].to_numpy(dtype=float)[fire],
         scored_df["med_close_under_at_open"].to_numpy(dtype=float)[fire],
     )
-    same_mask = scored_df["is_same_line"].to_numpy(dtype=bool)[fire] & np.isfinite(med_cl_am)
+    same_mask = (
+        scored_df["is_same_line"].to_numpy(dtype=bool)[fire]
+        & np.isfinite(med_cl_am)
+        & (np.abs(med_cl_am) >= 100.0)
+        & (np.abs(taken_open_am) >= 100.0)
+    )
     price_clv_med = np.array([
         clv_pct_from_prices(o, c) if ok else np.nan
         for o, c, ok in zip(taken_open_am, med_cl_am, same_mask)
@@ -626,6 +642,8 @@ def grade_bet_rule(scored_df: pd.DataFrame, model_col: str, threshold: float) ->
     return {
         "model": model_col,
         "threshold": threshold,
+        "max_edge": max_edge,
+        "n_over_cap": n_over_cap,
         "n_bets": n_fire,
         "G": int(pd.Series(fire_dates).nunique()),
         "fire_rate_per_week": round(n_fire / max(weeks, 1e-6), 2),
@@ -637,7 +655,7 @@ def grade_bet_rule(scored_df: pd.DataFrame, model_col: str, threshold: float) ->
     }
 
 
-def build_fold2_export_frame(scored_df: pd.DataFrame) -> pd.DataFrame:
+def build_fold2_export_frame(scored_df: pd.DataFrame, max_edge: float | None = None) -> pd.DataFrame:
     """Attach canonical bet-rule side, taken odds/prob, close target, and outcome columns for export."""
     out = scored_df.copy()
     imp_o = out["imp_open_over"].to_numpy(dtype=float)
@@ -648,6 +666,7 @@ def build_fold2_export_frame(scored_df: pd.DataFrame) -> pd.DataFrame:
     odds_u = out["open_under_odds"].to_numpy(dtype=float)
     y_bin = out["y_open"].to_numpy(dtype=float)
 
+    cap = float(max_edge) if max_edge is not None else float("inf")
     for prefix, col, is_primary in (("", "p_glm", True), ("calib_", "p_calib", False)):
         p_hat = out[col].to_numpy(dtype=float)
         edge_o = p_hat - imp_o
@@ -664,8 +683,8 @@ def build_fold2_export_frame(scored_df: pd.DataFrame) -> pd.DataFrame:
             out["taken_prob"] = taken_prob
             out["taken_dec"] = taken_dec
             out["edge_glm"] = best_edge
-            out["fired_glm_1pp"] = best_edge >= 0.01
-            out["fired_glm_2pp"] = best_edge >= 0.02
+            out["fired_glm_1pp"] = (best_edge >= 0.01) & (best_edge <= cap)
+            out["fired_glm_2pp"] = (best_edge >= 0.02) & (best_edge <= cap)
             out["outcome"] = y_bin
             out["outcome_taken"] = np.where(bet_over, y_bin == 1.0, y_bin == 0.0).astype(float)
             out["p_close"] = out["p_close_target"].to_numpy(dtype=float)
@@ -675,8 +694,8 @@ def build_fold2_export_frame(scored_df: pd.DataFrame) -> pd.DataFrame:
             out[f"{prefix}taken_prob"] = taken_prob
             out[f"{prefix}taken_dec"] = taken_dec
             out["edge_calib"] = best_edge
-            out["fired_calib_1pp"] = best_edge >= 0.01
-            out["fired_calib_2pp"] = best_edge >= 0.02
+            out["fired_calib_1pp"] = (best_edge >= 0.01) & (best_edge <= cap)
+            out["fired_calib_2pp"] = (best_edge >= 0.02) & (best_edge <= cap)
     return out
 
 

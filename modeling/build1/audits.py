@@ -46,7 +46,12 @@ def _score_subset_bets(df_sub: pd.DataFrame, side_col: str = "side", taken_dec_c
         df_sub["med_close_over_at_open"].to_numpy(dtype=float),
         df_sub["med_close_under_at_open"].to_numpy(dtype=float),
     )
-    same_mask = df_sub["is_same_line"].to_numpy(dtype=bool) & np.isfinite(med_cl_am)
+    same_mask = (
+        df_sub["is_same_line"].to_numpy(dtype=bool)
+        & np.isfinite(med_cl_am)
+        & (np.abs(med_cl_am) >= 100.0)
+        & (np.abs(taken_odds) >= 100.0)
+    )
     price_clv_med = np.array([
         clv_pct_from_prices(o, c) if ok else np.nan
         for o, c, ok in zip(taken_odds, med_cl_am, same_mask)
@@ -166,12 +171,12 @@ def audit_a1_intraday_leakage(df: pd.DataFrame) -> dict:
     }
 
 
-def audit_a2_calib_control(df: pd.DataFrame) -> dict:
+def audit_a2_calib_control(df: pd.DataFrame, max_edge: float | None = None) -> dict:
     """(A2) Calibration-only control bet rule (1pp & 2pp) vs full GLM + Gate 5 attribution test."""
-    glm_1 = grade_bet_rule(df, "p_glm", 0.01)
-    cal_1 = grade_bet_rule(df, "p_calib", 0.01)
-    glm_2 = grade_bet_rule(df, "p_glm", 0.02)
-    cal_2 = grade_bet_rule(df, "p_calib", 0.02)
+    glm_1 = grade_bet_rule(df, "p_glm", 0.01, max_edge=max_edge)
+    cal_1 = grade_bet_rule(df, "p_calib", 0.01, max_edge=max_edge)
+    glm_2 = grade_bet_rule(df, "p_glm", 0.02, max_edge=max_edge)
+    cal_2 = grade_bet_rule(df, "p_calib", 0.02, max_edge=max_edge)
 
     f_glm = df["fired_glm_1pp"].to_numpy(bool)
     f_cal = df["fired_calib_1pp"].to_numpy(bool)
@@ -283,7 +288,13 @@ def audit_a3_stratification(df: pd.DataFrame, dedup_df: pd.DataFrame) -> dict:
     sel_over = (fired["side"] == "over").to_numpy(bool)
     med_co = fired["med_close_over_at_open"].to_numpy(float)
     med_cu = fired["med_close_under_at_open"].to_numpy(float)
-    same_ok = fired["is_same_line"].to_numpy(bool) & np.isfinite(med_co) & np.isfinite(med_cu)
+    same_ok = (
+        fired["is_same_line"].to_numpy(bool)
+        & np.isfinite(med_co)
+        & np.isfinite(med_cu)
+        & (np.abs(med_co) >= 100.0)
+        & (np.abs(med_cu) >= 100.0)
+    )
     shin_vs_mult = {}
     if int(same_ok.sum()) > 0:
         mult_side = []
@@ -324,6 +335,12 @@ def _clustered_logistic_slope(y: np.ndarray, p: np.ndarray, clusters: np.ndarray
     """Logistic calibration y ~ a + b * logit(p) with game-day-clustered sandwich SE and Student-t 95% CI."""
     y = np.asarray(y, dtype=float)
     p = np.clip(np.asarray(p, dtype=float), *CLIP)
+    if len(y) < 2:
+        return {
+            "n": int(len(y)), "G": 0, "intercept": 0.0, "slope": float("nan"),
+            "se_clustered": float("nan"), "ci_lo": float("nan"), "ci_hi": float("nan"),
+            "sd_logit_p": float("nan"), "sd_p": float("nan"),
+        }
     lp = logit_arr(p)
     X = np.column_stack([np.ones(len(y)), lp])
     beta = np.array([0.0, 1.0])

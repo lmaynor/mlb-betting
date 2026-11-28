@@ -560,44 +560,60 @@ def _nba_official_injury_features(
     needed_dates = set(g_need["date"].unique())
     inj_dir = Path(store_dir) / "NBA" / "injuries" / "official"
     cons_cache = Path(store_dir) / "nba_official_injuries_all.parquet"
-    if cons_cache.exists():
-        all_rep = pd.read_parquet(cons_cache)
-        reports = all_rep[all_rep["game_date"].astype(str).str[:10].isin(needed_dates)].copy()
-    else:
-        frames = []
-        for d in sorted(needed_dates):
-            day_dir = inj_dir / d
-            if not day_dir.exists():
-                continue
-            for f in sorted(day_dir.glob("report_*.csv")):
-                df_r = pd.read_csv(f)
-                df_r["report_id"] = f"{d}/{f.stem}"
-                frames.append(df_r)
-        if not frames:
+    res_cache = Path(store_dir) / "nba_official_injuries_resolved.parquet"
+    if cons_cache.exists() and res_cache.exists():
+        all_res = pd.read_parquet(res_cache)
+        all_res["game_date"] = pd.to_datetime(all_res["game_date"])
+        all_res["ts_utc"] = pd.to_datetime(all_res["ts_utc"], utc=True, errors="coerce")
+        reports_res = all_res[all_res["game_date"].dt.strftime("%Y-%m-%d").isin(needed_dates)].copy()
+        if len(reports_res) == 0:
             return out
-        reports = pd.concat(frames, ignore_index=True)
-        if len(needed_dates) >= 500:
-            reports.to_parquet(cons_cache, index=False)
+    else:
+        saving_full_res = False
+        if cons_cache.exists():
+            all_rep = pd.read_parquet(cons_cache)
+            reports = all_rep.copy()
+            saving_full_res = True
+        else:
+            frames = []
+            for d in sorted(needed_dates):
+                day_dir = inj_dir / d
+                if not day_dir.exists():
+                    continue
+                for f in sorted(day_dir.glob("report_*.csv")):
+                    df_r = pd.read_csv(f)
+                    df_r["report_id"] = f"{d}/{f.stem}"
+                    frames.append(df_r)
+            if not frames:
+                return out
+            reports = pd.concat(frames, ignore_index=True)
+            if len(needed_dates) >= 500:
+                reports.to_parquet(cons_cache, index=False)
 
-    if len(reports) == 0:
-        return out
+        if len(reports) == 0:
+            return out
 
-    reports["ts_utc"] = pd.to_datetime(reports["report_ts_et"], utc=True, errors="coerce")
-    mt = reports["matchup"].astype(str).str.split("@", n=1, expand=True)
-    reports["m_a"] = mt[0].map(canon_nba_team)
-    reports["m_b"] = mt[1].map(canon_nba_team) if mt.shape[1] > 1 else None
-    reports["game_date"] = pd.to_datetime(reports["game_date"])
+        reports["ts_utc"] = pd.to_datetime(reports["report_ts_et"], utc=True, errors="coerce")
+        mt = reports["matchup"].astype(str).str.split("@", n=1, expand=True)
+        reports["m_a"] = mt[0].map(canon_nba_team)
+        reports["m_b"] = mt[1].map(canon_nba_team) if mt.shape[1] > 1 else None
+        reports["game_date"] = pd.to_datetime(reports["game_date"])
 
-    # Resolve names using NBA player_boxscores roster (schema expected by nba_injury_report.resolve_ids)
-    rows_for_res = pb_real[
-        ["game_id", "game_date_time", "athlete_id", "athlete_display_name", "team_abbreviation"]
-    ].dropna().copy()
-    rows_for_res["player_id"] = rows_for_res["athlete_id"].astype(int)
-    rows_for_res["name"] = rows_for_res["athlete_display_name"].astype(str)
-    rows_for_res["team"] = rows_for_res["team_abbreviation"].map(canon_nba_team)
-    rows_for_res["tip_sort"] = pd.to_datetime(rows_for_res["game_date_time"], utc=True, errors="coerce")
-    rows_for_res = rows_for_res[["game_id", "tip_sort", "player_id", "name", "team"]].dropna(subset=["team"])
-    reports_res, _ = OA.resolve(reports, rows_for_res)
+        # Resolve names using NBA player_boxscores roster (schema expected by nba_injury_report.resolve_ids)
+        rows_for_res = pb_real[
+            ["game_id", "game_date_time", "athlete_id", "athlete_display_name", "team_abbreviation"]
+        ].dropna().copy()
+        rows_for_res["player_id"] = rows_for_res["athlete_id"].astype(int)
+        rows_for_res["name"] = rows_for_res["athlete_display_name"].astype(str)
+        rows_for_res["team"] = rows_for_res["team_abbreviation"].map(canon_nba_team)
+        rows_for_res["tip_sort"] = pd.to_datetime(rows_for_res["game_date_time"], utc=True, errors="coerce")
+        rows_for_res = rows_for_res[["game_id", "tip_sort", "player_id", "name", "team"]].dropna(subset=["team"])
+        reports_res, _ = OA.resolve(reports, rows_for_res)
+        if saving_full_res:
+            reports_res.to_parquet(res_cache, index=False)
+            reports_res = reports_res[reports_res["game_date"].dt.strftime("%Y-%m-%d").isin(needed_dates)].copy()
+            if len(reports_res) == 0:
+                return out
 
     selected_meta, listing = _select_open_injury_versions(reports_res, queries_df)
     if not selected_meta:
