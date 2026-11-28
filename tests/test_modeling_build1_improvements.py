@@ -30,6 +30,11 @@ from modeling.build1.outcome_conjunction import (
     conjunction_availability,
     grade_conjunction_rule,
 )
+from modeling.build1.rebounds_hardening import (
+    apply_side_aware_rule,
+    grade_side_aware_rule,
+    select_rebounds_hardening_inner,
+)
 from modeling.build1.shrinkage_interactions import (
     INTERACTION_FEATURES,
     HierarchicalOffsetGLM,
@@ -385,3 +390,105 @@ def test_change_d_predeclared_interactions_and_hierarchical_shrinkage() -> None:
     ).fit(tr, tr["p_close_target"].to_numpy(), w)
     assert 1 in h_strict.p_vocab
     assert 2 not in h_strict.p_vocab
+
+
+def test_change_e_side_aware_thresholds_and_betmgm_inner_check() -> None:
+    # Build synthetic inner OOS frame where:
+    # - Over [0.75pp, 1.0pp) wins (positive EV)
+    # - Under [1.0pp, 2.0pp) loses (negative EV)
+    # - BetMGM has only 1 positive fire at 0.5pp -> should NOT be excluded
+    rows = []
+    for i in range(6):
+        # Over edge = 0.0085 >= 0.0075 (positive p_close_target=0.56 vs imp=0.52 -> +ev)
+        rows.append(
+            {
+                "date": f"2025-02-{10 + i:02d}",
+                "is_same_line": True,
+                "p_glm": 0.5285,
+                "imp_open_over": 0.52,
+                "imp_open_under": 0.50,
+                "dec_open_over": 1.923,
+                "dec_open_under": 2.00,
+                "open_over_odds": -108.0,
+                "open_under_odds": -100.0,
+                "med_close_over_at_open": -125.0,
+                "med_close_under_at_open": 105.0,
+                "p_close_target": 0.56,
+                "y_open": 1.0,
+                "open_parent_book_name": "FanDuel",
+            }
+        )
+    for i in range(6):
+        # Under edge in {1.2pp, 1.7pp} (both < 2.0pp), bad close (p_close_target=0.55 -> p_close_under=0.45 vs imp=0.52)
+        rows.append(
+            {
+                "date": f"2025-02-{20 + i:02d}",
+                "is_same_line": True,
+                "p_glm": 0.468 if i < 3 else 0.463,  # edge_u = +1.2pp or +1.7pp
+                "imp_open_over": 0.50,
+                "imp_open_under": 0.52,
+                "dec_open_over": 2.00,
+                "dec_open_under": 1.923,
+                "open_over_odds": -100.0,
+                "open_under_odds": -108.0,
+                "med_close_over_at_open": -120.0,
+                "med_close_under_at_open": 100.0,
+                "p_close_target": 0.55,
+                "y_open": 1.0,
+                "open_parent_book_name": "DraftKings",
+            }
+        )
+    for i in range(6):
+        # Under edge = 0.025 (>= 2.0pp), good close (p_close_target=0.42 -> p_close_under=0.58)
+        rows.append(
+            {
+                "date": f"2025-03-{10 + i:02d}",
+                "is_same_line": True,
+                "p_glm": 0.455,  # 1 - p_glm = 0.545 vs imp_u=0.52 -> edge_u=+2.5pp
+                "imp_open_over": 0.50,
+                "imp_open_under": 0.52,
+                "dec_open_over": 2.00,
+                "dec_open_under": 1.923,
+                "open_over_odds": -100.0,
+                "open_under_odds": -108.0,
+                "med_close_over_at_open": 115.0,
+                "med_close_under_at_open": -135.0,
+                "p_close_target": 0.42,
+                "y_open": 0.0,
+                "open_parent_book_name": "Caesars",
+            }
+        )
+    # 1 BetMGM positive row at 0.6pp (below 0.75pp/1pp)
+    rows.append(
+        {
+            "date": "2025-03-20",
+            "is_same_line": True,
+            "p_glm": 0.526,
+            "imp_open_over": 0.52,
+            "imp_open_under": 0.50,
+            "dec_open_over": 1.923,
+            "dec_open_under": 2.00,
+            "open_over_odds": -108.0,
+            "open_under_odds": -100.0,
+            "med_close_over_at_open": -120.0,
+            "med_close_under_at_open": 100.0,
+            "p_close_target": 0.56,
+            "y_open": 1.0,
+            "open_parent_book_name": "BetMGM",
+        }
+    )
+    df = pd.DataFrame(rows)
+
+    fire_asym, bet_o = apply_side_aware_rule(df, "p_glm", over_thr=0.0075, under_thr=0.020, max_edge=0.08)
+    assert int(fire_asym.sum()) == 12
+    assert int((fire_asym & bet_o).sum()) == 6
+    assert int((fire_asym & (~bet_o)).sum()) == 6
+
+    sel = select_rebounds_hardening_inner(df, model_col="p_glm", max_edge=0.08, min_inner_bets=10)
+    assert sel["betmgm_exclusion_test"]["excluded"] is False
+    assert sel["selected_excluded_books"] == []
+    assert sel["selected_over_thr"] == pytest.approx(0.0075)
+    assert sel["selected_under_thr"] == pytest.approx(0.020)
+
+    bm_ex = grade_side_aware_rule(df, "p_glm", over_thr=0.005, under_thr=0.020, excluded_books=["BetMGM"])
+    assert bm_ex["n_bets"] == 12  # 6 Over + 6 Under>=2pp, BetMGM dropped
