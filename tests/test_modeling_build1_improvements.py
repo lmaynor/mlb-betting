@@ -17,6 +17,14 @@ from modeling.build1.line_move_pairs import (
     pair_counts_summary,
 )
 from modeling.build1.models import attach_close_target, grade_bet_rule
+from modeling.build1.outcome_conjunction import (
+    MOD02_CONJUNCTION_MIN_EDGE,
+    OpenAsofOutcomeEngine,
+    _build_hoopr_cockpit_rows,
+    conjunction_availability,
+    grade_conjunction_rule,
+)
+from nba.props import team_context as _tc
 
 
 def _make_dedup(parent_ids: list[int]) -> pd.DataFrame:
@@ -195,3 +203,111 @@ def test_change_b_line_move_pairs_target_counts_and_price_clv() -> None:
     lm_clv = grade_line_move_price_clv(df, np.ones(len(df), dtype=bool), np.ones(len(df), dtype=bool))
     assert lm_clv["n_lm_fires"] == 3
     assert lm_clv["n_lm_priced_at_open"] == 2
+
+
+def test_change_c_availability_asof_and_conjunction_rule() -> None:
+    # MOD-02 availability map
+    av_reb, _, c_reb = conjunction_availability("nba/props/rebounds")
+    av_ast, r_ast, c_ast = conjunction_availability("nba/props/assists")
+    assert av_reb is True and c_reb == pytest.approx(0.14)
+    assert av_ast is False and c_ast == 0.0 and "0.00" in r_ast
+
+    # Synthetic boxscores: 6 prior games <= open_upd_utc + 1 future game AFTER open_upd_utc
+    pb_rows = []
+    for k in range(7):
+        gd = f"2025-01-{2 + k:02d}"
+        tip = f"{gd}T00:00:00Z"  # pb_end_utc = +3h
+        pb_rows.append(
+            {
+                "athlete_id": 9001,
+                "game_id": 500 + k,
+                "game_date": gd,
+                "game_date_time": tip,
+                "team_abbreviation": "BOS",
+                "opponent_team_abbreviation": "LAL",
+                "athlete_position_abbreviation": "PF",
+                "did_not_play": False,
+                "minutes": 32.0,
+                "points": 22.0,
+                "rebounds": 12.0 if k < 6 else 50.0,  # extreme outlier in future game!
+                "assists": 4.0,
+                "three_point_field_goals_made": 1.0,
+                "three_point_field_goals_attempted": 3.0,
+                "free_throws_made": 3.0,
+                "free_throws_attempted": 4.0,
+                "field_goals_made": 9.0,
+                "field_goals_attempted": 16.0,
+                "steals": 1.0,
+                "blocks": 1.0,
+                "fouls": 2.0,
+            }
+        )
+    pb_df = pd.DataFrame(pb_rows)
+    by_ath, by_ns, _ = _build_hoopr_cockpit_rows(pb_df)
+
+    eng = OpenAsofOutcomeEngine.__new__(OpenAsofOutcomeEngine)
+    eng.by_ath = by_ath
+    eng.by_ns = by_ns
+    eng.team_games = _tc.TeamGames({str(aid): rows for aid, rows in by_ath.items()})
+    eng.pt_map = {(506, 9001): "BOS"}
+    eng.game_teams = {506: ("2025-01-08", "BOS", "LAL")}
+    eng.team_players = {"BOS": {9001}}
+    eng.reports_res = pd.DataFrame()
+    eng.open_spreads = {}
+    eng._month_ctx_cache = {}
+
+    open_ts = pd.Timestamp("2025-01-08T18:00:00Z")
+    # Last prior game is 2025-01-07T03:00Z (<= open_ts), future game is 2025-01-08T03:00Z (wait: 03:00Z <= 18:00Z! Make future game 2025-01-08T23:00Z so pb_end=2025-01-09T02:00Z > open_ts!)
+    pb_df.loc[6, "game_date_time"] = "2025-01-08T23:00:00Z"
+    by_ath, by_ns, _ = _build_hoopr_cockpit_rows(pb_df)
+    eng.by_ath, eng.by_ns = by_ath, by_ns
+
+    qdf = pd.DataFrame(
+        {
+            "game_id": [506],
+            "native_id": [9001],
+            "g_date": ["2025-01-08"],
+            "open_upd_utc": [open_ts],
+            "open_line": [9.5],
+            "p_open": [0.50],
+        }
+    )
+    out = eng.score_frame(qdf, "nba/props/rebounds")
+    assert len(out) == 1
+    assert np.isfinite(out.loc[0, "p_outcome_model"])
+    assert np.isfinite(out.loc[0, "p_outcome_blend"])
+    assert out.loc[0, "outcome_max_pb_ns"] <= open_ts.value
+    # Must reflect 2025-01-07T03:00Z, NOT 2025-01-09T02:00Z future game
+    assert out.loc[0, "outcome_max_pb_ns"] == pd.Timestamp("2025-01-07T03:00:00Z").value
+
+    # Conjunction fire rule: requires BOTH close edge >= 1pp and outcome edge >= 2pp same side
+    conj_df = pd.DataFrame(
+        {
+            "date": ["2025-01-08", "2025-01-09", "2025-01-10"],
+            "is_same_line": [True, True, True],
+            "p_close_target": [0.56, 0.54, 0.45],
+            "y_open": [1.0, 0.0, 0.0],
+            "p_glm": [0.56, 0.56, 0.56],  # always fires Over (+4pp vs 0.52)
+            "p_outcome_blend": [0.55, 0.53, 0.40],  # edges vs 0.52: +3pp (keep), +1pp (drop), -12pp (drop)
+            "imp_open_over": [0.52, 0.52, 0.52],
+            "imp_open_under": [0.50, 0.50, 0.50],
+            "dec_open_over": [1.923, 1.923, 1.923],
+            "dec_open_under": [2.0, 2.0, 2.0],
+            "open_over_odds": [-108.0, -108.0, -108.0],
+            "open_under_odds": [-100.0, -100.0, -100.0],
+            "med_close_over_at_open": [-125.0, -120.0, 110.0],
+            "med_close_under_at_open": [105.0, 100.0, -130.0],
+            "outcome_conj_available": [True, True, True],
+            "outcome_conj_reason": ["ok", "ok", "ok"],
+        }
+    )
+    res_ok = grade_conjunction_rule(conj_df, close_col="p_glm", outcome_min_edge=MOD02_CONJUNCTION_MIN_EDGE)
+    assert res_ok["available"] is True
+    assert res_ok["n_close_fires"] == 3
+    assert res_ok["n_conj_fires"] == 1
+    assert res_ok["bet_metrics"]["n_bets"] == 1
+
+    conj_unavail = conj_df.assign(outcome_conj_available=False, outcome_conj_reason="MOD-02 served blend weight c=0.00")
+    res_no = grade_conjunction_rule(conj_unavail, close_col="p_glm")
+    assert res_no["available"] is False
+    assert res_no["n_conj_fires"] == 0
