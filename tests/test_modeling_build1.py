@@ -8,6 +8,12 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from modeling.build1.audits import (
+    audit_a1_intraday_leakage,
+    audit_a2_calib_control,
+    audit_a4_points_slope,
+    audit_a5_rebounds_ece,
+)
 from modeling.build1.book_dedup import apply_parent_book_map, build_parent_book_table
 from modeling.build1.crosswalks import build_nhl_crosswalk, measure_main_line_coverage
 from modeling.build1.datasets import assemble_family_dataset, build_open_close_panels
@@ -16,6 +22,7 @@ from modeling.build1.models import (
     DesignPreprocessor,
     WeightedOffsetGLM,
     assert_strictly_chronological,
+    build_fold2_export_frame,
     evaluate_family_verdict,
     grade_bet_rule,
     run_future_garble_test,
@@ -262,3 +269,71 @@ def test_chronological_guard_and_future_garble_and_bars(tmp_path: Path) -> None:
     assert v["shipped_model"] == "p_glm"
     assert v["verdict"] == "KILLED"
     assert any("z_vs_calib_lt_1.0" in r for r in v["kill_reasons"])
+
+    exp = build_fold2_export_frame(pd.DataFrame([{
+        "event_id": 1, "bp_player_id": 10, "date": "2025-11-01",
+        "imp_open_over": 0.5238, "imp_open_under": 0.5238,
+        "dec_open_over": 1.909, "dec_open_under": 1.909,
+        "open_over_odds": -110.0, "open_under_odds": -110.0,
+        "p_glm": 0.55, "p_calib": 0.51, "p_close_target": 0.54, "y_open": 1.0,
+    }]))
+    assert exp.loc[0, "side"] == "over"
+    assert bool(exp.loc[0, "fired_glm_1pp"]) is True
+    assert bool(exp.loc[0, "fired_calib_1pp"]) is False
+    assert exp.loc[0, "outcome_taken"] == 1.0
+
+
+def test_audits_detect_intraday_leakage_and_benchmark_ece() -> None:
+    rng = np.random.default_rng(11)
+    n = 120
+    dates = [f"2025-11-{(i % 20) + 1:02d}" for i in range(n)]
+    p_op = np.full(n, 0.50)
+    p_cl = np.clip(0.50 + rng.normal(0.0, 0.01, n), 0.48, 0.52)
+    p_glm = p_cl.copy()
+    p_glm[0] = 0.60  # fires over (>0.5238 + 0.01)
+    p_glm[1] = 0.60  # fires over
+    p_cal = np.full(n, 0.50)
+    y = (rng.uniform(size=n) < p_cl).astype(float)
+    open_ts = pd.Timestamp("2025-11-01T15:00:00Z")
+    inj_ts = [open_ts + pd.Timedelta(hours=4) if i == 0 else open_ts - pd.Timedelta(hours=1) for i in range(n)]
+    pb_ts = [open_ts - pd.Timedelta(hours=24) for _ in range(n)]
+
+    df = build_fold2_export_frame(pd.DataFrame({
+        "event_id": np.arange(n),
+        "bp_player_id": np.arange(n),
+        "date": dates,
+        "open_upd_utc": [open_ts] * n,
+        "inj_asof_utc": inj_ts,
+        "prior_boxscore_tip_utc": pb_ts,
+        "inj_covered": np.ones(n),
+        "has_form": np.ones(n),
+        "imp_open_over": np.full(n, 0.5238),
+        "imp_open_under": np.full(n, 0.5238),
+        "dec_open_over": np.full(n, 1.909),
+        "dec_open_under": np.full(n, 1.909),
+        "open_over_odds": np.full(n, -110.0),
+        "open_under_odds": np.full(n, -110.0),
+        "med_close_over_at_open": np.full(n, -110.0),
+        "med_close_under_at_open": np.full(n, -110.0),
+        "is_same_line": np.ones(n, dtype=bool),
+        "p_open": p_op,
+        "p_open_ctrl": p_op,
+        "p_calib": p_cal,
+        "p_glm": p_glm,
+        "p_close_target": p_cl,
+        "y_open": y,
+    }))
+    a1 = audit_a1_intraday_leakage(df)
+    assert a1["fired_1pp"]["n_total"] == 2
+    assert a1["fired_1pp"]["n_inj_leaked"] == 1
+    assert a1["fired_1pp"]["n_inj_clean"] == 1
+    assert a1["fired_1pp"]["dropped_inj_violators"]["n_bets"] == 1
+
+    a2 = audit_a2_calib_control(df)
+    assert a2["threshold_1pp"]["p_glm"]["n_bets"] == 2
+    assert a2["threshold_1pp"]["p_calib"]["n_bets"] == 0
+
+    a4 = audit_a4_points_slope(df)
+    assert a4["outcome_slope_p_glm"]["n"] == n
+    a5 = audit_a5_rebounds_ece(df)
+    assert a5["passes_excess_ece_le_0_005"] is True
