@@ -320,6 +320,8 @@ def _nba_official_injury_features(
     out["team_out_count"] = np.nan
     out["team_q_count"] = np.nan
     out["team_missing_min_l10"] = np.nan
+    out["inj_report_id"] = pd.Series([None] * len(panel_df), index=panel_df.index, dtype="object")
+    out["inj_asof_utc"] = pd.Series(pd.NaT, index=panel_df.index, dtype="datetime64[ns, UTC]")
 
     # Load and resolve banked official reports only for dates in panel_df (cached parquet if present)
     needed_dates = set(g_need["date"].unique())
@@ -370,6 +372,16 @@ def _nba_official_injury_features(
 
     cov_ok = coverage[coverage["report_id"].notna() & coverage["known"]].copy()
     covered_tg = set(zip(cov_ok["game_id"].astype(int), cov_ok["team"].astype(str)))
+    cov_rep_map = {
+        (int(r.game_id), str(r.team)): str(r.report_id)
+        for r in cov_ok.itertuples(index=False)
+    }
+    rep_ts_map = (
+        reports.dropna(subset=["report_id", "ts_utc"])
+        .drop_duplicates("report_id")
+        .set_index("report_id")["ts_utc"]
+        .to_dict()
+    )
 
     # Attach strictly-prior trailing L10 minutes to each listed player in `listing`
     if len(listing):
@@ -422,6 +434,8 @@ def _nba_official_injury_features(
     t_out = np.full(len(panel_df), np.nan)
     t_q = np.full(len(panel_df), np.nan)
     t_min = np.full(len(panel_df), np.nan)
+    rep_ids: list[str | None] = [None] * len(panel_df)
+    rep_ts_list: list = [pd.NaT] * len(panel_df)
 
     for idx, r in enumerate(panel_df.itertuples(index=False)):
         gid = int(r.game_id)
@@ -430,6 +444,10 @@ def _nba_official_injury_features(
         if tm is None or (gid, tm) not in covered_tg:
             continue
         cov_arr[idx] = 1.0
+        rid = cov_rep_map.get((gid, tm))
+        rep_ids[idx] = rid
+        if rid is not None:
+            rep_ts_list[idx] = rep_ts_map.get(rid, pd.NaT)
         st_code = own_map.get((gid, eid), 0)
         own_lst[idx] = 1.0 if st_code > 0 else 0.0
         own_qw[idx] = 1.0 if st_code >= OA.STATUS_CODE["Questionable"] else 0.0
@@ -452,6 +470,8 @@ def _nba_official_injury_features(
     out["team_out_count"] = t_out
     out["team_q_count"] = t_q
     out["team_missing_min_l10"] = t_min
+    out["inj_report_id"] = pd.Series(rep_ids, index=panel_df.index, dtype="object")
+    out["inj_asof_utc"] = pd.to_datetime(pd.Series(rep_ts_list, index=panel_df.index), utc=True, errors="coerce")
     return out
 
 
@@ -485,6 +505,7 @@ def build_nba_pit_features(
     played["min_l20"] = by["min_val"].transform(lambda s: s.rolling(20, min_periods=1).mean())
     played["n_prior_games"] = by.cumcount() + 1
     played["last_g_dt"] = played["g_dt"]
+    played["prior_boxscore_tip_utc"] = pd.to_datetime(played["game_date_time"], utc=True, errors="coerce")
 
     # Games in last 7 days per team (strictly prior games on schedule)
     tg = played[["game_id", "g_dt", "team_abbreviation"]].drop_duplicates(["game_id", "team_abbreviation"]).copy()
@@ -512,7 +533,7 @@ def build_nba_pit_features(
     q_sorted = q.sort_values("target_dt", kind="mergesort")
     played_asof = played[
         ["athlete_id", "g_dt", "stat_l5", "stat_l10", "stat_l20", "stat_sd20", "min_l5", "min_l20",
-         "n_prior_games", "last_g_dt"]
+         "n_prior_games", "last_g_dt", "prior_boxscore_tip_utc"]
     ].sort_values("g_dt", kind="mergesort")
 
     m = pd.merge_asof(
@@ -565,6 +586,14 @@ def build_nba_pit_features(
             "team_out_count": inj["team_out_count"].to_numpy(float),
             "team_q_count": inj["team_q_count"].to_numpy(float),
             "team_missing_min_l10": inj["team_missing_min_l10"].to_numpy(float),
+            "inj_report_id": inj["inj_report_id"].to_numpy(),
+            "inj_asof_utc": pd.to_datetime(inj["inj_asof_utc"].to_numpy(), utc=True),
+            "prior_boxscore_last_date": np.where(
+                m["last_g_dt"].notna(),
+                m["last_g_dt"].dt.strftime("%Y-%m-%d"),
+                None,
+            ),
+            "prior_boxscore_tip_utc": pd.to_datetime(m["prior_boxscore_tip_utc"].to_numpy(), utc=True),
         },
         index=panel_df.index,
     )
@@ -775,6 +804,11 @@ def build_nhl_pit_features(
             "prim_ast_l10": m["prim_ast_l10"].to_numpy(float),
             "sec_ast_l10": m["sec_ast_l10"].to_numpy(float),
             "primary_share_l20": prim_share_l20,
+            "prior_boxscore_last_date": np.where(
+                m["last_g_dt"].notna(),
+                m["last_g_dt"].dt.strftime("%Y-%m-%d"),
+                None,
+            ),
         },
         index=panel_df.index,
     )

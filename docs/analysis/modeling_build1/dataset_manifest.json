@@ -51,7 +51,11 @@
       "own_inj_q_or_worse": 0.9989,
       "team_out_count": 0.9989,
       "team_q_count": 0.9989,
-      "team_missing_min_l10": 0.9989
+      "team_missing_min_l10": 0.9989,
+      "inj_report_id": 0.9989,
+      "inj_asof_utc": 0.9989,
+      "prior_boxscore_last_date": 0.9979,
+      "prior_boxscore_tip_utc": 0.9979
     }
   },
   "nba/props/rebounds": {
@@ -106,7 +110,11 @@
       "own_inj_q_or_worse": 0.9991,
       "team_out_count": 0.9991,
       "team_q_count": 0.9991,
-      "team_missing_min_l10": 0.9991
+      "team_missing_min_l10": 0.9991,
+      "inj_report_id": 0.9991,
+      "inj_asof_utc": 0.9991,
+      "prior_boxscore_last_date": 0.9976,
+      "prior_boxscore_tip_utc": 0.9977
     }
   },
   "nhl/props/shots": {
@@ -160,7 +168,8 @@
       "opp_goalie_sv_pct_l10": 0.9997,
       "prim_ast_l10": 0.9681,
       "sec_ast_l10": 0.9681,
-      "primary_share_l20": 0.9959
+      "primary_share_l20": 0.9959,
+      "prior_boxscore_last_date": 0.9997
     }
   },
   "nhl/props/assists": {
@@ -214,7 +223,8 @@
       "opp_goalie_sv_pct_l10": 0.9998,
       "prim_ast_l10": 0.97,
       "sec_ast_l10": 0.97,
-      "primary_share_l20": 0.9869
+      "primary_share_l20": 0.9869,
+      "prior_boxscore_last_date": 0.9995
     }
   }
 }

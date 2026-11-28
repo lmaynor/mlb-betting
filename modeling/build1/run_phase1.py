@@ -19,6 +19,7 @@ from modeling.build1.library_io import (
     manifest_sha256,
 )
 from modeling.build1.models import (
+    build_fold2_export_frame,
     evaluate_family_verdict,
     fit_predict_walkforward_fold,
     grade_bet_rule,
@@ -81,17 +82,63 @@ def step_4_build_datasets(out_dir: Path = OUT_DIR, cache_dir: Path = CACHE_DIR) 
     return manifests
 
 
+def verify_reproduced_fold_results(
+    new_results: dict,
+    frozen_results: dict,
+    tol: float = 1e-4,
+) -> list[str]:
+    """Compare refit headline metrics against frozen fold_results.json; return list of discrepancies."""
+    diffs: list[str] = []
+    for series, fr_fam in frozen_results.get("families", {}).items():
+        nw_fam = new_results.get("families", {}).get(series)
+        if nw_fam is None:
+            diffs.append(f"{series}: missing from new results")
+            continue
+        for fold_key in ("fold2_grades", "fold3_grades"):
+            for mdl in ("p_open_ctrl", "p_calib", "p_glm", "p_lgb"):
+                f_m = fr_fam[fold_key][mdl]
+                n_m = nw_fam[fold_key][mdl]
+                for k in ("n", "G"):
+                    if f_m[k] != n_m[k]:
+                        diffs.append(f"{series}.{fold_key}.{mdl}.{k}: {n_m[k]} != {f_m[k]}")
+                for k in ("ce_model", "ce_open", "ce_calib"):
+                    if abs(float(n_m[k]) - float(f_m[k])) > tol:
+                        diffs.append(f"{series}.{fold_key}.{mdl}.{k}: {n_m[k]} != {f_m[k]}")
+                for grp in ("gain_vs_open", "gain_vs_calib", "cal_vs_outcome", "cal_vs_close"):
+                    for subk in ("mean", "z", "slope", "ece"):
+                        if subk in f_m[grp]:
+                            fv = float(f_m[grp][subk])
+                            nv = float(n_m[grp][subk])
+                            if not (pd.isna(fv) and pd.isna(nv)) and abs(nv - fv) > tol:
+                                diffs.append(f"{series}.{fold_key}.{mdl}.{grp}.{subk}: {nv} != {fv}")
+        for bet_key, f_b in fr_fam.get("fold2_bets", {}).items():
+            n_b = nw_fam["fold2_bets"][bet_key]
+            if f_b.get("n_bets") != n_b.get("n_bets"):
+                diffs.append(f"{series}.fold2_bets.{bet_key}.n_bets: {n_b.get('n_bets')} != {f_b.get('n_bets')}")
+            for grp in ("mean_prob_clv_pp", "mean_ev_at_close_pct", "roi_pct"):
+                if grp in f_b:
+                    fv = float(f_b[grp]["mean"])
+                    nv = float(n_b[grp]["mean"])
+                    if not (pd.isna(fv) and pd.isna(nv)) and abs(nv - fv) > tol:
+                        diffs.append(f"{series}.fold2_bets.{bet_key}.{grp}: {nv} != {fv}")
+        fg = fr_fam.get("garble_test", {})
+        ng = nw_fam.get("garble_test", {})
+        for k in ("leak", "power_ok", "n_checked_before", "n_changed_after"):
+            if fg.get(k) != ng.get(k):
+                diffs.append(f"{series}.garble_test.{k}: {ng.get(k)} != {fg.get(k)}")
+    return diffs
+
+
 def step_5_6_modeling(out_dir: Path = OUT_DIR, cache_dir: Path = CACHE_DIR) -> dict:
-    """Deliverables 5 & 6: Walk-forward Fold 2 + Fold 3 lockbox, controls, garble test, bet grading."""
+    """Deliverables 5 & 6: Walk-forward Fold 2 + Fold 3 lockbox, controls, garble test, bet grading, Fold 2 export."""
     manifests = json.loads((out_dir / "dataset_manifest.json").read_text(encoding="utf-8"))
+    frozen_path = out_dir / "fold_results.json"
+    frozen_results = json.loads(frozen_path.read_text(encoding="utf-8")) if frozen_path.exists() else None
     results = {
         "manifest_sha256": manifest_sha256(),
         "code_sha_at_run": git_head_sha(),
         "families": {},
     }
-
-    nba_assets = None
-    nhl_assets = None
 
     for series in BUILD1_SERIES:
         slug = series.replace("/", "_")
@@ -111,6 +158,11 @@ def step_5_6_modeling(out_dir: Path = OUT_DIR, cache_dir: Path = CACHE_DIR) -> d
             fold_name="fold2_2025_26",
         )
         scored_f2.to_parquet(cache_dir / f"preds_fold2_{slug}.parquet", index=False)
+        export_f2 = build_fold2_export_frame(scored_f2)
+        export_path = out_dir / f"fold2_preds_{slug}.parquet"
+        export_f2.to_parquet(export_path, index=False)
+        print(f"[Export] {series}: wrote {len(export_f2)} Fold 2 eval rows to {export_path}")
+        del export_f2
 
         # Fold 3 (Untouched Lockbox): fit <= 2026-11-15 (tune on >= 2026-02-01), grade 2026-11-16..2026-11-26
         scored_f3, meta_f3 = fit_predict_walkforward_fold(
@@ -154,15 +206,14 @@ def step_5_6_modeling(out_dir: Path = OUT_DIR, cache_dir: Path = CACHE_DIR) -> d
             fold3_lgb=f3_grades["p_lgb"],
         )
 
-        # Future-garble leakage test on Fold 2 with cutoff 2026-01-15
+        del scored_f2, scored_f3
+        gc.collect()
+
+        # Future-garble leakage test on Fold 2 with cutoff 2026-01-15 (load & release assets per family)
         if SERIES_META[series]["sport"] == "NBA":
-            if nba_assets is None:
-                nba_assets = load_nba_outside_assets(cache_dir=cache_dir)
-            assets = nba_assets
+            assets = load_nba_outside_assets(cache_dir=cache_dir)
         else:
-            if nhl_assets is None:
-                nhl_assets = load_nhl_outside_assets(cache_dir=cache_dir)
-            assets = nhl_assets
+            assets = load_nhl_outside_assets(cache_dir=cache_dir)
 
         garble_res = run_future_garble_test(series, df, assets, cache_dir, cutoff_date="2026-01-15")
         print(f"[Garble] {series}: leak={garble_res['leak']}, power_ok={garble_res['power_ok']}, checked_before={garble_res['n_checked_before']}, changed_after={garble_res['n_changed_after']}")
@@ -179,8 +230,14 @@ def step_5_6_modeling(out_dir: Path = OUT_DIR, cache_dir: Path = CACHE_DIR) -> d
             "verdict": verdict,
             "garble_test": garble_res,
         }
-        del df, scored_f2, scored_f3
+        del df, assets
         gc.collect()
+
+    if frozen_results is not None:
+        diffs = verify_reproduced_fold_results(results, frozen_results)
+        if diffs:
+            raise RuntimeError("FROZEN_REPRO_MISMATCH:\n" + "\n".join(diffs[:30]))
+        print("[Verify] Reproduced frozen fold_results.json headline numbers within tolerance.")
 
     (out_dir / "fold_results.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
     return results

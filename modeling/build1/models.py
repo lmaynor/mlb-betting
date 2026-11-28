@@ -631,6 +631,49 @@ def grade_bet_rule(scored_df: pd.DataFrame, model_col: str, threshold: float) ->
     }
 
 
+def build_fold2_export_frame(scored_df: pd.DataFrame) -> pd.DataFrame:
+    """Attach canonical bet-rule side, taken odds/prob, close target, and outcome columns for export."""
+    out = scored_df.copy()
+    imp_o = out["imp_open_over"].to_numpy(dtype=float)
+    imp_u = out["imp_open_under"].to_numpy(dtype=float)
+    dec_o = out["dec_open_over"].to_numpy(dtype=float)
+    dec_u = out["dec_open_under"].to_numpy(dtype=float)
+    odds_o = out["open_over_odds"].to_numpy(dtype=float)
+    odds_u = out["open_under_odds"].to_numpy(dtype=float)
+    y_bin = out["y_open"].to_numpy(dtype=float)
+
+    for prefix, col, is_primary in (("", "p_glm", True), ("calib_", "p_calib", False)):
+        p_hat = out[col].to_numpy(dtype=float)
+        edge_o = p_hat - imp_o
+        edge_u = (1.0 - p_hat) - imp_u
+        bet_over = edge_o >= edge_u
+        best_edge = np.where(bet_over, edge_o, edge_u)
+        side = np.where(bet_over, "over", "under")
+        taken_odds = np.where(bet_over, odds_o, odds_u)
+        taken_prob = np.where(bet_over, imp_o, imp_u)
+        taken_dec = np.where(bet_over, dec_o, dec_u)
+        if is_primary:
+            out["side"] = side
+            out["taken_odds"] = taken_odds
+            out["taken_prob"] = taken_prob
+            out["taken_dec"] = taken_dec
+            out["edge_glm"] = best_edge
+            out["fired_glm_1pp"] = best_edge >= 0.01
+            out["fired_glm_2pp"] = best_edge >= 0.02
+            out["outcome"] = y_bin
+            out["outcome_taken"] = np.where(bet_over, y_bin == 1.0, y_bin == 0.0).astype(float)
+            out["p_close"] = out["p_close_target"].to_numpy(dtype=float)
+        else:
+            out[f"{prefix}side"] = side
+            out[f"{prefix}taken_odds"] = taken_odds
+            out[f"{prefix}taken_prob"] = taken_prob
+            out[f"{prefix}taken_dec"] = taken_dec
+            out["edge_calib"] = best_edge
+            out["fired_calib_1pp"] = best_edge >= 0.01
+            out["fired_calib_2pp"] = best_edge >= 0.02
+    return out
+
+
 def evaluate_family_verdict(
     fold2_glm: dict,
     fold2_lgb: dict,
@@ -722,6 +765,7 @@ def run_future_garble_test(
         c for c in (
             "has_form", "z_form_l10", "z_form_l5", "n_prior_games_log", "usage_ratio",
             "rest_days", "is_b2b", "games_in_7d", "is_home",
+            "inj_report_id", "inj_asof_utc", "prior_boxscore_last_date", "prior_boxscore_tip_utc",
             *NBA_OUTSIDE_FEATURES, *NHL_SOG_FEATURES, *NHL_ASSISTS_FEATURES,
         )
         if c in panel_df.columns
