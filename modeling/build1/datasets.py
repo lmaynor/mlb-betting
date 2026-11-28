@@ -6,11 +6,14 @@ Enforces:
   - Parent-book deduplication before any consensus, depth, or dispersion metric
   - >= 95% fail-closed crosswalk coverage bar
   - Exact pushes excluded from binary outcome labels and retained separately
-  - Strictly point-in-time outside features (games strictly before target date; NBA official
-    injuries <= tip - 30 min; NHL adopted Nov 25 primary/secondary assist split)
+  - Strictly point-in-time outside features (games strictly before target date AND
+    boxscore end tip + 3h <= is_open timestamp; NBA official injuries <= is_open timestamp,
+    else no-report state with inj_covered=0 and counts=0; NHL adopted Nov 25 primary/secondary
+    assist split)
 """
 from __future__ import annotations
 
+import bisect
 import json
 from pathlib import Path
 
@@ -267,27 +270,230 @@ def build_open_close_panels(
     return panel.reset_index(drop=True), counts
 
 
+BOXSCORE_DURATION_HOURS = 3.0
+INJURY_ZERO_COLS = (
+    "own_inj_listed",
+    "own_inj_q_or_worse",
+    "team_out_count",
+    "team_q_count",
+    "team_missing_min_l10",
+)
+
+
+def assert_open_asof_discipline(df: pd.DataFrame, label: str = "dataset") -> dict:
+    """Hard pipeline assert: max feature as-of timestamp <= is_open quote timestamp on every row."""
+    if len(df) == 0:
+        raise ValueError(f"OPEN_ASOF_EMPTY ({label}): cannot verify empty dataframe")
+    if "open_upd_utc" not in df.columns:
+        raise AssertionError(f"OPEN_ASOF_VIOLATION ({label}): missing open_upd_utc column")
+
+    op_ts = pd.to_datetime(df["open_upd_utc"], utc=True, errors="coerce")
+    n_open_na = int(op_ts.isna().sum())
+
+    inj_cov = df["inj_covered"].fillna(0.0).to_numpy(dtype=float) == 1.0
+    inj_ts = pd.to_datetime(df["inj_asof_utc"], utc=True, errors="coerce")
+    n_inj_cov_na = int((inj_cov & inj_ts.isna()).sum())
+    n_inj_leaked = int((inj_cov & inj_ts.notna() & (inj_ts > op_ts)).sum())
+    n_uncov_has_ts = int(((~inj_cov) & inj_ts.notna()).sum())
+    n_uncov_nonzero = 0
+    for c in INJURY_ZERO_COLS:
+        if c in df.columns:
+            vals = pd.to_numeric(df[c], errors="coerce")
+            n_uncov_nonzero += int(((~inj_cov) & (vals.isna() | (vals != 0.0))).sum())
+
+    has_form = df["has_form"].fillna(0.0).to_numpy(dtype=float) == 1.0
+    if "prior_boxscore_end_utc" in df.columns:
+        pb_end = pd.to_datetime(df["prior_boxscore_end_utc"], utc=True, errors="coerce")
+    else:
+        pb_tip = pd.to_datetime(df["prior_boxscore_tip_utc"], utc=True, errors="coerce")
+        pb_end = pb_tip + pd.Timedelta(hours=BOXSCORE_DURATION_HOURS)
+    n_pb_na = int((has_form & pb_end.isna()).sum())
+    n_pb_leaked = int((has_form & pb_end.notna() & (pb_end > op_ts)).sum())
+
+    if "inj_min_asof_utc" in df.columns:
+        inj_min_ts = pd.to_datetime(df["inj_min_asof_utc"], utc=True, errors="coerce")
+        n_inj_min_leaked = int((inj_min_ts.notna() & (inj_min_ts > op_ts)).sum())
+    else:
+        inj_min_ts = pd.Series(pd.NaT, index=df.index, dtype="datetime64[ns, UTC]")
+        n_inj_min_leaked = 0
+
+    max_ts = pd.concat(
+        [
+            inj_ts.where(inj_cov, pd.NaT),
+            pb_end.where(has_form, pd.NaT),
+            inj_min_ts.where(inj_cov, pd.NaT),
+        ],
+        axis=1,
+    ).max(axis=1)
+    n_max_leaked = int((max_ts.notna() & (max_ts > op_ts)).sum())
+
+    total_viols = (
+        n_open_na
+        + n_inj_cov_na
+        + n_inj_leaked
+        + n_uncov_has_ts
+        + n_uncov_nonzero
+        + n_pb_na
+        + n_pb_leaked
+        + n_inj_min_leaked
+        + n_max_leaked
+    )
+    if total_viols > 0:
+        raise AssertionError(
+            f"OPEN_ASOF_VIOLATION ({label}): n={len(df)}, "
+            f"open_na={n_open_na}, inj_cov_na={n_inj_cov_na}, inj_leaked={n_inj_leaked}, "
+            f"uncov_has_ts={n_uncov_has_ts}, uncov_nonzero={n_uncov_nonzero}, "
+            f"pb_na={n_pb_na}, pb_leaked={n_pb_leaked}, inj_min_leaked={n_inj_min_leaked}, "
+            f"max_leaked={n_max_leaked}"
+        )
+
+    def _age_summary(ts_s: pd.Series, mask: np.ndarray) -> dict:
+        if int(mask.sum()) == 0:
+            return {}
+        age_h = (op_ts[mask] - ts_s[mask]).dt.total_seconds() / 3600.0
+        qs = age_h.quantile([0.0, 0.01, 0.05, 0.25, 0.5, 0.75, 0.95, 0.99, 1.0])
+        out_d = {str(k): round(float(v), 4) for k, v in qs.items()}
+        out_d["mean"] = round(float(age_h.mean()), 4)
+        return out_d
+
+    return {
+        "label": label,
+        "n_rows": int(len(df)),
+        "n_inj_covered": int(inj_cov.sum()),
+        "n_inj_uncovered": int((~inj_cov).sum()),
+        "pct_inj_covered": round(100.0 * float(inj_cov.mean()), 3),
+        "n_has_form": int(has_form.sum()),
+        "violations": {
+            "open_ts_missing": n_open_na,
+            "inj_cov_missing_ts": n_inj_cov_na,
+            "inj_leaked_gt_open": n_inj_leaked,
+            "uncov_has_ts": n_uncov_has_ts,
+            "uncov_nonzero": n_uncov_nonzero,
+            "pb_missing_ts": n_pb_na,
+            "pb_leaked_gt_open": n_pb_leaked,
+            "inj_min_leaked_gt_open": n_inj_min_leaked,
+            "max_feature_leaked_gt_open": n_max_leaked,
+        },
+        "inj_age_at_open_hours": _age_summary(inj_ts, inj_cov),
+        "max_feature_age_at_open_hours": _age_summary(max_ts, max_ts.notna().to_numpy()),
+    }
+
+
+def _select_open_injury_versions(
+    reports_res: pd.DataFrame,
+    queries_df: pd.DataFrame,
+) -> tuple[dict[tuple[int, str, int], dict], pd.DataFrame]:
+    """Select last official report version with report_ts <= open_upd_utc per (game_id, team, open_ns).
+
+    If no report exists at or before open_upd_utc, or the latest report <= open_upd_utc
+    has NOT_SUBMITTED for that team, no report is selected (no-report state).
+    """
+    if len(reports_res) == 0 or len(queries_df) == 0:
+        return {}, pd.DataFrame(columns=["game_id", "team", "open_ns", "espn_id", "status", "report_id", "ts_utc"])
+
+    r = reports_res.copy()
+    r["gd_str"] = pd.to_datetime(r["game_date"]).dt.strftime("%Y-%m-%d")
+    r["ts_utc"] = pd.to_datetime(r["ts_utc"], utc=True, errors="coerce")
+    r = r[r["ts_utc"].notna() & r["m_a"].notna() & r["m_b"].notna()].copy()
+    if len(r) == 0:
+        return {}, pd.DataFrame(columns=["game_id", "team", "open_ns", "espn_id", "status", "report_id", "ts_utc"])
+
+    r["ts_ns"] = r["ts_utc"].astype("int64")
+    r["rid_str"] = r["report_id"].astype(str)
+    ma = r["m_a"].astype(str)
+    mb = r["m_b"].astype(str)
+    r["t_lo"] = np.where(ma <= mb, ma, mb)
+    r["t_hi"] = np.where(ma <= mb, mb, ma)
+    r["is_ns"] = r["status"] == OA.R.NOT_SUBMITTED
+    r["is_listed"] = r["status"].isin(OA.LISTED_STATUSES) & r["espn_id"].notna()
+
+    # Pre-index per (gd_str, t_lo, t_hi): sorted list of timestamps & version payloads
+    game_versions: dict[tuple[str, str, str], tuple[list[int], list[tuple]]] = {}
+    for gkey, gdf in r.groupby(["gd_str", "t_lo", "t_hi"], sort=False):
+        versions = []
+        for (ts_ns, rid), vdf in gdf.groupby(["ts_ns", "rid_str"], sort=True):
+            ts_utc = vdf["ts_utc"].iloc[0]
+            per_team: dict[str, tuple[bool, list[tuple[int, str]]]] = {}
+            for tcode, tdf in vdf.groupby("team_code", sort=False):
+                known = not bool(tdf["is_ns"].any())
+                if known:
+                    sub_l = tdf[tdf["is_listed"]]
+                    items = [(int(e), str(st)) for e, st in zip(sub_l["espn_id"], sub_l["status"])]
+                else:
+                    items = []
+                per_team[str(tcode)] = (known, items)
+            versions.append((int(ts_ns), str(rid), ts_utc, per_team))
+        ts_list = [v[0] for v in versions]
+        game_versions[(str(gkey[0]), str(gkey[1]), str(gkey[2]))] = (ts_list, versions)
+
+    selected_meta: dict[tuple[int, str, int], dict] = {}
+    listing_rows: list[tuple] = []
+
+    for q in queries_df.itertuples(index=False):
+        gid = int(q.game_id)
+        team = str(q.team)
+        opp = str(q.opp)
+        gd_str = str(q.date)
+        open_ns = int(q.open_ns)
+        key = (gid, team, open_ns)
+
+        t_lo, t_hi = (team, opp) if team <= opp else (opp, team)
+        entry = game_versions.get((gd_str, t_lo, t_hi))
+        if entry is None:
+            continue
+        ts_list, versions = entry
+        idx = bisect.bisect_right(ts_list, open_ns) - 1
+        if idx < 0:
+            continue
+
+        _, rid, newest_ts, per_team = versions[idx]
+        t_info = per_team.get(team)
+        if t_info is not None:
+            known, items = t_info
+            if not known:
+                continue
+        else:
+            items = []
+
+        selected_meta[key] = {"report_id": rid, "ts_utc": newest_ts}
+        for e, st in items:
+            listing_rows.append((gid, team, open_ns, e, st, rid, newest_ts))
+
+    listing = pd.DataFrame(
+        listing_rows,
+        columns=["game_id", "team", "open_ns", "espn_id", "status", "report_id", "ts_utc"],
+    )
+    return selected_meta, listing
+
+
 def _nba_official_injury_features(
     panel_df: pd.DataFrame,
     pb_real: pd.DataFrame,
     store_dir: Path,
-    lead_min: float = OA.LEAD_MIN,
 ) -> pd.DataFrame:
-    """Strictly PIT NBA official injury status & teammate missing minutes as of tip - 30 min."""
-    # Pre-game prior L10 minutes per athlete strictly BEFORE each game date
+    """Strictly open-time PIT NBA official injury status & teammate missing minutes (as-of <= open_upd_utc)."""
+    op_ts = pd.to_datetime(panel_df["open_upd_utc"], utc=True, errors="coerce")
+    if op_ts.isna().any():
+        raise ValueError(f"open_upd_utc has {int(op_ts.isna().sum())} NaT values")
+    op_ns_arr = op_ts.astype("int64").to_numpy()
+
+    # Pre-game prior L10 minutes per athlete strictly finished (tip + 3h <= open_upd_utc)
     played = pb_real[(~pb_real["did_not_play"].fillna(False).astype(bool)) & pb_real["minutes"].notna()].copy()
     played["g_dt"] = pd.to_datetime(played["game_date"].astype(str).str[:10]).astype("datetime64[ns]")
+    played["pb_tip_utc"] = pd.to_datetime(played["game_date_time"], utc=True, errors="coerce")
+    played["pb_end_utc"] = played["pb_tip_utc"] + pd.Timedelta(hours=BOXSCORE_DURATION_HOURS)
+    played = played[played["pb_end_utc"].notna()].copy()
     played["min_val"] = pd.to_numeric(played["minutes"], errors="coerce").fillna(0.0)
-    played = played.sort_values(["athlete_id", "g_dt", "game_id"], kind="mergesort")
+    played = played.sort_values(["athlete_id", "pb_end_utc", "g_dt", "game_id"], kind="mergesort")
     played["min_l10_post"] = (
         played.groupby("athlete_id", sort=False)["min_val"]
         .transform(lambda s: s.rolling(10, min_periods=1).mean())
     )
-    post_min = played[["athlete_id", "g_dt", "min_l10_post"]].sort_values("g_dt", kind="mergesort")
+    post_min = played[["athlete_id", "pb_end_utc", "min_l10_post"]].sort_values("pb_end_utc", kind="mergesort")
 
-    # Team-game table for select_listing
+    # Team-game table for matchup lookup
     tg_home = pb_real[pb_real["home_away"] == "home"].drop_duplicates("game_id")[
-        ["game_id", "game_date", "game_date_time", "team_abbreviation"]
+        ["game_id", "game_date", "team_abbreviation"]
     ].rename(columns={"team_abbreviation": "home_abbr"})
     tg_away = pb_real[pb_real["home_away"] == "away"].drop_duplicates("game_id")[
         ["game_id", "team_abbreviation"]
@@ -295,35 +501,62 @@ def _nba_official_injury_features(
     g_both = tg_home.merge(tg_away, on="game_id", how="inner")
     g_both["home_c"] = g_both["home_abbr"].map(canon_nba_team)
     g_both["away_c"] = g_both["away_abbr"].map(canon_nba_team)
-    g_both["tip_sort"] = pd.to_datetime(g_both["game_date_time"], utc=True, errors="coerce").dt.tz_localize(None)
     g_both["date"] = g_both["game_date"].astype(str).str[:10]
-    # Limit to games present in panel_df to keep runtime fast
     needed_gids = set(panel_df["game_id"].dropna().astype(int).unique())
     g_need = g_both[g_both["game_id"].isin(needed_gids)].copy()
 
-    tg_rows = pd.concat(
-        [
-            g_need[["game_id", "date", "tip_sort", "home_c", "away_c"]].rename(
-                columns={"home_c": "team", "away_c": "opp"}
-            ),
-            g_need[["game_id", "date", "tip_sort", "away_c", "home_c"]].rename(
-                columns={"away_c": "team", "home_c": "opp"}
-            ),
-        ],
-        ignore_index=True,
+    game_teams_map: dict[int, tuple[str, str, str]] = {}
+    for r in g_need.itertuples(index=False):
+        game_teams_map[int(r.game_id)] = (str(r.date), str(r.home_c), str(r.away_c))
+
+    # Identify each player's team in that game from boxscore (never from BettingPros `team`!)
+    pt_map = (
+        pb_real[["game_id", "athlete_id", "team_abbreviation"]]
+        .drop_duplicates(["game_id", "athlete_id"])
+        .assign(team_c=lambda x: x["team_abbreviation"].map(canon_nba_team))
+        .set_index(["game_id", "athlete_id"])["team_c"]
+        .to_dict()
     )
 
-    out = pd.DataFrame(index=panel_df.index)
-    out["inj_covered"] = 0.0
-    out["own_inj_listed"] = np.nan
-    out["own_inj_q_or_worse"] = np.nan
-    out["team_out_count"] = np.nan
-    out["team_q_count"] = np.nan
-    out["team_missing_min_l10"] = np.nan
-    out["inj_report_id"] = pd.Series([None] * len(panel_df), index=panel_df.index, dtype="object")
-    out["inj_asof_utc"] = pd.Series(pd.NaT, index=panel_df.index, dtype="datetime64[ns, UTC]")
+    # Build unique (game_id, team, opp, date, open_ns) queries across panel_df
+    q_recs = []
+    row_keys: list[tuple[int, str, int] | None] = []
+    for r, o_ns in zip(panel_df.itertuples(index=False), op_ns_arr):
+        gid = int(r.game_id)
+        eid = int(r.native_id)
+        tm = pt_map.get((gid, eid))
+        gt = game_teams_map.get(gid)
+        if tm is None or gt is None:
+            row_keys.append(None)
+            continue
+        gd_str, hc, ac = gt
+        opp = ac if tm == hc else hc
+        row_keys.append((gid, tm, int(o_ns)))
+        q_recs.append((gid, tm, opp, gd_str, int(o_ns)))
 
-    # Load and resolve banked official reports only for dates in panel_df (cached parquet if present)
+    # Default no-report state: inj_covered = 0.0, all counts = 0.0
+    n_rows = len(panel_df)
+    out = pd.DataFrame(
+        {
+            "inj_covered": np.zeros(n_rows, dtype=float),
+            "own_inj_listed": np.zeros(n_rows, dtype=float),
+            "own_inj_q_or_worse": np.zeros(n_rows, dtype=float),
+            "team_out_count": np.zeros(n_rows, dtype=float),
+            "team_q_count": np.zeros(n_rows, dtype=float),
+            "team_missing_min_l10": np.zeros(n_rows, dtype=float),
+            "inj_report_id": pd.Series([None] * n_rows, index=panel_df.index, dtype="object"),
+            "inj_asof_utc": pd.Series(pd.NaT, index=panel_df.index, dtype="datetime64[ns, UTC]"),
+            "inj_min_asof_utc": pd.Series(pd.NaT, index=panel_df.index, dtype="datetime64[ns, UTC]"),
+        },
+        index=panel_df.index,
+    )
+
+    if not q_recs:
+        return out
+
+    queries_df = pd.DataFrame(q_recs, columns=["game_id", "team", "opp", "date", "open_ns"]).drop_duplicates()
+
+    # Load banked official reports only for dates in panel_df (cached parquet if present)
     needed_dates = set(g_need["date"].unique())
     inj_dir = Path(store_dir) / "NBA" / "injuries" / "official"
     cons_cache = Path(store_dir) / "nba_official_injuries_all.parquet"
@@ -340,15 +573,15 @@ def _nba_official_injury_features(
                 df_r = pd.read_csv(f)
                 df_r["report_id"] = f"{d}/{f.stem}"
                 frames.append(df_r)
-        if not frames or len(tg_rows) == 0:
+        if not frames:
             return out
         reports = pd.concat(frames, ignore_index=True)
-        # Only cache if we loaded a full set (>= 500 dates)
         if len(needed_dates) >= 500:
             reports.to_parquet(cons_cache, index=False)
 
-    if len(reports) == 0 or len(tg_rows) == 0:
+    if len(reports) == 0:
         return out
+
     reports["ts_utc"] = pd.to_datetime(reports["report_ts_et"], utc=True, errors="coerce")
     mt = reports["matchup"].astype(str).str.split("@", n=1, expand=True)
     reports["m_a"] = mt[0].map(canon_nba_team)
@@ -366,103 +599,84 @@ def _nba_official_injury_features(
     rows_for_res = rows_for_res[["game_id", "tip_sort", "player_id", "name", "team"]].dropna(subset=["team"])
     reports_res, _ = OA.resolve(reports, rows_for_res)
 
-    listing, coverage = OA.select_listing(reports_res, tg_rows, lead_min=lead_min)
-    if len(coverage) == 0:
+    selected_meta, listing = _select_open_injury_versions(reports_res, queries_df)
+    if not selected_meta:
         return out
 
-    cov_ok = coverage[coverage["report_id"].notna() & coverage["known"]].copy()
-    covered_tg = set(zip(cov_ok["game_id"].astype(int), cov_ok["team"].astype(str)))
-    cov_rep_map = {
-        (int(r.game_id), str(r.team)): str(r.report_id)
-        for r in cov_ok.itertuples(index=False)
-    }
-    rep_ts_map = (
-        reports.dropna(subset=["report_id", "ts_utc"])
-        .drop_duplicates("report_id")
-        .set_index("report_id")["ts_utc"]
-        .to_dict()
-    )
-
-    # Attach strictly-prior trailing L10 minutes to each listed player in `listing`
+    # Attach strictly prior trailing L10 minutes (pb_end_utc <= open_upd_utc) to listed players
     if len(listing):
-        gdate_map = g_need.set_index("game_id")["date"].to_dict()
         lst = listing.copy()
-        lst["g_dt"] = pd.to_datetime(lst["game_id"].map(gdate_map)).astype("datetime64[ns]")
-        lst = lst.sort_values("g_dt", kind="mergesort")
+        lst["open_upd_utc"] = pd.to_datetime(lst["open_ns"], unit="ns", utc=True)
+        lst = lst.sort_values("open_upd_utc", kind="mergesort")
         lst = pd.merge_asof(
             lst,
             post_min.rename(columns={"athlete_id": "espn_id"}),
-            on="g_dt",
+            left_on="open_upd_utc",
+            right_on="pb_end_utc",
             by="espn_id",
-            allow_exact_matches=False,
+            allow_exact_matches=True,
             direction="backward",
         )
         lst["min_l10_post"] = lst["min_l10_post"].fillna(0.0)
         lst["is_out_d"] = lst["status"].isin(["Out", "Doubtful"]).astype(float)
         lst["is_q"] = (lst["status"] == "Questionable").astype(float)
         lst["miss_min"] = lst["is_out_d"] * lst["min_l10_post"]
+        lst["miss_min_end_utc"] = lst["pb_end_utc"].where(lst["is_out_d"] > 0, pd.NaT)
 
         team_agg = (
-            lst.groupby(["game_id", "team"], as_index=False)
+            lst.groupby(["game_id", "team", "open_ns"], as_index=False)
             .agg(
                 team_out_count=("is_out_d", "sum"),
                 team_q_count=("is_q", "sum"),
                 team_missing_min_l10=("miss_min", "sum"),
+                inj_min_asof_utc=("miss_min_end_utc", "max"),
             )
         )
-        team_map = team_agg.set_index(["game_id", "team"]).to_dict("index")
+        team_map = team_agg.set_index(["game_id", "team", "open_ns"]).to_dict("index")
         own_map = {
-            (int(g), int(e)): OA.STATUS_CODE[s]
-            for g, e, s in zip(lst["game_id"], lst["espn_id"], lst["status"])
+            (int(g), int(o_ns), int(e)): OA.STATUS_CODE[s]
+            for g, o_ns, e, s in zip(lst["game_id"], lst["open_ns"], lst["espn_id"], lst["status"])
         }
     else:
         team_map = {}
         own_map = {}
 
-    # Identify each player's team in that game from boxscore (remember: never from BettingPros `team`!)
-    pt_map = (
-        pb_real[["game_id", "athlete_id", "team_abbreviation"]]
-        .drop_duplicates(["game_id", "athlete_id"])
-        .assign(team_c=lambda x: x["team_abbreviation"].map(canon_nba_team))
-        .set_index(["game_id", "athlete_id"])["team_c"]
-        .to_dict()
-    )
+    cov_arr = np.zeros(n_rows, dtype=float)
+    own_lst = np.zeros(n_rows, dtype=float)
+    own_qw = np.zeros(n_rows, dtype=float)
+    t_out = np.zeros(n_rows, dtype=float)
+    t_q = np.zeros(n_rows, dtype=float)
+    t_min = np.zeros(n_rows, dtype=float)
+    rep_ids: list[str | None] = [None] * n_rows
+    rep_ts_list: list = [pd.NaT] * n_rows
+    min_ts_list: list = [pd.NaT] * n_rows
 
-    cov_arr = np.zeros(len(panel_df), dtype=float)
-    own_lst = np.full(len(panel_df), np.nan)
-    own_qw = np.full(len(panel_df), np.nan)
-    t_out = np.full(len(panel_df), np.nan)
-    t_q = np.full(len(panel_df), np.nan)
-    t_min = np.full(len(panel_df), np.nan)
-    rep_ids: list[str | None] = [None] * len(panel_df)
-    rep_ts_list: list = [pd.NaT] * len(panel_df)
+    for idx, (r, key) in enumerate(zip(panel_df.itertuples(index=False), row_keys)):
+        if key is None:
+            continue
+        meta_q = selected_meta.get(key)
+        if meta_q is None:
+            # No pre-open report -> keep no-report state (inj_covered=0.0, all counts=0.0)
+            continue
 
-    for idx, r in enumerate(panel_df.itertuples(index=False)):
         gid = int(r.game_id)
         eid = int(r.native_id)
-        tm = pt_map.get((gid, eid))
-        if tm is None or (gid, tm) not in covered_tg:
-            continue
+        _, _, o_ns = key
         cov_arr[idx] = 1.0
-        rid = cov_rep_map.get((gid, tm))
-        rep_ids[idx] = rid
-        if rid is not None:
-            rep_ts_list[idx] = rep_ts_map.get(rid, pd.NaT)
-        st_code = own_map.get((gid, eid), 0)
+        rep_ids[idx] = meta_q["report_id"]
+        rep_ts_list[idx] = meta_q["ts_utc"]
+
+        st_code = own_map.get((gid, o_ns, eid), 0)
         own_lst[idx] = 1.0 if st_code > 0 else 0.0
         own_qw[idx] = 1.0 if st_code >= OA.STATUS_CODE["Questionable"] else 0.0
-        ta = team_map.get((gid, tm))
-        # Subtract own missing minutes if the player himself is Out/Doubtful
+        ta = team_map.get(key)
         if ta is not None:
             own_out = 1.0 if st_code >= OA.STATUS_CODE["Doubtful"] else 0.0
             own_q = 1.0 if st_code == OA.STATUS_CODE["Questionable"] else 0.0
             t_out[idx] = max(0.0, float(ta["team_out_count"]) - own_out)
             t_q[idx] = max(0.0, float(ta["team_q_count"]) - own_q)
             t_min[idx] = float(ta["team_missing_min_l10"])
-        else:
-            t_out[idx] = 0.0
-            t_q[idx] = 0.0
-            t_min[idx] = 0.0
+            min_ts_list[idx] = ta["inj_min_asof_utc"]
 
     out["inj_covered"] = cov_arr
     out["own_inj_listed"] = own_lst
@@ -472,6 +686,7 @@ def _nba_official_injury_features(
     out["team_missing_min_l10"] = t_min
     out["inj_report_id"] = pd.Series(rep_ids, index=panel_df.index, dtype="object")
     out["inj_asof_utc"] = pd.to_datetime(pd.Series(rep_ts_list, index=panel_df.index), utc=True, errors="coerce")
+    out["inj_min_asof_utc"] = pd.to_datetime(pd.Series(min_ts_list, index=panel_df.index), utc=True, errors="coerce")
     return out
 
 
@@ -481,7 +696,11 @@ def build_nba_pit_features(
     stat_col: str,
     store_dir: Path,
 ) -> pd.DataFrame:
-    """Compute strictly point-in-time NBA features (games strictly < target_game_date)."""
+    """Compute strictly open-time PIT NBA features (boxscore end <= open_upd_utc, injuries <= open_upd_utc)."""
+    op_ts = pd.to_datetime(panel_df["open_upd_utc"], utc=True, errors="coerce")
+    if op_ts.isna().any():
+        raise ValueError(f"build_nba_pit_features: open_upd_utc has {int(op_ts.isna().sum())} NaT values")
+
     pb_real = player_boxscores[
         player_boxscores["season_type"].isin([2, 3, 5])
         & player_boxscores["athlete_id"].notna()
@@ -492,8 +711,10 @@ def build_nba_pit_features(
     played["athlete_id"] = played["athlete_id"].astype(int)
     played["stat_val"] = pd.to_numeric(played[stat_col], errors="coerce")
     played["min_val"] = pd.to_numeric(played["minutes"], errors="coerce")
-    played = played.dropna(subset=["stat_val", "min_val"]).sort_values(
-        ["athlete_id", "g_dt", "game_id"], kind="mergesort"
+    played["prior_boxscore_tip_utc"] = pd.to_datetime(played["game_date_time"], utc=True, errors="coerce")
+    played["prior_boxscore_end_utc"] = played["prior_boxscore_tip_utc"] + pd.Timedelta(hours=BOXSCORE_DURATION_HOURS)
+    played = played.dropna(subset=["stat_val", "min_val", "prior_boxscore_end_utc"]).sort_values(
+        ["athlete_id", "prior_boxscore_end_utc", "g_dt", "game_id"], kind="mergesort"
     )
 
     by = played.groupby("athlete_id", sort=False)
@@ -505,15 +726,20 @@ def build_nba_pit_features(
     played["min_l20"] = by["min_val"].transform(lambda s: s.rolling(20, min_periods=1).mean())
     played["n_prior_games"] = by.cumcount() + 1
     played["last_g_dt"] = played["g_dt"]
-    played["prior_boxscore_tip_utc"] = pd.to_datetime(played["game_date_time"], utc=True, errors="coerce")
 
-    # Games in last 7 days per team (strictly prior games on schedule)
-    tg = played[["game_id", "g_dt", "team_abbreviation"]].drop_duplicates(["game_id", "team_abbreviation"]).copy()
+    # Games in last 7 days per team (strictly finished <= open_upd_utc and strictly prior g_dt < target_dt)
+    tg = played[["game_id", "g_dt", "prior_boxscore_end_utc", "team_abbreviation"]].drop_duplicates(
+        ["game_id", "team_abbreviation"]
+    ).copy()
     tg["team_c"] = tg["team_abbreviation"].map(canon_nba_team)
-    tg = tg[tg["team_c"].notna()].sort_values(["team_c", "g_dt", "game_id"], kind="mergesort")
-    tg["team_last_dt"] = tg["g_dt"]
-    # Count team games in [d-7, d] inclusive on post-game series, so allow_exact_matches=False reads [d-7, d-1]
-    t_days_map = {t: g["g_dt"].to_numpy().astype("datetime64[D]").astype("int64") for t, g in tg.groupby("team_c")}
+    tg = tg[tg["team_c"].notna()].sort_values(["team_c", "g_dt", "prior_boxscore_end_utc", "game_id"], kind="mergesort")
+    t_days_map = {
+        t: (
+            g["g_dt"].to_numpy().astype("datetime64[D]").astype("int64"),
+            g["prior_boxscore_end_utc"].astype("int64").to_numpy(),
+        )
+        for t, g in tg.groupby("team_c")
+    }
 
     # Player team & home flag per game (known from schedule/matchup)
     pt = pb_real[["game_id", "athlete_id", "team_abbreviation", "home_away", "game_date"]].drop_duplicates(
@@ -527,38 +753,43 @@ def build_nba_pit_features(
     q = panel_df[["game_id", "native_id", "open_line"]].copy()
     q["_row_pos"] = np.arange(len(q))
     q["athlete_id"] = q["native_id"].astype(int)
+    q["open_upd_utc"] = op_ts.to_numpy()
+    q["open_upd_utc"] = pd.to_datetime(q["open_upd_utc"], utc=True)
     q = q.merge(pt[["game_id", "athlete_id", "team_c", "is_home", "target_dt"]], on=["game_id", "athlete_id"], how="left")
     q["target_dt"] = q["target_dt"].fillna(pd.to_datetime(panel_df["g_date"].astype(str).str[:10]).astype("datetime64[ns]"))
 
-    q_sorted = q.sort_values("target_dt", kind="mergesort")
+    q_sorted = q.sort_values("open_upd_utc", kind="mergesort")
     played_asof = played[
         ["athlete_id", "g_dt", "stat_l5", "stat_l10", "stat_l20", "stat_sd20", "min_l5", "min_l20",
-         "n_prior_games", "last_g_dt", "prior_boxscore_tip_utc"]
-    ].sort_values("g_dt", kind="mergesort")
+         "n_prior_games", "last_g_dt", "prior_boxscore_tip_utc", "prior_boxscore_end_utc"]
+    ].sort_values("prior_boxscore_end_utc", kind="mergesort")
 
     m = pd.merge_asof(
         q_sorted,
         played_asof,
-        left_on="target_dt",
-        right_on="g_dt",
+        left_on="open_upd_utc",
+        right_on="prior_boxscore_end_utc",
         by="athlete_id",
-        allow_exact_matches=False,
+        allow_exact_matches=True,
         direction="backward",
     ).sort_values("_row_pos")
 
-    # Rest days & games in last 7 days (strictly prior)
+    # Rest days & games in last 7 days (strictly finished <= open_upd_utc and strictly prior date)
     q_day = m["target_dt"].to_numpy().astype("datetime64[D]").astype("int64")
     last_day = m["last_g_dt"].to_numpy().astype("datetime64[D]").astype("int64")
     rest = np.where(m["last_g_dt"].notna(), np.clip(q_day - last_day, 0, 7), 7.0)
     is_b2b = (rest == 1).astype(float)
 
+    q_op_ns = m["open_upd_utc"].astype("int64").to_numpy()
     g7 = np.zeros(len(m), dtype=float)
-    for idx, (tm, d_int) in enumerate(zip(m["team_c"], q_day)):
-        arr = t_days_map.get(tm)
-        if arr is not None:
-            hi = np.searchsorted(arr, d_int, side="left")
-            lo = np.searchsorted(arr, d_int - 7, side="left")
-            g7[idx] = float(hi - lo)
+    for idx, (tm, d_int, op_ns) in enumerate(zip(m["team_c"], q_day, q_op_ns)):
+        pair_t = t_days_map.get(tm)
+        if pair_t is not None:
+            d_arr, end_arr = pair_t
+            hi = np.searchsorted(d_arr, d_int, side="left")
+            lo = np.searchsorted(d_arr, d_int - 7, side="left")
+            if hi > lo:
+                g7[idx] = float(np.sum(end_arr[lo:hi] <= op_ns))
 
     sd0 = 0.5 * np.sqrt(np.maximum(m["open_line"].to_numpy(float), 0.5))
     sd = np.where(m["stat_sd20"].notna(), np.maximum(m["stat_sd20"].to_numpy(float), sd0), sd0)
@@ -588,12 +819,14 @@ def build_nba_pit_features(
             "team_missing_min_l10": inj["team_missing_min_l10"].to_numpy(float),
             "inj_report_id": inj["inj_report_id"].to_numpy(),
             "inj_asof_utc": pd.to_datetime(inj["inj_asof_utc"].to_numpy(), utc=True),
+            "inj_min_asof_utc": pd.to_datetime(inj["inj_min_asof_utc"].to_numpy(), utc=True),
             "prior_boxscore_last_date": np.where(
                 m["last_g_dt"].notna(),
                 m["last_g_dt"].dt.strftime("%Y-%m-%d"),
                 None,
             ),
             "prior_boxscore_tip_utc": pd.to_datetime(m["prior_boxscore_tip_utc"].to_numpy(), utc=True),
+            "prior_boxscore_end_utc": pd.to_datetime(m["prior_boxscore_end_utc"].to_numpy(), utc=True),
         },
         index=panel_df.index,
     )
@@ -909,6 +1142,12 @@ def assemble_family_dataset(
         (non_push["actual"].to_numpy(float) > non_push["close_modal_line"].to_numpy(float)).astype(float),
     )
 
+    asof_audit = None
+    if meta["sport"] == "NBA":
+        asof_audit = assert_open_asof_discipline(non_push, label=f"{series}:non_push")
+        if len(pushes_df):
+            assert_open_asof_discipline(pushes_df, label=f"{series}:pushes")
+
     manifest = {
         "series": series,
         "sport": meta["sport"],
@@ -929,5 +1168,6 @@ def assemble_family_dataset(
         "feature_non_null_rates": {
             c: round(float(non_push[c].notna().mean()), 4) for c in feat.columns
         },
+        "open_asof_audit": asof_audit,
     }
     return non_push.reset_index(drop=True), pushes_df.reset_index(drop=True), manifest

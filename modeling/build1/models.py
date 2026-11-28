@@ -16,6 +16,7 @@ from mlb_core.odds.utils import american_to_decimal, clv_pct_from_prices
 from modeling.build1.datasets import (
     CLIP,
     SERIES_META,
+    assert_open_asof_discipline,
     build_nba_pit_features,
     build_nhl_pit_features,
     logit_arr,
@@ -350,6 +351,10 @@ def fit_predict_walkforward_fold(
 
     assert_strictly_chronological(tr_inner, va_inner, f"{fold_name}_inner")
     assert_strictly_chronological(train_full, grade_eval, f"{fold_name}_outer")
+    asof_audit = None
+    if series.startswith("nba/"):
+        assert_open_asof_discipline(train_full, label=f"{series}:{fold_name}:train")
+        asof_audit = assert_open_asof_discipline(grade_eval, label=f"{series}:{fold_name}:eval")
 
     feat_cols = family_feature_names(series)
 
@@ -442,6 +447,7 @@ def fit_predict_walkforward_fold(
         "tuned_glm_hp": {"half_life": hl_glm, "lam_main": lam_m, "lam_book": lam_b, "val_ce": round(best_glm_loss, 6)},
         "tuned_lgb_hp": {"half_life": hl_lgb, "num_boost_round": n_rnd, "val_ce": round(best_lgb_loss, 6)},
         "glm_top_coefs": dict(sorted(coefs.items(), key=lambda kv: -abs(kv[1]))[:12]),
+        "open_asof_audit": asof_audit,
     }
     return out, meta
 
@@ -765,7 +771,8 @@ def run_future_garble_test(
         c for c in (
             "has_form", "z_form_l10", "z_form_l5", "n_prior_games_log", "usage_ratio",
             "rest_days", "is_b2b", "games_in_7d", "is_home",
-            "inj_report_id", "inj_asof_utc", "prior_boxscore_last_date", "prior_boxscore_tip_utc",
+            "inj_report_id", "inj_asof_utc", "inj_min_asof_utc",
+            "prior_boxscore_last_date", "prior_boxscore_tip_utc", "prior_boxscore_end_utc",
             *NBA_OUTSIDE_FEATURES, *NHL_SOG_FEATURES, *NHL_ASSISTS_FEATURES,
         )
         if c in panel_df.columns

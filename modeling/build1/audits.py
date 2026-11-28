@@ -78,8 +78,16 @@ def audit_a1_intraday_leakage(df: pd.DataFrame) -> dict:
     """(A1) Verify feature_asof_ts <= is_open_ts on eval and fired rows; re-score dropping violators."""
     op_ts = pd.to_datetime(df["open_upd_utc"], utc=True)
     inj_ts = pd.to_datetime(df["inj_asof_utc"], utc=True)
-    pb_tip = pd.to_datetime(df["prior_boxscore_tip_utc"], utc=True)
-    pb_end = pb_tip + pd.Timedelta(hours=3)
+    if "prior_boxscore_end_utc" in df.columns:
+        pb_end = pd.to_datetime(df["prior_boxscore_end_utc"], utc=True)
+    else:
+        pb_tip = pd.to_datetime(df["prior_boxscore_tip_utc"], utc=True)
+        pb_end = pb_tip + pd.Timedelta(hours=3)
+    inj_min_ts = (
+        pd.to_datetime(df["inj_min_asof_utc"], utc=True)
+        if "inj_min_asof_utc" in df.columns
+        else pd.Series(pd.NaT, index=df.index, dtype="datetime64[ns, UTC]")
+    )
 
     inj_cov = df["inj_covered"].fillna(0.0).to_numpy(float) == 1.0
     inj_clean = (~inj_cov) | (inj_ts.notna() & (inj_ts <= op_ts))
@@ -89,9 +97,11 @@ def audit_a1_intraday_leakage(df: pd.DataFrame) -> dict:
     pb_clean = (~has_form) | (pb_end.notna() & (pb_end <= op_ts))
     pb_leaked = has_form & (pb_end.isna() | (pb_end > op_ts))
 
-    all_clean = inj_clean & pb_clean
+    inj_min_clean = (~inj_cov) | inj_min_ts.isna() | (inj_min_ts <= op_ts)
+    all_clean = inj_clean & pb_clean & inj_min_clean
 
     inj_diff_h = (inj_ts[inj_cov] - op_ts[inj_cov]).dt.total_seconds() / 3600.0
+    inj_age_h = (op_ts[inj_cov] - inj_ts[inj_cov]).dt.total_seconds() / 3600.0
     pb_diff_h = (pb_end[has_form] - op_ts[has_form]).dt.total_seconds() / 3600.0
 
     # Global close-prediction log-loss split by injury leakage status
@@ -121,6 +131,7 @@ def audit_a1_intraday_leakage(df: pd.DataFrame) -> dict:
             "n_inj_leaked_gt_open": int(inj_leaked.sum()),
             "pct_inj_covered_leaked": round(100.0 * float(inj_leaked.sum()) / max(int(inj_cov.sum()), 1), 3),
             "inj_minus_open_hours_quantiles": _quantile_dict(inj_diff_h),
+            "inj_age_at_open_hours_quantiles": _quantile_dict(inj_age_h),
             "n_has_form": int(has_form.sum()),
             "n_pb_end_clean_le_open": int((has_form & (pb_end <= op_ts)).sum()),
             "n_pb_end_leaked_gt_open": int(pb_leaked.sum()),
@@ -538,10 +549,16 @@ def compute_recalibrated_gate_grid(
     g7_pass_clean = bool(
         clean_n >= 50
         and clean_G >= 35
-        and a1["eval_panel"]["n_inj_clean_le_open"] >= 10000
+        and a1["eval_panel"]["n_all_sources_clean"] >= 10000
+        and df["date"].nunique() >= 100
         and clean_fire_wk >= min_cadence_clean
     )
-    a1_pass = bool(a1["fired_1pp"]["n_inj_leaked"] == 0 and a1["eval_panel"]["pct_inj_covered_leaked"] == 0.0)
+    a1_pass = bool(
+        a1["fired_1pp"]["n_inj_leaked"] == 0
+        and a1["fired_1pp"]["n_pb_leaked"] == 0
+        and a1["eval_panel"]["pct_inj_covered_leaked"] == 0.0
+        and a1["eval_panel"]["n_pb_end_leaked_gt_open"] == 0
+    )
 
     return {
         "layer_1_global_close_accuracy": {
