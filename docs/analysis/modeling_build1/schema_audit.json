@@ -1,0 +1,630 @@
+{
+  "nba/props/points": {
+    "series": "nba/props/points",
+    "columns": [
+      "date",
+      "sport",
+      "market",
+      "market_id",
+      "event_id",
+      "scheduled",
+      "season_type",
+      "event_status",
+      "away",
+      "home",
+      "player_id",
+      "player",
+      "position",
+      "line",
+      "side",
+      "book_id",
+      "book",
+      "book_kind",
+      "odds",
+      "is_main",
+      "is_best",
+      "is_open",
+      "updated"
+    ],
+    "team_dropped_on_read": true,
+    "date_min": "2021-10-19",
+    "date_max": "2026-11-25",
+    "n_dates": 1154,
+    "n_events": 7133,
+    "total_rows": 2095087,
+    "book_kind_counts": {
+      "book": 1283274,
+      "dfs": 326169,
+      "open": 202899,
+      "consensus": 202899,
+      "exchange": 79846
+    },
+    "is_open_counts": {
+      "False": 1892188,
+      "True": 202899
+    },
+    "is_open_equals_book_kind_open": true,
+    "open_is_main_null_rate": 1.0,
+    "open_is_best_null_rate": 1.0,
+    "dates_per_event_dist": {
+      "1": 7133
+    },
+    "rows_per_event_quantiles": {
+      "0.0": 3.0,
+      "0.25": 164.0,
+      "0.5": 282.0,
+      "0.75": 384.0,
+      "0.95": 574.0,
+      "1.0": 758.0
+    },
+    "open_books_per_player_dist": {
+      "1": 101454,
+      "2": 8
+    },
+    "open_rows_per_player_dist": {
+      "2": 101398,
+      "1": 51,
+      "4": 13
+    },
+    "open_source_book_kinds": {
+      "book": 196103,
+      "dfs": 6240,
+      "exchange": 556
+    },
+    "close_books_per_player_quantiles": {
+      "0.0": 1.0,
+      "0.1": 2.0,
+      "0.5": 8.0,
+      "0.9": 15.0,
+      "1.0": 19.0
+    },
+    "close_lines_per_book_side_dist": {
+      "1": 1689257,
+      "2": 16
+    },
+    "open_upd_minus_sched_min_quantiles": {
+      "0.0": -91247.08,
+      "0.1": -1803.17,
+      "0.5": -1076.45,
+      "0.9": -48.42,
+      "0.99": -6.55,
+      "1.0": 16.48
+    },
+    "close_upd_minus_sched_min_quantiles": {
+      "0.0": -33329.82,
+      "0.1": -374.08,
+      "0.5": -5.07,
+      "0.9": 2.03,
+      "0.99": 3.65,
+      "1.0": 25.42
+    },
+    "close_pct_gt_5m_after_sched": 0.0028692544614923794,
+    "by_era": {
+      "2021-22": {
+        "rows": 178274,
+        "events": 1321,
+        "open_rows": 31908,
+        "open_books_per_player_max": 1,
+        "close_books_per_player_median": 4.0,
+        "close_books_per_player_max": 6,
+        "close_pct_after_sched": 0.00047178877841653707,
+        "close_pct_gt_5m_after_sched": 0.0
+      },
+      "2022-23": {
+        "rows": 242031,
+        "events": 1319,
+        "open_rows": 32336,
+        "open_books_per_player_max": 1,
+        "close_books_per_player_median": 6.0,
+        "close_books_per_player_max": 9,
+        "close_pct_after_sched": 0.0,
+        "close_pct_gt_5m_after_sched": 0.0
+      },
+      "2023-24": {
+        "rows": 415646,
+        "events": 1382,
+        "open_rows": 38616,
+        "open_books_per_player_max": 2,
+        "close_books_per_player_median": 10.0,
+        "close_books_per_player_max": 12,
+        "close_pct_after_sched": 0.0,
+        "close_pct_gt_5m_after_sched": 0.0
+      },
+      "2024-25": {
+        "rows": 423188,
+        "events": 1388,
+        "open_rows": 43790,
+        "open_books_per_player_max": 1,
+        "close_books_per_player_median": 8.0,
+        "close_books_per_player_max": 11,
+        "close_pct_after_sched": 0.1331940835736931,
+        "close_pct_gt_5m_after_sched": 0.007329980215012753
+      },
+      "2025-26": {
+        "rows": 687200,
+        "events": 1387,
+        "open_rows": 46644,
+        "open_books_per_player_max": 1,
+        "close_books_per_player_median": 14.0,
+        "close_books_per_player_max": 18,
+        "close_pct_after_sched": 0.9093182154932044,
+        "close_pct_gt_5m_after_sched": 0.004019113942806342
+      },
+      "2026-27": {
+        "rows": 148748,
+        "events": 336,
+        "open_rows": 9605,
+        "open_books_per_player_max": 1,
+        "close_books_per_player_median": 16.0,
+        "close_books_per_player_max": 19,
+        "close_pct_after_sched": 0.9302135280767033,
+        "close_pct_gt_5m_after_sched": 0.0
+      }
+    }
+  },
+  "nba/props/rebounds": {
+    "series": "nba/props/rebounds",
+    "columns": [
+      "date",
+      "sport",
+      "market",
+      "market_id",
+      "event_id",
+      "scheduled",
+      "season_type",
+      "event_status",
+      "away",
+      "home",
+      "player_id",
+      "player",
+      "position",
+      "line",
+      "side",
+      "book_id",
+      "book",
+      "book_kind",
+      "odds",
+      "is_main",
+      "is_best",
+      "is_open",
+      "updated"
+    ],
+    "team_dropped_on_read": true,
+    "date_min": "2021-10-19",
+    "date_max": "2026-11-25",
+    "n_dates": 1150,
+    "n_events": 7093,
+    "total_rows": 2049857,
+    "book_kind_counts": {
+      "book": 1293275,
+      "dfs": 261682,
+      "open": 205766,
+      "consensus": 205766,
+      "exchange": 83368
+    },
+    "is_open_counts": {
+      "False": 1844091,
+      "True": 205766
+    },
+    "is_open_equals_book_kind_open": true,
+    "open_is_main_null_rate": 1.0,
+    "open_is_best_null_rate": 1.0,
+    "dates_per_event_dist": {
+      "1": 7093
+    },
+    "rows_per_event_quantiles": {
+      "0.0": 3.0,
+      "0.25": 184.0,
+      "0.5": 266.0,
+      "0.75": 368.0,
+      "0.95": 538.0,
+      "1.0": 720.0
+    },
+    "open_books_per_player_dist": {
+      "1": 102906,
+      "2": 5
+    },
+    "open_rows_per_player_dist": {
+      "2": 102837,
+      "1": 68,
+      "4": 6
+    },
+    "open_source_book_kinds": {
+      "book": 201035,
+      "dfs": 3962,
+      "exchange": 769
+    },
+    "close_books_per_player_quantiles": {
+      "0.0": 1.0,
+      "0.1": 3.0,
+      "0.5": 7.0,
+      "0.9": 15.0,
+      "1.0": 20.0
+    },
+    "close_lines_per_book_side_dist": {
+      "1": 1638317,
+      "2": 4
+    },
+    "open_upd_minus_sched_min_quantiles": {
+      "0.0": -91247.08,
+      "0.1": -1788.45,
+      "0.5": -1083.68,
+      "0.9": -47.35,
+      "0.99": 0.82,
+      "1.0": 12.88
+    },
+    "close_upd_minus_sched_min_quantiles": {
+      "0.0": -33329.82,
+      "0.1": -360.92,
+      "0.5": -6.32,
+      "0.9": 2.02,
+      "0.99": 3.65,
+      "1.0": 26.13
+    },
+    "close_pct_gt_5m_after_sched": 0.0028797704973067004,
+    "by_era": {
+      "2021-22": {
+        "rows": 223072,
+        "events": 1322,
+        "open_rows": 38514,
+        "open_books_per_player_max": 1,
+        "close_books_per_player_median": 4.0,
+        "close_books_per_player_max": 7,
+        "close_pct_after_sched": 0.036009695708142754,
+        "close_pct_gt_5m_after_sched": 0.00027389006052970337
+      },
+      "2022-23": {
+        "rows": 247880,
+        "events": 1319,
+        "open_rows": 32490,
+        "open_books_per_player_max": 1,
+        "close_books_per_player_median": 7.0,
+        "close_books_per_player_max": 9,
+        "close_pct_after_sched": 0.0,
+        "close_pct_gt_5m_after_sched": 0.0
+      },
+      "2023-24": {
+        "rows": 398700,
+        "events": 1381,
+        "open_rows": 37898,
+        "open_books_per_player_max": 2,
+        "close_books_per_player_median": 9.0,
+        "close_books_per_player_max": 12,
+        "close_pct_after_sched": 0.0,
+        "close_pct_gt_5m_after_sched": 0.0
+      },
+      "2024-25": {
+        "rows": 391332,
+        "events": 1353,
+        "open_rows": 42376,
+        "open_books_per_player_max": 1,
+        "close_books_per_player_median": 8.0,
+        "close_books_per_player_max": 11,
+        "close_pct_after_sched": 0.16526844543023028,
+        "close_pct_gt_5m_after_sched": 0.00771413660382282
+      },
+      "2025-26": {
+        "rows": 645396,
+        "events": 1387,
+        "open_rows": 45592,
+        "open_books_per_player_max": 1,
+        "close_books_per_player_median": 14.0,
+        "close_books_per_player_max": 18,
+        "close_pct_after_sched": 0.8980913441065874,
+        "close_pct_gt_5m_after_sched": 0.004171688812223481
+      },
+      "2026-27": {
+        "rows": 143477,
+        "events": 331,
+        "open_rows": 8896,
+        "open_books_per_player_max": 1,
+        "close_books_per_player_median": 16.0,
+        "close_books_per_player_max": 20,
+        "close_pct_after_sched": 0.9204360106615745,
+        "close_pct_gt_5m_after_sched": 7.956398933842544e-06
+      }
+    }
+  },
+  "nhl/props/shots": {
+    "series": "nhl/props/shots",
+    "columns": [
+      "date",
+      "sport",
+      "market",
+      "market_id",
+      "event_id",
+      "scheduled",
+      "season_type",
+      "event_status",
+      "away",
+      "home",
+      "player_id",
+      "player",
+      "position",
+      "line",
+      "side",
+      "book_id",
+      "book",
+      "book_kind",
+      "odds",
+      "is_main",
+      "is_best",
+      "is_open",
+      "updated"
+    ],
+    "team_dropped_on_read": true,
+    "date_min": "2022-10-07",
+    "date_max": "2026-11-25",
+    "n_dates": 945,
+    "n_events": 5970,
+    "total_rows": 1759181,
+    "book_kind_counts": {
+      "book": 1141605,
+      "dfs": 197824,
+      "open": 175786,
+      "consensus": 175786,
+      "exchange": 68180
+    },
+    "is_open_counts": {
+      "False": 1583395,
+      "True": 175786
+    },
+    "is_open_equals_book_kind_open": true,
+    "open_is_main_null_rate": 1.0,
+    "open_is_best_null_rate": 1.0,
+    "dates_per_event_dist": {
+      "1": 5970
+    },
+    "rows_per_event_quantiles": {
+      "0.0": 42.0,
+      "0.25": 204.0,
+      "0.5": 292.0,
+      "0.75": 384.0,
+      "0.95": 488.0,
+      "1.0": 656.0
+    },
+    "open_books_per_player_dist": {
+      "1": 87945
+    },
+    "open_rows_per_player_dist": {
+      "2": 87841,
+      "1": 104
+    },
+    "open_source_book_kinds": {
+      "book": 175557,
+      "dfs": 144,
+      "exchange": 85
+    },
+    "close_books_per_player_quantiles": {
+      "0.0": 1.0,
+      "0.1": 3.0,
+      "0.5": 8.0,
+      "0.9": 13.0,
+      "1.0": 16.0
+    },
+    "close_lines_per_book_side_dist": {
+      "1": 1407609
+    },
+    "open_upd_minus_sched_min_quantiles": {
+      "0.0": -61444.93,
+      "0.1": -1600.07,
+      "0.5": -1207.88,
+      "0.9": -703.48,
+      "0.99": -112.0,
+      "1.0": 9.9
+    },
+    "close_upd_minus_sched_min_quantiles": {
+      "0.0": -61308.52,
+      "0.1": -937.32,
+      "0.5": -1.93,
+      "0.9": 3.62,
+      "0.99": 5.65,
+      "1.0": 123.27
+    },
+    "close_pct_gt_5m_after_sched": 0.027325059728944615,
+    "by_era": {
+      "2022-23": {
+        "rows": 195388,
+        "events": 1400,
+        "open_rows": 33264,
+        "open_books_per_player_max": 1,
+        "close_books_per_player_median": 4.0,
+        "close_books_per_player_max": 7,
+        "close_pct_after_sched": 0.0,
+        "close_pct_gt_5m_after_sched": 0.0
+      },
+      "2023-24": {
+        "rows": 406338,
+        "events": 1399,
+        "open_rows": 41566,
+        "open_books_per_player_max": 1,
+        "close_books_per_player_median": 8.0,
+        "close_books_per_player_max": 11,
+        "close_pct_after_sched": 0.0008353805313020179,
+        "close_pct_gt_5m_after_sched": 0.0008353805313020179
+      },
+      "2024-25": {
+        "rows": 396321,
+        "events": 1398,
+        "open_rows": 41171,
+        "open_books_per_player_max": 1,
+        "close_books_per_player_median": 8.0,
+        "close_books_per_player_max": 12,
+        "close_pct_after_sched": 0.23379270588160356,
+        "close_pct_gt_5m_after_sched": 0.0011847926135187385
+      },
+      "2025-26": {
+        "rows": 598142,
+        "events": 1397,
+        "open_rows": 44010,
+        "open_books_per_player_max": 1,
+        "close_books_per_player_median": 12.0,
+        "close_books_per_player_max": 16,
+        "close_pct_after_sched": 0.9663609881557745,
+        "close_pct_gt_5m_after_sched": 0.07412148466445281
+      },
+      "2026-27": {
+        "rows": 162992,
+        "events": 376,
+        "open_rows": 15775,
+        "open_books_per_player_max": 1,
+        "close_books_per_player_median": 10.0,
+        "close_books_per_player_max": 12,
+        "close_pct_after_sched": 0.9394942255899941,
+        "close_pct_gt_5m_after_sched": 7.607918321388902e-05
+      }
+    }
+  },
+  "nhl/props/assists": {
+    "series": "nhl/props/assists",
+    "columns": [
+      "date",
+      "sport",
+      "market",
+      "market_id",
+      "event_id",
+      "scheduled",
+      "season_type",
+      "event_status",
+      "away",
+      "home",
+      "player_id",
+      "player",
+      "position",
+      "line",
+      "side",
+      "book_id",
+      "book",
+      "book_kind",
+      "odds",
+      "is_main",
+      "is_best",
+      "is_open",
+      "updated"
+    ],
+    "team_dropped_on_read": true,
+    "date_min": "2022-10-07",
+    "date_max": "2026-11-25",
+    "n_dates": 943,
+    "n_events": 5961,
+    "total_rows": 1520631,
+    "book_kind_counts": {
+      "book": 892705,
+      "open": 192618,
+      "consensus": 192597,
+      "dfs": 151374,
+      "exchange": 91337
+    },
+    "is_open_counts": {
+      "False": 1328013,
+      "True": 192618
+    },
+    "is_open_equals_book_kind_open": true,
+    "open_is_main_null_rate": 1.0,
+    "open_is_best_null_rate": 1.0,
+    "dates_per_event_dist": {
+      "1": 5961
+    },
+    "rows_per_event_quantiles": {
+      "0.0": 6.0,
+      "0.25": 148.0,
+      "0.5": 212.0,
+      "0.75": 364.0,
+      "0.95": 512.0,
+      "1.0": 746.0
+    },
+    "open_books_per_player_dist": {
+      "1": 96426,
+      "2": 15
+    },
+    "open_rows_per_player_dist": {
+      "2": 96132,
+      "1": 294,
+      "4": 15
+    },
+    "open_source_book_kinds": {
+      "book": 191903,
+      "exchange": 588,
+      "dfs": 127
+    },
+    "close_books_per_player_quantiles": {
+      "0.0": 1.0,
+      "0.1": 2.0,
+      "0.5": 5.0,
+      "0.9": 10.0,
+      "1.0": 14.0
+    },
+    "close_lines_per_book_side_dist": {
+      "1": 1135416
+    },
+    "open_upd_minus_sched_min_quantiles": {
+      "0.0": -61444.92,
+      "0.1": -1518.83,
+      "0.5": -1198.93,
+      "0.9": -703.53,
+      "0.99": -43.4,
+      "1.0": 149.47
+    },
+    "close_upd_minus_sched_min_quantiles": {
+      "0.0": -60947.23,
+      "0.1": -952.67,
+      "0.5": 0.43,
+      "0.9": 3.87,
+      "0.99": 5.75,
+      "1.0": 155.07
+    },
+    "close_pct_gt_5m_after_sched": 0.034636644190323196,
+    "by_era": {
+      "2022-23": {
+        "rows": 154245,
+        "events": 1396,
+        "open_rows": 39325,
+        "open_books_per_player_max": 1,
+        "close_books_per_player_median": 2.0,
+        "close_books_per_player_max": 5,
+        "close_pct_after_sched": 0.0,
+        "close_pct_gt_5m_after_sched": 0.0
+      },
+      "2023-24": {
+        "rows": 270770,
+        "events": 1394,
+        "open_rows": 41876,
+        "open_books_per_player_max": 2,
+        "close_books_per_player_median": 5.0,
+        "close_books_per_player_max": 8,
+        "close_pct_after_sched": 0.0012832989337924691,
+        "close_pct_gt_5m_after_sched": 0.0012832989337924691
+      },
+      "2024-25": {
+        "rows": 321797,
+        "events": 1398,
+        "open_rows": 44347,
+        "open_books_per_player_max": 2,
+        "close_books_per_player_median": 5.0,
+        "close_books_per_player_max": 9,
+        "close_pct_after_sched": 0.2634457728986757,
+        "close_pct_gt_5m_after_sched": 0.0009952681861666302
+      },
+      "2025-26": {
+        "rows": 580593,
+        "events": 1394,
+        "open_rows": 49202,
+        "open_books_per_player_max": 1,
+        "close_books_per_player_median": 10.0,
+        "close_books_per_player_max": 13,
+        "close_pct_after_sched": 0.9714190912672902,
+        "close_pct_gt_5m_after_sched": 0.08043176209535265
+      },
+      "2026-27": {
+        "rows": 193226,
+        "events": 379,
+        "open_rows": 17868,
+        "open_books_per_player_max": 1,
+        "close_books_per_player_median": 10.0,
+        "close_books_per_player_max": 14,
+        "close_pct_after_sched": 0.9545240967680487,
+        "close_pct_gt_5m_after_sched": 0.0004444726649311067
+      }
+    }
+  }
+}
