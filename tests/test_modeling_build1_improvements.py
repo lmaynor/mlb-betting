@@ -10,6 +10,13 @@ from modeling.build1.consensus_open import (
     stale_open_guard_stats,
 )
 from modeling.build1.datasets import assert_open_asof_discipline
+from modeling.build1.line_move_pairs import (
+    attach_paired_close_target,
+    build_line_move_train_mask,
+    grade_line_move_price_clv,
+    pair_counts_summary,
+)
+from modeling.build1.models import attach_close_target, grade_bet_rule
 
 
 def _make_dedup(parent_ids: list[int]) -> pd.DataFrame:
@@ -137,3 +144,54 @@ def test_change_a_stale_open_guard_and_asof_assertion() -> None:
     )
     with pytest.raises(AssertionError, match="OPEN_ASOF_VIOLATION"):
         assert_open_asof_discipline(asof_df, label="leak_peer")
+
+
+def test_change_b_line_move_pairs_target_counts_and_price_clv() -> None:
+    df = pd.DataFrame(
+        {
+            "date": ["2025-01-10", "2025-01-11", "2025-01-12", "2025-01-13"],
+            "is_same_line": [True, False, False, False],
+            "p_close_modal": [0.55, 0.50, 0.50, 0.50],
+            "p_close_at_open": [np.nan, 0.62, 0.58, np.nan],
+            "n_close_at_open": [0, 1, 3, 0],
+            "line_move": [0.0, 1.0, 1.0, 1.0],
+            "p_hat": [0.56, 0.60, 0.59, 0.55],
+            "imp_open_over": [0.50, 0.52, 0.52, 0.52],
+            "imp_open_under": [0.52, 0.50, 0.50, 0.50],
+            "dec_open_over": [2.0, 1.923, 1.923, 1.923],
+            "dec_open_under": [1.923, 2.0, 2.0, 2.0],
+            "open_over_odds": [-100.0, -108.0, -108.0, -108.0],
+            "open_under_odds": [-108.0, -100.0, -100.0, -100.0],
+            "med_close_over_at_open": [-120.0, -140.0, -135.0, np.nan],
+            "med_close_under_at_open": [100.0, 115.0, 110.0, np.nan],
+            "y_open": [1.0, 1.0, 0.0, 1.0],
+        }
+    )
+
+    counts = pair_counts_summary(df)
+    assert counts["n_same_line"] == 1
+    assert counts["n_line_move_total"] == 3
+    assert counts["n_line_move_ge1"] == 2
+    assert counts["n_line_move_ge3"] == 1
+    assert counts["pairs_added_ge1_vs_ge3"] == 1
+
+    t_default = attach_close_target(df, line_shift_beta=-0.5, min_n_close_at_open=3)
+    t_paired = attach_paired_close_target(df, line_shift_beta=-0.5, min_n_close_at_open=1)
+    # Row 0 (same_line): identical; Row 1 (n=1): t_paired uses 0.62, t_default uses linear adj
+    assert t_paired.iloc[0] == pytest.approx(0.55)
+    assert t_paired.iloc[1] == pytest.approx(0.62)
+    assert t_default.iloc[1] < 0.50  # adj shifted down because line_shift_beta=-0.5 * dline=1
+
+    assert list(build_line_move_train_mask(df, "same_only")) == [True, False, False, False]
+    assert list(build_line_move_train_mask(df, "direct_1")) == [True, True, True, False]
+    assert list(build_line_move_train_mask(df, "all")) == [True, True, True, True]
+
+    df["p_close_target"] = t_paired
+    b_base = grade_bet_rule(df, "p_hat", threshold=0.01, max_edge=0.08, include_line_move_at_open=False)
+    b_pair = grade_bet_rule(df, "p_hat", threshold=0.01, max_edge=0.08, include_line_move_at_open=True)
+    assert b_base["mean_price_clv_vs_med_pct"]["n"] == 1
+    assert b_pair["mean_price_clv_vs_med_pct"]["n"] == 3
+
+    lm_clv = grade_line_move_price_clv(df, np.ones(len(df), dtype=bool), np.ones(len(df), dtype=bool))
+    assert lm_clv["n_lm_fires"] == 3
+    assert lm_clv["n_lm_priced_at_open"] == 2

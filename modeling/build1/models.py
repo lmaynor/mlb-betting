@@ -169,7 +169,11 @@ def fit_line_shift_scale(train_df: pd.DataFrame) -> float:
     return 0.50
 
 
-def attach_close_target(df: pd.DataFrame, line_shift_beta: float) -> pd.Series:
+def attach_close_target(
+    df: pd.DataFrame,
+    line_shift_beta: float,
+    min_n_close_at_open: int = 3,
+) -> pd.Series:
     """Construct closing consensus probability target at `open_line` without future-conditioning bias."""
     p_modal = np.clip(df["p_close_modal"].to_numpy(dtype=float), *CLIP)
     p_at_open = df["p_close_at_open"].to_numpy(dtype=float)
@@ -178,10 +182,11 @@ def attach_close_target(df: pd.DataFrame, line_shift_beta: float) -> pd.Series:
     dline = df["line_move"].to_numpy(dtype=float)
 
     adj = sigmoid_arr(logit_arr(p_modal) + float(line_shift_beta) * dline)
+    min_n = max(int(min_n_close_at_open), 1)
     target = np.where(
         same,
         p_modal,
-        np.where((n_at_open >= 3) & np.isfinite(p_at_open), np.clip(p_at_open, *CLIP), adj),
+        np.where((n_at_open >= min_n) & np.isfinite(p_at_open), np.clip(p_at_open, *CLIP), adj),
     )
     return pd.Series(np.clip(target, *CLIP), index=df.index, name="p_close_target")
 
@@ -593,6 +598,7 @@ def grade_bet_rule(
     model_col: str,
     threshold: float,
     max_edge: float | None = None,
+    include_line_move_at_open: bool = False,
 ) -> dict:
     """Grade bet rule: bet when predicted close beats available opening implied prob by >= threshold (<= max_edge)."""
     p_hat = scored_df[model_col].to_numpy(dtype=float)
@@ -651,8 +657,13 @@ def grade_bet_rule(
         scored_df["med_close_over_at_open"].to_numpy(dtype=float)[fire],
         scored_df["med_close_under_at_open"].to_numpy(dtype=float)[fire],
     )
+    pair_ok = (
+        np.ones(n_fire, dtype=bool)
+        if include_line_move_at_open
+        else scored_df["is_same_line"].to_numpy(dtype=bool)[fire]
+    )
     same_mask = (
-        scored_df["is_same_line"].to_numpy(dtype=bool)[fire]
+        pair_ok
         & np.isfinite(med_cl_am)
         & (np.abs(med_cl_am) >= 100.0)
         & (np.abs(taken_open_am) >= 100.0)
