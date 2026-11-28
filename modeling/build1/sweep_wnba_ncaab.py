@@ -4,6 +4,7 @@ from __future__ import annotations
 import gc
 import io
 import json
+import time
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
@@ -193,6 +194,21 @@ def load_wnba_espn_assets(
     return {"games": games_df, "player_boxscores": box_df}
 
 
+def _get_with_retries(url: str, timeout: int = 120, retries: int = 4) -> requests.Response:
+    last_exc: Exception | None = None
+    for attempt in range(retries):
+        try:
+            r = requests.get(url, timeout=timeout)
+            r.raise_for_status()
+            return r
+        except Exception as exc:
+            last_exc = exc
+            if attempt + 1 < retries:
+                time.sleep(2 ** attempt)
+    assert last_exc is not None
+    raise last_exc
+
+
 def load_ncaab_hoopr_assets(
     seasons: tuple[int, ...] = (2022, 2023, 2024, 2025, 2026, 2027),
     cache_dir: Path = DEFAULT_CACHE_DIR,
@@ -206,16 +222,14 @@ def load_ncaab_hoopr_assets(
     for s in seasons:
         sp = ndir / f"mbb_schedule_{s}.parquet"
         if not sp.exists():
-            r = requests.get(f"{HOOPR_MBB_BASE}/schedules/parquet/mbb_schedule_{s}.parquet", timeout=30)
-            r.raise_for_status()
+            r = _get_with_retries(f"{HOOPR_MBB_BASE}/schedules/parquet/mbb_schedule_{s}.parquet", timeout=120)
             sp.write_bytes(r.content)
         sched_frames.append(pd.read_parquet(sp))
 
         if include_player_box:
             bp = ndir / f"player_box_{s}.parquet"
             if not bp.exists():
-                r = requests.get(f"{HOOPR_MBB_BASE}/player_box/parquet/player_box_{s}.parquet", timeout=45)
-                r.raise_for_status()
+                r = _get_with_retries(f"{HOOPR_MBB_BASE}/player_box/parquet/player_box_{s}.parquet", timeout=120)
                 bp.write_bytes(r.content)
             pb_frames.append(pd.read_parquet(bp))
 

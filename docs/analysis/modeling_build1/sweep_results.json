@@ -1,6 +1,6 @@
 {
   "manifest_sha256": "6b620a506d6667f1489775dbbf31ffae00e38f54e5dabc570de0ea8e3a7b71ca",
-  "code_sha_at_last_run": "41a1294eb46f1c9ae7973169b7d31c2ed7591795",
+  "code_sha_at_last_run": "e37fc421731753cd3bc37cf44f092672da232295",
   "families": {
     "nba/props/points": {
       "series": "nba/props/points",
@@ -16646,6 +16646,1461 @@
         "coverage_bar": 0.95,
         "passes_bar": true,
         "status": "PASS"
+      }
+    },
+    "wnba/props/first-basket": {
+      "series": "wnba/props/first-basket",
+      "sport": "WNBA",
+      "family": "props",
+      "status": "NOT TESTED",
+      "reason": "novelty structure (multi-way sides: 151 distinct outcomes)",
+      "structure": {
+        "compatible": false,
+        "market_kind": "novelty",
+        "reason": "novelty structure (multi-way sides: 151 distinct outcomes)",
+        "side_counts": {
+          "rhyne howard": 496,
+          "jordin canada": 493,
+          "angel reese": 493,
+          "allisha gray": 489,
+          "veronica burton": 479,
+          "kiah stokes": 469,
+          "naz hillmon": 466,
+          "gabby williams": 455,
+          "kayla thornton": 451,
+          "cecilia zandalasini": 430
+        }
+      }
+    },
+    "wnba/props/points": {
+      "series": "wnba/props/points",
+      "sport": "WNBA",
+      "family": "props",
+      "status": "NOT TESTED",
+      "reason": "insufficient history (0 rows <= 2024-12-31 for WNBA fit<=2024/grade=2025 split; span 2025-05-16..2026-10-31)",
+      "panel_counts": {
+        "raw_rows": 149371,
+        "market_kind": "ou",
+        "dropped_preseason_rows": 94,
+        "dropped_invalid_or_placeholder_odds": 13,
+        "dropped_late_postgame_rows": 6286,
+        "dropped_open_broken_hold": 131,
+        "dropped_close_broken_hold": 288,
+        "paired_open_close_rows": 6465,
+        "same_line_rows": 4192,
+        "passes_train_depth_rows": 5917,
+        "passes_eval_depth_rows": 4887,
+        "n_books_ge4_rows": 4888
+      }
+    },
+    "wnba/props/rebounds": {
+      "series": "wnba/props/rebounds",
+      "sport": "WNBA",
+      "family": "props",
+      "status": "NOT TESTED",
+      "reason": "insufficient history (0 rows <= 2024-12-31 for WNBA fit<=2024/grade=2025 split; span 2025-05-16..2026-10-31)",
+      "panel_counts": {
+        "raw_rows": 119176,
+        "market_kind": "ou",
+        "dropped_preseason_rows": 22,
+        "dropped_invalid_or_placeholder_odds": 39,
+        "dropped_late_postgame_rows": 5094,
+        "dropped_open_broken_hold": 114,
+        "dropped_close_broken_hold": 399,
+        "paired_open_close_rows": 5334,
+        "same_line_rows": 4462,
+        "passes_train_depth_rows": 4849,
+        "passes_eval_depth_rows": 4167,
+        "n_books_ge4_rows": 4167
+      }
+    },
+    "wnba/props/assists": {
+      "series": "wnba/props/assists",
+      "sport": "WNBA",
+      "family": "props",
+      "status": "NOT TESTED",
+      "reason": "insufficient history (0 rows <= 2024-12-31 for WNBA fit<=2024/grade=2025 split; span 2025-05-16..2026-10-31)",
+      "panel_counts": {
+        "raw_rows": 82731,
+        "market_kind": "ou",
+        "dropped_preseason_rows": 26,
+        "dropped_invalid_or_placeholder_odds": 6,
+        "dropped_late_postgame_rows": 3105,
+        "dropped_open_broken_hold": 85,
+        "dropped_close_broken_hold": 386,
+        "paired_open_close_rows": 3907,
+        "same_line_rows": 3246,
+        "passes_train_depth_rows": 3446,
+        "passes_eval_depth_rows": 2875,
+        "n_books_ge4_rows": 2875
+      }
+    },
+    "wnba/props/threes": {
+      "series": "wnba/props/threes",
+      "sport": "WNBA",
+      "family": "props",
+      "status": "NOT TESTED",
+      "reason": "insufficient history (0 rows <= 2024-12-31 for WNBA fit<=2024/grade=2025 split; span 2025-05-16..2026-10-31)",
+      "panel_counts": {
+        "raw_rows": 80896,
+        "market_kind": "ou",
+        "dropped_preseason_rows": 21,
+        "dropped_invalid_or_placeholder_odds": 30,
+        "dropped_late_postgame_rows": 3699,
+        "dropped_open_broken_hold": 118,
+        "dropped_close_broken_hold": 342,
+        "paired_open_close_rows": 3867,
+        "same_line_rows": 3677,
+        "passes_train_depth_rows": 3550,
+        "passes_eval_depth_rows": 3022,
+        "n_books_ge4_rows": 3023
+      }
+    },
+    "wnba/props/blocks": {
+      "series": "wnba/props/blocks",
+      "sport": "WNBA",
+      "family": "props",
+      "status": "NOT TESTED",
+      "reason": "panel too thin (paired_open_close=1, n_books_ge4=0 [0.0%], eval_depth=0)",
+      "panel_counts": {
+        "raw_rows": 2117,
+        "market_kind": "ou",
+        "dropped_preseason_rows": 0,
+        "dropped_invalid_or_placeholder_odds": 0,
+        "dropped_late_postgame_rows": 114,
+        "dropped_open_broken_hold": 160,
+        "dropped_close_broken_hold": 0,
+        "paired_open_close_rows": 1,
+        "same_line_rows": 1,
+        "passes_train_depth_rows": 1,
+        "passes_eval_depth_rows": 0,
+        "n_books_ge4_rows": 0
+      }
+    },
+    "wnba/props/steals": {
+      "series": "wnba/props/steals",
+      "sport": "WNBA",
+      "family": "props",
+      "status": "NOT TESTED",
+      "reason": "panel too thin (paired_open_close=0, n_books_ge4=0 [0.0%], eval_depth=0)",
+      "panel_counts": {
+        "raw_rows": 3619,
+        "market_kind": "ou",
+        "dropped_preseason_rows": 0,
+        "dropped_invalid_or_placeholder_odds": 0,
+        "dropped_late_postgame_rows": 128,
+        "dropped_open_broken_hold": 315,
+        "dropped_close_broken_hold": 0,
+        "paired_open_close_rows": 0,
+        "same_line_rows": 0,
+        "passes_train_depth_rows": 0,
+        "passes_eval_depth_rows": 0
+      }
+    },
+    "wnba/props/turnovers": {
+      "series": "wnba/props/turnovers",
+      "sport": "WNBA",
+      "family": "props",
+      "status": "NOT TESTED",
+      "reason": "panel too thin (paired_open_close=0, n_books_ge4=0 [0.0%], eval_depth=0)",
+      "panel_counts": {
+        "raw_rows": 8575,
+        "market_kind": "ou",
+        "dropped_preseason_rows": 0,
+        "dropped_invalid_or_placeholder_odds": 0,
+        "dropped_late_postgame_rows": 164,
+        "dropped_open_broken_hold": 594,
+        "dropped_close_broken_hold": 0,
+        "paired_open_close_rows": 0,
+        "same_line_rows": 0,
+        "passes_train_depth_rows": 0,
+        "passes_eval_depth_rows": 0
+      }
+    },
+    "wnba/props/points-assists": {
+      "series": "wnba/props/points-assists",
+      "sport": "WNBA",
+      "family": "props",
+      "status": "NOT TESTED",
+      "reason": "insufficient history (0 rows <= 2024-12-31 for WNBA fit<=2024/grade=2025 split; span 2025-05-16..2026-10-31)",
+      "panel_counts": {
+        "raw_rows": 56517,
+        "market_kind": "ou",
+        "dropped_preseason_rows": 0,
+        "dropped_invalid_or_placeholder_odds": 2,
+        "dropped_late_postgame_rows": 2607,
+        "dropped_open_broken_hold": 120,
+        "dropped_close_broken_hold": 334,
+        "paired_open_close_rows": 3362,
+        "same_line_rows": 1991,
+        "passes_train_depth_rows": 2473,
+        "passes_eval_depth_rows": 726,
+        "n_books_ge4_rows": 726
+      }
+    },
+    "wnba/props/points-rebounds": {
+      "series": "wnba/props/points-rebounds",
+      "sport": "WNBA",
+      "family": "props",
+      "status": "NOT TESTED",
+      "reason": "insufficient history (0 rows <= 2024-12-31 for WNBA fit<=2024/grade=2025 split; span 2025-05-16..2026-10-31)",
+      "panel_counts": {
+        "raw_rows": 77613,
+        "market_kind": "ou",
+        "dropped_preseason_rows": 0,
+        "dropped_invalid_or_placeholder_odds": 8,
+        "dropped_late_postgame_rows": 3886,
+        "dropped_open_broken_hold": 196,
+        "dropped_close_broken_hold": 485,
+        "paired_open_close_rows": 4688,
+        "same_line_rows": 2761,
+        "passes_train_depth_rows": 3440,
+        "passes_eval_depth_rows": 972,
+        "n_books_ge4_rows": 972
+      }
+    },
+    "wnba/props/rebounds-assists": {
+      "series": "wnba/props/rebounds-assists",
+      "sport": "WNBA",
+      "family": "props",
+      "status": "NOT TESTED",
+      "reason": "insufficient history (0 rows <= 2024-12-31 for WNBA fit<=2024/grade=2025 split; span 2025-05-16..2026-10-31)",
+      "panel_counts": {
+        "raw_rows": 46610,
+        "market_kind": "ou",
+        "dropped_preseason_rows": 0,
+        "dropped_invalid_or_placeholder_odds": 0,
+        "dropped_late_postgame_rows": 2132,
+        "dropped_open_broken_hold": 94,
+        "dropped_close_broken_hold": 265,
+        "paired_open_close_rows": 3004,
+        "same_line_rows": 2308,
+        "passes_train_depth_rows": 2241,
+        "passes_eval_depth_rows": 751,
+        "n_books_ge4_rows": 751
+      }
+    },
+    "wnba/props/points-assists-rebounds": {
+      "series": "wnba/props/points-assists-rebounds",
+      "sport": "WNBA",
+      "family": "props",
+      "status": "NOT TESTED",
+      "reason": "insufficient history (0 rows <= 2024-12-31 for WNBA fit<=2024/grade=2025 split; span 2025-05-16..2026-10-31)",
+      "panel_counts": {
+        "raw_rows": 71120,
+        "market_kind": "ou",
+        "dropped_preseason_rows": 0,
+        "dropped_invalid_or_placeholder_odds": 1,
+        "dropped_late_postgame_rows": 3210,
+        "dropped_open_broken_hold": 1160,
+        "dropped_close_broken_hold": 142,
+        "paired_open_close_rows": 3513,
+        "same_line_rows": 2003,
+        "passes_train_depth_rows": 3050,
+        "passes_eval_depth_rows": 1511,
+        "n_books_ge4_rows": 1511
+      }
+    },
+    "wnba/props/steals-blocks": {
+      "series": "wnba/props/steals-blocks",
+      "sport": "WNBA",
+      "family": "props",
+      "status": "NOT TESTED",
+      "reason": "panel too thin (paired_open_close=0, n_books_ge4=0 [0.0%], eval_depth=0)",
+      "panel_counts": {
+        "raw_rows": 2202,
+        "market_kind": "ou",
+        "dropped_preseason_rows": 0,
+        "dropped_invalid_or_placeholder_odds": 0,
+        "dropped_late_postgame_rows": 62,
+        "dropped_open_broken_hold": 0,
+        "dropped_close_broken_hold": 0,
+        "paired_open_close_rows": 0,
+        "same_line_rows": 0,
+        "passes_train_depth_rows": 0,
+        "passes_eval_depth_rows": 0
+      }
+    },
+    "ncaab/props/points": {
+      "series": "ncaab/props/points",
+      "sport": "NCAAB",
+      "family": "props",
+      "status": "TESTED",
+      "verdict": "FAIL",
+      "partial_eval": true,
+      "feature_mode": "panel-only",
+      "walkforward_split": "fit<=2025-07-31, val>=2024-10-01, grade=2025-08-01..2026-11-26 (partial)",
+      "panel_counts": {
+        "raw_rows": 676137,
+        "market_kind": "ou",
+        "dropped_preseason_rows": 0,
+        "dropped_invalid_or_placeholder_odds": 78,
+        "dropped_late_postgame_rows": 27883,
+        "dropped_open_broken_hold": 1524,
+        "dropped_close_broken_hold": 414,
+        "paired_open_close_rows": 48205,
+        "same_line_rows": 38401,
+        "passes_train_depth_rows": 27362,
+        "passes_eval_depth_rows": 7576,
+        "n_books_ge4_rows": 7576
+      },
+      "crosswalk_coverage": {
+        "series": "ncaab/props/points",
+        "n_main_offers": 48595,
+        "n_game_matched": 48018,
+        "n_player_crosswalked": 47779,
+        "n_game_and_player_matched": 47326,
+        "n_in_boxscore_incl_dnp": 47237,
+        "n_played_with_outcome": 46704,
+        "game_match_rate": 0.988126,
+        "player_crosswalk_rate": 0.983208,
+        "joint_coverage_rate": 0.973886,
+        "player_rate_within_matched_games": 0.985589,
+        "coverage_bar": 0.95,
+        "passes_bar": true,
+        "status": "PASS"
+      },
+      "n_pushes_excluded": 12,
+      "asof_full_audit": {
+        "label": "ncaab/props/points:non_push",
+        "n_rows": 46310,
+        "n_inj_covered": 0,
+        "n_inj_uncovered": 46310,
+        "pct_inj_covered": 0.0,
+        "n_has_form": 0,
+        "violations": {
+          "open_ts_missing": 0,
+          "inj_cov_missing_ts": 0,
+          "inj_leaked_gt_open": 0,
+          "uncov_has_ts": 0,
+          "uncov_nonzero": 0,
+          "pb_missing_ts": 0,
+          "pb_leaked_gt_open": 0,
+          "inj_min_leaked_gt_open": 0,
+          "max_feature_leaked_gt_open": 0
+        },
+        "inj_age_at_open_hours": {},
+        "max_feature_age_at_open_hours": {}
+      },
+      "fold2_meta": {
+        "fold": "fold2_2025_26_partial",
+        "series": "ncaab/props/points",
+        "feature_cols": [
+          "z_open",
+          "open_hold",
+          "open_lead_hours",
+          "open_is_dfs",
+          "open_is_exchange"
+        ],
+        "fit_end_date": "2025-07-31",
+        "val_start_date": "2024-10-01",
+        "grade_start_date": "2025-08-01",
+        "grade_end_date": "2026-11-26",
+        "max_train_date": "2025-04-07",
+        "min_grade_date": "2025-11-04",
+        "max_grade_date": "2026-11-25",
+        "n_train_full": 19432,
+        "n_train_inner": 13925,
+        "n_val_inner": 391,
+        "n_grade_eval": 1029,
+        "n_grade_thin3": 2094,
+        "G_grade_eval": 101,
+        "line_shift_beta": 0.1666,
+        "tuned_glm_hp": {
+          "half_life": 365.0,
+          "lam_main": 30.0,
+          "lam_book": 100.0,
+          "val_ce": 0.692893
+        },
+        "tuned_lgb_hp": {
+          "half_life": 365.0,
+          "num_boost_round": 220,
+          "val_ce": 0.692874
+        },
+        "glm_top_coefs": {
+          "z_open": -0.03022,
+          "open_bk_10": 0.01074,
+          "open_bk_13": -0.00783,
+          "open_hold": 0.00671,
+          "intercept": 0.00509,
+          "open_lead_hours": 0.00207,
+          "open_bk_19": -0.00204,
+          "open_bk_33": -0.0014,
+          "open_bk_12": -0.00093,
+          "open_is_dfs": 0.0,
+          "open_is_exchange": 0.0
+        },
+        "open_asof_audit": {
+          "label": "ncaab/props/points:fold2_2025_26_partial:eval",
+          "n_rows": 1029,
+          "n_inj_covered": 0,
+          "n_inj_uncovered": 1029,
+          "pct_inj_covered": 0.0,
+          "n_has_form": 0,
+          "violations": {
+            "open_ts_missing": 0,
+            "inj_cov_missing_ts": 0,
+            "inj_leaked_gt_open": 0,
+            "uncov_has_ts": 0,
+            "uncov_nonzero": 0,
+            "pb_missing_ts": 0,
+            "pb_leaked_gt_open": 0,
+            "inj_min_leaked_gt_open": 0,
+            "max_feature_leaked_gt_open": 0
+          },
+          "inj_age_at_open_hours": {},
+          "max_feature_age_at_open_hours": {}
+        }
+      },
+      "fold2_grades": {
+        "p_open_ctrl": {
+          "model": "p_open_ctrl",
+          "n": 1029,
+          "G": 101,
+          "ce_model": 0.6927764545174823,
+          "ce_open": 0.6927764545174823,
+          "ce_calib": 0.6925711110064618,
+          "gain_vs_open": {
+            "n": 1029,
+            "G": 101,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "gain_vs_calib": {
+            "n": 1029,
+            "G": 101,
+            "mean": -0.0002053435110203004,
+            "se": 4.403639626879895e-05,
+            "z": -4.66304076670761,
+            "ci_lo": -0.00029271046699275925,
+            "ci_hi": -0.00011797655504784157
+          },
+          "gain_vs_glm": {
+            "n": 1029,
+            "G": 101,
+            "mean": -0.00017487326851066304,
+            "se": 4.4910270939666057e-05,
+            "z": -3.8938368629660145,
+            "ci_lo": -0.0002639739669408167,
+            "ci_hi": -8.577257008050932e-05
+          },
+          "same_line_n": 761,
+          "same_line_gain_vs_open": {
+            "n": 761,
+            "G": 98,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "same_line_gain_vs_calib": {
+            "n": 761,
+            "G": 98,
+            "mean": -0.00021137378789332821,
+            "se": 3.116291020493615e-05,
+            "z": -6.782864196677208,
+            "ci_lo": -0.00027322353832114613,
+            "ci_hi": -0.0001495240374655103
+          },
+          "bin_gain_vs_open": {
+            "n": 1029,
+            "G": 101,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "bin_gain_vs_calib": {
+            "n": 1029,
+            "G": 101,
+            "mean": 5.727845377850423e-05,
+            "se": 0.00048064245420370485,
+            "z": 0.11917060858346191,
+            "ci_lo": -0.0008963024859193784,
+            "ci_hi": 0.001010859393476387
+          },
+          "cal_vs_outcome": {
+            "intercept": -0.18458963813823828,
+            "slope": 0.6144519144191167,
+            "ece": 0.04890616061396151
+          },
+          "cal_vs_close": {
+            "intercept": 0.0039499526276752656,
+            "slope": 0.6255428851807542,
+            "ece": 0.006769526077272425
+          }
+        },
+        "p_calib": {
+          "model": "p_calib",
+          "n": 1029,
+          "G": 101,
+          "ce_model": 0.6925711110064618,
+          "ce_open": 0.6927764545174823,
+          "ce_calib": 0.6925711110064618,
+          "gain_vs_open": {
+            "n": 1029,
+            "G": 101,
+            "mean": 0.0002053435110203004,
+            "se": 4.403639626879895e-05,
+            "z": 4.66304076670761,
+            "ci_lo": 0.00011797655504784157,
+            "ci_hi": 0.00029271046699275925
+          },
+          "gain_vs_calib": {
+            "n": 1029,
+            "G": 101,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "gain_vs_glm": {
+            "n": 1029,
+            "G": 101,
+            "mean": 3.047024250963738e-05,
+            "se": 9.722072615344106e-06,
+            "z": 3.134130315129199,
+            "ci_lo": 1.1181927340495535e-05,
+            "ci_hi": 4.975855767877922e-05
+          },
+          "same_line_n": 761,
+          "same_line_gain_vs_open": {
+            "n": 761,
+            "G": 98,
+            "mean": 0.00021137378789332821,
+            "se": 3.116291020493615e-05,
+            "z": 6.782864196677208,
+            "ci_lo": 0.0001495240374655103,
+            "ci_hi": 0.00027322353832114613
+          },
+          "same_line_gain_vs_calib": {
+            "n": 761,
+            "G": 98,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "bin_gain_vs_open": {
+            "n": 1029,
+            "G": 101,
+            "mean": -5.727845377850423e-05,
+            "se": 0.00048064245420370485,
+            "z": -0.11917060858346191,
+            "ci_lo": -0.001010859393476387,
+            "ci_hi": 0.0008963024859193784
+          },
+          "bin_gain_vs_calib": {
+            "n": 1029,
+            "G": 101,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "cal_vs_outcome": {
+            "intercept": -0.18641438646146458,
+            "slope": 0.8560101021941117,
+            "ece": 0.04611951585520278
+          },
+          "cal_vs_close": {
+            "intercept": 0.0020922672595391485,
+            "slope": 0.8714612429462346,
+            "ece": 0.0010481710716347904
+          }
+        },
+        "p_glm": {
+          "model": "p_glm",
+          "n": 1029,
+          "G": 101,
+          "ce_model": 0.6926015812489714,
+          "ce_open": 0.6927764545174823,
+          "ce_calib": 0.6925711110064618,
+          "gain_vs_open": {
+            "n": 1029,
+            "G": 101,
+            "mean": 0.00017487326851066304,
+            "se": 4.4910270939666057e-05,
+            "z": 3.8938368629660145,
+            "ci_lo": 8.577257008050932e-05,
+            "ci_hi": 0.0002639739669408167
+          },
+          "gain_vs_calib": {
+            "n": 1029,
+            "G": 101,
+            "mean": -3.047024250963738e-05,
+            "se": 9.722072615344106e-06,
+            "z": -3.134130315129199,
+            "ci_lo": -4.975855767877922e-05,
+            "ci_hi": -1.1181927340495535e-05
+          },
+          "gain_vs_glm": {
+            "n": 1029,
+            "G": 101,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "same_line_n": 761,
+          "same_line_gain_vs_open": {
+            "n": 761,
+            "G": 98,
+            "mean": 0.00018369376696079939,
+            "se": 3.1263979566134996e-05,
+            "z": 5.875572128372796,
+            "ci_lo": 0.00012164342182841318,
+            "ci_hi": 0.0002457441120931856
+          },
+          "same_line_gain_vs_calib": {
+            "n": 761,
+            "G": 98,
+            "mean": -2.768002093252881e-05,
+            "se": 9.398738715955069e-06,
+            "z": -2.9450782460352776,
+            "ci_lo": -4.6333915581495594e-05,
+            "ci_hi": -9.026126283562032e-06
+          },
+          "bin_gain_vs_open": {
+            "n": 1029,
+            "G": 101,
+            "mean": 0.0003480192935929511,
+            "se": 0.0005522341198037992,
+            "z": 0.6302024469560071,
+            "ci_lo": -0.0007475974716138892,
+            "ci_hi": 0.0014436360587997915
+          },
+          "bin_gain_vs_calib": {
+            "n": 1029,
+            "G": 101,
+            "mean": 0.0004052977473714553,
+            "se": 0.00025356424195765184,
+            "z": 1.5984026148258899,
+            "ci_lo": -9.776648676979743e-05,
+            "ci_hi": 0.000908361981512708
+          },
+          "cal_vs_outcome": {
+            "intercept": -0.17927682524992206,
+            "slope": 0.8902452986989913,
+            "ece": 0.044188106687160694
+          },
+          "cal_vs_close": {
+            "intercept": 0.008584476982717042,
+            "slope": 0.8554186212348197,
+            "ece": 0.0027059277140411243
+          }
+        },
+        "p_lgb": {
+          "model": "p_lgb",
+          "n": 1029,
+          "G": 101,
+          "ce_model": 0.6926100617761891,
+          "ce_open": 0.6927764545174823,
+          "ce_calib": 0.6925711110064618,
+          "gain_vs_open": {
+            "n": 1029,
+            "G": 101,
+            "mean": 0.0001663927412931864,
+            "se": 3.912288187062226e-05,
+            "z": 4.253079868794949,
+            "ci_lo": 8.877405794220233e-05,
+            "ci_hi": 0.0002440114246441705
+          },
+          "gain_vs_calib": {
+            "n": 1029,
+            "G": 101,
+            "mean": -3.8950769727113995e-05,
+            "se": 1.4239145082566438e-05,
+            "z": -2.735471090522352,
+            "ci_lo": -6.720082801799796e-05,
+            "ci_hi": -1.0700711436230029e-05
+          },
+          "gain_vs_glm": {
+            "n": 1029,
+            "G": 101,
+            "mean": -8.480527217476617e-06,
+            "se": 1.3275853711721356e-05,
+            "z": -0.6387933613632013,
+            "ci_lo": -3.4819442864635636e-05,
+            "ci_hi": 1.7858388429682405e-05
+          },
+          "same_line_n": 761,
+          "same_line_gain_vs_open": {
+            "n": 761,
+            "G": 98,
+            "mean": 0.0001829136351792879,
+            "se": 2.5365237308938178e-05,
+            "z": 7.2111935304004815,
+            "ci_lo": 0.00013257066057315817,
+            "ci_hi": 0.00023325660978541763
+          },
+          "same_line_gain_vs_calib": {
+            "n": 761,
+            "G": 98,
+            "mean": -2.846015271404032e-05,
+            "se": 1.556899576549642e-05,
+            "z": -1.8280018276524248,
+            "ci_lo": -5.93602995929791e-05,
+            "ci_hi": 2.4399941648984673e-06
+          },
+          "bin_gain_vs_open": {
+            "n": 1029,
+            "G": 101,
+            "mean": -0.00017189849612110936,
+            "se": 0.0005507704078806069,
+            "z": -0.3121055410049783,
+            "ci_lo": -0.001264611298561121,
+            "ci_hi": 0.0009208143063189023
+          },
+          "bin_gain_vs_calib": {
+            "n": 1029,
+            "G": 101,
+            "mean": -0.00011462004234260513,
+            "se": 0.000308059316044048,
+            "z": -0.3720713394241781,
+            "ci_lo": -0.0007258009513670706,
+            "ci_hi": 0.0004965608666818602
+          },
+          "cal_vs_outcome": {
+            "intercept": -0.1856418809577107,
+            "slope": 0.6688323212954232,
+            "ece": 0.04850375768543244
+          },
+          "cal_vs_close": {
+            "intercept": 0.004378575292269243,
+            "slope": 0.8220312584965417,
+            "ece": 0.0015851409463810365
+          }
+        }
+      },
+      "fold2_bets": {
+        "p_glm_1pp": {
+          "model": "p_glm",
+          "threshold": 0.01,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        },
+        "p_lgb_1pp": {
+          "model": "p_lgb",
+          "threshold": 0.01,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        },
+        "p_calib_1pp": {
+          "model": "p_calib",
+          "threshold": 0.01,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        },
+        "p_glm_2pp": {
+          "model": "p_glm",
+          "threshold": 0.02,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        },
+        "p_lgb_2pp": {
+          "model": "p_lgb",
+          "threshold": 0.02,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        },
+        "p_calib_2pp": {
+          "model": "p_calib",
+          "threshold": 0.02,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        }
+      },
+      "recalibrated_gate_grid": {
+        "layer_1_global_close_accuracy": {
+          "delta_ll_open": 0.000175,
+          "z_vs_open": 3.894,
+          "oracle_kl_nats": 0.001311,
+          "oracle_kl_capture_pct": 13.34,
+          "pass": false
+        },
+        "layer_2_feature_value_add": {
+          "delta_ll_calib": -3e-05,
+          "z_vs_calib": -3.134,
+          "pass": false
+        },
+        "layer_3_close_target_calibration": {
+          "slope_close": 0.8554,
+          "ece_close": 0.002706,
+          "pass": true
+        },
+        "layer_4_primary_economic_clv": {
+          "raw_ev_at_close_pct": NaN,
+          "raw_ev_ci_lo_pct": NaN,
+          "raw_prob_clv_pp": NaN,
+          "raw_prob_ci_lo_pp": NaN,
+          "pass_raw_leaked": false,
+          "clean_n_bets": 0,
+          "clean_ev_at_close_pct": null,
+          "clean_ev_ci_lo_pct": null,
+          "pass_post_a1_clean": false
+        },
+        "layer_5_control_attribution": {
+          "ev_diff_pp": null,
+          "glm_only_marginal_ev_pct": null,
+          "pass": false
+        },
+        "layer_6_outcome_consistency": {
+          "y_bar_minus_p_close_bar_pp": null,
+          "excess_ece_over_p_close": -0.003402,
+          "roi_100_kill": false,
+          "pass": false
+        },
+        "layer_7_sample_and_fire_rate": {
+          "raw_n_bets": 0,
+          "raw_G_bets": 0,
+          "raw_fire_per_week": 0.0,
+          "pass_raw_leaked": false,
+          "clean_n_bets": 0,
+          "clean_G_bets": 0,
+          "clean_fire_per_week": 0.0,
+          "pass_post_a1_clean": false
+        },
+        "pre_phase2_audit_a1_leakage_free": {
+          "eval_inj_leaked_pct": 0.0,
+          "fired_inj_leaked": 0,
+          "fired_total": 0,
+          "pass": true
+        },
+        "overall_phase2_eligible": false
+      },
+      "garble_test": {
+        "leak": false,
+        "power_ok": true,
+        "note": "panel-only strict train<=2025-07-31"
+      },
+      "headline": {
+        "n_eval": 1029,
+        "G_eval": 101,
+        "delta_ll_open": 0.000175,
+        "kl_cap_pct": 13.34,
+        "z_open": 3.894,
+        "delta_ll_calib": -3e-05,
+        "z_calib": -3.134,
+        "slope_close": 0.8554,
+        "ece_close": 0.002706,
+        "n_bets_1pp": 0,
+        "G_bets_1pp": 0,
+        "fire_wk_1pp": 0.0,
+        "ev_close_pct_1pp": null,
+        "ev_ci_lo_1pp": null,
+        "ev_ci_hi_1pp": null,
+        "prob_clv_pp_1pp": null,
+        "roi_pct_1pp": null,
+        "n_bets_2pp": 0,
+        "ev_close_pct_2pp": null,
+        "roi_pct_2pp": null
+      }
+    },
+    "ncaab/props/rebounds": {
+      "series": "ncaab/props/rebounds",
+      "sport": "NCAAB",
+      "family": "props",
+      "status": "TESTED",
+      "verdict": "FAIL",
+      "partial_eval": true,
+      "feature_mode": "panel-only",
+      "walkforward_split": "fit<=2025-07-31, val>=2024-10-01, grade=2025-08-01..2026-11-26 (partial)",
+      "panel_counts": {
+        "raw_rows": 516117,
+        "market_kind": "ou",
+        "dropped_preseason_rows": 0,
+        "dropped_invalid_or_placeholder_odds": 14,
+        "dropped_late_postgame_rows": 22253,
+        "dropped_open_broken_hold": 431,
+        "dropped_close_broken_hold": 574,
+        "paired_open_close_rows": 38540,
+        "same_line_rows": 35961,
+        "passes_train_depth_rows": 26976,
+        "passes_eval_depth_rows": 6415,
+        "n_books_ge4_rows": 6416
+      },
+      "crosswalk_coverage": {
+        "series": "ncaab/props/rebounds",
+        "n_main_offers": 38911,
+        "n_game_matched": 38520,
+        "n_player_crosswalked": 38222,
+        "n_game_and_player_matched": 37916,
+        "n_in_boxscore_incl_dnp": 37902,
+        "n_played_with_outcome": 37496,
+        "game_match_rate": 0.989951,
+        "player_crosswalk_rate": 0.982293,
+        "joint_coverage_rate": 0.974429,
+        "player_rate_within_matched_games": 0.98432,
+        "coverage_bar": 0.95,
+        "passes_bar": true,
+        "status": "PASS"
+      },
+      "n_pushes_excluded": 47,
+      "asof_full_audit": {
+        "label": "ncaab/props/rebounds:non_push",
+        "n_rows": 37084,
+        "n_inj_covered": 0,
+        "n_inj_uncovered": 37084,
+        "pct_inj_covered": 0.0,
+        "n_has_form": 0,
+        "violations": {
+          "open_ts_missing": 0,
+          "inj_cov_missing_ts": 0,
+          "inj_leaked_gt_open": 0,
+          "uncov_has_ts": 0,
+          "uncov_nonzero": 0,
+          "pb_missing_ts": 0,
+          "pb_leaked_gt_open": 0,
+          "inj_min_leaked_gt_open": 0,
+          "max_feature_leaked_gt_open": 0
+        },
+        "inj_age_at_open_hours": {},
+        "max_feature_age_at_open_hours": {}
+      },
+      "fold2_meta": {
+        "fold": "fold2_2025_26_partial",
+        "series": "ncaab/props/rebounds",
+        "feature_cols": [
+          "z_open",
+          "open_hold",
+          "open_lead_hours",
+          "open_is_dfs",
+          "open_is_exchange"
+        ],
+        "fit_end_date": "2025-07-31",
+        "val_start_date": "2024-10-01",
+        "grade_start_date": "2025-08-01",
+        "grade_end_date": "2026-11-26",
+        "max_train_date": "2025-04-07",
+        "min_grade_date": "2025-11-04",
+        "max_grade_date": "2026-11-25",
+        "n_train_full": 19910,
+        "n_train_inner": 13137,
+        "n_val_inner": 663,
+        "n_grade_eval": 782,
+        "n_grade_thin3": 1747,
+        "G_grade_eval": 96,
+        "line_shift_beta": 0.4031,
+        "tuned_glm_hp": {
+          "half_life": 365.0,
+          "lam_main": 30.0,
+          "lam_book": 100.0,
+          "val_ce": 0.691524
+        },
+        "tuned_lgb_hp": {
+          "half_life": 365.0,
+          "num_boost_round": 220,
+          "val_ce": 0.691456
+        },
+        "glm_top_coefs": {
+          "z_open": -0.022,
+          "open_bk_33": -0.00914,
+          "open_bk_10": 0.005,
+          "intercept": 0.00351,
+          "open_lead_hours": 0.0031,
+          "open_hold": 0.00157,
+          "open_bk_12": 0.00087,
+          "open_bk_19": 0.00072,
+          "open_bk_13": 0.00051,
+          "open_is_dfs": 0.0,
+          "open_is_exchange": 0.0
+        },
+        "open_asof_audit": {
+          "label": "ncaab/props/rebounds:fold2_2025_26_partial:eval",
+          "n_rows": 782,
+          "n_inj_covered": 0,
+          "n_inj_uncovered": 782,
+          "pct_inj_covered": 0.0,
+          "n_has_form": 0,
+          "violations": {
+            "open_ts_missing": 0,
+            "inj_cov_missing_ts": 0,
+            "inj_leaked_gt_open": 0,
+            "uncov_has_ts": 0,
+            "uncov_nonzero": 0,
+            "pb_missing_ts": 0,
+            "pb_leaked_gt_open": 0,
+            "inj_min_leaked_gt_open": 0,
+            "max_feature_leaked_gt_open": 0
+          },
+          "inj_age_at_open_hours": {},
+          "max_feature_age_at_open_hours": {}
+        }
+      },
+      "fold2_grades": {
+        "p_open_ctrl": {
+          "model": "p_open_ctrl",
+          "n": 782,
+          "G": 96,
+          "ce_model": 0.6909895783921639,
+          "ce_open": 0.6909895783921639,
+          "ce_calib": 0.6908674549788322,
+          "gain_vs_open": {
+            "n": 782,
+            "G": 96,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "gain_vs_calib": {
+            "n": 782,
+            "G": 96,
+            "mean": -0.00012212341333164668,
+            "se": 2.17944024545357e-05,
+            "z": -5.6034302195897645,
+            "ci_lo": -0.00016539077267539682,
+            "ci_hi": -7.885605398789656e-05
+          },
+          "gain_vs_glm": {
+            "n": 782,
+            "G": 96,
+            "mean": -0.00010395697373759862,
+            "se": 2.9981226767217336e-05,
+            "z": -3.4674022695852225,
+            "ci_lo": -0.00016347723426365338,
+            "ci_hi": -4.4436713211543846e-05
+          },
+          "same_line_n": 723,
+          "same_line_gain_vs_open": {
+            "n": 723,
+            "G": 96,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "same_line_gain_vs_calib": {
+            "n": 723,
+            "G": 96,
+            "mean": -0.00014612870580786667,
+            "se": 2.2776575526636135e-05,
+            "z": -6.41574523075148,
+            "ci_lo": -0.00019134592522862388,
+            "ci_hi": -0.00010091148638710946
+          },
+          "bin_gain_vs_open": {
+            "n": 782,
+            "G": 96,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "bin_gain_vs_calib": {
+            "n": 782,
+            "G": 96,
+            "mean": -0.000247686034760385,
+            "se": 0.00030209784328389836,
+            "z": -0.8198868024609512,
+            "ci_lo": -0.0008474260812977058,
+            "ci_hi": 0.00035205401177693585
+          },
+          "cal_vs_outcome": {
+            "intercept": -0.30447768086937715,
+            "slope": 0.37716969606392026,
+            "ece": 0.08079969846754374
+          },
+          "cal_vs_close": {
+            "intercept": -0.001078038464314418,
+            "slope": 0.7912767279908286,
+            "ece": 0.007570105162915168
+          }
+        },
+        "p_calib": {
+          "model": "p_calib",
+          "n": 782,
+          "G": 96,
+          "ce_model": 0.6908674549788322,
+          "ce_open": 0.6909895783921639,
+          "ce_calib": 0.6908674549788322,
+          "gain_vs_open": {
+            "n": 782,
+            "G": 96,
+            "mean": 0.00012212341333164668,
+            "se": 2.17944024545357e-05,
+            "z": 5.6034302195897645,
+            "ci_lo": 7.885605398789656e-05,
+            "ci_hi": 0.00016539077267539682
+          },
+          "gain_vs_calib": {
+            "n": 782,
+            "G": 96,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "gain_vs_glm": {
+            "n": 782,
+            "G": 96,
+            "mean": 1.8166439594048058e-05,
+            "se": 1.8625639407340635e-05,
+            "z": 0.9753458228600947,
+            "ci_lo": -1.8810129730375227e-05,
+            "ci_hi": 5.5143008918471346e-05
+          },
+          "same_line_n": 723,
+          "same_line_gain_vs_open": {
+            "n": 723,
+            "G": 96,
+            "mean": 0.00014612870580786667,
+            "se": 2.2776575526636135e-05,
+            "z": 6.41574523075148,
+            "ci_lo": 0.00010091148638710946,
+            "ci_hi": 0.00019134592522862388
+          },
+          "same_line_gain_vs_calib": {
+            "n": 723,
+            "G": 96,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "bin_gain_vs_open": {
+            "n": 782,
+            "G": 96,
+            "mean": 0.000247686034760385,
+            "se": 0.00030209784328389836,
+            "z": 0.8198868024609512,
+            "ci_lo": -0.00035205401177693585,
+            "ci_hi": 0.0008474260812977058
+          },
+          "bin_gain_vs_calib": {
+            "n": 782,
+            "G": 96,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "cal_vs_outcome": {
+            "intercept": -0.30645541455397646,
+            "slope": 0.42562100974211303,
+            "ece": 0.0820003492262178
+          },
+          "cal_vs_close": {
+            "intercept": -0.005227191100696229,
+            "slope": 0.8929243347689727,
+            "ece": 0.00371928838504092
+          }
+        },
+        "p_glm": {
+          "model": "p_glm",
+          "n": 782,
+          "G": 96,
+          "ce_model": 0.6908856214184264,
+          "ce_open": 0.6909895783921639,
+          "ce_calib": 0.6908674549788322,
+          "gain_vs_open": {
+            "n": 782,
+            "G": 96,
+            "mean": 0.00010395697373759862,
+            "se": 2.9981226767217336e-05,
+            "z": 3.4674022695852225,
+            "ci_lo": 4.4436713211543846e-05,
+            "ci_hi": 0.00016347723426365338
+          },
+          "gain_vs_calib": {
+            "n": 782,
+            "G": 96,
+            "mean": -1.8166439594048058e-05,
+            "se": 1.8625639407340635e-05,
+            "z": -0.9753458228600947,
+            "ci_lo": -5.5143008918471346e-05,
+            "ci_hi": 1.8810129730375227e-05
+          },
+          "gain_vs_glm": {
+            "n": 782,
+            "G": 96,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "same_line_n": 723,
+          "same_line_gain_vs_open": {
+            "n": 723,
+            "G": 96,
+            "mean": 0.00014967019472319132,
+            "se": 2.547905609804141e-05,
+            "z": 5.874244090804312,
+            "ci_lo": 9.908787303608769e-05,
+            "ci_hi": 0.00020025251641029494
+          },
+          "same_line_gain_vs_calib": {
+            "n": 723,
+            "G": 96,
+            "mean": 3.5414889153246436e-06,
+            "se": 1.3444553032654387e-05,
+            "z": 0.26341440334409094,
+            "ci_lo": -2.3149323484484985e-05,
+            "ci_hi": 3.0232301315134273e-05
+          },
+          "bin_gain_vs_open": {
+            "n": 782,
+            "G": 96,
+            "mean": 0.0012121852556109198,
+            "se": 0.000507331380051339,
+            "z": 2.3893362470270487,
+            "ci_lo": 0.00020500512425229733,
+            "ci_hi": 0.0022193653869695424
+          },
+          "bin_gain_vs_calib": {
+            "n": 782,
+            "G": 96,
+            "mean": 0.0009644992208505349,
+            "se": 0.0004078773764378125,
+            "z": 2.364679378086537,
+            "ci_lo": 0.00015476024996867238,
+            "ci_hi": 0.0017742381917323974
+          },
+          "cal_vs_outcome": {
+            "intercept": -0.30598293794501824,
+            "slope": 0.5332109150299952,
+            "ece": 0.08083834813397907
+          },
+          "cal_vs_close": {
+            "intercept": -0.0009571414021968131,
+            "slope": 0.8850935026678016,
+            "ece": 0.003599176811014517
+          }
+        },
+        "p_lgb": {
+          "model": "p_lgb",
+          "n": 782,
+          "G": 96,
+          "ce_model": 0.6908784594956722,
+          "ce_open": 0.6909895783921639,
+          "ce_calib": 0.6908674549788322,
+          "gain_vs_open": {
+            "n": 782,
+            "G": 96,
+            "mean": 0.00011111889649170596,
+            "se": 3.192064239282466e-05,
+            "z": 3.4810983790440266,
+            "ci_lo": 4.774840914869285e-05,
+            "ci_hi": 0.00017448938383471906
+          },
+          "gain_vs_calib": {
+            "n": 782,
+            "G": 96,
+            "mean": -1.1004516839940717e-05,
+            "se": 1.6611967975996562e-05,
+            "z": -0.6624451031835407,
+            "ci_lo": -4.39834429345504e-05,
+            "ci_hi": 2.197440925466897e-05
+          },
+          "gain_vs_glm": {
+            "n": 782,
+            "G": 96,
+            "mean": 7.1619227541073396e-06,
+            "se": 1.0707436697742083e-05,
+            "z": 0.6688736955706309,
+            "ci_lo": -1.4095026695096245e-05,
+            "ci_hi": 2.8418872203310923e-05
+          },
+          "same_line_n": 723,
+          "same_line_gain_vs_open": {
+            "n": 723,
+            "G": 96,
+            "mean": 0.0001562396598461096,
+            "se": 2.9030878276807203e-05,
+            "z": 5.381844061222551,
+            "ci_lo": 9.860607961432499e-05,
+            "ci_hi": 0.0002138732400778942
+          },
+          "same_line_gain_vs_calib": {
+            "n": 723,
+            "G": 96,
+            "mean": 1.0110954038242917e-05,
+            "se": 1.3792324967045258e-05,
+            "z": 0.7330855430394485,
+            "ci_lo": -1.727027294330852e-05,
+            "ci_hi": 3.7492181019794355e-05
+          },
+          "bin_gain_vs_open": {
+            "n": 782,
+            "G": 96,
+            "mean": 0.0004829641453276025,
+            "se": 0.00046249477449650196,
+            "z": 1.0442585991450057,
+            "ci_lo": -0.00043520406985933405,
+            "ci_hi": 0.001401132360514539
+          },
+          "bin_gain_vs_calib": {
+            "n": 782,
+            "G": 96,
+            "mean": 0.00023527811056721752,
+            "se": 0.0003100742120375775,
+            "z": 0.7587799998624344,
+            "ci_lo": -0.00038029703004270425,
+            "ci_hi": 0.0008508532511771392
+          },
+          "cal_vs_outcome": {
+            "intercept": -0.30697705266140507,
+            "slope": 0.4621578163543694,
+            "ece": 0.08091187201281731
+          },
+          "cal_vs_close": {
+            "intercept": -0.005019533446608674,
+            "slope": 0.8977548345408836,
+            "ece": 0.00313886890708562
+          }
+        }
+      },
+      "fold2_bets": {
+        "p_glm_1pp": {
+          "model": "p_glm",
+          "threshold": 0.01,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        },
+        "p_lgb_1pp": {
+          "model": "p_lgb",
+          "threshold": 0.01,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        },
+        "p_calib_1pp": {
+          "model": "p_calib",
+          "threshold": 0.01,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        },
+        "p_glm_2pp": {
+          "model": "p_glm",
+          "threshold": 0.02,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        },
+        "p_lgb_2pp": {
+          "model": "p_lgb",
+          "threshold": 0.02,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        },
+        "p_calib_2pp": {
+          "model": "p_calib",
+          "threshold": 0.02,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        }
+      },
+      "recalibrated_gate_grid": {
+        "layer_1_global_close_accuracy": {
+          "delta_ll_open": 0.000104,
+          "z_vs_open": 3.467,
+          "oracle_kl_nats": 0.001621,
+          "oracle_kl_capture_pct": 6.41,
+          "pass": false
+        },
+        "layer_2_feature_value_add": {
+          "delta_ll_calib": -1.8e-05,
+          "z_vs_calib": -0.975,
+          "pass": false
+        },
+        "layer_3_close_target_calibration": {
+          "slope_close": 0.8851,
+          "ece_close": 0.003599,
+          "pass": true
+        },
+        "layer_4_primary_economic_clv": {
+          "raw_ev_at_close_pct": NaN,
+          "raw_ev_ci_lo_pct": NaN,
+          "raw_prob_clv_pp": NaN,
+          "raw_prob_ci_lo_pp": NaN,
+          "pass_raw_leaked": false,
+          "clean_n_bets": 0,
+          "clean_ev_at_close_pct": null,
+          "clean_ev_ci_lo_pct": null,
+          "pass_post_a1_clean": false
+        },
+        "layer_5_control_attribution": {
+          "ev_diff_pp": null,
+          "glm_only_marginal_ev_pct": null,
+          "pass": false
+        },
+        "layer_6_outcome_consistency": {
+          "y_bar_minus_p_close_bar_pp": null,
+          "excess_ece_over_p_close": 0.003949,
+          "roi_100_kill": false,
+          "pass": false
+        },
+        "layer_7_sample_and_fire_rate": {
+          "raw_n_bets": 0,
+          "raw_G_bets": 0,
+          "raw_fire_per_week": 0.0,
+          "pass_raw_leaked": false,
+          "clean_n_bets": 0,
+          "clean_G_bets": 0,
+          "clean_fire_per_week": 0.0,
+          "pass_post_a1_clean": false
+        },
+        "pre_phase2_audit_a1_leakage_free": {
+          "eval_inj_leaked_pct": 0.0,
+          "fired_inj_leaked": 0,
+          "fired_total": 0,
+          "pass": true
+        },
+        "overall_phase2_eligible": false
+      },
+      "garble_test": {
+        "leak": false,
+        "power_ok": true,
+        "note": "panel-only strict train<=2025-07-31"
+      },
+      "headline": {
+        "n_eval": 782,
+        "G_eval": 96,
+        "delta_ll_open": 0.000104,
+        "kl_cap_pct": 6.41,
+        "z_open": 3.467,
+        "delta_ll_calib": -1.8e-05,
+        "z_calib": -0.975,
+        "slope_close": 0.8851,
+        "ece_close": 0.003599,
+        "n_bets_1pp": 0,
+        "G_bets_1pp": 0,
+        "fire_wk_1pp": 0.0,
+        "ev_close_pct_1pp": null,
+        "ev_ci_lo_1pp": null,
+        "ev_ci_hi_1pp": null,
+        "prob_clv_pp_1pp": null,
+        "roi_pct_1pp": null,
+        "n_bets_2pp": 0,
+        "ev_close_pct_2pp": null,
+        "roi_pct_2pp": null
       }
     }
   }
