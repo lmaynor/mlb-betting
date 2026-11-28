@@ -48,7 +48,7 @@ WNBA_TEAM_ALIASES = {
     "CONN": "CON", "CON": "CON",
     "WSH": "WAS", "WAS": "WAS",
     "MIN": "MIN", "SEA": "SEA", "IND": "IND", "CHI": "CHI",
-    "ATL": "ATL", "DAL": "DAL", "TOR": "TOR", "POR": "POR",
+    "ATL": "ATL", "DAL": "DAL", "TOR": "TOR", "POR": "POR", "PDX": "POR",
 }
 
 
