@@ -320,11 +320,19 @@ def assert_open_asof_discipline(df: pd.DataFrame, label: str = "dataset") -> dic
         inj_min_ts = pd.Series(pd.NaT, index=df.index, dtype="datetime64[ns, UTC]")
         n_inj_min_leaked = 0
 
+    if "open_peer_max_upd_utc" in df.columns:
+        peer_ts = pd.to_datetime(df["open_peer_max_upd_utc"], utc=True, errors="coerce")
+        n_peer_leaked = int((peer_ts.notna() & (peer_ts > op_ts)).sum())
+    else:
+        peer_ts = pd.Series(pd.NaT, index=df.index, dtype="datetime64[ns, UTC]")
+        n_peer_leaked = 0
+
     max_ts = pd.concat(
         [
             inj_ts.where(inj_cov, pd.NaT),
             pb_end.where(has_form, pd.NaT),
             inj_min_ts.where(inj_cov, pd.NaT),
+            peer_ts,
         ],
         axis=1,
     ).max(axis=1)
@@ -339,6 +347,7 @@ def assert_open_asof_discipline(df: pd.DataFrame, label: str = "dataset") -> dic
         + n_pb_na
         + n_pb_leaked
         + n_inj_min_leaked
+        + n_peer_leaked
         + n_max_leaked
     )
     if total_viols > 0:
@@ -347,7 +356,7 @@ def assert_open_asof_discipline(df: pd.DataFrame, label: str = "dataset") -> dic
             f"open_na={n_open_na}, inj_cov_na={n_inj_cov_na}, inj_leaked={n_inj_leaked}, "
             f"uncov_has_ts={n_uncov_has_ts}, uncov_nonzero={n_uncov_nonzero}, "
             f"pb_na={n_pb_na}, pb_leaked={n_pb_leaked}, inj_min_leaked={n_inj_min_leaked}, "
-            f"max_leaked={n_max_leaked}"
+            f"peer_leaked={n_peer_leaked}, max_leaked={n_max_leaked}"
         )
 
     def _age_summary(ts_s: pd.Series, mask: np.ndarray) -> dict:
@@ -375,6 +384,7 @@ def assert_open_asof_discipline(df: pd.DataFrame, label: str = "dataset") -> dic
             "pb_missing_ts": n_pb_na,
             "pb_leaked_gt_open": n_pb_leaked,
             "inj_min_leaked_gt_open": n_inj_min_leaked,
+            "peer_leaked_gt_open": n_peer_leaked,
             "max_feature_leaked_gt_open": n_max_leaked,
         },
         "inj_age_at_open_hours": _age_summary(inj_ts, inj_cov),
