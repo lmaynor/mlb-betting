@@ -16,13 +16,24 @@ from modeling.build1.line_move_pairs import (
     grade_line_move_price_clv,
     pair_counts_summary,
 )
-from modeling.build1.models import attach_close_target, grade_bet_rule
+from modeling.build1.models import (
+    DesignPreprocessor,
+    SHARED_OPEN_FEATURES,
+    WeightedOffsetGLM,
+    attach_close_target,
+    grade_bet_rule,
+)
 from modeling.build1.outcome_conjunction import (
     MOD02_CONJUNCTION_MIN_EDGE,
     OpenAsofOutcomeEngine,
     _build_hoopr_cockpit_rows,
     conjunction_availability,
     grade_conjunction_rule,
+)
+from modeling.build1.shrinkage_interactions import (
+    INTERACTION_FEATURES,
+    HierarchicalOffsetGLM,
+    add_predeclared_interactions,
 )
 from nba.props import team_context as _tc
 
@@ -311,3 +322,66 @@ def test_change_c_availability_asof_and_conjunction_rule() -> None:
     res_no = grade_conjunction_rule(conj_unavail, close_col="p_glm")
     assert res_no["available"] is False
     assert res_no["n_conj_fires"] == 0
+
+
+def test_change_d_predeclared_interactions_and_hierarchical_shrinkage() -> None:
+    df_int = pd.DataFrame(
+        {
+            "z_form_l10": [1.5, -2.0, np.nan],
+            "open_cons_dist": [0.04, 0.02, -0.05],
+            "rest_days": [1.0, 3.0, np.nan],
+        }
+    )
+    out_int = add_predeclared_interactions(df_int)
+    for c in INTERACTION_FEATURES:
+        assert c in out_int.columns
+    assert out_int["int_gap_x_side"].tolist() == pytest.approx([1.5, 0.0, 0.0])
+    assert out_int["int_gap_x_cons_dist"].tolist() == pytest.approx([0.06, -0.04, 0.0])
+    assert out_int["int_rest_x_form"].tolist() == pytest.approx([1.5, -6.0, 0.0])
+
+    # Build a synthetic training panel with deep vs rare players and verify shrinkage monotonicity
+    rng = np.random.default_rng(42)
+    n = 120
+    rows = []
+    for i in range(n):
+        nid = 1 if i < 80 else (2 if i < 100 else 3)  # player 1: 80 rows, player 2: 20 rows, player 3: 20 rows
+        bid = 10 if i % 2 == 0 else 11
+        y_t = 0.62 if nid == 1 else (0.68 if nid == 2 else 0.50)
+        d = {c: float(rng.normal(0.0, 0.2)) for c in SHARED_OPEN_FEATURES}
+        d["book_id"] = bid
+        d["open_parent_book_id"] = bid
+        d["native_id"] = nid
+        d["z_open"] = 0.0
+        d["p_close_target"] = y_t
+        rows.append(d)
+    tr = pd.DataFrame(rows)
+    w = np.ones(len(tr))
+
+    prep = DesignPreprocessor.fit(tr, SHARED_OPEN_FEATURES[:6])
+    X_dense, is_bk = prep.transform_glm(tr)
+    pen = np.where(is_bk, 100.0, 100.0)
+    base_glm = WeightedOffsetGLM(penalty=pen, max_iter=30).fit(
+        X_dense, tr["p_close_target"].to_numpy(), tr["z_open"].to_numpy(), w
+    )
+    h_none = HierarchicalOffsetGLM(prep, lam_main=100.0, lam_book=100.0, lam_player=None, lam_pb=None).fit(
+        tr, tr["p_close_target"].to_numpy(), w
+    )
+    assert np.allclose(base_glm.predict(X_dense, tr["z_open"].to_numpy()), h_none.predict(tr), atol=1e-6)
+
+    # Strong player shrinkage must pull player 2 prediction closer to 0.5 than weak shrinkage
+    h_weak = HierarchicalOffsetGLM(
+        prep, lam_main=100.0, lam_book=100.0, lam_player=10.0, lam_pb=50.0, min_cell_obs=15
+    ).fit(tr, tr["p_close_target"].to_numpy(), w)
+    h_strong = HierarchicalOffsetGLM(
+        prep, lam_main=100.0, lam_book=100.0, lam_player=1000.0, lam_pb=5000.0, min_cell_obs=15
+    ).fit(tr, tr["p_close_target"].to_numpy(), w)
+    assert 1 in h_weak.p_vocab and 2 in h_weak.p_vocab
+    p2_mask = tr["native_id"] == 2
+    assert float(h_weak.predict(tr[p2_mask]).mean()) > float(h_strong.predict(tr[p2_mask]).mean())
+
+    # min_cell_obs filtering drops rare players (< min_cell_obs)
+    h_strict = HierarchicalOffsetGLM(
+        prep, lam_main=100.0, lam_book=100.0, lam_player=100.0, lam_pb=300.0, min_cell_obs=30
+    ).fit(tr, tr["p_close_target"].to_numpy(), w)
+    assert 1 in h_strict.p_vocab
+    assert 2 not in h_strict.p_vocab
