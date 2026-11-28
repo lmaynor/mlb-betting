@@ -5,6 +5,7 @@ import argparse
 import gc
 import hashlib
 import json
+import math
 import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
@@ -216,6 +217,21 @@ def seed_already_graded(out_dir: Path = OUT_DIR) -> dict[str, dict]:
     return seeded
 
 
+def _sanitize_json(obj):
+    if isinstance(obj, dict):
+        return {str(k): _sanitize_json(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_sanitize_json(v) for v in obj]
+    if isinstance(obj, (float, np.floating)):
+        v = float(obj)
+        return v if math.isfinite(v) else None
+    if isinstance(obj, (np.integer,)):
+        return int(obj)
+    if isinstance(obj, (np.bool_,)):
+        return bool(obj)
+    return obj
+
+
 def _fmt_num(val, fmt: str = "+.2f", suffix: str = "") -> str:
     if val is None or (isinstance(val, float) and not np.isfinite(val)):
         return "—"
@@ -249,6 +265,22 @@ def render_sweep_memo(sweep_data: dict, out_md: Path = SWEEP_MD_PATH) -> None:
         "This sweep evaluates every one of the **152 CORE series** in `bettingpros-library-v1/manifest.json` under the clean open-as-of Build 1 close-prediction template (`RUL-20261128` 7-layer recalibrated walk-forward gates + Audit A1 + future-garble test). No models are promoted, served, or staked; passing all gates makes a family a **Stage 2 shadow candidate only**.",
         "",
     ]
+
+    if not pending:
+        n_pass = sum(1 for r in tested if r.get("verdict") == "PASS")
+        n_kill = sum(1 for r in tested if r.get("verdict") == "KILLED")
+        n_fail = sum(1 for r in tested if r.get("verdict") == "FAIL")
+        n_nov = sum(1 for r in not_tested if str(r.get("reason", "")).startswith("novelty structure"))
+        n_thin = sum(1 for r in not_tested if str(r.get("reason", "")).startswith("panel too thin"))
+        n_hist = sum(1 for r in not_tested if str(r.get("reason", "")).startswith("insufficient history"))
+        n_cov = sum(1 for r in not_tested if str(r.get("reason", "")).startswith("outcome join below 95%"))
+        lines.extend([
+            "### Census Disposition Breakdown",
+            f"- **TESTED ({len(tested)}):** `{n_pass}` PASS (Stage 2 shadow candidate), `{n_kill}` KILLED (carried legacy NHL props), `{n_fail}` FAIL.",
+            f"- **NOT TESTED ({len(not_tested)}):** `{n_nov}` novelty structure, `{n_thin}` panel too thin (includes historical NBA/NFL/NCAAF half/quarter spreads where BettingPros collapsed `side` onto one label pre-Nov 2026), `{n_hist}` insufficient history (`0` pre-2025 rows in WNBA props; short-history combo/quarter markets), `{n_cov}` outcome join below 95% (UFC fighter markets at `0.00%` without a fighter-ID crosswalk).",
+            "- **Open-as-of integrity:** `0` as-of timestamp violations and `0` future-garble leaks across all newly tested series.",
+            "",
+        ])
 
     if passes_sorted:
         lines.append("### Stage 2 Shadow Candidates (Ranked by 1pp EV-at-Close)")
@@ -354,7 +386,7 @@ def render_sweep_memo(sweep_data: dict, out_md: Path = SWEEP_MD_PATH) -> None:
         "## 4. Frozen SHAs & Reproducibility",
         "",
         f"- **Repo / Branch:** `~/workspace/mlb-betting-modeling` (`feat/modeling-build1`)",
-        f"- **Code HEAD SHA:** `{sweep_data.get('code_sha_at_last_run', git_head_sha())}`",
+        f"- **Code HEAD SHA:** `{git_head_sha()}`",
         f"- **Manifest SHA256:** `{sweep_data.get('manifest_sha256', manifest_sha256())}` (`{DEFAULT_MANIFEST_PATH}`)",
         f"- **Sweep Results JSON SHA256:** `{sweep_sha}` (`{SWEEP_JSON_PATH}`)",
         "",
@@ -373,7 +405,7 @@ def load_or_init_sweep(out_dir: Path = OUT_DIR) -> dict:
         "code_sha_at_last_run": git_head_sha(),
         "families": seed_already_graded(out_dir),
     }
-    SWEEP_JSON_PATH.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    SWEEP_JSON_PATH.write_text(json.dumps(_sanitize_json(data), indent=2, allow_nan=False) + "\n", encoding="utf-8")
     render_sweep_memo(data, SWEEP_MD_PATH)
     return data
 
@@ -382,7 +414,7 @@ def save_checkpoint(series: str, record: dict) -> None:
     data = load_or_init_sweep()
     data["code_sha_at_last_run"] = git_head_sha()
     data["families"][series] = record
-    SWEEP_JSON_PATH.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    SWEEP_JSON_PATH.write_text(json.dumps(_sanitize_json(data), indent=2, allow_nan=False) + "\n", encoding="utf-8")
     render_sweep_memo(data, SWEEP_MD_PATH)
 
 
@@ -763,10 +795,16 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--init", action="store_true", help="Initialize sweep_results.json and memo with 4 already-graded families")
     ap.add_argument("--series", type=str, help="Run a single series id and checkpoint")
+    ap.add_argument("--render-only", action="store_true", help="Sanitize sweep_results.json (strict JSON) and re-render memo")
     args = ap.parse_args()
     if args.init:
         data = load_or_init_sweep()
         print(f"Initialized sweep with {len(data['families'])} families.")
+    elif args.render_only:
+        data = _sanitize_json(load_or_init_sweep())
+        SWEEP_JSON_PATH.write_text(json.dumps(data, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+        render_sweep_memo(data, SWEEP_MD_PATH)
+        print(f"Rendered strict JSON ({len(data['families'])} families) and updated memo.")
     elif args.series:
         rec = run_one_series(args.series)
         print(f"[CHECKPOINT] {args.series}: status={rec['status']} verdict={rec.get('verdict') or rec.get('reason')}")

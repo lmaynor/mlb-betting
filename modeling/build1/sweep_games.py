@@ -69,11 +69,53 @@ ESPN_CFB_SB = "https://site.api.espn.com/apis/site/v2/sports/football/college-fo
 ESPN_CFB_TEAMS = "https://site.api.espn.com/apis/site/v2/sports/football/college-football/teams?limit=1000"
 
 NCAAF_BP_TO_ESPN = {
-    "APP": "APP", "ARM": "ARMY", "CC": "CCU", "CLE": "CLEM", "DUK": "DUKE",
-    "FRE": "FRES", "GSO": "GASO", "KAN": "KU", "LOU": "LOU", "MAR": "MRSH",
-    "MIA": "MIA", "MISS": "MISS", "MIZZ": "MIZ", "NCST": "NCSU", "NW": "NU",
-    "OKLA": "OU", "SCAR": "SC", "TXAM": "TA&M", "ULL": "UL", "UTSA": "UTSA",
-    "WAKE": "WAKE", "WMU": "WMU",
+    "AAM": "AAMU", "ABC": "ARBA", "AF": "AFA", "ALAST": "ALST", "ALCST": "ALCN",
+    "APB": "UAPB", "APP": "APP", "APY": "APSU", "ARI": "ARIZ", "ARKS": "ARST",
+    "ARM": "ARMY", "BAMA": "ALA", "BGN": "BGSU", "BOISE": "BOIS", "BRN": "BRWN",
+    "BSU": "BOWE", "BUC": "BUCK", "BUF": "BUFF", "CATC": "CAT", "CC": "CCU",
+    "CCH": "CHSO", "CGT": "COLG", "CHA": "CLT", "CHS": "CHST", "CHT": "UTC",
+    "CLE": "CLEM", "CMB": "COLU", "CMC": "CMU", "CNCD": "CONC", "COL": "COLO",
+    "CPS": "CP", "CSO": "CNSU", "CSUS": "SAC", "DELST": "DLST", "DLS": "DSU",
+    "DRA": "DRKE", "DRT": "DART", "DUK": "DUKE", "EIL": "EIU", "EKY": "EKU",
+    "ELO": "ELON", "EMC": "EMU", "EW": "EWU", "EWC": "EDW", "FPU": "FP",
+    "FRE": "FRES", "GRA": "GRAM", "GSC": "GVLS", "GSO": "GASO", "GST": "GAST",
+    "GTOWN": "GTWN", "GWB": "GWEB", "HAR": "HARV", "HB": "HCU", "IDA": "IDHO",
+    "IDS": "IDST", "ILS": "ILST", "INDS": "INST", "IOW": "IOWA", "IW": "UIW",
+    "JM": "JMU", "JST": "JKST", "JVS": "JVST", "KAN": "KU", "KCU": "KYCH",
+    "KEN": "UK", "KNT": "KENT", "KST": "KSU", "LEI": "LEH", "LINU": "LIN",
+    "LIUCWP": "LIU", "LUCA": "LNCA", "MAR": "MD", "MC": "MRMK", "MFL": "MIA",
+    "MGN": "MORG", "MHU": "MERC", "MIN": "MINN", "MIS": "MISS", "MISS": "MISS",
+    "MIZST": "MOST", "MIZZ": "MIZ", "MNM": "MONM", "MOH": "M-OH", "MOR": "MORE",
+    "MOS": "MTST", "MSH": "MRSH", "MST": "MRST", "MTS": "MTSU", "MVS": "MVSU",
+    "NAT": "NCAT", "NAV": "NAVY", "NAZ": "NAU", "NC": "UNC", "NCC": "NCCU",
+    "NCST": "NCSU", "NDS": "NDSU", "NFS": "NORF", "NH": "UNH", "NIC": "NICH",
+    "NIL": "NIU", "NM": "UNM", "NMIU": "NMI", "NMS": "NMSU", "NOCO": "UNCO",
+    "NSU": "NESU", "NTX": "UNT", "NW": "NU", "NWS": "NWST", "OHI": "OHIO",
+    "OKL": "OU", "OKLA": "OU", "OKS": "OKST", "ORS": "ORST", "PEN": "PENN",
+    "PIT": "PITT", "PRI": "PRIN", "PRV": "PV", "RCH": "RICH", "RIL": "URI",
+    "RM": "RMU", "RUT": "RUTG", "SAB": "USA", "SAU": "SFA", "SBK": "STBK",
+    "SC": "SC", "SCAR": "SC", "SCH": "SHU", "SCS": "SCST", "SD": "SDAK",
+    "SDG": "USD", "SDS": "SDST", "SDSM": "SDMT", "SEL": "SELA", "SEM": "SEMO",
+    "SHS": "SHSU", "SIL": "SIU", "SJS": "SJSU", "STA": "STAN", "STF": "SFPA",
+    "STHL": "STO", "STU": "STET", "SU": "SOU", "SUT": "SUU", "TAMC": "ETAM",
+    "TEN": "TENN", "TEP": "UTEP", "TNM": "UTM", "TNT": "TNTC", "TRY": "TROY",
+    "TSA": "TLSA", "TSO": "TXSO", "TSU": "TAR", "TT": "TTU", "TUL": "TULN",
+    "TUSKU": "TUSK", "TWN": "TOW", "TWU": "TWES", "TXAM": "TA&M", "UCA": "CARK",
+    "UCONN": "CONN", "ULL": "UL", "UMAINE": "ME", "UMASS": "MASS", "UST": "STMN",
+    "UTH": "UTAH", "UTRGV": "RGV", "UTSA": "UTSA", "UTS": "USU", "UVW": "UVAW",
+    "UWGA": "WES", "VIL": "VILL", "VLB": "UVAL", "WABC": "WAB", "WAKE": "WAKE",
+    "WAS": "WASH", "WBS": "WEB", "WC": "WCU", "WEBI": "WEBB", "WF": "WAKE",
+    "WIL": "WIU", "WKY": "WKU", "WM": "W&M", "WMC": "WMU", "WMU": "WMU",
+    "WSSU": "WNSL", "WST": "WSU", "WVS": "WVSU", "YAL": "YALE",
+}
+
+_ESPN_NCAAF_NAME_CANON = {
+    "Wisconsin Badgers": "WIS",
+    "NC State Wolfpack": "NCSU",
+    "Jacksonville State Gamecocks": "JVST",
+    "Butler Bulldogs": "BUT",
+    "Lincoln (PA) Lions": "LINP",
+    "Tuskegee Golden Tigers": "TUSK",
 }
 
 
@@ -179,108 +221,78 @@ def _load_nfl_games_master(cache_dir: Path, need_periods: bool = False) -> pd.Da
 
 
 def _load_ncaaf_games_master(cache_dir: Path) -> pd.DataFrame:
+    """Load ESPN FBS+FCS NCAAF master with Q1-Q4/OT linescores (2022-2026)."""
     cdir = Path(cache_dir) / "NCAAF"
     cdir.mkdir(parents=True, exist_ok=True)
-    cache_p = cdir / "ncaaf_schedules_2022_2026.parquet"
+    cache_p = cdir / "ncaaf_espn_fbs_fcs_2022_2026.parquet"
     if cache_p.exists():
-        return pd.read_parquet(cache_p)
+        comb = pd.read_parquet(cache_p)
+    else:
+        windows = [
+            ("2022-08-24", "2023-01-12"),
+            ("2023-08-24", "2024-01-12"),
+            ("2024-08-22", "2025-01-22"),
+            ("2025-08-21", "2026-01-22"),
+            ("2026-08-22", "2026-11-27"),
+        ]
+        tasks = [(d8, grp) for a, b in windows for d8 in pd.date_range(a, b, freq="D").strftime("%Y%m%d") for grp in (80, 81)]
 
-    frames = []
-    for yr in (2022, 2023, 2024, 2025):
-        p = cdir / f"schedules_{yr}.parquet"
-        if not p.exists():
-            r = requests.get(f"{CFBF_BASE}/schedules_{yr}.parquet", timeout=30)
-            if r.status_code == 200:
-                p.write_bytes(r.content)
-        if p.exists():
-            df = pd.read_parquet(p)
-            frames.append(df)
-
-    # Also fetch 2026 NCAAF games from ESPN scoreboard (Sep..Nov 2026)
-    days_2026 = pd.date_range("2026-08-25", "2026-11-26", freq="D").strftime("%Y%m%d").tolist()
-
-    def _fetch_cfb(d8: str) -> list[dict]:
-        try:
-            r = requests.get(f"{ESPN_CFB_SB}?dates={d8}&groups=80&limit=200", timeout=10)
-            if r.status_code != 200:
-                return []
-            out = []
-            for ev in r.json().get("events", []):
-                comp = (ev.get("competitions") or [{}])[0]
-                if not comp.get("status", {}).get("type", {}).get("completed", False):
-                    continue
-                teams = comp.get("competitors", [])
-                if len(teams) != 2:
-                    continue
-                h = next((t for t in teams if t.get("homeAway") == "home"), None)
-                a = next((t for t in teams if t.get("homeAway") == "away"), None)
-                if not h or not a:
-                    continue
-                dt_utc = ev.get("date")
-                dt_et = pd.Timestamp(dt_utc).tz_convert("America/New_York").strftime("%Y-%m-%d") if dt_utc else f"{d8[:4]}-{d8[4:6]}-{d8[6:]}"
-                out.append({
-                    "game_id": int(ev["id"]),
-                    "game_date": dt_et,
-                    "start_utc": dt_utc,
-                    "away_abbr": str(a.get("team", {}).get("abbreviation", "")).upper(),
-                    "home_abbr": str(h.get("team", {}).get("abbreviation", "")).upper(),
-                    "away_points": float(a.get("score", np.nan)),
-                    "home_points": float(h.get("score", np.nan)),
-                })
-            return out
-        except Exception:
+        def _fetch_cfb(item: tuple[str, int]) -> list[dict]:
+            d8, grp = item
+            url = f"{ESPN_CFB_SB}?dates={d8}&groups={grp}&limit=200"
+            for _ in range(3):
+                try:
+                    r = requests.get(url, timeout=15)
+                    if r.status_code != 200:
+                        return []
+                    out = []
+                    for ev in r.json().get("events", []):
+                        comp = (ev.get("competitions") or [{}])[0]
+                        if not comp.get("status", {}).get("type", {}).get("completed", False):
+                            continue
+                        teams = comp.get("competitors", [])
+                        if len(teams) != 2:
+                            continue
+                        h = next((t for t in teams if t.get("homeAway") == "home"), None)
+                        a = next((t for t in teams if t.get("homeAway") == "away"), None)
+                        if not h or not a:
+                            continue
+                        dt_utc = ev.get("date")
+                        dt_et = pd.Timestamp(dt_utc).tz_convert("America/New_York").strftime("%Y-%m-%d") if dt_utc else f"{d8[:4]}-{d8[4:6]}-{d8[6:]}"
+                        hl = [float(x.get("value", np.nan)) for x in (h.get("linescores") or [])]
+                        al = [float(x.get("value", np.nan)) for x in (a.get("linescores") or [])]
+                        def _q(lst, i):
+                            return lst[i] if len(lst) > i else np.nan
+                        out.append({
+                            "game_id": int(ev["id"]),
+                            "game_date": dt_et,
+                            "start_utc": dt_utc,
+                            "away_abbr": str(a.get("team", {}).get("abbreviation", "")).upper(),
+                            "home_abbr": str(h.get("team", {}).get("abbreviation", "")).upper(),
+                            "away_name": str(a.get("team", {}).get("displayName", "")),
+                            "home_name": str(h.get("team", {}).get("displayName", "")),
+                            "away_points": float(a.get("score", np.nan)),
+                            "home_points": float(h.get("score", np.nan)),
+                            "away_q1": _q(al, 0), "away_q2": _q(al, 1), "away_q3": _q(al, 2), "away_q4": _q(al, 3),
+                            "away_ot": float(np.nansum(al[4:])) if len(al) > 4 else 0.0,
+                            "home_q1": _q(hl, 0), "home_q2": _q(hl, 1), "home_q3": _q(hl, 2), "home_q4": _q(hl, 3),
+                            "home_ot": float(np.nansum(hl[4:])) if len(hl) > 4 else 0.0,
+                        })
+                    return out
+                except Exception:
+                    pass
             return []
 
-    rows_26 = []
-    with ThreadPoolExecutor(max_workers=16) as pool:
-        for res in pool.map(_fetch_cfb, days_2026):
-            rows_26.extend(res)
+        rows_all = []
+        with ThreadPoolExecutor(max_workers=24) as pool:
+            for res in pool.map(_fetch_cfb, tasks):
+                rows_all.extend(res)
+        comb = pd.DataFrame(rows_all).dropna(subset=["game_id", "game_date", "away_points", "home_points"]).drop_duplicates("game_id")
+        comb.to_parquet(cache_p, index=False)
 
-    # Map ESPN team_id -> ESPN abbreviation for cfbfastR schedules
-    id_to_abbr: dict[int, str] = {}
-    name_to_abbr: dict[str, str] = {}
-    try:
-        tr = requests.get(ESPN_CFB_TEAMS, timeout=15).json()
-        for t_wrap in tr["sports"][0]["leagues"][0]["teams"]:
-            t = t_wrap["team"]
-            tid = int(t["id"])
-            abbr = str(t["abbreviation"]).strip().upper()
-            id_to_abbr[tid] = abbr
-            if t.get("location"):
-                name_to_abbr[str(t["location"]).strip().upper()] = abbr
-            if t.get("displayName"):
-                name_to_abbr[str(t["displayName"]).strip().upper()] = abbr
-    except Exception:
-        pass
-
-    parts = []
-    for df in frames:
-        sub = df[df["completed"].fillna(False).astype(bool)].copy() if "completed" in df.columns else df.copy()
-        g_col = "start_date" if "start_date" in sub.columns else "date"
-        sub["start_utc"] = pd.to_datetime(sub[g_col], utc=True, errors="coerce")
-        sub["game_date"] = sub["start_utc"].dt.tz_convert("America/New_York").dt.strftime("%Y-%m-%d")
-        a_id = pd.to_numeric(sub["away_id"], errors="coerce") if "away_id" in sub.columns else pd.Series(np.nan, index=sub.index)
-        h_id = pd.to_numeric(sub["home_id"], errors="coerce") if "home_id" in sub.columns else pd.Series(np.nan, index=sub.index)
-        a_name = sub["away_team"].astype(str).str.strip().str.upper()
-        h_name = sub["home_team"].astype(str).str.strip().str.upper()
-        sub["away_abbr"] = [id_to_abbr.get(int(i)) if pd.notna(i) and int(i) in id_to_abbr else name_to_abbr.get(nm, nm) for i, nm in zip(a_id, a_name)]
-        sub["home_abbr"] = [id_to_abbr.get(int(i)) if pd.notna(i) and int(i) in id_to_abbr else name_to_abbr.get(nm, nm) for i, nm in zip(h_id, h_name)]
-        ap_col = "away_points" if "away_points" in sub.columns else "away_score"
-        hp_col = "home_points" if "home_points" in sub.columns else "home_score"
-        gid_col = "id" if "id" in sub.columns else "game_id"
-        parts.append(pd.DataFrame({
-            "game_id": pd.to_numeric(sub[gid_col], errors="coerce"),
-            "game_date": sub["game_date"],
-            "start_utc": sub["start_utc"].astype(str),
-            "away_abbr": sub["away_abbr"],
-            "home_abbr": sub["home_abbr"],
-            "away_points": pd.to_numeric(sub[ap_col], errors="coerce"),
-            "home_points": pd.to_numeric(sub[hp_col], errors="coerce"),
-        }))
-    if rows_26:
-        parts.append(pd.DataFrame(rows_26))
-    comb = pd.concat(parts, ignore_index=True).dropna(subset=["game_id", "game_date", "away_points", "home_points"]).drop_duplicates("game_id")
-    comb.to_parquet(cache_p, index=False)
+    if "away_name" in comb.columns:
+        comb["away_abbr"] = [_ESPN_NCAAF_NAME_CANON.get(nm, ab) for nm, ab in zip(comb["away_name"], comb["away_abbr"])]
+        comb["home_abbr"] = [_ESPN_NCAAF_NAME_CANON.get(nm, ab) for nm, ab in zip(comb["home_name"], comb["home_abbr"])]
     return comb
 
 
