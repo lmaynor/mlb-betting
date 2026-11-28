@@ -1,6 +1,6 @@
 {
   "manifest_sha256": "6b620a506d6667f1489775dbbf31ffae00e38f54e5dabc570de0ea8e3a7b71ca",
-  "code_sha_at_last_run": "d330ebefc7a18f0c7cc18e8dea4969490e663747",
+  "code_sha_at_last_run": "41a1294eb46f1c9ae7973169b7d31c2ed7591795",
   "families": {
     "nba/props/points": {
       "series": "nba/props/points",
@@ -10308,6 +10308,6344 @@
         "n_bets_2pp": 1,
         "ev_close_pct_2pp": NaN,
         "roi_pct_2pp": NaN
+      }
+    },
+    "nfl/props/first-touchdown-scored": {
+      "series": "nfl/props/first-touchdown-scored",
+      "sport": "NFL",
+      "family": "props",
+      "status": "NOT TESTED",
+      "reason": "novelty structure (multi-way sides: 1385 distinct outcomes)",
+      "structure": {
+        "compatible": false,
+        "market_kind": "novelty",
+        "reason": "novelty structure (multi-way sides: 1385 distinct outcomes)",
+        "side_counts": {
+          "no touchdown": 8805,
+          "any other player": 2986,
+          "travis kelce": 1042,
+          "noah gray": 1027,
+          "kenny gainwell": 1020,
+          "josh allen": 1017,
+          "patrick mahomes ii": 1007,
+          "jauan jennings": 1001,
+          "dalton schultz": 999,
+          "kyle juszczyk": 988
+        }
+      }
+    },
+    "nfl/props/last-touchdown-scored": {
+      "series": "nfl/props/last-touchdown-scored",
+      "sport": "NFL",
+      "family": "props",
+      "status": "NOT TESTED",
+      "reason": "novelty structure (multi-way sides: 1363 distinct outcomes)",
+      "structure": {
+        "compatible": false,
+        "market_kind": "novelty",
+        "reason": "novelty structure (multi-way sides: 1363 distinct outcomes)",
+        "side_counts": {
+          "no touchdown": 7600,
+          "any other player": 2994,
+          "travis kelce": 946,
+          "noah gray": 934,
+          "patrick mahomes ii": 929,
+          "josh allen": 922,
+          "kenny gainwell": 922,
+          "jauan jennings": 903,
+          "kyle juszczyk": 901,
+          "devonta smith": 900
+        }
+      }
+    },
+    "nfl/props/touchdown-scored": {
+      "series": "nfl/props/touchdown-scored",
+      "sport": "NFL",
+      "family": "props",
+      "status": "NOT TESTED",
+      "reason": "novelty structure (multi-way sides: 2259 distinct outcomes)",
+      "structure": {
+        "compatible": false,
+        "market_kind": "novelty",
+        "reason": "novelty structure (multi-way sides: 2259 distinct outcomes)",
+        "side_counts": {
+          "travis kelce": 994,
+          "noah gray": 980,
+          "josh allen": 974,
+          "patrick mahomes ii": 968,
+          "kenny gainwell": 961,
+          "jauan jennings": 953,
+          "dalton schultz": 943,
+          "samaje perine": 940,
+          "charlie woerner": 938,
+          "kyle juszczyk": 937
+        }
+      }
+    },
+    "nfl/props/passing-yards": {
+      "series": "nfl/props/passing-yards",
+      "sport": "NFL",
+      "family": "props",
+      "status": "TESTED",
+      "verdict": "FAIL",
+      "feature_mode": "panel+nfl_pit_form_rest (open_asof; no 2025 injury timestamps)",
+      "walkforward_split": "fit<=2025-03-01, val>=2024-08-01, grade=2025-08-01..2026-03-01",
+      "panel_counts": {
+        "raw_rows": 81083,
+        "market_kind": "ou",
+        "dropped_preseason_rows": 0,
+        "dropped_invalid_or_placeholder_odds": 40,
+        "dropped_late_postgame_rows": 1850,
+        "dropped_open_broken_hold": 21,
+        "dropped_close_broken_hold": 97,
+        "paired_open_close_rows": 3127,
+        "same_line_rows": 909,
+        "passes_train_depth_rows": 2795,
+        "passes_eval_depth_rows": 426,
+        "n_books_ge4_rows": 426
+      },
+      "crosswalk_coverage": {
+        "series": "nfl/props/passing-yards",
+        "n_main_offers": 3131,
+        "n_game_matched": 3131,
+        "n_player_crosswalked": 3049,
+        "n_game_and_player_matched": 3049,
+        "n_played_with_outcome": 3012,
+        "game_match_rate": 1.0,
+        "player_crosswalk_rate": 0.97381,
+        "joint_coverage_rate": 0.97381,
+        "coverage_bar": 0.95,
+        "passes_bar": true,
+        "status": "PASS"
+      },
+      "n_pushes_excluded": 0,
+      "asof_full_audit": {
+        "label": "nfl/props/passing-yards:non_push",
+        "n_rows": 3009,
+        "n_inj_covered": 0,
+        "n_inj_uncovered": 3009,
+        "pct_inj_covered": 0.0,
+        "n_has_form": 2954,
+        "violations": {
+          "open_ts_missing": 0,
+          "inj_cov_missing_ts": 0,
+          "inj_leaked_gt_open": 0,
+          "uncov_has_ts": 0,
+          "uncov_nonzero": 0,
+          "pb_missing_ts": 0,
+          "pb_leaked_gt_open": 0,
+          "inj_min_leaked_gt_open": 0,
+          "max_feature_leaked_gt_open": 0
+        },
+        "inj_age_at_open_hours": {},
+        "max_feature_age_at_open_hours": {
+          "0.0": 0.4408,
+          "0.01": 5.6072,
+          "0.05": 19.9532,
+          "0.25": 53.4165,
+          "0.5": 75.5083,
+          "0.75": 135.1098,
+          "0.95": 5019.4132,
+          "0.99": 6979.5007,
+          "1.0": 24144.3811,
+          "mean": 450.3964
+        }
+      },
+      "fold2_meta": {
+        "fold": "fold2_2025",
+        "series": "nfl/props/passing-yards",
+        "feature_cols": [
+          "z_open",
+          "open_hold",
+          "open_lead_hours",
+          "open_is_dfs",
+          "open_is_exchange",
+          "has_form",
+          "z_form_l10",
+          "z_form_l5",
+          "n_prior_games_log",
+          "usage_ratio",
+          "rest_days",
+          "is_b2b",
+          "games_in_7d",
+          "is_home"
+        ],
+        "fit_end_date": "2025-03-01",
+        "val_start_date": "2024-08-01",
+        "grade_start_date": "2025-08-01",
+        "grade_end_date": "2026-03-01",
+        "max_train_date": "2025-02-09",
+        "min_grade_date": "2025-09-07",
+        "max_grade_date": "2026-02-08",
+        "n_train_full": 1887,
+        "n_train_inner": 1431,
+        "n_val_inner": 456,
+        "n_grade_eval": 136,
+        "n_grade_thin3": 214,
+        "G_grade_eval": 41,
+        "line_shift_beta": 0.05,
+        "tuned_glm_hp": {
+          "half_life": 180.0,
+          "lam_main": 1000.0,
+          "lam_book": 3000.0,
+          "val_ce": 0.693199
+        },
+        "tuned_lgb_hp": {
+          "half_life": 365.0,
+          "num_boost_round": 220,
+          "val_ce": 0.69287
+        },
+        "glm_top_coefs": {
+          "is_home": 0.012,
+          "intercept": -0.00767,
+          "z_form_l10": 0.00628,
+          "z_form_l5": 0.00586,
+          "usage_ratio": 0.00452,
+          "open_lead_hours": 0.00329,
+          "has_form": 0.0029,
+          "n_prior_games_log": 0.00272,
+          "z_open": 0.00161,
+          "open_hold": -0.00105,
+          "is_b2b": 0.00095,
+          "rest_days": 0.00034
+        },
+        "open_asof_audit": {
+          "label": "nfl/props/passing-yards:fold2_2025:eval",
+          "n_rows": 136,
+          "n_inj_covered": 0,
+          "n_inj_uncovered": 136,
+          "pct_inj_covered": 0.0,
+          "n_has_form": 136,
+          "violations": {
+            "open_ts_missing": 0,
+            "inj_cov_missing_ts": 0,
+            "inj_leaked_gt_open": 0,
+            "uncov_has_ts": 0,
+            "uncov_nonzero": 0,
+            "pb_missing_ts": 0,
+            "pb_leaked_gt_open": 0,
+            "inj_min_leaked_gt_open": 0,
+            "max_feature_leaked_gt_open": 0
+          },
+          "inj_age_at_open_hours": {},
+          "max_feature_age_at_open_hours": {
+            "0.0": 0.5147,
+            "0.01": 1.1944,
+            "0.05": 5.5908,
+            "0.25": 20.2536,
+            "0.5": 47.9475,
+            "0.75": 83.9763,
+            "0.95": 771.3277,
+            "0.99": 5694.7925,
+            "1.0": 5916.7931,
+            "mean": 322.3746
+          }
+        }
+      },
+      "fold2_grades": {
+        "p_open_ctrl": {
+          "model": "p_open_ctrl",
+          "n": 136,
+          "G": 41,
+          "ce_model": 0.6929961153999928,
+          "ce_open": 0.6929961153999928,
+          "ce_calib": 0.6928655287022397,
+          "gain_vs_open": {
+            "n": 136,
+            "G": 41,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "gain_vs_calib": {
+            "n": 136,
+            "G": 41,
+            "mean": -0.00013058669775287216,
+            "se": 9.301805849214271e-05,
+            "z": -1.403885437620727,
+            "ci_lo": -0.0003185832066254112,
+            "ci_hi": 5.740981111966692e-05
+          },
+          "gain_vs_glm": {
+            "n": 136,
+            "G": 41,
+            "mean": -6.776787898091546e-06,
+            "se": 6.543382537985311e-05,
+            "z": -0.10356704439563608,
+            "ci_lo": -0.0001390234820669107,
+            "ci_hi": 0.00012546990627072759
+          },
+          "same_line_n": 89,
+          "same_line_gain_vs_open": {
+            "n": 89,
+            "G": 33,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "same_line_gain_vs_calib": {
+            "n": 89,
+            "G": 33,
+            "mean": 5.723572680374333e-06,
+            "se": 2.308388503002062e-06,
+            "z": 2.4794668111242197,
+            "ci_lo": 1.021539168949486e-06,
+            "ci_hi": 1.042560619179918e-05
+          },
+          "bin_gain_vs_open": {
+            "n": 136,
+            "G": 41,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "bin_gain_vs_calib": {
+            "n": 136,
+            "G": 41,
+            "mean": -0.000233463087302634,
+            "se": 0.0002605454052659632,
+            "z": -0.8960552847374771,
+            "ci_lo": -0.0007600449939430468,
+            "ci_hi": 0.0002931188193377787
+          },
+          "cal_vs_outcome": {
+            "intercept": -0.11334613263676946,
+            "slope": 4.353265582949267,
+            "ece": 0.02915095741721634
+          },
+          "cal_vs_close": {
+            "intercept": -0.03425507602100137,
+            "slope": 4.6860350507884805,
+            "ece": 0.009507282817456044
+          }
+        },
+        "p_calib": {
+          "model": "p_calib",
+          "n": 136,
+          "G": 41,
+          "ce_model": 0.6928655287022397,
+          "ce_open": 0.6929961153999928,
+          "ce_calib": 0.6928655287022397,
+          "gain_vs_open": {
+            "n": 136,
+            "G": 41,
+            "mean": 0.00013058669775287216,
+            "se": 9.301805849214271e-05,
+            "z": 1.403885437620727,
+            "ci_lo": -5.740981111966692e-05,
+            "ci_hi": 0.0003185832066254112
+          },
+          "gain_vs_calib": {
+            "n": 136,
+            "G": 41,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "gain_vs_glm": {
+            "n": 136,
+            "G": 41,
+            "mean": 0.0001238099098547806,
+            "se": 6.653389766946458e-05,
+            "z": 1.8608546048190198,
+            "ci_lo": -1.0660113346130153e-05,
+            "ci_hi": 0.00025827993305569134
+          },
+          "same_line_n": 89,
+          "same_line_gain_vs_open": {
+            "n": 89,
+            "G": 33,
+            "mean": -5.723572680374333e-06,
+            "se": 2.308388503002062e-06,
+            "z": -2.4794668111242197,
+            "ci_lo": -1.042560619179918e-05,
+            "ci_hi": -1.021539168949486e-06
+          },
+          "same_line_gain_vs_calib": {
+            "n": 89,
+            "G": 33,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "bin_gain_vs_open": {
+            "n": 136,
+            "G": 41,
+            "mean": 0.000233463087302634,
+            "se": 0.0002605454052659632,
+            "z": 0.8960552847374771,
+            "ci_lo": -0.0002931188193377787,
+            "ci_hi": 0.0007600449939430468
+          },
+          "bin_gain_vs_calib": {
+            "n": 136,
+            "G": 41,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "cal_vs_outcome": {
+            "intercept": -0.10046396916979172,
+            "slope": 2.543405015758886,
+            "ece": 0.027699621742667317
+          },
+          "cal_vs_close": {
+            "intercept": -0.020388182677146496,
+            "slope": 2.737826311097833,
+            "ece": 0.00805594714290711
+          }
+        },
+        "p_glm": {
+          "model": "p_glm",
+          "n": 136,
+          "G": 41,
+          "ce_model": 0.6929893386120947,
+          "ce_open": 0.6929961153999928,
+          "ce_calib": 0.6928655287022397,
+          "gain_vs_open": {
+            "n": 136,
+            "G": 41,
+            "mean": 6.776787898091546e-06,
+            "se": 6.543382537985311e-05,
+            "z": 0.10356704439563608,
+            "ci_lo": -0.00012546990627072759,
+            "ci_hi": 0.0001390234820669107
+          },
+          "gain_vs_calib": {
+            "n": 136,
+            "G": 41,
+            "mean": -0.0001238099098547806,
+            "se": 6.653389766946458e-05,
+            "z": -1.8608546048190198,
+            "ci_lo": -0.00025827993305569134,
+            "ci_hi": 1.0660113346130153e-05
+          },
+          "gain_vs_glm": {
+            "n": 136,
+            "G": 41,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "same_line_n": 89,
+          "same_line_gain_vs_open": {
+            "n": 89,
+            "G": 33,
+            "mean": -3.604226770466697e-05,
+            "se": 5.605902233014561e-06,
+            "z": -6.429342897277986,
+            "ci_lo": -4.746111688327177e-05,
+            "ci_hi": -2.4623418526062173e-05
+          },
+          "same_line_gain_vs_calib": {
+            "n": 89,
+            "G": 33,
+            "mean": -3.031869502429264e-05,
+            "se": 5.903960061125043e-06,
+            "z": -5.135315061483527,
+            "ci_lo": -4.234466813125498e-05,
+            "ci_hi": -1.82927219173303e-05
+          },
+          "bin_gain_vs_open": {
+            "n": 136,
+            "G": 41,
+            "mean": 0.0001500483162726509,
+            "se": 0.0006249009966561626,
+            "z": 0.24011534159100012,
+            "ci_lo": -0.001112923709446982,
+            "ci_hi": 0.001413020341992284
+          },
+          "bin_gain_vs_calib": {
+            "n": 136,
+            "G": 41,
+            "mean": -8.341477102998312e-05,
+            "se": 0.0006546958651673087,
+            "z": -0.12740995547400671,
+            "ci_lo": -0.0014066044722549048,
+            "ci_hi": 0.0012397749301949386
+          },
+          "cal_vs_outcome": {
+            "intercept": -0.11238707001511705,
+            "slope": 2.4476143104621686,
+            "ece": 0.04751513155410421
+          },
+          "cal_vs_close": {
+            "intercept": -0.035561778435173164,
+            "slope": 1.572049593346306,
+            "ece": 0.009206819258631146
+          }
+        },
+        "p_lgb": {
+          "model": "p_lgb",
+          "n": 136,
+          "G": 41,
+          "ce_model": 0.6931760641284928,
+          "ce_open": 0.6929961153999928,
+          "ce_calib": 0.6928655287022397,
+          "gain_vs_open": {
+            "n": 136,
+            "G": 41,
+            "mean": -0.0001799487285000022,
+            "se": 0.0003179890262793123,
+            "z": -0.565896032971718,
+            "ci_lo": -0.0008226285239005751,
+            "ci_hi": 0.0004627310669005708
+          },
+          "gain_vs_calib": {
+            "n": 136,
+            "G": 41,
+            "mean": -0.0003105354262528744,
+            "se": 0.0003086176947252274,
+            "z": -1.006213938994504,
+            "ci_lo": -0.0009342750540750856,
+            "ci_hi": 0.00031320420156933683
+          },
+          "gain_vs_glm": {
+            "n": 136,
+            "G": 41,
+            "mean": -0.00018672551639809375,
+            "se": 0.0002943140104455619,
+            "z": -0.6344431789550556,
+            "ci_lo": -0.0007815563199319624,
+            "ci_hi": 0.00040810528713577487
+          },
+          "same_line_n": 89,
+          "same_line_gain_vs_open": {
+            "n": 89,
+            "G": 33,
+            "mean": -0.00036674531500711444,
+            "se": 3.6915434149899314e-05,
+            "z": -9.934742024647562,
+            "ci_lo": -0.00044193959371535,
+            "ci_hi": -0.00029155103629887886
+          },
+          "same_line_gain_vs_calib": {
+            "n": 89,
+            "G": 33,
+            "mean": -0.0003610217423267401,
+            "se": 3.7288692173546614e-05,
+            "z": -9.681802210881951,
+            "ci_lo": -0.0004369763227490569,
+            "ci_hi": -0.0002850671619044233
+          },
+          "bin_gain_vs_open": {
+            "n": 136,
+            "G": 41,
+            "mean": -0.0008416521700844873,
+            "se": 0.0020183702006607586,
+            "z": -0.41699593553697617,
+            "ci_lo": -0.004920930511167481,
+            "ci_hi": 0.0032376261709985065
+          },
+          "bin_gain_vs_calib": {
+            "n": 136,
+            "G": 41,
+            "mean": -0.0010751152573871214,
+            "se": 0.0019414537148689608,
+            "z": -0.5537681630796368,
+            "ci_lo": -0.004998939581927471,
+            "ci_hi": 0.0028487090671532275
+          },
+          "cal_vs_outcome": {
+            "intercept": -0.12178675619945445,
+            "slope": -0.5833499249808226,
+            "ece": 0.03423358026018568
+          },
+          "cal_vs_close": {
+            "intercept": -0.03642677320697925,
+            "slope": 0.39008951080155696,
+            "ece": 0.008067411287527132
+          }
+        }
+      },
+      "fold2_bets": {
+        "p_glm_1pp": {
+          "model": "p_glm",
+          "threshold": 0.01,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        },
+        "p_lgb_1pp": {
+          "model": "p_lgb",
+          "threshold": 0.01,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        },
+        "p_calib_1pp": {
+          "model": "p_calib",
+          "threshold": 0.01,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        },
+        "p_glm_2pp": {
+          "model": "p_glm",
+          "threshold": 0.02,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        },
+        "p_lgb_2pp": {
+          "model": "p_lgb",
+          "threshold": 0.02,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        },
+        "p_calib_2pp": {
+          "model": "p_calib",
+          "threshold": 0.02,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        }
+      },
+      "recalibrated_gate_grid": {
+        "layer_1_global_close_accuracy": {
+          "delta_ll_open": 7e-06,
+          "z_vs_open": 0.104,
+          "oracle_kl_nats": 0.005548,
+          "oracle_kl_capture_pct": 0.12,
+          "pass": false
+        },
+        "layer_2_feature_value_add": {
+          "delta_ll_calib": -0.000124,
+          "z_vs_calib": -1.861,
+          "pass": false
+        },
+        "layer_3_close_target_calibration": {
+          "slope_close": 1.572,
+          "ece_close": 0.009207,
+          "pass": false
+        },
+        "layer_4_primary_economic_clv": {
+          "raw_ev_at_close_pct": NaN,
+          "raw_ev_ci_lo_pct": NaN,
+          "raw_prob_clv_pp": NaN,
+          "raw_prob_ci_lo_pp": NaN,
+          "pass_raw_leaked": false,
+          "clean_n_bets": 0,
+          "clean_ev_at_close_pct": null,
+          "clean_ev_ci_lo_pct": null,
+          "pass_post_a1_clean": false
+        },
+        "layer_5_control_attribution": {
+          "ev_diff_pp": null,
+          "glm_only_marginal_ev_pct": null,
+          "pass": false
+        },
+        "layer_6_outcome_consistency": {
+          "y_bar_minus_p_close_bar_pp": null,
+          "excess_ece_over_p_close": 0.013763,
+          "roi_100_kill": false,
+          "pass": false
+        },
+        "layer_7_sample_and_fire_rate": {
+          "raw_n_bets": 0,
+          "raw_G_bets": 0,
+          "raw_fire_per_week": 0.0,
+          "pass_raw_leaked": false,
+          "clean_n_bets": 0,
+          "clean_G_bets": 0,
+          "clean_fire_per_week": 0.0,
+          "pass_post_a1_clean": false
+        },
+        "pre_phase2_audit_a1_leakage_free": {
+          "eval_inj_leaked_pct": 0.0,
+          "fired_inj_leaked": 0,
+          "fired_total": 0,
+          "pass": true
+        },
+        "overall_phase2_eligible": false
+      },
+      "garble_test": {
+        "n_checked_before": 64,
+        "leak": false,
+        "n_changed_before": 0,
+        "power_ok": true,
+        "n_changed_after": 63,
+        "cutoff_date": "2025-11-15"
+      },
+      "headline": {
+        "n_eval": 136,
+        "G_eval": 41,
+        "delta_ll_open": 7e-06,
+        "kl_cap_pct": 0.12,
+        "z_open": 0.104,
+        "delta_ll_calib": -0.000124,
+        "z_calib": -1.861,
+        "slope_close": 1.572,
+        "ece_close": 0.009207,
+        "n_bets_1pp": 0,
+        "G_bets_1pp": 0,
+        "fire_wk_1pp": 0.0,
+        "ev_close_pct_1pp": null,
+        "ev_ci_lo_1pp": null,
+        "ev_ci_hi_1pp": null,
+        "prob_clv_pp_1pp": null,
+        "roi_pct_1pp": null,
+        "n_bets_2pp": 0,
+        "ev_close_pct_2pp": null,
+        "roi_pct_2pp": null
+      }
+    },
+    "nfl/props/passing-touchdowns": {
+      "series": "nfl/props/passing-touchdowns",
+      "sport": "NFL",
+      "family": "props",
+      "status": "TESTED",
+      "verdict": "FAIL",
+      "feature_mode": "panel+nfl_pit_form_rest (open_asof; no 2025 injury timestamps)",
+      "walkforward_split": "fit<=2025-03-01, val>=2024-08-01, grade=2025-08-01..2026-03-01",
+      "panel_counts": {
+        "raw_rows": 75582,
+        "market_kind": "ou",
+        "dropped_preseason_rows": 0,
+        "dropped_invalid_or_placeholder_odds": 19,
+        "dropped_late_postgame_rows": 2051,
+        "dropped_open_broken_hold": 0,
+        "dropped_close_broken_hold": 69,
+        "paired_open_close_rows": 3120,
+        "same_line_rows": 3016,
+        "passes_train_depth_rows": 3108,
+        "passes_eval_depth_rows": 2976,
+        "n_books_ge4_rows": 2976
+      },
+      "crosswalk_coverage": {
+        "series": "nfl/props/passing-touchdowns",
+        "n_main_offers": 3126,
+        "n_game_matched": 3126,
+        "n_player_crosswalked": 3126,
+        "n_game_and_player_matched": 3126,
+        "n_played_with_outcome": 3078,
+        "game_match_rate": 1.0,
+        "player_crosswalk_rate": 1.0,
+        "joint_coverage_rate": 1.0,
+        "coverage_bar": 0.95,
+        "passes_bar": true,
+        "status": "PASS"
+      },
+      "n_pushes_excluded": 0,
+      "asof_full_audit": {
+        "label": "nfl/props/passing-touchdowns:non_push",
+        "n_rows": 3076,
+        "n_inj_covered": 0,
+        "n_inj_uncovered": 3076,
+        "pct_inj_covered": 0.0,
+        "n_has_form": 3020,
+        "violations": {
+          "open_ts_missing": 0,
+          "inj_cov_missing_ts": 0,
+          "inj_leaked_gt_open": 0,
+          "uncov_has_ts": 0,
+          "uncov_nonzero": 0,
+          "pb_missing_ts": 0,
+          "pb_leaked_gt_open": 0,
+          "inj_min_leaked_gt_open": 0,
+          "max_feature_leaked_gt_open": 0
+        },
+        "inj_age_at_open_hours": {},
+        "max_feature_age_at_open_hours": {
+          "0.0": 0.4389,
+          "0.01": 5.3923,
+          "0.05": 19.4074,
+          "0.25": 50.5084,
+          "0.5": 74.5156,
+          "0.75": 135.1099,
+          "0.95": 5116.6543,
+          "0.99": 6970.36,
+          "1.0": 24146.5106,
+          "mean": 449.2303
+        }
+      },
+      "fold2_meta": {
+        "fold": "fold2_2025",
+        "series": "nfl/props/passing-touchdowns",
+        "feature_cols": [
+          "z_open",
+          "open_hold",
+          "open_lead_hours",
+          "open_is_dfs",
+          "open_is_exchange",
+          "has_form",
+          "z_form_l10",
+          "z_form_l5",
+          "n_prior_games_log",
+          "usage_ratio",
+          "rest_days",
+          "is_b2b",
+          "games_in_7d",
+          "is_home"
+        ],
+        "fit_end_date": "2025-03-01",
+        "val_start_date": "2024-08-01",
+        "grade_start_date": "2025-08-01",
+        "grade_end_date": "2026-03-01",
+        "max_train_date": "2025-02-09",
+        "min_grade_date": "2025-09-04",
+        "max_grade_date": "2026-02-08",
+        "n_train_full": 2227,
+        "n_train_inner": 1665,
+        "n_val_inner": 558,
+        "n_grade_eval": 505,
+        "n_grade_thin3": 5,
+        "G_grade_eval": 64,
+        "line_shift_beta": 1.0606,
+        "tuned_glm_hp": {
+          "half_life": 365.0,
+          "lam_main": 100.0,
+          "lam_book": 300.0,
+          "val_ce": 0.67316
+        },
+        "tuned_lgb_hp": {
+          "half_life": 180.0,
+          "num_boost_round": 40,
+          "val_ce": 0.673288
+        },
+        "glm_top_coefs": {
+          "z_open": -0.03384,
+          "is_b2b": 0.01122,
+          "open_bk_10": 0.0096,
+          "open_bk_12": -0.00548,
+          "rest_days": 0.00538,
+          "z_form_l10": 0.0051,
+          "usage_ratio": -0.0046,
+          "n_prior_games_log": 0.00404,
+          "intercept": -0.00385,
+          "open_hold": 0.00376,
+          "is_home": 0.00332,
+          "z_form_l5": 0.00259
+        },
+        "open_asof_audit": {
+          "label": "nfl/props/passing-touchdowns:fold2_2025:eval",
+          "n_rows": 505,
+          "n_inj_covered": 0,
+          "n_inj_uncovered": 505,
+          "pct_inj_covered": 0.0,
+          "n_has_form": 502,
+          "violations": {
+            "open_ts_missing": 0,
+            "inj_cov_missing_ts": 0,
+            "inj_leaked_gt_open": 0,
+            "uncov_has_ts": 0,
+            "uncov_nonzero": 0,
+            "pb_missing_ts": 0,
+            "pb_leaked_gt_open": 0,
+            "inj_min_leaked_gt_open": 0,
+            "max_feature_leaked_gt_open": 0
+          },
+          "inj_age_at_open_hours": {},
+          "max_feature_age_at_open_hours": {
+            "0.0": 0.6906,
+            "0.01": 3.019,
+            "0.05": 13.1057,
+            "0.25": 27.5602,
+            "0.5": 46.9862,
+            "0.75": 88.3916,
+            "0.95": 1038.9469,
+            "0.99": 5554.5966,
+            "1.0": 7961.0481,
+            "mean": 319.6378
+          }
+        }
+      },
+      "fold2_grades": {
+        "p_open_ctrl": {
+          "model": "p_open_ctrl",
+          "n": 505,
+          "G": 64,
+          "ce_model": 0.6740470420427271,
+          "ce_open": 0.6740470420427271,
+          "ce_calib": 0.6739515547767566,
+          "gain_vs_open": {
+            "n": 505,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "gain_vs_calib": {
+            "n": 505,
+            "G": 64,
+            "mean": -9.548726597061389e-05,
+            "se": 5.788152727152459e-05,
+            "z": -1.6497019078760526,
+            "ci_lo": -0.0002111542685803214,
+            "ci_hi": 2.017973663909362e-05
+          },
+          "gain_vs_glm": {
+            "n": 505,
+            "G": 64,
+            "mean": -7.091512368451664e-05,
+            "se": 5.2523830378894225e-05,
+            "z": -1.350151410758737,
+            "ci_lo": -0.0001758756233791435,
+            "ci_hi": 3.404537601011022e-05
+          },
+          "same_line_n": 491,
+          "same_line_gain_vs_open": {
+            "n": 491,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "same_line_gain_vs_calib": {
+            "n": 491,
+            "G": 64,
+            "mean": -8.846243816330452e-06,
+            "se": 2.737167180979597e-05,
+            "z": -0.32318975171858133,
+            "ci_lo": -6.354416531041781e-05,
+            "ci_hi": 4.5851677677756906e-05
+          },
+          "bin_gain_vs_open": {
+            "n": 505,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "bin_gain_vs_calib": {
+            "n": 505,
+            "G": 64,
+            "mean": -0.0009164795541651248,
+            "se": 0.0007395978889089958,
+            "z": -1.2391592349148708,
+            "ci_lo": -0.002394448000734722,
+            "ci_hi": 0.0005614888924044725
+          },
+          "cal_vs_outcome": {
+            "intercept": 0.02254943728294155,
+            "slope": 0.7102116261347627,
+            "ece": 0.01813073947097492
+          },
+          "cal_vs_close": {
+            "intercept": 0.0068251404044784554,
+            "slope": 0.9318424022450561,
+            "ece": 0.004753991432515726
+          }
+        },
+        "p_calib": {
+          "model": "p_calib",
+          "n": 505,
+          "G": 64,
+          "ce_model": 0.6739515547767566,
+          "ce_open": 0.6740470420427271,
+          "ce_calib": 0.6739515547767566,
+          "gain_vs_open": {
+            "n": 505,
+            "G": 64,
+            "mean": 9.548726597061389e-05,
+            "se": 5.788152727152459e-05,
+            "z": 1.6497019078760526,
+            "ci_lo": -2.017973663909362e-05,
+            "ci_hi": 0.0002111542685803214
+          },
+          "gain_vs_calib": {
+            "n": 505,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "gain_vs_glm": {
+            "n": 505,
+            "G": 64,
+            "mean": 2.457214228609725e-05,
+            "se": 2.7758821570567495e-05,
+            "z": 0.8852012043678014,
+            "ci_lo": -3.089943627096704e-05,
+            "ci_hi": 8.004372084316155e-05
+          },
+          "same_line_n": 491,
+          "same_line_gain_vs_open": {
+            "n": 491,
+            "G": 64,
+            "mean": 8.846243816330452e-06,
+            "se": 2.737167180979597e-05,
+            "z": 0.32318975171858133,
+            "ci_lo": -4.5851677677756906e-05,
+            "ci_hi": 6.354416531041781e-05
+          },
+          "same_line_gain_vs_calib": {
+            "n": 491,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "bin_gain_vs_open": {
+            "n": 505,
+            "G": 64,
+            "mean": 0.0009164795541651248,
+            "se": 0.0007395978889089958,
+            "z": 1.2391592349148708,
+            "ci_lo": -0.0005614888924044725,
+            "ci_hi": 0.002394448000734722
+          },
+          "bin_gain_vs_calib": {
+            "n": 505,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "cal_vs_outcome": {
+            "intercept": 0.02667863943714691,
+            "slope": 0.7754112108102764,
+            "ece": 0.023217375498745217
+          },
+          "cal_vs_close": {
+            "intercept": 0.01224291380206574,
+            "slope": 1.0173883654110858,
+            "ece": 0.003640788439570389
+          }
+        },
+        "p_glm": {
+          "model": "p_glm",
+          "n": 505,
+          "G": 64,
+          "ce_model": 0.6739761269190426,
+          "ce_open": 0.6740470420427271,
+          "ce_calib": 0.6739515547767566,
+          "gain_vs_open": {
+            "n": 505,
+            "G": 64,
+            "mean": 7.091512368451664e-05,
+            "se": 5.2523830378894225e-05,
+            "z": 1.350151410758737,
+            "ci_lo": -3.404537601011022e-05,
+            "ci_hi": 0.0001758756233791435
+          },
+          "gain_vs_calib": {
+            "n": 505,
+            "G": 64,
+            "mean": -2.457214228609725e-05,
+            "se": 2.7758821570567495e-05,
+            "z": -0.8852012043678014,
+            "ci_lo": -8.004372084316155e-05,
+            "ci_hi": 3.089943627096704e-05
+          },
+          "gain_vs_glm": {
+            "n": 505,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "same_line_n": 491,
+          "same_line_gain_vs_open": {
+            "n": 491,
+            "G": 64,
+            "mean": -1.9003855806921156e-05,
+            "se": 3.523723299780202e-05,
+            "z": -0.5393118071474724,
+            "ci_lo": -8.941984711267861e-05,
+            "ci_hi": 5.141213549883629e-05
+          },
+          "same_line_gain_vs_calib": {
+            "n": 491,
+            "G": 64,
+            "mean": -2.7850099623251606e-05,
+            "se": 2.50174436191212e-05,
+            "z": -1.1132272364537426,
+            "ci_lo": -7.784347147756831e-05,
+            "ci_hi": 2.21432722310651e-05
+          },
+          "bin_gain_vs_open": {
+            "n": 505,
+            "G": 64,
+            "mean": 0.0008721161573007526,
+            "se": 0.0008284888499935088,
+            "z": 1.0526588949357443,
+            "ci_lo": -0.0007834867006676606,
+            "ci_hi": 0.002527719015269166
+          },
+          "bin_gain_vs_calib": {
+            "n": 505,
+            "G": 64,
+            "mean": -4.436339686437213e-05,
+            "se": 0.0006529383975889423,
+            "z": -0.06794423031053097,
+            "ci_lo": -0.0013491566685348822,
+            "ci_hi": 0.001260429874806138
+          },
+          "cal_vs_outcome": {
+            "intercept": 0.015494808118861954,
+            "slope": 0.7602279372463573,
+            "ece": 0.022558488354045197
+          },
+          "cal_vs_close": {
+            "intercept": -0.0025431335476472517,
+            "slope": 0.9963300460689521,
+            "ece": 0.0024372538777814347
+          }
+        },
+        "p_lgb": {
+          "model": "p_lgb",
+          "n": 505,
+          "G": 64,
+          "ce_model": 0.6740128233879886,
+          "ce_open": 0.6740470420427271,
+          "ce_calib": 0.6739515547767566,
+          "gain_vs_open": {
+            "n": 505,
+            "G": 64,
+            "mean": 3.4218654738539674e-05,
+            "se": 1.9510355811557312e-05,
+            "z": 1.7538713834357462,
+            "ci_lo": -4.769680278700458e-06,
+            "ci_hi": 7.32069897557798e-05
+          },
+          "gain_vs_calib": {
+            "n": 505,
+            "G": 64,
+            "mean": -6.126861123207422e-05,
+            "se": 4.5277717705611786e-05,
+            "z": -1.3531735771319695,
+            "ci_lo": -0.00015174891019600743,
+            "ci_hi": 2.9211687731859e-05
+          },
+          "gain_vs_glm": {
+            "n": 505,
+            "G": 64,
+            "mean": -3.669646894597697e-05,
+            "se": 3.996078040364145e-05,
+            "z": -0.9183121194157905,
+            "ci_lo": -0.00011655171653734202,
+            "ci_hi": 4.3158778645388085e-05
+          },
+          "same_line_n": 491,
+          "same_line_gain_vs_open": {
+            "n": 491,
+            "G": 64,
+            "mean": 1.8494495954462306e-05,
+            "se": 1.648826729257641e-05,
+            "z": 1.1216761365088477,
+            "ci_lo": -1.4454677052211825e-05,
+            "ci_hi": 5.144366896113643e-05
+          },
+          "same_line_gain_vs_calib": {
+            "n": 491,
+            "G": 64,
+            "mean": 9.648252138131854e-06,
+            "se": 2.0764590115394246e-05,
+            "z": 0.4646492940392273,
+            "ci_lo": -3.18464701382859e-05,
+            "ci_hi": 5.1142974414549604e-05
+          },
+          "bin_gain_vs_open": {
+            "n": 505,
+            "G": 64,
+            "mean": 9.991575130474079e-05,
+            "se": 0.0002885422667184239,
+            "z": 0.34627769595448665,
+            "ci_lo": -0.0004766899585095188,
+            "ci_hi": 0.0006765214611190003
+          },
+          "bin_gain_vs_calib": {
+            "n": 505,
+            "G": 64,
+            "mean": -0.0008165638028603839,
+            "se": 0.0005522055944060297,
+            "z": -1.4787314926403572,
+            "ci_lo": -0.0019200586299687175,
+            "ci_hi": 0.0002869310242479497
+          },
+          "cal_vs_outcome": {
+            "intercept": 0.020848421306740843,
+            "slope": 0.7245077700786255,
+            "ece": 0.022130403039176752
+          },
+          "cal_vs_close": {
+            "intercept": 0.005301863034462113,
+            "slope": 0.9596597448639356,
+            "ece": 0.002930160013161354
+          }
+        }
+      },
+      "fold2_bets": {
+        "p_glm_1pp": {
+          "model": "p_glm",
+          "threshold": 0.01,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        },
+        "p_lgb_1pp": {
+          "model": "p_lgb",
+          "threshold": 0.01,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        },
+        "p_calib_1pp": {
+          "model": "p_calib",
+          "threshold": 0.01,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        },
+        "p_glm_2pp": {
+          "model": "p_glm",
+          "threshold": 0.02,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        },
+        "p_lgb_2pp": {
+          "model": "p_lgb",
+          "threshold": 0.02,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        },
+        "p_calib_2pp": {
+          "model": "p_calib",
+          "threshold": 0.02,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        }
+      },
+      "recalibrated_gate_grid": {
+        "layer_1_global_close_accuracy": {
+          "delta_ll_open": 7.1e-05,
+          "z_vs_open": 1.35,
+          "oracle_kl_nats": 0.001501,
+          "oracle_kl_capture_pct": 4.73,
+          "pass": false
+        },
+        "layer_2_feature_value_add": {
+          "delta_ll_calib": -2.5e-05,
+          "z_vs_calib": -0.885,
+          "pass": false
+        },
+        "layer_3_close_target_calibration": {
+          "slope_close": 0.9963,
+          "ece_close": 0.002437,
+          "pass": true
+        },
+        "layer_4_primary_economic_clv": {
+          "raw_ev_at_close_pct": NaN,
+          "raw_ev_ci_lo_pct": NaN,
+          "raw_prob_clv_pp": NaN,
+          "raw_prob_ci_lo_pp": NaN,
+          "pass_raw_leaked": false,
+          "clean_n_bets": 0,
+          "clean_ev_at_close_pct": null,
+          "clean_ev_ci_lo_pct": null,
+          "pass_post_a1_clean": false
+        },
+        "layer_5_control_attribution": {
+          "ev_diff_pp": null,
+          "glm_only_marginal_ev_pct": null,
+          "pass": false
+        },
+        "layer_6_outcome_consistency": {
+          "y_bar_minus_p_close_bar_pp": null,
+          "excess_ece_over_p_close": 0.003969,
+          "roi_100_kill": false,
+          "pass": false
+        },
+        "layer_7_sample_and_fire_rate": {
+          "raw_n_bets": 0,
+          "raw_G_bets": 0,
+          "raw_fire_per_week": 0.0,
+          "pass_raw_leaked": false,
+          "clean_n_bets": 0,
+          "clean_G_bets": 0,
+          "clean_fire_per_week": 0.0,
+          "pass_post_a1_clean": false
+        },
+        "pre_phase2_audit_a1_leakage_free": {
+          "eval_inj_leaked_pct": 0.0,
+          "fired_inj_leaked": 0,
+          "fired_total": 0,
+          "pass": true
+        },
+        "overall_phase2_eligible": false
+      },
+      "garble_test": {
+        "n_checked_before": 241,
+        "leak": false,
+        "n_changed_before": 0,
+        "power_ok": true,
+        "n_changed_after": 215,
+        "cutoff_date": "2025-11-15"
+      },
+      "headline": {
+        "n_eval": 505,
+        "G_eval": 64,
+        "delta_ll_open": 7.1e-05,
+        "kl_cap_pct": 4.73,
+        "z_open": 1.35,
+        "delta_ll_calib": -2.5e-05,
+        "z_calib": -0.885,
+        "slope_close": 0.9963,
+        "ece_close": 0.002437,
+        "n_bets_1pp": 0,
+        "G_bets_1pp": 0,
+        "fire_wk_1pp": 0.0,
+        "ev_close_pct_1pp": null,
+        "ev_ci_lo_1pp": null,
+        "ev_ci_hi_1pp": null,
+        "prob_clv_pp_1pp": null,
+        "roi_pct_1pp": null,
+        "n_bets_2pp": 0,
+        "ev_close_pct_2pp": null,
+        "roi_pct_2pp": null
+      }
+    },
+    "nfl/props/passing-attempts": {
+      "series": "nfl/props/passing-attempts",
+      "sport": "NFL",
+      "family": "props",
+      "status": "TESTED",
+      "verdict": "FAIL",
+      "feature_mode": "panel+nfl_pit_form_rest (open_asof; no 2025 injury timestamps)",
+      "walkforward_split": "fit<=2025-03-01, val>=2024-08-01, grade=2025-08-01..2026-03-01",
+      "panel_counts": {
+        "raw_rows": 56253,
+        "market_kind": "ou",
+        "dropped_preseason_rows": 0,
+        "dropped_invalid_or_placeholder_odds": 4,
+        "dropped_late_postgame_rows": 2624,
+        "dropped_open_broken_hold": 0,
+        "dropped_close_broken_hold": 93,
+        "paired_open_close_rows": 2188,
+        "same_line_rows": 1318,
+        "passes_train_depth_rows": 2117,
+        "passes_eval_depth_rows": 1356,
+        "n_books_ge4_rows": 1356
+      },
+      "crosswalk_coverage": {
+        "series": "nfl/props/passing-attempts",
+        "n_main_offers": 2191,
+        "n_game_matched": 2191,
+        "n_player_crosswalked": 2191,
+        "n_game_and_player_matched": 2191,
+        "n_played_with_outcome": 2163,
+        "game_match_rate": 1.0,
+        "player_crosswalk_rate": 1.0,
+        "joint_coverage_rate": 1.0,
+        "coverage_bar": 0.95,
+        "passes_bar": true,
+        "status": "PASS"
+      },
+      "n_pushes_excluded": 0,
+      "asof_full_audit": {
+        "label": "nfl/props/passing-attempts:non_push",
+        "n_rows": 2161,
+        "n_inj_covered": 0,
+        "n_inj_uncovered": 2161,
+        "pct_inj_covered": 0.0,
+        "n_has_form": 2147,
+        "violations": {
+          "open_ts_missing": 0,
+          "inj_cov_missing_ts": 0,
+          "inj_leaked_gt_open": 0,
+          "uncov_has_ts": 0,
+          "uncov_nonzero": 0,
+          "pb_missing_ts": 0,
+          "pb_leaked_gt_open": 0,
+          "inj_min_leaked_gt_open": 0,
+          "max_feature_leaked_gt_open": 0
+        },
+        "inj_age_at_open_hours": {},
+        "max_feature_age_at_open_hours": {
+          "0.0": 0.8556,
+          "0.01": 5.2097,
+          "0.05": 19.0045,
+          "0.25": 59.3589,
+          "0.5": 92.6444,
+          "0.75": 146.3808,
+          "0.95": 5185.322,
+          "0.99": 7103.5075,
+          "1.0": 24155.2269,
+          "mean": 463.2688
+        }
+      },
+      "fold2_meta": {
+        "fold": "fold2_2025",
+        "series": "nfl/props/passing-attempts",
+        "feature_cols": [
+          "z_open",
+          "open_hold",
+          "open_lead_hours",
+          "open_is_dfs",
+          "open_is_exchange",
+          "has_form",
+          "z_form_l10",
+          "z_form_l5",
+          "n_prior_games_log",
+          "usage_ratio",
+          "rest_days",
+          "is_b2b",
+          "games_in_7d",
+          "is_home"
+        ],
+        "fit_end_date": "2025-03-01",
+        "val_start_date": "2024-08-01",
+        "grade_start_date": "2025-08-01",
+        "grade_end_date": "2026-03-01",
+        "max_train_date": "2025-02-09",
+        "min_grade_date": "2025-09-04",
+        "max_grade_date": "2026-02-08",
+        "n_train_full": 1273,
+        "n_train_inner": 719,
+        "n_val_inner": 350,
+        "n_grade_eval": 465,
+        "n_grade_thin3": 16,
+        "G_grade_eval": 64,
+        "line_shift_beta": 0.0592,
+        "tuned_glm_hp": {
+          "half_life": 365.0,
+          "lam_main": 1000.0,
+          "lam_book": 3000.0,
+          "val_ce": 0.693272
+        },
+        "tuned_lgb_hp": {
+          "half_life": 180.0,
+          "num_boost_round": 40,
+          "val_ce": 0.693202
+        },
+        "glm_top_coefs": {
+          "z_open": -0.01566,
+          "intercept": 0.00739,
+          "open_hold": -0.0013,
+          "usage_ratio": 0.00092,
+          "z_form_l5": 0.00067,
+          "z_form_l10": 0.00061,
+          "is_b2b": 0.00054,
+          "rest_days": -0.00052,
+          "is_home": 0.00041,
+          "n_prior_games_log": -0.00037,
+          "open_lead_hours": 0.00036,
+          "open_bk_19": -0.00028
+        },
+        "open_asof_audit": {
+          "label": "nfl/props/passing-attempts:fold2_2025:eval",
+          "n_rows": 465,
+          "n_inj_covered": 0,
+          "n_inj_uncovered": 465,
+          "pct_inj_covered": 0.0,
+          "n_has_form": 462,
+          "violations": {
+            "open_ts_missing": 0,
+            "inj_cov_missing_ts": 0,
+            "inj_leaked_gt_open": 0,
+            "uncov_has_ts": 0,
+            "uncov_nonzero": 0,
+            "pb_missing_ts": 0,
+            "pb_leaked_gt_open": 0,
+            "inj_min_leaked_gt_open": 0,
+            "max_feature_leaked_gt_open": 0
+          },
+          "inj_age_at_open_hours": {},
+          "max_feature_age_at_open_hours": {
+            "0.0": 0.8556,
+            "0.01": 3.7122,
+            "0.05": 14.067,
+            "0.25": 37.6099,
+            "0.5": 66.8733,
+            "0.75": 112.6444,
+            "0.95": 725.845,
+            "0.99": 5460.6628,
+            "1.0": 7961.0478,
+            "mean": 272.1092
+          }
+        }
+      },
+      "fold2_grades": {
+        "p_open_ctrl": {
+          "model": "p_open_ctrl",
+          "n": 465,
+          "G": 64,
+          "ce_model": 0.693110452236913,
+          "ce_open": 0.693110452236913,
+          "ce_calib": 0.6929617419256313,
+          "gain_vs_open": {
+            "n": 465,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "gain_vs_calib": {
+            "n": 465,
+            "G": 64,
+            "mean": -0.0001487103112817512,
+            "se": 7.766991664851502e-05,
+            "z": -1.9146449191482995,
+            "ci_lo": -0.00030392125465468543,
+            "ci_hi": 6.500632091183047e-06
+          },
+          "gain_vs_glm": {
+            "n": 465,
+            "G": 64,
+            "mean": -0.00015923657009619474,
+            "se": 2.557120118385722e-05,
+            "z": -6.227183813199938,
+            "ci_lo": -0.000210336538142851,
+            "ci_hi": -0.0001081366020495385
+          },
+          "same_line_n": 299,
+          "same_line_gain_vs_open": {
+            "n": 299,
+            "G": 57,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "same_line_gain_vs_calib": {
+            "n": 299,
+            "G": 57,
+            "mean": -0.00019738794396404906,
+            "se": 6.737994208108978e-05,
+            "z": -2.9294763080457753,
+            "ci_lo": -0.0003323661875744993,
+            "ci_hi": -6.24097003535988e-05
+          },
+          "bin_gain_vs_open": {
+            "n": 465,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "bin_gain_vs_calib": {
+            "n": 465,
+            "G": 64,
+            "mean": 0.0007280800725573785,
+            "se": 0.0017203456408510067,
+            "z": 0.423217320559616,
+            "ci_lo": -0.002709756368704014,
+            "ci_hi": 0.004165916513818771
+          },
+          "cal_vs_outcome": {
+            "intercept": -0.17419391664917594,
+            "slope": 0.5329029892598839,
+            "ece": 0.04090378579905704
+          },
+          "cal_vs_close": {
+            "intercept": -0.0049287469086327605,
+            "slope": 0.5045079276401302,
+            "ece": 0.00816591724004928
+          }
+        },
+        "p_calib": {
+          "model": "p_calib",
+          "n": 465,
+          "G": 64,
+          "ce_model": 0.6929617419256313,
+          "ce_open": 0.693110452236913,
+          "ce_calib": 0.6929617419256313,
+          "gain_vs_open": {
+            "n": 465,
+            "G": 64,
+            "mean": 0.0001487103112817512,
+            "se": 7.766991664851502e-05,
+            "z": 1.9146449191482995,
+            "ci_lo": -6.500632091183047e-06,
+            "ci_hi": 0.00030392125465468543
+          },
+          "gain_vs_calib": {
+            "n": 465,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "gain_vs_glm": {
+            "n": 465,
+            "G": 64,
+            "mean": -1.0526258814443542e-05,
+            "se": 5.516342857259717e-05,
+            "z": -0.1908195173291411,
+            "ci_lo": -0.00012076157459551152,
+            "ci_hi": 9.970905696662444e-05
+          },
+          "same_line_n": 299,
+          "same_line_gain_vs_open": {
+            "n": 299,
+            "G": 57,
+            "mean": 0.00019738794396404906,
+            "se": 6.737994208108978e-05,
+            "z": 2.9294763080457753,
+            "ci_lo": 6.24097003535988e-05,
+            "ci_hi": 0.0003323661875744993
+          },
+          "same_line_gain_vs_calib": {
+            "n": 299,
+            "G": 57,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "bin_gain_vs_open": {
+            "n": 465,
+            "G": 64,
+            "mean": -0.0007280800725573785,
+            "se": 0.0017203456408510067,
+            "z": -0.423217320559616,
+            "ci_lo": -0.004165916513818771,
+            "ci_hi": 0.002709756368704014
+          },
+          "bin_gain_vs_calib": {
+            "n": 465,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "cal_vs_outcome": {
+            "intercept": -0.18281252160223196,
+            "slope": 2.419888254701791,
+            "ece": 0.045950084851176645
+          },
+          "cal_vs_close": {
+            "intercept": -0.013088120399958216,
+            "slope": 2.290947570393434,
+            "ece": 0.006340101253675657
+          }
+        },
+        "p_glm": {
+          "model": "p_glm",
+          "n": 465,
+          "G": 64,
+          "ce_model": 0.6929512156668167,
+          "ce_open": 0.693110452236913,
+          "ce_calib": 0.6929617419256313,
+          "gain_vs_open": {
+            "n": 465,
+            "G": 64,
+            "mean": 0.00015923657009619474,
+            "se": 2.557120118385722e-05,
+            "z": 6.227183813199938,
+            "ci_lo": 0.0001081366020495385,
+            "ci_hi": 0.000210336538142851
+          },
+          "gain_vs_calib": {
+            "n": 465,
+            "G": 64,
+            "mean": 1.0526258814443542e-05,
+            "se": 5.516342857259717e-05,
+            "z": 0.1908195173291411,
+            "ci_lo": -9.970905696662444e-05,
+            "ci_hi": 0.00012076157459551152
+          },
+          "gain_vs_glm": {
+            "n": 465,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "same_line_n": 299,
+          "same_line_gain_vs_open": {
+            "n": 299,
+            "G": 57,
+            "mean": 0.0001598095571621577,
+            "se": 2.513244031414749e-05,
+            "z": 6.358696376658581,
+            "ci_lo": 0.00010946322936084365,
+            "ci_hi": 0.00021015588496347176
+          },
+          "same_line_gain_vs_calib": {
+            "n": 299,
+            "G": 57,
+            "mean": -3.757838680189136e-05,
+            "se": 4.571067813730314e-05,
+            "z": -0.8220920873021295,
+            "ci_lo": -0.0001291478785326862,
+            "ci_hi": 5.399110492890348e-05
+          },
+          "bin_gain_vs_open": {
+            "n": 465,
+            "G": 64,
+            "mean": -0.00028711642964281955,
+            "se": 0.0004810110791374048,
+            "z": -0.5969019053733736,
+            "ci_lo": -0.001248340370484748,
+            "ci_hi": 0.000674107511199109
+          },
+          "bin_gain_vs_calib": {
+            "n": 465,
+            "G": 64,
+            "mean": 0.00044096364291455894,
+            "se": 0.0012605060354274231,
+            "z": 0.34983064778823786,
+            "ci_lo": -0.0020779566717721463,
+            "ci_hi": 0.002959883957601264
+          },
+          "cal_vs_outcome": {
+            "intercept": -0.17867712040646813,
+            "slope": 0.6838307552231719,
+            "ece": 0.04371139020669463
+          },
+          "cal_vs_close": {
+            "intercept": -0.009398562654243513,
+            "slope": 0.6243511832466665,
+            "ece": 0.004599150126258776
+          }
+        },
+        "p_lgb": {
+          "model": "p_lgb",
+          "n": 465,
+          "G": 64,
+          "ce_model": 0.6931088294581498,
+          "ce_open": 0.693110452236913,
+          "ce_calib": 0.6929617419256313,
+          "gain_vs_open": {
+            "n": 465,
+            "G": 64,
+            "mean": 1.6227787631129454e-06,
+            "se": 1.2388500898547933e-06,
+            "z": 1.309907289350201,
+            "ci_lo": -8.52865597549351e-07,
+            "ci_hi": 4.0984231237752415e-06
+          },
+          "gain_vs_calib": {
+            "n": 465,
+            "G": 64,
+            "mean": -0.00014708753251863824,
+            "se": 7.701888434356154e-05,
+            "z": -1.909759324252457,
+            "ci_lo": -0.00030099749164209325,
+            "ci_hi": 6.822426604816736e-06
+          },
+          "gain_vs_glm": {
+            "n": 465,
+            "G": 64,
+            "mean": -0.0001576137913330818,
+            "se": 2.468025839762552e-05,
+            "z": -6.386229381951924,
+            "ci_lo": -0.00020693335228894483,
+            "ci_hi": -0.00010829423037721874
+          },
+          "same_line_n": 299,
+          "same_line_gain_vs_open": {
+            "n": 299,
+            "G": 57,
+            "mean": 1.5236418170275481e-06,
+            "se": 1.08215646855086e-06,
+            "z": 1.40796812781417,
+            "ci_lo": -6.441780849381511e-07,
+            "ci_hi": 3.6914617189932473e-06
+          },
+          "same_line_gain_vs_calib": {
+            "n": 299,
+            "G": 57,
+            "mean": -0.0001958643021470215,
+            "se": 6.700746731837066e-05,
+            "z": -2.9230220150900057,
+            "ci_lo": -0.00033009638914604963,
+            "ci_hi": -6.163221514799338e-05
+          },
+          "bin_gain_vs_open": {
+            "n": 465,
+            "G": 64,
+            "mean": -5.162320996672744e-05,
+            "se": 2.759943151540541e-05,
+            "z": -1.8704446842650535,
+            "ci_lo": -0.00010677627291448671,
+            "ci_hi": 3.529852981031842e-06
+          },
+          "bin_gain_vs_calib": {
+            "n": 465,
+            "G": 64,
+            "mean": 0.0006764568625906511,
+            "se": 0.0017105858116520534,
+            "z": 0.3954533341635408,
+            "ci_lo": -0.0027418761162943954,
+            "ci_hi": 0.004094789841475698
+          },
+          "cal_vs_outcome": {
+            "intercept": -0.17489038685706929,
+            "slope": 0.5354987620762414,
+            "ece": 0.0412535581478511
+          },
+          "cal_vs_close": {
+            "intercept": -0.005637175708029871,
+            "slope": 0.5044563220254973,
+            "ece": 0.008163913704097676
+          }
+        }
+      },
+      "fold2_bets": {
+        "p_glm_1pp": {
+          "model": "p_glm",
+          "threshold": 0.01,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        },
+        "p_lgb_1pp": {
+          "model": "p_lgb",
+          "threshold": 0.01,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        },
+        "p_calib_1pp": {
+          "model": "p_calib",
+          "threshold": 0.01,
+          "max_edge": 0.08,
+          "n_over_cap": 0,
+          "n_bets": 1,
+          "G": 1,
+          "fire_rate_per_week": 0.04,
+          "win_rate": 0.0,
+          "mean_prob_clv_pp": {
+            "n": 1,
+            "G": 0,
+            "mean": NaN,
+            "se": NaN,
+            "z": NaN,
+            "ci_lo": NaN,
+            "ci_hi": NaN
+          },
+          "mean_ev_at_close_pct": {
+            "n": 1,
+            "G": 0,
+            "mean": NaN,
+            "se": NaN,
+            "z": NaN,
+            "ci_lo": NaN,
+            "ci_hi": NaN
+          },
+          "mean_price_clv_vs_med_pct": {
+            "n": 1,
+            "G": 0,
+            "mean": NaN,
+            "se": NaN,
+            "z": NaN,
+            "ci_lo": NaN,
+            "ci_hi": NaN
+          },
+          "roi_pct": {
+            "n": 1,
+            "G": 0,
+            "mean": NaN,
+            "se": NaN,
+            "z": NaN,
+            "ci_lo": NaN,
+            "ci_hi": NaN
+          }
+        },
+        "p_glm_2pp": {
+          "model": "p_glm",
+          "threshold": 0.02,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        },
+        "p_lgb_2pp": {
+          "model": "p_lgb",
+          "threshold": 0.02,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        },
+        "p_calib_2pp": {
+          "model": "p_calib",
+          "threshold": 0.02,
+          "max_edge": 0.08,
+          "n_over_cap": 0,
+          "n_bets": 1,
+          "G": 1,
+          "fire_rate_per_week": 0.04,
+          "win_rate": 0.0,
+          "mean_prob_clv_pp": {
+            "n": 1,
+            "G": 0,
+            "mean": NaN,
+            "se": NaN,
+            "z": NaN,
+            "ci_lo": NaN,
+            "ci_hi": NaN
+          },
+          "mean_ev_at_close_pct": {
+            "n": 1,
+            "G": 0,
+            "mean": NaN,
+            "se": NaN,
+            "z": NaN,
+            "ci_lo": NaN,
+            "ci_hi": NaN
+          },
+          "mean_price_clv_vs_med_pct": {
+            "n": 1,
+            "G": 0,
+            "mean": NaN,
+            "se": NaN,
+            "z": NaN,
+            "ci_lo": NaN,
+            "ci_hi": NaN
+          },
+          "roi_pct": {
+            "n": 1,
+            "G": 0,
+            "mean": NaN,
+            "se": NaN,
+            "z": NaN,
+            "ci_lo": NaN,
+            "ci_hi": NaN
+          }
+        }
+      },
+      "recalibrated_gate_grid": {
+        "layer_1_global_close_accuracy": {
+          "delta_ll_open": 0.000159,
+          "z_vs_open": 6.227,
+          "oracle_kl_nats": 0.000694,
+          "oracle_kl_capture_pct": 22.96,
+          "pass": false
+        },
+        "layer_2_feature_value_add": {
+          "delta_ll_calib": 1.1e-05,
+          "z_vs_calib": 0.191,
+          "pass": false
+        },
+        "layer_3_close_target_calibration": {
+          "slope_close": 0.6244,
+          "ece_close": 0.004599,
+          "pass": false
+        },
+        "layer_4_primary_economic_clv": {
+          "raw_ev_at_close_pct": NaN,
+          "raw_ev_ci_lo_pct": NaN,
+          "raw_prob_clv_pp": NaN,
+          "raw_prob_ci_lo_pp": NaN,
+          "pass_raw_leaked": false,
+          "clean_n_bets": 0,
+          "clean_ev_at_close_pct": null,
+          "clean_ev_ci_lo_pct": null,
+          "pass_post_a1_clean": false
+        },
+        "layer_5_control_attribution": {
+          "ev_diff_pp": null,
+          "glm_only_marginal_ev_pct": null,
+          "pass": false
+        },
+        "layer_6_outcome_consistency": {
+          "y_bar_minus_p_close_bar_pp": null,
+          "excess_ece_over_p_close": 0.001401,
+          "roi_100_kill": false,
+          "pass": false
+        },
+        "layer_7_sample_and_fire_rate": {
+          "raw_n_bets": 0,
+          "raw_G_bets": 0,
+          "raw_fire_per_week": 0.0,
+          "pass_raw_leaked": false,
+          "clean_n_bets": 0,
+          "clean_G_bets": 0,
+          "clean_fire_per_week": 0.0,
+          "pass_post_a1_clean": false
+        },
+        "pre_phase2_audit_a1_leakage_free": {
+          "eval_inj_leaked_pct": 0.0,
+          "fired_inj_leaked": 0,
+          "fired_total": 0,
+          "pass": true
+        },
+        "overall_phase2_eligible": false
+      },
+      "garble_test": {
+        "n_checked_before": 220,
+        "leak": false,
+        "n_changed_before": 0,
+        "power_ok": true,
+        "n_changed_after": 206,
+        "cutoff_date": "2025-11-15"
+      },
+      "headline": {
+        "n_eval": 465,
+        "G_eval": 64,
+        "delta_ll_open": 0.000159,
+        "kl_cap_pct": 22.96,
+        "z_open": 6.227,
+        "delta_ll_calib": 1.1e-05,
+        "z_calib": 0.191,
+        "slope_close": 0.6244,
+        "ece_close": 0.004599,
+        "n_bets_1pp": 0,
+        "G_bets_1pp": 0,
+        "fire_wk_1pp": 0.0,
+        "ev_close_pct_1pp": null,
+        "ev_ci_lo_1pp": null,
+        "ev_ci_hi_1pp": null,
+        "prob_clv_pp_1pp": null,
+        "roi_pct_1pp": null,
+        "n_bets_2pp": 0,
+        "ev_close_pct_2pp": null,
+        "roi_pct_2pp": null
+      }
+    },
+    "nfl/props/passing-completions": {
+      "series": "nfl/props/passing-completions",
+      "sport": "NFL",
+      "family": "props",
+      "status": "TESTED",
+      "verdict": "FAIL",
+      "feature_mode": "panel+nfl_pit_form_rest (open_asof; no 2025 injury timestamps)",
+      "walkforward_split": "fit<=2025-03-01, val>=2024-08-01, grade=2025-08-01..2026-03-01",
+      "panel_counts": {
+        "raw_rows": 70520,
+        "market_kind": "ou",
+        "dropped_preseason_rows": 0,
+        "dropped_invalid_or_placeholder_odds": 7,
+        "dropped_late_postgame_rows": 2542,
+        "dropped_open_broken_hold": 0,
+        "dropped_close_broken_hold": 80,
+        "paired_open_close_rows": 2987,
+        "same_line_rows": 2105,
+        "passes_train_depth_rows": 2902,
+        "passes_eval_depth_rows": 2143,
+        "n_books_ge4_rows": 2143
+      },
+      "crosswalk_coverage": {
+        "series": "nfl/props/passing-completions",
+        "n_main_offers": 2987,
+        "n_game_matched": 2987,
+        "n_player_crosswalked": 2987,
+        "n_game_and_player_matched": 2987,
+        "n_played_with_outcome": 2957,
+        "game_match_rate": 1.0,
+        "player_crosswalk_rate": 1.0,
+        "joint_coverage_rate": 1.0,
+        "coverage_bar": 0.95,
+        "passes_bar": true,
+        "status": "PASS"
+      },
+      "n_pushes_excluded": 0,
+      "asof_full_audit": {
+        "label": "nfl/props/passing-completions:non_push",
+        "n_rows": 2957,
+        "n_inj_covered": 0,
+        "n_inj_uncovered": 2957,
+        "pct_inj_covered": 0.0,
+        "n_has_form": 2906,
+        "violations": {
+          "open_ts_missing": 0,
+          "inj_cov_missing_ts": 0,
+          "inj_leaked_gt_open": 0,
+          "uncov_has_ts": 0,
+          "uncov_nonzero": 0,
+          "pb_missing_ts": 0,
+          "pb_leaked_gt_open": 0,
+          "inj_min_leaked_gt_open": 0,
+          "max_feature_leaked_gt_open": 0
+        },
+        "inj_age_at_open_hours": {},
+        "max_feature_age_at_open_hours": {
+          "0.0": 0.8556,
+          "0.01": 5.6466,
+          "0.05": 23.0194,
+          "0.25": 67.4362,
+          "0.5": 98.3714,
+          "0.75": 145.3833,
+          "0.95": 5041.8526,
+          "0.99": 6908.7415,
+          "1.0": 24156.4533,
+          "mean": 455.5736
+        }
+      },
+      "fold2_meta": {
+        "fold": "fold2_2025",
+        "series": "nfl/props/passing-completions",
+        "feature_cols": [
+          "z_open",
+          "open_hold",
+          "open_lead_hours",
+          "open_is_dfs",
+          "open_is_exchange",
+          "has_form",
+          "z_form_l10",
+          "z_form_l5",
+          "n_prior_games_log",
+          "usage_ratio",
+          "rest_days",
+          "is_b2b",
+          "games_in_7d",
+          "is_home"
+        ],
+        "fit_end_date": "2025-03-01",
+        "val_start_date": "2024-08-01",
+        "grade_start_date": "2025-08-01",
+        "grade_end_date": "2026-03-01",
+        "max_train_date": "2025-02-09",
+        "min_grade_date": "2025-09-04",
+        "max_grade_date": "2026-02-08",
+        "n_train_full": 2049,
+        "n_train_inner": 1494,
+        "n_val_inner": 491,
+        "n_grade_eval": 474,
+        "n_grade_thin3": 11,
+        "G_grade_eval": 64,
+        "line_shift_beta": 0.1574,
+        "tuned_glm_hp": {
+          "half_life": 180.0,
+          "lam_main": 30.0,
+          "lam_book": 100.0,
+          "val_ce": 0.692923
+        },
+        "tuned_lgb_hp": {
+          "half_life": 180.0,
+          "num_boost_round": 220,
+          "val_ce": 0.693508
+        },
+        "glm_top_coefs": {
+          "z_open": -0.0676,
+          "n_prior_games_log": 0.01558,
+          "z_form_l5": 0.0116,
+          "z_form_l10": 0.01058,
+          "open_bk_10": 0.00803,
+          "is_home": 0.00656,
+          "open_bk_13": -0.0051,
+          "intercept": -0.00427,
+          "has_form": -0.00362,
+          "is_b2b": 0.00355,
+          "open_lead_hours": 0.00249,
+          "rest_days": -0.00161
+        },
+        "open_asof_audit": {
+          "label": "nfl/props/passing-completions:fold2_2025:eval",
+          "n_rows": 474,
+          "n_inj_covered": 0,
+          "n_inj_uncovered": 474,
+          "pct_inj_covered": 0.0,
+          "n_has_form": 471,
+          "violations": {
+            "open_ts_missing": 0,
+            "inj_cov_missing_ts": 0,
+            "inj_leaked_gt_open": 0,
+            "uncov_has_ts": 0,
+            "uncov_nonzero": 0,
+            "pb_missing_ts": 0,
+            "pb_leaked_gt_open": 0,
+            "inj_min_leaked_gt_open": 0,
+            "max_feature_leaked_gt_open": 0
+          },
+          "inj_age_at_open_hours": {},
+          "max_feature_age_at_open_hours": {
+            "0.0": 0.8556,
+            "0.01": 3.7642,
+            "0.05": 13.9614,
+            "0.25": 39.2371,
+            "0.5": 68.0758,
+            "0.75": 111.7275,
+            "0.95": 743.2915,
+            "0.99": 5570.542,
+            "1.0": 7961.0472,
+            "mean": 284.4184
+          }
+        }
+      },
+      "fold2_grades": {
+        "p_open_ctrl": {
+          "model": "p_open_ctrl",
+          "n": 474,
+          "G": 64,
+          "ce_model": 0.6926927692142975,
+          "ce_open": 0.6926927692142975,
+          "ce_calib": 0.6926375221552394,
+          "gain_vs_open": {
+            "n": 474,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "gain_vs_calib": {
+            "n": 474,
+            "G": 64,
+            "mean": -5.524705905797599e-05,
+            "se": 0.00010097000458295335,
+            "z": -0.5471630835926821,
+            "ci_lo": -0.0002570195127945967,
+            "ci_hi": 0.0001465253946786447
+          },
+          "gain_vs_glm": {
+            "n": 474,
+            "G": 64,
+            "mean": 4.093465226903388e-05,
+            "se": 0.00010363914327796457,
+            "z": 0.3949728931977507,
+            "ci_lo": -0.00016617164953543865,
+            "ci_hi": 0.00024804095407350644
+          },
+          "same_line_n": 352,
+          "same_line_gain_vs_open": {
+            "n": 352,
+            "G": 63,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "same_line_gain_vs_calib": {
+            "n": 352,
+            "G": 63,
+            "mean": -0.0001860819775216459,
+            "se": 6.963296182177564e-05,
+            "z": -2.6723260457873312,
+            "ci_lo": -0.00032527628485004806,
+            "ci_hi": -4.6887670193243716e-05
+          },
+          "bin_gain_vs_open": {
+            "n": 474,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "bin_gain_vs_calib": {
+            "n": 474,
+            "G": 64,
+            "mean": -0.0004995310683725871,
+            "se": 0.0016728191419561605,
+            "z": -0.2986163033670488,
+            "ci_lo": -0.0038423933800483413,
+            "ci_hi": 0.002843331243303167
+          },
+          "cal_vs_outcome": {
+            "intercept": -0.14951660486101248,
+            "slope": 0.11866254281538138,
+            "ece": 0.03234286752322366
+          },
+          "cal_vs_close": {
+            "intercept": -0.0006977383335140452,
+            "slope": 0.6273054350352132,
+            "ece": 0.008667780479516236
+          }
+        },
+        "p_calib": {
+          "model": "p_calib",
+          "n": 474,
+          "G": 64,
+          "ce_model": 0.6926375221552394,
+          "ce_open": 0.6926927692142975,
+          "ce_calib": 0.6926375221552394,
+          "gain_vs_open": {
+            "n": 474,
+            "G": 64,
+            "mean": 5.524705905797599e-05,
+            "se": 0.00010097000458295335,
+            "z": 0.5471630835926821,
+            "ci_lo": -0.0001465253946786447,
+            "ci_hi": 0.0002570195127945967
+          },
+          "gain_vs_calib": {
+            "n": 474,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "gain_vs_glm": {
+            "n": 474,
+            "G": 64,
+            "mean": 9.618171132700987e-05,
+            "se": 3.723718384595881e-05,
+            "z": 2.5829480479751172,
+            "ci_lo": 2.1769137158331975e-05,
+            "ci_hi": 0.0001705942854956878
+          },
+          "same_line_n": 352,
+          "same_line_gain_vs_open": {
+            "n": 352,
+            "G": 63,
+            "mean": 0.0001860819775216459,
+            "se": 6.963296182177564e-05,
+            "z": 2.6723260457873312,
+            "ci_lo": 4.6887670193243716e-05,
+            "ci_hi": 0.00032527628485004806
+          },
+          "same_line_gain_vs_calib": {
+            "n": 352,
+            "G": 63,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "bin_gain_vs_open": {
+            "n": 474,
+            "G": 64,
+            "mean": 0.0004995310683725871,
+            "se": 0.0016728191419561605,
+            "z": 0.2986163033670488,
+            "ci_lo": -0.002843331243303167,
+            "ci_hi": 0.0038423933800483413
+          },
+          "bin_gain_vs_calib": {
+            "n": 474,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "cal_vs_outcome": {
+            "intercept": -0.15193335652057496,
+            "slope": 0.37328147610574786,
+            "ece": 0.03779676860906701
+          },
+          "cal_vs_close": {
+            "intercept": -0.013473812528490772,
+            "slope": 1.9733396335810482,
+            "ece": 0.00775516622170563
+          }
+        },
+        "p_glm": {
+          "model": "p_glm",
+          "n": 474,
+          "G": 64,
+          "ce_model": 0.6927337038665665,
+          "ce_open": 0.6926927692142975,
+          "ce_calib": 0.6926375221552394,
+          "gain_vs_open": {
+            "n": 474,
+            "G": 64,
+            "mean": -4.093465226903388e-05,
+            "se": 0.00010363914327796457,
+            "z": -0.3949728931977507,
+            "ci_lo": -0.00024804095407350644,
+            "ci_hi": 0.00016617164953543865
+          },
+          "gain_vs_calib": {
+            "n": 474,
+            "G": 64,
+            "mean": -9.618171132700987e-05,
+            "se": 3.723718384595881e-05,
+            "z": -2.5829480479751172,
+            "ci_lo": -0.0001705942854956878,
+            "ci_hi": -2.1769137158331975e-05
+          },
+          "gain_vs_glm": {
+            "n": 474,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "same_line_n": 352,
+          "same_line_gain_vs_open": {
+            "n": 352,
+            "G": 63,
+            "mean": 2.7236696418116285e-05,
+            "se": 8.397753853660162e-05,
+            "z": 0.3243331120766914,
+            "ci_lo": -0.0001406320111871233,
+            "ci_hi": 0.00019510540402335584
+          },
+          "same_line_gain_vs_calib": {
+            "n": 352,
+            "G": 63,
+            "mean": -0.0001588452811035296,
+            "se": 4.43376398441678e-05,
+            "z": -3.5826282513417143,
+            "ci_lo": -0.00024747496028450526,
+            "ci_hi": -7.021560192255392e-05
+          },
+          "bin_gain_vs_open": {
+            "n": 474,
+            "G": 64,
+            "mean": -0.0005566600754688447,
+            "se": 0.0016057567012835237,
+            "z": -0.34666526692611127,
+            "ci_lo": -0.0037655087930680772,
+            "ci_hi": 0.0026521886421303877
+          },
+          "bin_gain_vs_calib": {
+            "n": 474,
+            "G": 64,
+            "mean": -0.0010561911438414318,
+            "se": 0.0009991404837879118,
+            "z": -1.0570997382042124,
+            "ci_lo": -0.0030528140802686034,
+            "ci_hi": 0.0009404317925857397
+          },
+          "cal_vs_outcome": {
+            "intercept": -0.14728818001582725,
+            "slope": -0.6364493770182741,
+            "ece": 0.03991716653828232
+          },
+          "cal_vs_close": {
+            "intercept": -0.02385387989512795,
+            "slope": 1.1548275467338558,
+            "ece": 0.005657036807697492
+          }
+        },
+        "p_lgb": {
+          "model": "p_lgb",
+          "n": 474,
+          "G": 64,
+          "ce_model": 0.6925922072235875,
+          "ce_open": 0.6926927692142975,
+          "ce_calib": 0.6926375221552394,
+          "gain_vs_open": {
+            "n": 474,
+            "G": 64,
+            "mean": 0.00010056199070996853,
+            "se": 7.949750768021423e-05,
+            "z": 1.2649703574920619,
+            "ci_lo": -5.8301101916757555e-05,
+            "ci_hi": 0.0002594250833366946
+          },
+          "gain_vs_calib": {
+            "n": 474,
+            "G": 64,
+            "mean": 4.5314931651992546e-05,
+            "se": 4.663457159397655e-05,
+            "z": 0.9717025396207466,
+            "ci_lo": -4.7876823447336895e-05,
+            "ci_hi": 0.00013850668675132198
+          },
+          "gain_vs_glm": {
+            "n": 474,
+            "G": 64,
+            "mean": 0.0001414966429790024,
+            "se": 4.983745545293171e-05,
+            "z": 2.8391626677777912,
+            "ci_lo": 4.19044352113376e-05,
+            "ci_hi": 0.0002410888507466672
+          },
+          "same_line_n": 352,
+          "same_line_gain_vs_open": {
+            "n": 352,
+            "G": 63,
+            "mean": 0.00013038608394256787,
+            "se": 6.370275533071904e-05,
+            "z": 2.046788765504033,
+            "ci_lo": 3.0460904799142893e-06,
+            "ci_hi": 0.00025772607740522145
+          },
+          "same_line_gain_vs_calib": {
+            "n": 352,
+            "G": 63,
+            "mean": -5.5695893579078015e-05,
+            "se": 3.089342033929142e-05,
+            "z": -1.8028399888192979,
+            "ci_lo": -0.00011745096090106122,
+            "ci_hi": 6.059173742905185e-06
+          },
+          "bin_gain_vs_open": {
+            "n": 474,
+            "G": 64,
+            "mean": 0.00014147917144616612,
+            "se": 0.001295608557881677,
+            "z": 0.10919900967425292,
+            "ci_lo": -0.002447587937005619,
+            "ci_hi": 0.0027305462798979515
+          },
+          "bin_gain_vs_calib": {
+            "n": 474,
+            "G": 64,
+            "mean": -0.00035805189692642096,
+            "se": 0.0008960352653346879,
+            "z": -0.39959576456254886,
+            "ci_lo": -0.0021486354951730574,
+            "ci_hi": 0.0014325317013202154
+          },
+          "cal_vs_outcome": {
+            "intercept": -0.15233568066804598,
+            "slope": 0.18226904809417535,
+            "ece": 0.03816423896513072
+          },
+          "cal_vs_close": {
+            "intercept": -0.015644792380486664,
+            "slope": 1.0140635950529893,
+            "ece": 0.003904109234545888
+          }
+        }
+      },
+      "fold2_bets": {
+        "p_glm_1pp": {
+          "model": "p_glm",
+          "threshold": 0.01,
+          "max_edge": 0.08,
+          "n_over_cap": 0,
+          "n_bets": 16,
+          "G": 12,
+          "fire_rate_per_week": 0.71,
+          "win_rate": 0.4375,
+          "mean_prob_clv_pp": {
+            "n": 16,
+            "G": 12,
+            "mean": -0.3977336677977288,
+            "se": 0.5261085001845606,
+            "z": -0.7559917158878873,
+            "ci_lo": -1.555690669297444,
+            "ci_hi": 0.7602233337019864
+          },
+          "mean_ev_at_close_pct": {
+            "n": 16,
+            "G": 12,
+            "mean": -0.817707049925539,
+            "se": 1.1159461258498287,
+            "z": -0.732747783234454,
+            "ci_lo": -3.2738879123730706,
+            "ci_hi": 1.6384738125219929
+          },
+          "mean_price_clv_vs_med_pct": {
+            "n": 12,
+            "G": 10,
+            "mean": 6.060433333333332,
+            "se": 1.2479555458332068,
+            "z": 4.8562894356040855,
+            "ci_lo": 3.237361756403246,
+            "ci_hi": 8.883504910263419
+          },
+          "roi_pct": {
+            "n": 16,
+            "G": 12,
+            "mean": -8.797619047619047,
+            "se": 22.891659311984526,
+            "z": -0.38431548048651976,
+            "ci_lo": -59.18182148297164,
+            "ci_hi": 41.58658338773354
+          }
+        },
+        "p_lgb_1pp": {
+          "model": "p_lgb",
+          "threshold": 0.01,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        },
+        "p_calib_1pp": {
+          "model": "p_calib",
+          "threshold": 0.01,
+          "max_edge": 0.08,
+          "n_over_cap": 0,
+          "n_bets": 8,
+          "G": 7,
+          "fire_rate_per_week": 0.35,
+          "win_rate": 0.25,
+          "mean_prob_clv_pp": {
+            "n": 8,
+            "G": 7,
+            "mean": -1.0662616382775922,
+            "se": 0.9301484278657977,
+            "z": -1.1463349357307446,
+            "ci_lo": -3.3422528497462745,
+            "ci_hi": 1.2097295731910898
+          },
+          "mean_ev_at_close_pct": {
+            "n": 8,
+            "G": 7,
+            "mean": -2.2962192681571456,
+            "se": 2.0153875431611614,
+            "z": -1.139343783258428,
+            "ci_lo": -7.227694932168134,
+            "ci_hi": 2.6352563958538435
+          },
+          "mean_price_clv_vs_med_pct": {
+            "n": 4,
+            "G": 4,
+            "mean": 5.220325,
+            "se": 1.9261123506409659,
+            "z": 2.7102910161303915,
+            "ci_lo": -0.9094241338597282,
+            "ci_hi": 11.350074133859728
+          },
+          "roi_pct": {
+            "n": 8,
+            "G": 7,
+            "mean": -46.50000000000001,
+            "se": 36.8318780349758,
+            "z": -1.2624933204829603,
+            "ci_lo": -136.62435886370838,
+            "ci_hi": 43.62435886370836
+          }
+        },
+        "p_glm_2pp": {
+          "model": "p_glm",
+          "threshold": 0.02,
+          "max_edge": 0.08,
+          "n_over_cap": 0,
+          "n_bets": 1,
+          "G": 1,
+          "fire_rate_per_week": 0.04,
+          "win_rate": 0.0,
+          "mean_prob_clv_pp": {
+            "n": 1,
+            "G": 0,
+            "mean": NaN,
+            "se": NaN,
+            "z": NaN,
+            "ci_lo": NaN,
+            "ci_hi": NaN
+          },
+          "mean_ev_at_close_pct": {
+            "n": 1,
+            "G": 0,
+            "mean": NaN,
+            "se": NaN,
+            "z": NaN,
+            "ci_lo": NaN,
+            "ci_hi": NaN
+          },
+          "mean_price_clv_vs_med_pct": {
+            "n": 1,
+            "G": 0,
+            "mean": NaN,
+            "se": NaN,
+            "z": NaN,
+            "ci_lo": NaN,
+            "ci_hi": NaN
+          },
+          "roi_pct": {
+            "n": 1,
+            "G": 0,
+            "mean": NaN,
+            "se": NaN,
+            "z": NaN,
+            "ci_lo": NaN,
+            "ci_hi": NaN
+          }
+        },
+        "p_lgb_2pp": {
+          "model": "p_lgb",
+          "threshold": 0.02,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        },
+        "p_calib_2pp": {
+          "model": "p_calib",
+          "threshold": 0.02,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        }
+      },
+      "recalibrated_gate_grid": {
+        "layer_1_global_close_accuracy": {
+          "delta_ll_open": -4.1e-05,
+          "z_vs_open": -0.395,
+          "oracle_kl_nats": 0.001205,
+          "oracle_kl_capture_pct": -3.4,
+          "pass": false
+        },
+        "layer_2_feature_value_add": {
+          "delta_ll_calib": -9.6e-05,
+          "z_vs_calib": -2.583,
+          "pass": false
+        },
+        "layer_3_close_target_calibration": {
+          "slope_close": 1.1548,
+          "ece_close": 0.005657,
+          "pass": true
+        },
+        "layer_4_primary_economic_clv": {
+          "raw_ev_at_close_pct": -0.818,
+          "raw_ev_ci_lo_pct": -3.274,
+          "raw_prob_clv_pp": -0.398,
+          "raw_prob_ci_lo_pp": -1.556,
+          "pass_raw_leaked": false,
+          "clean_n_bets": 16,
+          "clean_ev_at_close_pct": -0.818,
+          "clean_ev_ci_lo_pct": -3.274,
+          "pass_post_a1_clean": false
+        },
+        "layer_5_control_attribution": {
+          "ev_diff_pp": 1.4785,
+          "glm_only_marginal_ev_pct": -0.8739,
+          "pass": true
+        },
+        "layer_6_outcome_consistency": {
+          "y_bar_minus_p_close_bar_pp": -3.258,
+          "excess_ece_over_p_close": 0.005657,
+          "roi_100_kill": false,
+          "pass": false
+        },
+        "layer_7_sample_and_fire_rate": {
+          "raw_n_bets": 16,
+          "raw_G_bets": 12,
+          "raw_fire_per_week": 0.71,
+          "pass_raw_leaked": false,
+          "clean_n_bets": 16,
+          "clean_G_bets": 12,
+          "clean_fire_per_week": 0.71,
+          "pass_post_a1_clean": false
+        },
+        "pre_phase2_audit_a1_leakage_free": {
+          "eval_inj_leaked_pct": 0.0,
+          "fired_inj_leaked": 0,
+          "fired_total": 16,
+          "pass": true
+        },
+        "overall_phase2_eligible": false
+      },
+      "garble_test": {
+        "n_checked_before": 223,
+        "leak": false,
+        "n_changed_before": 0,
+        "power_ok": true,
+        "n_changed_after": 209,
+        "cutoff_date": "2025-11-15"
+      },
+      "headline": {
+        "n_eval": 474,
+        "G_eval": 64,
+        "delta_ll_open": -4.1e-05,
+        "kl_cap_pct": -3.4,
+        "z_open": -0.395,
+        "delta_ll_calib": -9.6e-05,
+        "z_calib": -2.583,
+        "slope_close": 1.1548,
+        "ece_close": 0.005657,
+        "n_bets_1pp": 16,
+        "G_bets_1pp": 12,
+        "fire_wk_1pp": 0.71,
+        "ev_close_pct_1pp": -0.817707049925539,
+        "ev_ci_lo_1pp": -3.2738879123730706,
+        "ev_ci_hi_1pp": 1.6384738125219929,
+        "prob_clv_pp_1pp": -0.3977336677977288,
+        "roi_pct_1pp": -8.797619047619047,
+        "n_bets_2pp": 1,
+        "ev_close_pct_2pp": NaN,
+        "roi_pct_2pp": NaN
+      }
+    },
+    "nfl/props/interceptions": {
+      "series": "nfl/props/interceptions",
+      "sport": "NFL",
+      "family": "props",
+      "status": "TESTED",
+      "verdict": "FAIL",
+      "feature_mode": "panel+nfl_pit_form_rest (open_asof; no 2025 injury timestamps)",
+      "walkforward_split": "fit<=2025-03-01, val>=2024-08-01, grade=2025-08-01..2026-03-01",
+      "panel_counts": {
+        "raw_rows": 52206,
+        "market_kind": "ou",
+        "dropped_preseason_rows": 0,
+        "dropped_invalid_or_placeholder_odds": 6,
+        "dropped_late_postgame_rows": 1534,
+        "dropped_open_broken_hold": 0,
+        "dropped_close_broken_hold": 34,
+        "paired_open_close_rows": 3082,
+        "same_line_rows": 3075,
+        "passes_train_depth_rows": 3011,
+        "passes_eval_depth_rows": 2281,
+        "n_books_ge4_rows": 2281
+      },
+      "crosswalk_coverage": {
+        "series": "nfl/props/interceptions",
+        "n_main_offers": 3084,
+        "n_game_matched": 3084,
+        "n_player_crosswalked": 3084,
+        "n_game_and_player_matched": 3084,
+        "n_played_with_outcome": 3050,
+        "game_match_rate": 1.0,
+        "player_crosswalk_rate": 1.0,
+        "joint_coverage_rate": 1.0,
+        "coverage_bar": 0.95,
+        "passes_bar": true,
+        "status": "PASS"
+      },
+      "n_pushes_excluded": 0,
+      "asof_full_audit": {
+        "label": "nfl/props/interceptions:non_push",
+        "n_rows": 3049,
+        "n_inj_covered": 0,
+        "n_inj_uncovered": 3049,
+        "pct_inj_covered": 0.0,
+        "n_has_form": 2995,
+        "violations": {
+          "open_ts_missing": 0,
+          "inj_cov_missing_ts": 0,
+          "inj_leaked_gt_open": 0,
+          "uncov_has_ts": 0,
+          "uncov_nonzero": 0,
+          "pb_missing_ts": 0,
+          "pb_leaked_gt_open": 0,
+          "inj_min_leaked_gt_open": 0,
+          "max_feature_leaked_gt_open": 0
+        },
+        "inj_age_at_open_hours": {},
+        "max_feature_age_at_open_hours": {
+          "0.0": 0.8742,
+          "0.01": 8.6074,
+          "0.05": 23.3677,
+          "0.25": 62.2242,
+          "0.5": 77.4247,
+          "0.75": 133.0749,
+          "0.95": 5101.3681,
+          "0.99": 6978.6156,
+          "1.0": 24187.3842,
+          "mean": 450.7692
+        }
+      },
+      "fold2_meta": {
+        "fold": "fold2_2025",
+        "series": "nfl/props/interceptions",
+        "feature_cols": [
+          "z_open",
+          "open_hold",
+          "open_lead_hours",
+          "open_is_dfs",
+          "open_is_exchange",
+          "has_form",
+          "z_form_l10",
+          "z_form_l5",
+          "n_prior_games_log",
+          "usage_ratio",
+          "rest_days",
+          "is_b2b",
+          "games_in_7d",
+          "is_home"
+        ],
+        "fit_end_date": "2025-03-01",
+        "val_start_date": "2024-08-01",
+        "grade_start_date": "2025-08-01",
+        "grade_end_date": "2026-03-01",
+        "max_train_date": "2025-02-09",
+        "min_grade_date": "2025-09-04",
+        "max_grade_date": "2026-02-08",
+        "n_train_full": 2144,
+        "n_train_inner": 1582,
+        "n_val_inner": 527,
+        "n_grade_eval": 498,
+        "n_grade_thin3": 1,
+        "G_grade_eval": 64,
+        "line_shift_beta": 3.0,
+        "tuned_glm_hp": {
+          "half_life": 180.0,
+          "lam_main": 100.0,
+          "lam_book": 300.0,
+          "val_ce": 0.68846
+        },
+        "tuned_lgb_hp": {
+          "half_life": 365.0,
+          "num_boost_round": 220,
+          "val_ce": 0.688465
+        },
+        "glm_top_coefs": {
+          "z_open": -0.01781,
+          "intercept": 0.00628,
+          "z_form_l10": 0.00485,
+          "n_prior_games_log": -0.00399,
+          "is_home": -0.0035,
+          "z_form_l5": 0.0028,
+          "open_hold": 0.00244,
+          "open_lead_hours": 0.00192,
+          "open_bk_12": -0.00146,
+          "has_form": -0.00134,
+          "is_b2b": -0.00123,
+          "usage_ratio": 0.00086
+        },
+        "open_asof_audit": {
+          "label": "nfl/props/interceptions:fold2_2025:eval",
+          "n_rows": 498,
+          "n_inj_covered": 0,
+          "n_inj_uncovered": 498,
+          "pct_inj_covered": 0.0,
+          "n_has_form": 495,
+          "violations": {
+            "open_ts_missing": 0,
+            "inj_cov_missing_ts": 0,
+            "inj_leaked_gt_open": 0,
+            "uncov_has_ts": 0,
+            "uncov_nonzero": 0,
+            "pb_missing_ts": 0,
+            "pb_leaked_gt_open": 0,
+            "inj_min_leaked_gt_open": 0,
+            "max_feature_leaked_gt_open": 0
+          },
+          "inj_age_at_open_hours": {},
+          "max_feature_age_at_open_hours": {
+            "0.0": 0.9147,
+            "0.01": 7.3517,
+            "0.05": 16.4668,
+            "0.25": 41.2353,
+            "0.5": 64.9364,
+            "0.75": 103.0199,
+            "0.95": 824.1487,
+            "0.99": 5415.5982,
+            "1.0": 7961.9783,
+            "mean": 305.5221
+          }
+        }
+      },
+      "fold2_grades": {
+        "p_open_ctrl": {
+          "model": "p_open_ctrl",
+          "n": 498,
+          "G": 64,
+          "ce_model": 0.685178609055562,
+          "ce_open": 0.685178609055562,
+          "ce_calib": 0.6851662801148207,
+          "gain_vs_open": {
+            "n": 498,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "gain_vs_calib": {
+            "n": 498,
+            "G": 64,
+            "mean": -1.2328940741341791e-05,
+            "se": 4.835927852586151e-05,
+            "z": -0.25494467901849566,
+            "ci_lo": -0.0001089672476266235,
+            "ci_hi": 8.430936614393991e-05
+          },
+          "gain_vs_glm": {
+            "n": 498,
+            "G": 64,
+            "mean": -1.9788842647265496e-05,
+            "se": 5.7500117025598964e-05,
+            "z": -0.3441530847399064,
+            "ci_lo": -0.00013469365769920702,
+            "ci_hi": 9.511597240467604e-05
+          },
+          "same_line_n": 496,
+          "same_line_gain_vs_open": {
+            "n": 496,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "same_line_gain_vs_calib": {
+            "n": 496,
+            "G": 64,
+            "mean": -6.45775100523785e-05,
+            "se": 2.3357055639779222e-05,
+            "z": -2.7647966870617475,
+            "ci_lo": -0.00011125286129126204,
+            "ci_hi": -1.7902158813494953e-05
+          },
+          "bin_gain_vs_open": {
+            "n": 498,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "bin_gain_vs_calib": {
+            "n": 498,
+            "G": 64,
+            "mean": -0.00015042525884639021,
+            "se": 0.0004888881346381548,
+            "z": -0.3076885041559166,
+            "ci_lo": -0.0011273902390511537,
+            "ci_hi": 0.0008265397213583731
+          },
+          "cal_vs_outcome": {
+            "intercept": -0.03570643802750918,
+            "slope": 0.8110906296360522,
+            "ece": 0.013694310826811005
+          },
+          "cal_vs_close": {
+            "intercept": -0.0036200109313057893,
+            "slope": 0.9496514207451232,
+            "ece": 0.005034656389616596
+          }
+        },
+        "p_calib": {
+          "model": "p_calib",
+          "n": 498,
+          "G": 64,
+          "ce_model": 0.6851662801148207,
+          "ce_open": 0.685178609055562,
+          "ce_calib": 0.6851662801148207,
+          "gain_vs_open": {
+            "n": 498,
+            "G": 64,
+            "mean": 1.2328940741341791e-05,
+            "se": 4.835927852586151e-05,
+            "z": 0.25494467901849566,
+            "ci_lo": -8.430936614393991e-05,
+            "ci_hi": 0.0001089672476266235
+          },
+          "gain_vs_calib": {
+            "n": 498,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "gain_vs_glm": {
+            "n": 498,
+            "G": 64,
+            "mean": -7.4599019059237055e-06,
+            "se": 2.516913064414773e-05,
+            "z": -0.296390924716276,
+            "ci_lo": -5.775639609212529e-05,
+            "ci_hi": 4.283659228027788e-05
+          },
+          "same_line_n": 496,
+          "same_line_gain_vs_open": {
+            "n": 496,
+            "G": 64,
+            "mean": 6.45775100523785e-05,
+            "se": 2.3357055639779222e-05,
+            "z": 2.7647966870617475,
+            "ci_lo": 1.7902158813494953e-05,
+            "ci_hi": 0.00011125286129126204
+          },
+          "same_line_gain_vs_calib": {
+            "n": 496,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "bin_gain_vs_open": {
+            "n": 498,
+            "G": 64,
+            "mean": 0.00015042525884639021,
+            "se": 0.0004888881346381548,
+            "z": 0.3076885041559166,
+            "ci_lo": -0.0008265397213583731,
+            "ci_hi": 0.0011273902390511537
+          },
+          "bin_gain_vs_calib": {
+            "n": 498,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "cal_vs_outcome": {
+            "intercept": -0.03915562646125687,
+            "slope": 0.8707300951418653,
+            "ece": 0.013149162060016107
+          },
+          "cal_vs_close": {
+            "intercept": -0.0076584334908119415,
+            "slope": 1.0194792563539365,
+            "ece": 0.0025877890832190125
+          }
+        },
+        "p_glm": {
+          "model": "p_glm",
+          "n": 498,
+          "G": 64,
+          "ce_model": 0.6851588202129146,
+          "ce_open": 0.685178609055562,
+          "ce_calib": 0.6851662801148207,
+          "gain_vs_open": {
+            "n": 498,
+            "G": 64,
+            "mean": 1.9788842647265496e-05,
+            "se": 5.7500117025598964e-05,
+            "z": 0.3441530847399064,
+            "ci_lo": -9.511597240467604e-05,
+            "ci_hi": 0.00013469365769920702
+          },
+          "gain_vs_calib": {
+            "n": 498,
+            "G": 64,
+            "mean": 7.4599019059237055e-06,
+            "se": 2.516913064414773e-05,
+            "z": 0.296390924716276,
+            "ci_lo": -4.283659228027788e-05,
+            "ci_hi": 5.775639609212529e-05
+          },
+          "gain_vs_glm": {
+            "n": 498,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "same_line_n": 496,
+          "same_line_gain_vs_open": {
+            "n": 496,
+            "G": 64,
+            "mean": 9.10297982004281e-05,
+            "se": 2.017195496701263e-05,
+            "z": 4.512690929029432,
+            "ci_lo": 5.071936276794413e-05,
+            "ci_hi": 0.0001313402336329121
+          },
+          "same_line_gain_vs_calib": {
+            "n": 496,
+            "G": 64,
+            "mean": 2.6452288148049614e-05,
+            "se": 1.5669778559369988e-05,
+            "z": 1.688108612883496,
+            "ci_lo": -4.86126563946168e-06,
+            "ci_hi": 5.776584193556091e-05
+          },
+          "bin_gain_vs_open": {
+            "n": 498,
+            "G": 64,
+            "mean": 0.0005317886644244891,
+            "se": 0.0004005961220655419,
+            "z": 1.3274932909547303,
+            "ci_lo": -0.0002687388074756709,
+            "ci_hi": 0.001332316136324649
+          },
+          "bin_gain_vs_calib": {
+            "n": 498,
+            "G": 64,
+            "mean": 0.0003813634055780989,
+            "se": 0.00020921206699101561,
+            "z": 1.8228556844881998,
+            "ci_lo": -3.671354987461287e-05,
+            "ci_hi": 0.0007994403610308107
+          },
+          "cal_vs_outcome": {
+            "intercept": -0.03766774481859543,
+            "slope": 0.8805040506769145,
+            "ece": 0.01287331078821679
+          },
+          "cal_vs_close": {
+            "intercept": -0.006270293171420141,
+            "slope": 1.0001527429717592,
+            "ece": 0.002590701346310223
+          }
+        },
+        "p_lgb": {
+          "model": "p_lgb",
+          "n": 498,
+          "G": 64,
+          "ce_model": 0.685143484498672,
+          "ce_open": 0.685178609055562,
+          "ce_calib": 0.6851662801148207,
+          "gain_vs_open": {
+            "n": 498,
+            "G": 64,
+            "mean": 3.5124556889976175e-05,
+            "se": 3.076427906747291e-05,
+            "z": 1.1417318381796044,
+            "ci_lo": -2.6352949231977114e-05,
+            "ci_hi": 9.660206301192946e-05
+          },
+          "gain_vs_calib": {
+            "n": 498,
+            "G": 64,
+            "mean": 2.2795616148634387e-05,
+            "se": 2.2452887457784507e-05,
+            "z": 1.0152643481375958,
+            "ci_lo": -2.2072899154911844e-05,
+            "ci_hi": 6.766413145218062e-05
+          },
+          "gain_vs_glm": {
+            "n": 498,
+            "G": 64,
+            "mean": 1.5335714242710682e-05,
+            "se": 3.151887801590448e-05,
+            "z": 0.4865564768825925,
+            "ci_lo": -4.7649737551236926e-05,
+            "ci_hi": 7.83211660366583e-05
+          },
+          "same_line_n": 496,
+          "same_line_gain_vs_open": {
+            "n": 496,
+            "G": 64,
+            "mean": 6.571376070852413e-05,
+            "se": 1.7447718979202967e-05,
+            "z": 3.7663238837611086,
+            "ci_lo": 3.0847276497874236e-05,
+            "ci_hi": 0.00010058024491917401
+          },
+          "same_line_gain_vs_calib": {
+            "n": 496,
+            "G": 64,
+            "mean": 1.1362506561456289e-06,
+            "se": 1.4624834783626635e-05,
+            "z": 0.07769323024542667,
+            "ci_lo": -2.8089149619643025e-05,
+            "ci_hi": 3.036165093193428e-05
+          },
+          "bin_gain_vs_open": {
+            "n": 498,
+            "G": 64,
+            "mean": -0.00013876883862818938,
+            "se": 0.00032852960468428164,
+            "z": -0.4223937101849522,
+            "ci_lo": -0.0007952828670871014,
+            "ci_hi": 0.0005177451898307225
+          },
+          "bin_gain_vs_calib": {
+            "n": 498,
+            "G": 64,
+            "mean": -0.0002891940974745796,
+            "se": 0.0003531483836303224,
+            "z": -0.8189025091993895,
+            "ci_lo": -0.0009949048300087208,
+            "ci_hi": 0.0004165166350595616
+          },
+          "cal_vs_outcome": {
+            "intercept": -0.03683898348170875,
+            "slope": 0.8269435586256978,
+            "ece": 0.009552892303995574
+          },
+          "cal_vs_close": {
+            "intercept": -0.004704896043807533,
+            "slope": 0.9867067870701899,
+            "ece": 0.0024744509482399956
+          }
+        }
+      },
+      "fold2_bets": {
+        "p_glm_1pp": {
+          "model": "p_glm",
+          "threshold": 0.01,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        },
+        "p_lgb_1pp": {
+          "model": "p_lgb",
+          "threshold": 0.01,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        },
+        "p_calib_1pp": {
+          "model": "p_calib",
+          "threshold": 0.01,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        },
+        "p_glm_2pp": {
+          "model": "p_glm",
+          "threshold": 0.02,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        },
+        "p_lgb_2pp": {
+          "model": "p_lgb",
+          "threshold": 0.02,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        },
+        "p_calib_2pp": {
+          "model": "p_calib",
+          "threshold": 0.02,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        }
+      },
+      "recalibrated_gate_grid": {
+        "layer_1_global_close_accuracy": {
+          "delta_ll_open": 2e-05,
+          "z_vs_open": 0.344,
+          "oracle_kl_nats": 0.002109,
+          "oracle_kl_capture_pct": 0.94,
+          "pass": false
+        },
+        "layer_2_feature_value_add": {
+          "delta_ll_calib": 7e-06,
+          "z_vs_calib": 0.296,
+          "pass": false
+        },
+        "layer_3_close_target_calibration": {
+          "slope_close": 1.0002,
+          "ece_close": 0.002591,
+          "pass": true
+        },
+        "layer_4_primary_economic_clv": {
+          "raw_ev_at_close_pct": NaN,
+          "raw_ev_ci_lo_pct": NaN,
+          "raw_prob_clv_pp": NaN,
+          "raw_prob_ci_lo_pp": NaN,
+          "pass_raw_leaked": false,
+          "clean_n_bets": 0,
+          "clean_ev_at_close_pct": null,
+          "clean_ev_ci_lo_pct": null,
+          "pass_post_a1_clean": false
+        },
+        "layer_5_control_attribution": {
+          "ev_diff_pp": null,
+          "glm_only_marginal_ev_pct": null,
+          "pass": false
+        },
+        "layer_6_outcome_consistency": {
+          "y_bar_minus_p_close_bar_pp": null,
+          "excess_ece_over_p_close": -0.026856,
+          "roi_100_kill": false,
+          "pass": false
+        },
+        "layer_7_sample_and_fire_rate": {
+          "raw_n_bets": 0,
+          "raw_G_bets": 0,
+          "raw_fire_per_week": 0.0,
+          "pass_raw_leaked": false,
+          "clean_n_bets": 0,
+          "clean_G_bets": 0,
+          "clean_fire_per_week": 0.0,
+          "pass_post_a1_clean": false
+        },
+        "pre_phase2_audit_a1_leakage_free": {
+          "eval_inj_leaked_pct": 0.0,
+          "fired_inj_leaked": 0,
+          "fired_total": 0,
+          "pass": true
+        },
+        "overall_phase2_eligible": false
+      },
+      "garble_test": {
+        "n_checked_before": 238,
+        "leak": false,
+        "n_changed_before": 0,
+        "power_ok": true,
+        "n_changed_after": 216,
+        "cutoff_date": "2025-11-15"
+      },
+      "headline": {
+        "n_eval": 498,
+        "G_eval": 64,
+        "delta_ll_open": 2e-05,
+        "kl_cap_pct": 0.94,
+        "z_open": 0.344,
+        "delta_ll_calib": 7e-06,
+        "z_calib": 0.296,
+        "slope_close": 1.0002,
+        "ece_close": 0.002591,
+        "n_bets_1pp": 0,
+        "G_bets_1pp": 0,
+        "fire_wk_1pp": 0.0,
+        "ev_close_pct_1pp": null,
+        "ev_ci_lo_1pp": null,
+        "ev_ci_hi_1pp": null,
+        "prob_clv_pp_1pp": null,
+        "roi_pct_1pp": null,
+        "n_bets_2pp": 0,
+        "ev_close_pct_2pp": null,
+        "roi_pct_2pp": null
+      }
+    },
+    "nfl/props/rushing-yards": {
+      "series": "nfl/props/rushing-yards",
+      "sport": "NFL",
+      "family": "props",
+      "status": "TESTED",
+      "verdict": "FAIL",
+      "feature_mode": "panel+nfl_pit_form_rest (open_asof; no 2025 injury timestamps)",
+      "walkforward_split": "fit<=2025-03-01, val>=2024-08-01, grade=2025-08-01..2026-03-01",
+      "panel_counts": {
+        "raw_rows": 212104,
+        "market_kind": "ou",
+        "dropped_preseason_rows": 0,
+        "dropped_invalid_or_placeholder_odds": 38,
+        "dropped_late_postgame_rows": 6214,
+        "dropped_open_broken_hold": 45,
+        "dropped_close_broken_hold": 259,
+        "paired_open_close_rows": 8712,
+        "same_line_rows": 3850,
+        "passes_train_depth_rows": 8262,
+        "passes_eval_depth_rows": 3485,
+        "n_books_ge4_rows": 3486
+      },
+      "crosswalk_coverage": {
+        "series": "nfl/props/rushing-yards",
+        "n_main_offers": 8738,
+        "n_game_matched": 8738,
+        "n_player_crosswalked": 8645,
+        "n_game_and_player_matched": 8645,
+        "n_played_with_outcome": 8458,
+        "game_match_rate": 1.0,
+        "player_crosswalk_rate": 0.989357,
+        "joint_coverage_rate": 0.989357,
+        "coverage_bar": 0.95,
+        "passes_bar": true,
+        "status": "PASS"
+      },
+      "n_pushes_excluded": 0,
+      "asof_full_audit": {
+        "label": "nfl/props/rushing-yards:non_push",
+        "n_rows": 8464,
+        "n_inj_covered": 0,
+        "n_inj_uncovered": 8464,
+        "pct_inj_covered": 0.0,
+        "n_has_form": 8338,
+        "violations": {
+          "open_ts_missing": 0,
+          "inj_cov_missing_ts": 0,
+          "inj_leaked_gt_open": 0,
+          "uncov_has_ts": 0,
+          "uncov_nonzero": 0,
+          "pb_missing_ts": 0,
+          "pb_leaked_gt_open": 0,
+          "inj_min_leaked_gt_open": 0,
+          "max_feature_leaked_gt_open": 0
+        },
+        "inj_age_at_open_hours": {},
+        "max_feature_age_at_open_hours": {
+          "0.0": 0.4372,
+          "0.01": 6.1247,
+          "0.05": 25.3874,
+          "0.25": 69.7616,
+          "0.5": 101.655,
+          "0.75": 159.0737,
+          "0.95": 4697.9071,
+          "0.99": 6178.032,
+          "1.0": 25191.6164,
+          "mean": 427.1962
+        }
+      },
+      "fold2_meta": {
+        "fold": "fold2_2025",
+        "series": "nfl/props/rushing-yards",
+        "feature_cols": [
+          "z_open",
+          "open_hold",
+          "open_lead_hours",
+          "open_is_dfs",
+          "open_is_exchange",
+          "has_form",
+          "z_form_l10",
+          "z_form_l5",
+          "n_prior_games_log",
+          "usage_ratio",
+          "rest_days",
+          "is_b2b",
+          "games_in_7d",
+          "is_home"
+        ],
+        "fit_end_date": "2025-03-01",
+        "val_start_date": "2024-08-01",
+        "grade_start_date": "2025-08-01",
+        "grade_end_date": "2026-03-01",
+        "max_train_date": "2025-02-09",
+        "min_grade_date": "2025-09-04",
+        "max_grade_date": "2026-02-08",
+        "n_train_full": 5482,
+        "n_train_inner": 3894,
+        "n_val_inner": 377,
+        "n_grade_eval": 979,
+        "n_grade_thin3": 384,
+        "G_grade_eval": 64,
+        "line_shift_beta": 0.05,
+        "tuned_glm_hp": {
+          "half_life": 365.0,
+          "lam_main": 3000.0,
+          "lam_book": 10000.0,
+          "val_ce": 0.683752
+        },
+        "tuned_lgb_hp": {
+          "half_life": 365.0,
+          "num_boost_round": 80,
+          "val_ce": 0.683523
+        },
+        "glm_top_coefs": {
+          "intercept": 0.00536,
+          "z_form_l5": 0.00276,
+          "z_form_l10": 0.00244,
+          "z_open": -0.00118,
+          "open_lead_hours": 0.00111,
+          "n_prior_games_log": -0.00081,
+          "has_form": 0.00059,
+          "rest_days": 0.00059,
+          "open_bk_13": 0.00059,
+          "is_home": 0.00058,
+          "is_b2b": -0.00047,
+          "open_bk_10": -0.00045
+        },
+        "open_asof_audit": {
+          "label": "nfl/props/rushing-yards:fold2_2025:eval",
+          "n_rows": 979,
+          "n_inj_covered": 0,
+          "n_inj_uncovered": 979,
+          "pct_inj_covered": 0.0,
+          "n_has_form": 973,
+          "violations": {
+            "open_ts_missing": 0,
+            "inj_cov_missing_ts": 0,
+            "inj_leaked_gt_open": 0,
+            "uncov_has_ts": 0,
+            "uncov_nonzero": 0,
+            "pb_missing_ts": 0,
+            "pb_leaked_gt_open": 0,
+            "inj_min_leaked_gt_open": 0,
+            "max_feature_leaked_gt_open": 0
+          },
+          "inj_age_at_open_hours": {},
+          "max_feature_age_at_open_hours": {
+            "0.0": 0.5044,
+            "0.01": 3.9621,
+            "0.05": 16.3924,
+            "0.25": 50.3806,
+            "0.5": 74.0278,
+            "0.75": 125.7708,
+            "0.95": 451.1074,
+            "0.99": 5616.3911,
+            "1.0": 8011.0672,
+            "mean": 311.5046
+          }
+        }
+      },
+      "fold2_grades": {
+        "p_open_ctrl": {
+          "model": "p_open_ctrl",
+          "n": 979,
+          "G": 64,
+          "ce_model": 0.6927123209172005,
+          "ce_open": 0.6927123209172005,
+          "ce_calib": 0.692668263796134,
+          "gain_vs_open": {
+            "n": 979,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "gain_vs_calib": {
+            "n": 979,
+            "G": 64,
+            "mean": -4.405712106646348e-05,
+            "se": 1.3880292498515152e-05,
+            "z": -3.1740772805167112,
+            "ci_lo": -7.179467230829283e-05,
+            "ci_hi": -1.631956982463414e-05
+          },
+          "gain_vs_glm": {
+            "n": 979,
+            "G": 64,
+            "mean": -2.0227240724890428e-05,
+            "se": 8.524916971069697e-06,
+            "z": -2.3727199682453137,
+            "ci_lo": -3.726292792980212e-05,
+            "ci_hi": -3.191553519978737e-06
+          },
+          "same_line_n": 509,
+          "same_line_gain_vs_open": {
+            "n": 509,
+            "G": 61,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "same_line_gain_vs_calib": {
+            "n": 509,
+            "G": 61,
+            "mean": -2.4871106575113158e-05,
+            "se": 9.729861332918885e-06,
+            "z": -2.556162490308792,
+            "ci_lo": -4.433372700785157e-05,
+            "ci_hi": -5.4084861423747484e-06
+          },
+          "bin_gain_vs_open": {
+            "n": 979,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "bin_gain_vs_calib": {
+            "n": 979,
+            "G": 64,
+            "mean": 0.00022860514376716869,
+            "se": 8.54460851686414e-05,
+            "z": 2.6754314526637493,
+            "ci_lo": 5.7854767574992396e-05,
+            "ci_hi": 0.000399355519959345
+          },
+          "cal_vs_outcome": {
+            "intercept": -0.17988389986338701,
+            "slope": 0.7807865141449342,
+            "ece": 0.04651346453149142
+          },
+          "cal_vs_close": {
+            "intercept": 0.0005006642682126038,
+            "slope": 0.6042964487985178,
+            "ece": 0.004709353461047122
+          }
+        },
+        "p_calib": {
+          "model": "p_calib",
+          "n": 979,
+          "G": 64,
+          "ce_model": 0.692668263796134,
+          "ce_open": 0.6927123209172005,
+          "ce_calib": 0.692668263796134,
+          "gain_vs_open": {
+            "n": 979,
+            "G": 64,
+            "mean": 4.405712106646348e-05,
+            "se": 1.3880292498515152e-05,
+            "z": 3.1740772805167112,
+            "ci_lo": 1.631956982463414e-05,
+            "ci_hi": 7.179467230829283e-05
+          },
+          "gain_vs_calib": {
+            "n": 979,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "gain_vs_glm": {
+            "n": 979,
+            "G": 64,
+            "mean": 2.382988034157306e-05,
+            "se": 9.077767783905943e-06,
+            "z": 2.6250815077932783,
+            "ci_lo": 5.689408943405153e-06,
+            "ci_hi": 4.1970351739740964e-05
+          },
+          "same_line_n": 509,
+          "same_line_gain_vs_open": {
+            "n": 509,
+            "G": 61,
+            "mean": 2.4871106575113158e-05,
+            "se": 9.729861332918885e-06,
+            "z": 2.556162490308792,
+            "ci_lo": 5.4084861423747484e-06,
+            "ci_hi": 4.433372700785157e-05
+          },
+          "same_line_gain_vs_calib": {
+            "n": 509,
+            "G": 61,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "bin_gain_vs_open": {
+            "n": 979,
+            "G": 64,
+            "mean": -0.00022860514376716869,
+            "se": 8.54460851686414e-05,
+            "z": -2.6754314526637493,
+            "ci_lo": -0.000399355519959345,
+            "ci_hi": -5.7854767574992396e-05
+          },
+          "bin_gain_vs_calib": {
+            "n": 979,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "cal_vs_outcome": {
+            "intercept": -0.18396421089604165,
+            "slope": 0.800393592007582,
+            "ece": 0.047761978053869406
+          },
+          "cal_vs_close": {
+            "intercept": -0.00265732760582339,
+            "slope": 0.6194715156177633,
+            "ece": 0.005165763611352288
+          }
+        },
+        "p_glm": {
+          "model": "p_glm",
+          "n": 979,
+          "G": 64,
+          "ce_model": 0.6926920936764756,
+          "ce_open": 0.6927123209172005,
+          "ce_calib": 0.692668263796134,
+          "gain_vs_open": {
+            "n": 979,
+            "G": 64,
+            "mean": 2.0227240724890428e-05,
+            "se": 8.524916971069697e-06,
+            "z": 2.3727199682453137,
+            "ci_lo": 3.191553519978737e-06,
+            "ci_hi": 3.726292792980212e-05
+          },
+          "gain_vs_calib": {
+            "n": 979,
+            "G": 64,
+            "mean": -2.382988034157306e-05,
+            "se": 9.077767783905943e-06,
+            "z": -2.6250815077932783,
+            "ci_lo": -4.1970351739740964e-05,
+            "ci_hi": -5.689408943405153e-06
+          },
+          "gain_vs_glm": {
+            "n": 979,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "same_line_n": 509,
+          "same_line_gain_vs_open": {
+            "n": 509,
+            "G": 61,
+            "mean": 9.434362747749041e-06,
+            "se": 5.5952014118961816e-06,
+            "z": 1.6861524819625375,
+            "ci_lo": -1.7577064501980029e-06,
+            "ci_hi": 2.0626431945696085e-05
+          },
+          "same_line_gain_vs_calib": {
+            "n": 509,
+            "G": 61,
+            "mean": -1.543674382736412e-05,
+            "se": 5.566465143920843e-06,
+            "z": -2.773168146794675,
+            "ci_lo": -2.6571331931067275e-05,
+            "ci_hi": -4.302155723660963e-06
+          },
+          "bin_gain_vs_open": {
+            "n": 979,
+            "G": 64,
+            "mean": -0.0002657765329484713,
+            "se": 8.78113279369172e-05,
+            "z": -3.0266770722269745,
+            "ci_lo": -0.0004412534696573971,
+            "ci_hi": -9.029959623954549e-05
+          },
+          "bin_gain_vs_calib": {
+            "n": 979,
+            "G": 64,
+            "mean": -3.717138918130262e-05,
+            "se": 7.04553096803016e-05,
+            "z": -0.527588188171647,
+            "ci_lo": -0.00017796509095130333,
+            "ci_hi": 0.00010362231258869808
+          },
+          "cal_vs_outcome": {
+            "intercept": -0.18449012851414814,
+            "slope": 0.7808378246341853,
+            "ece": 0.047904336454976576
+          },
+          "cal_vs_close": {
+            "intercept": -0.003001175069509551,
+            "slope": 0.6079984732706086,
+            "ece": 0.005628327565932156
+          }
+        },
+        "p_lgb": {
+          "model": "p_lgb",
+          "n": 979,
+          "G": 64,
+          "ce_model": 0.6926248328895055,
+          "ce_open": 0.6927123209172005,
+          "ce_calib": 0.692668263796134,
+          "gain_vs_open": {
+            "n": 979,
+            "G": 64,
+            "mean": 8.748802769497144e-05,
+            "se": 3.108039100345218e-05,
+            "z": 2.8148946930961687,
+            "ci_lo": 2.5378822275376058e-05,
+            "ci_hi": 0.00014959723311456683
+          },
+          "gain_vs_calib": {
+            "n": 979,
+            "G": 64,
+            "mean": 4.3430906628507955e-05,
+            "se": 2.53481194179766e-05,
+            "z": 1.713377860990636,
+            "ci_lo": -7.223268081091934e-06,
+            "ci_hi": 9.408508133810784e-05
+          },
+          "gain_vs_glm": {
+            "n": 979,
+            "G": 64,
+            "mean": 6.726078697008101e-05,
+            "se": 2.6651207765842423e-05,
+            "z": 2.523742547093342,
+            "ci_lo": 1.400259798445448e-05,
+            "ci_hi": 0.00012051897595570754
+          },
+          "same_line_n": 509,
+          "same_line_gain_vs_open": {
+            "n": 509,
+            "G": 61,
+            "mean": 4.9179106438599956e-05,
+            "se": 1.817569767741585e-05,
+            "z": 2.7057616885709583,
+            "ci_lo": 1.2822297960875388e-05,
+            "ci_hi": 8.553591491632453e-05
+          },
+          "same_line_gain_vs_calib": {
+            "n": 509,
+            "G": 61,
+            "mean": 2.43079998634868e-05,
+            "se": 1.1128172858796342e-05,
+            "z": 2.1843657689296556,
+            "ci_lo": 2.0483399310382754e-06,
+            "ci_hi": 4.6567659795935325e-05
+          },
+          "bin_gain_vs_open": {
+            "n": 979,
+            "G": 64,
+            "mean": -2.7954351641990063e-05,
+            "se": 0.00028515973610490554,
+            "z": -0.09803050046205022,
+            "ci_lo": -0.0005978006133949384,
+            "ci_hi": 0.0005418919101109581
+          },
+          "bin_gain_vs_calib": {
+            "n": 979,
+            "G": 64,
+            "mean": 0.00020065079212517863,
+            "se": 0.000274362371812154,
+            "z": 0.7313349523839114,
+            "ci_lo": -0.00034761865880919844,
+            "ci_hi": 0.0007489202430595557
+          },
+          "cal_vs_outcome": {
+            "intercept": -0.18292681069246383,
+            "slope": 0.8954139693584284,
+            "ece": 0.04621686257261603
+          },
+          "cal_vs_close": {
+            "intercept": -0.002724140288446982,
+            "slope": 0.6389876634467333,
+            "ece": 0.0034167712769701854
+          }
+        }
+      },
+      "fold2_bets": {
+        "p_glm_1pp": {
+          "model": "p_glm",
+          "threshold": 0.01,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        },
+        "p_lgb_1pp": {
+          "model": "p_lgb",
+          "threshold": 0.01,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        },
+        "p_calib_1pp": {
+          "model": "p_calib",
+          "threshold": 0.01,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        },
+        "p_glm_2pp": {
+          "model": "p_glm",
+          "threshold": 0.02,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        },
+        "p_lgb_2pp": {
+          "model": "p_lgb",
+          "threshold": 0.02,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        },
+        "p_calib_2pp": {
+          "model": "p_calib",
+          "threshold": 0.02,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        }
+      },
+      "recalibrated_gate_grid": {
+        "layer_1_global_close_accuracy": {
+          "delta_ll_open": 2e-05,
+          "z_vs_open": 2.373,
+          "oracle_kl_nats": 0.002284,
+          "oracle_kl_capture_pct": 0.89,
+          "pass": false
+        },
+        "layer_2_feature_value_add": {
+          "delta_ll_calib": -2.4e-05,
+          "z_vs_calib": -2.625,
+          "pass": false
+        },
+        "layer_3_close_target_calibration": {
+          "slope_close": 0.608,
+          "ece_close": 0.005628,
+          "pass": false
+        },
+        "layer_4_primary_economic_clv": {
+          "raw_ev_at_close_pct": NaN,
+          "raw_ev_ci_lo_pct": NaN,
+          "raw_prob_clv_pp": NaN,
+          "raw_prob_ci_lo_pp": NaN,
+          "pass_raw_leaked": false,
+          "clean_n_bets": 0,
+          "clean_ev_at_close_pct": null,
+          "clean_ev_ci_lo_pct": null,
+          "pass_post_a1_clean": false
+        },
+        "layer_5_control_attribution": {
+          "ev_diff_pp": null,
+          "glm_only_marginal_ev_pct": null,
+          "pass": false
+        },
+        "layer_6_outcome_consistency": {
+          "y_bar_minus_p_close_bar_pp": null,
+          "excess_ece_over_p_close": 0.001646,
+          "roi_100_kill": false,
+          "pass": false
+        },
+        "layer_7_sample_and_fire_rate": {
+          "raw_n_bets": 0,
+          "raw_G_bets": 0,
+          "raw_fire_per_week": 0.0,
+          "pass_raw_leaked": false,
+          "clean_n_bets": 0,
+          "clean_G_bets": 0,
+          "clean_fire_per_week": 0.0,
+          "pass_post_a1_clean": false
+        },
+        "pre_phase2_audit_a1_leakage_free": {
+          "eval_inj_leaked_pct": 0.0,
+          "fired_inj_leaked": 0,
+          "fired_total": 0,
+          "pass": true
+        },
+        "overall_phase2_eligible": false
+      },
+      "garble_test": {
+        "n_checked_before": 476,
+        "leak": false,
+        "n_changed_before": 0,
+        "power_ok": true,
+        "n_changed_after": 431,
+        "cutoff_date": "2025-11-15"
+      },
+      "headline": {
+        "n_eval": 979,
+        "G_eval": 64,
+        "delta_ll_open": 2e-05,
+        "kl_cap_pct": 0.89,
+        "z_open": 2.373,
+        "delta_ll_calib": -2.4e-05,
+        "z_calib": -2.625,
+        "slope_close": 0.608,
+        "ece_close": 0.005628,
+        "n_bets_1pp": 0,
+        "G_bets_1pp": 0,
+        "fire_wk_1pp": 0.0,
+        "ev_close_pct_1pp": null,
+        "ev_ci_lo_1pp": null,
+        "ev_ci_hi_1pp": null,
+        "prob_clv_pp_1pp": null,
+        "roi_pct_1pp": null,
+        "n_bets_2pp": 0,
+        "ev_close_pct_2pp": null,
+        "roi_pct_2pp": null
+      }
+    },
+    "nfl/props/rushing-attempts": {
+      "series": "nfl/props/rushing-attempts",
+      "sport": "NFL",
+      "family": "props",
+      "status": "TESTED",
+      "verdict": "FAIL",
+      "feature_mode": "panel+nfl_pit_form_rest (open_asof; no 2025 injury timestamps)",
+      "walkforward_split": "fit<=2025-03-01, val>=2024-08-01, grade=2025-08-01..2026-03-01",
+      "panel_counts": {
+        "raw_rows": 120764,
+        "market_kind": "ou",
+        "dropped_preseason_rows": 0,
+        "dropped_invalid_or_placeholder_odds": 30,
+        "dropped_late_postgame_rows": 5927,
+        "dropped_open_broken_hold": 7,
+        "dropped_close_broken_hold": 176,
+        "paired_open_close_rows": 5974,
+        "same_line_rows": 4454,
+        "passes_train_depth_rows": 5366,
+        "passes_eval_depth_rows": 3538,
+        "n_books_ge4_rows": 3538
+      },
+      "crosswalk_coverage": {
+        "series": "nfl/props/rushing-attempts",
+        "n_main_offers": 5992,
+        "n_game_matched": 5992,
+        "n_player_crosswalked": 5907,
+        "n_game_and_player_matched": 5907,
+        "n_played_with_outcome": 5821,
+        "game_match_rate": 1.0,
+        "player_crosswalk_rate": 0.985814,
+        "joint_coverage_rate": 0.985814,
+        "coverage_bar": 0.95,
+        "passes_bar": true,
+        "status": "PASS"
+      },
+      "n_pushes_excluded": 0,
+      "asof_full_audit": {
+        "label": "nfl/props/rushing-attempts:non_push",
+        "n_rows": 5814,
+        "n_inj_covered": 0,
+        "n_inj_uncovered": 5814,
+        "pct_inj_covered": 0.0,
+        "n_has_form": 5751,
+        "violations": {
+          "open_ts_missing": 0,
+          "inj_cov_missing_ts": 0,
+          "inj_leaked_gt_open": 0,
+          "uncov_has_ts": 0,
+          "uncov_nonzero": 0,
+          "pb_missing_ts": 0,
+          "pb_leaked_gt_open": 0,
+          "inj_min_leaked_gt_open": 0,
+          "max_feature_leaked_gt_open": 0
+        },
+        "inj_age_at_open_hours": {},
+        "max_feature_age_at_open_hours": {
+          "0.0": 0.5044,
+          "0.01": 7.8017,
+          "0.05": 28.3597,
+          "0.25": 75.0326,
+          "0.5": 115.1486,
+          "0.75": 161.4675,
+          "0.95": 5226.816,
+          "0.99": 6017.6971,
+          "1.0": 25191.6164,
+          "mean": 453.7587
+        }
+      },
+      "fold2_meta": {
+        "fold": "fold2_2025",
+        "series": "nfl/props/rushing-attempts",
+        "feature_cols": [
+          "z_open",
+          "open_hold",
+          "open_lead_hours",
+          "open_is_dfs",
+          "open_is_exchange",
+          "has_form",
+          "z_form_l10",
+          "z_form_l5",
+          "n_prior_games_log",
+          "usage_ratio",
+          "rest_days",
+          "is_b2b",
+          "games_in_7d",
+          "is_home"
+        ],
+        "fit_end_date": "2025-03-01",
+        "val_start_date": "2024-08-01",
+        "grade_start_date": "2025-08-01",
+        "grade_end_date": "2026-03-01",
+        "max_train_date": "2025-02-09",
+        "min_grade_date": "2025-09-04",
+        "max_grade_date": "2026-02-08",
+        "n_train_full": 3437,
+        "n_train_inner": 2154,
+        "n_val_inner": 982,
+        "n_grade_eval": 699,
+        "n_grade_thin3": 150,
+        "G_grade_eval": 64,
+        "line_shift_beta": 0.1867,
+        "tuned_glm_hp": {
+          "half_life": 180.0,
+          "lam_main": 30.0,
+          "lam_book": 100.0,
+          "val_ce": 0.692018
+        },
+        "tuned_lgb_hp": {
+          "half_life": 270.0,
+          "num_boost_round": 220,
+          "val_ce": 0.692036
+        },
+        "glm_top_coefs": {
+          "z_open": -0.07266,
+          "intercept": 0.01285,
+          "open_hold": -0.00817,
+          "z_form_l5": 0.00779,
+          "is_home": 0.00778,
+          "is_b2b": -0.00671,
+          "z_form_l10": 0.00639,
+          "n_prior_games_log": -0.00636,
+          "open_lead_hours": 0.00597,
+          "open_bk_10": -0.00534,
+          "open_bk_12": 0.00483,
+          "rest_days": -0.00392
+        },
+        "open_asof_audit": {
+          "label": "nfl/props/rushing-attempts:fold2_2025:eval",
+          "n_rows": 699,
+          "n_inj_covered": 0,
+          "n_inj_uncovered": 699,
+          "pct_inj_covered": 0.0,
+          "n_has_form": 697,
+          "violations": {
+            "open_ts_missing": 0,
+            "inj_cov_missing_ts": 0,
+            "inj_leaked_gt_open": 0,
+            "uncov_has_ts": 0,
+            "uncov_nonzero": 0,
+            "pb_missing_ts": 0,
+            "pb_leaked_gt_open": 0,
+            "inj_min_leaked_gt_open": 0,
+            "max_feature_leaked_gt_open": 0
+          },
+          "inj_age_at_open_hours": {},
+          "max_feature_age_at_open_hours": {
+            "0.0": 0.5044,
+            "0.01": 2.8573,
+            "0.05": 15.6911,
+            "0.25": 47.7233,
+            "0.5": 77.6697,
+            "0.75": 118.7819,
+            "0.95": 511.7947,
+            "0.99": 5584.3629,
+            "1.0": 7173.6636,
+            "mean": 334.9329
+          }
+        }
+      },
+      "fold2_grades": {
+        "p_open_ctrl": {
+          "model": "p_open_ctrl",
+          "n": 699,
+          "G": 64,
+          "ce_model": 0.6924867744445299,
+          "ce_open": 0.6924867744445299,
+          "ce_calib": 0.6920578453188398,
+          "gain_vs_open": {
+            "n": 699,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "gain_vs_calib": {
+            "n": 699,
+            "G": 64,
+            "mean": -0.00042892912568998336,
+            "se": 9.804197891402642e-05,
+            "z": -4.374953774302269,
+            "ci_lo": -0.000624850387022846,
+            "ci_hi": -0.00023300786435712076
+          },
+          "gain_vs_glm": {
+            "n": 699,
+            "G": 64,
+            "mean": -0.00046046454867815424,
+            "se": 0.00010487198500871472,
+            "z": -4.390729789656315,
+            "ci_lo": -0.0006700344880956963,
+            "ci_hi": -0.0002508946092606122
+          },
+          "same_line_n": 478,
+          "same_line_gain_vs_open": {
+            "n": 478,
+            "G": 63,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "same_line_gain_vs_calib": {
+            "n": 478,
+            "G": 63,
+            "mean": -0.0004393785688624827,
+            "se": 9.340788792491866e-05,
+            "z": -4.703870075893971,
+            "ci_lo": -0.0006260982762906411,
+            "ci_hi": -0.00025265886143432427
+          },
+          "bin_gain_vs_open": {
+            "n": 699,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "bin_gain_vs_calib": {
+            "n": 699,
+            "G": 64,
+            "mean": -0.00022036665335828208,
+            "se": 0.0013764493730000482,
+            "z": -0.16009789948029884,
+            "ci_lo": -0.002970981240151532,
+            "ci_hi": 0.002530247933434968
+          },
+          "cal_vs_outcome": {
+            "intercept": -0.12276049601160194,
+            "slope": 0.5778954006652921,
+            "ece": 0.029419451420056773
+          },
+          "cal_vs_close": {
+            "intercept": -0.006842952347496466,
+            "slope": 0.606701614040653,
+            "ece": 0.012403750035574607
+          }
+        },
+        "p_calib": {
+          "model": "p_calib",
+          "n": 699,
+          "G": 64,
+          "ce_model": 0.6920578453188398,
+          "ce_open": 0.6924867744445299,
+          "ce_calib": 0.6920578453188398,
+          "gain_vs_open": {
+            "n": 699,
+            "G": 64,
+            "mean": 0.00042892912568998336,
+            "se": 9.804197891402642e-05,
+            "z": 4.374953774302269,
+            "ci_lo": 0.00023300786435712076,
+            "ci_hi": 0.000624850387022846
+          },
+          "gain_vs_calib": {
+            "n": 699,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "gain_vs_glm": {
+            "n": 699,
+            "G": 64,
+            "mean": -3.153542298817083e-05,
+            "se": 3.266732840130303e-05,
+            "z": -0.9653505361923919,
+            "ci_lo": -9.681586974833394e-05,
+            "ci_hi": 3.374502377199228e-05
+          },
+          "same_line_n": 478,
+          "same_line_gain_vs_open": {
+            "n": 478,
+            "G": 63,
+            "mean": 0.0004393785688624827,
+            "se": 9.340788792491866e-05,
+            "z": 4.703870075893971,
+            "ci_lo": 0.00025265886143432427,
+            "ci_hi": 0.0006260982762906411
+          },
+          "same_line_gain_vs_calib": {
+            "n": 478,
+            "G": 63,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "bin_gain_vs_open": {
+            "n": 699,
+            "G": 64,
+            "mean": 0.00022036665335828208,
+            "se": 0.0013764493730000482,
+            "z": 0.16009789948029884,
+            "ci_lo": -0.002530247933434968,
+            "ci_hi": 0.002970981240151532
+          },
+          "bin_gain_vs_calib": {
+            "n": 699,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "cal_vs_outcome": {
+            "intercept": -0.12879249978063598,
+            "slope": 1.0407221164706748,
+            "ece": 0.03209358775901728
+          },
+          "cal_vs_close": {
+            "intercept": -0.013175631961072017,
+            "slope": 1.0925987420970389,
+            "ece": 0.003295667313064509
+          }
+        },
+        "p_glm": {
+          "model": "p_glm",
+          "n": 699,
+          "G": 64,
+          "ce_model": 0.6920263098958517,
+          "ce_open": 0.6924867744445299,
+          "ce_calib": 0.6920578453188398,
+          "gain_vs_open": {
+            "n": 699,
+            "G": 64,
+            "mean": 0.00046046454867815424,
+            "se": 0.00010487198500871472,
+            "z": 4.390729789656315,
+            "ci_lo": 0.0002508946092606122,
+            "ci_hi": 0.0006700344880956963
+          },
+          "gain_vs_calib": {
+            "n": 699,
+            "G": 64,
+            "mean": 3.153542298817083e-05,
+            "se": 3.266732840130303e-05,
+            "z": 0.9653505361923919,
+            "ci_lo": -3.374502377199228e-05,
+            "ci_hi": 9.681586974833394e-05
+          },
+          "gain_vs_glm": {
+            "n": 699,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "same_line_n": 478,
+          "same_line_gain_vs_open": {
+            "n": 478,
+            "G": 63,
+            "mean": 0.00042222547139940175,
+            "se": 9.691012541288538e-05,
+            "z": 4.3568767412126554,
+            "ci_lo": 0.0002285048909869113,
+            "ci_hi": 0.0006159460518118923
+          },
+          "same_line_gain_vs_calib": {
+            "n": 478,
+            "G": 63,
+            "mean": -1.715309746308095e-05,
+            "se": 1.9633498008471297e-05,
+            "z": -0.8736648688725706,
+            "ci_lo": -5.639990076174664e-05,
+            "ci_hi": 2.2093705835584736e-05
+          },
+          "bin_gain_vs_open": {
+            "n": 699,
+            "G": 64,
+            "mean": 0.0006226170527873361,
+            "se": 0.001393274168321562,
+            "z": 0.4468733196549429,
+            "ci_lo": -0.0021616192046165087,
+            "ci_hi": 0.0034068533101911805
+          },
+          "bin_gain_vs_calib": {
+            "n": 699,
+            "G": 64,
+            "mean": 0.0004022503994290541,
+            "se": 0.00034079190133115474,
+            "z": 1.1803402541487593,
+            "ci_lo": -0.00027876787356372046,
+            "ci_hi": 0.0010832686724218288
+          },
+          "cal_vs_outcome": {
+            "intercept": -0.12354832305880781,
+            "slope": 1.1077062206912134,
+            "ece": 0.03090262873038226
+          },
+          "cal_vs_close": {
+            "intercept": -0.008247379008934528,
+            "slope": 1.0370408908415192,
+            "ece": 0.002104708284429535
+          }
+        },
+        "p_lgb": {
+          "model": "p_lgb",
+          "n": 699,
+          "G": 64,
+          "ce_model": 0.692082463280271,
+          "ce_open": 0.6924867744445299,
+          "ce_calib": 0.6920578453188398,
+          "gain_vs_open": {
+            "n": 699,
+            "G": 64,
+            "mean": 0.00040431116425876964,
+            "se": 0.00011533930473622744,
+            "z": 3.5054066363881744,
+            "ci_lo": 0.00017382395545821182,
+            "ci_hi": 0.0006347983730593275
+          },
+          "gain_vs_calib": {
+            "n": 699,
+            "G": 64,
+            "mean": -2.4617961431213717e-05,
+            "se": 4.430220087242467e-05,
+            "z": -0.5556825834026871,
+            "ci_lo": -0.00011314884555747768,
+            "ci_hi": 6.391292269505024e-05
+          },
+          "gain_vs_glm": {
+            "n": 699,
+            "G": 64,
+            "mean": -5.615338441938455e-05,
+            "se": 3.6897329530188905e-05,
+            "z": -1.5218820747837754,
+            "ci_lo": -0.0001298868139303088,
+            "ci_hi": 1.7580045091539705e-05
+          },
+          "same_line_n": 478,
+          "same_line_gain_vs_open": {
+            "n": 478,
+            "G": 63,
+            "mean": 0.00040323505137338666,
+            "se": 0.00011444461903516126,
+            "z": 3.5234076951184505,
+            "ci_lo": 0.0001744635176443633,
+            "ci_hi": 0.00063200658510241
+          },
+          "same_line_gain_vs_calib": {
+            "n": 478,
+            "G": 63,
+            "mean": -3.614351748909608e-05,
+            "se": 3.645989244668693e-05,
+            "z": -0.9913226579575498,
+            "ci_lo": -0.00010902580400412367,
+            "ci_hi": 3.673876902593151e-05
+          },
+          "bin_gain_vs_open": {
+            "n": 699,
+            "G": 64,
+            "mean": 1.9635598332754393e-05,
+            "se": 0.001585148411273591,
+            "z": 0.012387230238573138,
+            "ci_lo": -0.0031480307378276037,
+            "ci_hi": 0.0031873019344931127
+          },
+          "bin_gain_vs_calib": {
+            "n": 699,
+            "G": 64,
+            "mean": -0.0002007310550255277,
+            "se": 0.0005355339031815786,
+            "z": -0.37482417795212425,
+            "ci_lo": -0.0012709101656476535,
+            "ci_hi": 0.000869448055596598
+          },
+          "cal_vs_outcome": {
+            "intercept": -0.12480038144018137,
+            "slope": 0.8282589385660832,
+            "ece": 0.030891741670666623
+          },
+          "cal_vs_close": {
+            "intercept": -0.008177893953701405,
+            "slope": 1.0415219334995571,
+            "ece": 0.0035603645278253853
+          }
+        }
+      },
+      "fold2_bets": {
+        "p_glm_1pp": {
+          "model": "p_glm",
+          "threshold": 0.01,
+          "max_edge": 0.08,
+          "n_over_cap": 0,
+          "n_bets": 5,
+          "G": 4,
+          "fire_rate_per_week": 0.22,
+          "win_rate": 0.6,
+          "mean_prob_clv_pp": {
+            "n": 5,
+            "G": 4,
+            "mean": 2.323778036702511,
+            "se": 1.949300689807508,
+            "z": 1.1921085591633287,
+            "ci_lo": -3.879766741463458,
+            "ci_hi": 8.52732281486848
+          },
+          "mean_ev_at_close_pct": {
+            "n": 5,
+            "G": 4,
+            "mean": 5.513780468676994,
+            "se": 4.5582621693693826,
+            "z": 1.2096233748309837,
+            "ci_lo": -8.992644130749628,
+            "ci_hi": 20.020205068103614
+          },
+          "mean_price_clv_vs_med_pct": {
+            "n": 1,
+            "G": 0,
+            "mean": NaN,
+            "se": NaN,
+            "z": NaN,
+            "ci_lo": NaN,
+            "ci_hi": NaN
+          },
+          "roi_pct": {
+            "n": 5,
+            "G": 4,
+            "mean": 41.6,
+            "se": 45.64460975843698,
+            "z": 0.9113891042153259,
+            "ci_lo": -103.66151968187978,
+            "ci_hi": 186.86151968187977
+          }
+        },
+        "p_lgb_1pp": {
+          "model": "p_lgb",
+          "threshold": 0.01,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        },
+        "p_calib_1pp": {
+          "model": "p_calib",
+          "threshold": 0.01,
+          "max_edge": 0.08,
+          "n_over_cap": 0,
+          "n_bets": 5,
+          "G": 4,
+          "fire_rate_per_week": 0.22,
+          "win_rate": 0.6,
+          "mean_prob_clv_pp": {
+            "n": 5,
+            "G": 4,
+            "mean": 1.202592309495688,
+            "se": 2.137839472323939,
+            "z": 0.5625269460425902,
+            "ci_lo": -5.60096702049249,
+            "ci_hi": 8.006151639483866
+          },
+          "mean_ev_at_close_pct": {
+            "n": 5,
+            "G": 4,
+            "mean": 2.9008616388591713,
+            "se": 5.063506522580318,
+            "z": 0.5728958037129017,
+            "ci_lo": -13.213475985709328,
+            "ci_hi": 19.01519926342767
+          },
+          "mean_price_clv_vs_med_pct": {
+            "n": 2,
+            "G": 2,
+            "mean": 11.20535,
+            "se": 6.29465,
+            "z": 1.7801386892043243,
+            "ci_lo": -68.7757616441823,
+            "ci_hi": 91.18646164418229
+          },
+          "roi_pct": {
+            "n": 5,
+            "G": 4,
+            "mean": 43.0,
+            "se": 46.44021246003654,
+            "z": 0.9259216898932802,
+            "ci_lo": -104.79348256005949,
+            "ci_hi": 190.7934825600595
+          }
+        },
+        "p_glm_2pp": {
+          "model": "p_glm",
+          "threshold": 0.02,
+          "max_edge": 0.08,
+          "n_over_cap": 0,
+          "n_bets": 1,
+          "G": 1,
+          "fire_rate_per_week": 0.04,
+          "win_rate": 1.0,
+          "mean_prob_clv_pp": {
+            "n": 1,
+            "G": 0,
+            "mean": NaN,
+            "se": NaN,
+            "z": NaN,
+            "ci_lo": NaN,
+            "ci_hi": NaN
+          },
+          "mean_ev_at_close_pct": {
+            "n": 1,
+            "G": 0,
+            "mean": NaN,
+            "se": NaN,
+            "z": NaN,
+            "ci_lo": NaN,
+            "ci_hi": NaN
+          },
+          "mean_price_clv_vs_med_pct": {
+            "n": 0,
+            "G": 0,
+            "mean": NaN,
+            "se": NaN,
+            "z": NaN,
+            "ci_lo": NaN,
+            "ci_hi": NaN
+          },
+          "roi_pct": {
+            "n": 1,
+            "G": 0,
+            "mean": NaN,
+            "se": NaN,
+            "z": NaN,
+            "ci_lo": NaN,
+            "ci_hi": NaN
+          }
+        },
+        "p_lgb_2pp": {
+          "model": "p_lgb",
+          "threshold": 0.02,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        },
+        "p_calib_2pp": {
+          "model": "p_calib",
+          "threshold": 0.02,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        }
+      },
+      "recalibrated_gate_grid": {
+        "layer_1_global_close_accuracy": {
+          "delta_ll_open": 0.00046,
+          "z_vs_open": 4.391,
+          "oracle_kl_nats": 0.003148,
+          "oracle_kl_capture_pct": 14.62,
+          "pass": true
+        },
+        "layer_2_feature_value_add": {
+          "delta_ll_calib": 3.2e-05,
+          "z_vs_calib": 0.965,
+          "pass": false
+        },
+        "layer_3_close_target_calibration": {
+          "slope_close": 1.037,
+          "ece_close": 0.002105,
+          "pass": true
+        },
+        "layer_4_primary_economic_clv": {
+          "raw_ev_at_close_pct": 5.514,
+          "raw_ev_ci_lo_pct": -8.993,
+          "raw_prob_clv_pp": 2.324,
+          "raw_prob_ci_lo_pp": -3.88,
+          "pass_raw_leaked": false,
+          "clean_n_bets": 5,
+          "clean_ev_at_close_pct": 5.514,
+          "clean_ev_ci_lo_pct": -8.993,
+          "pass_post_a1_clean": false
+        },
+        "layer_5_control_attribution": {
+          "ev_diff_pp": 2.6129,
+          "glm_only_marginal_ev_pct": 1.1943,
+          "pass": true
+        },
+        "layer_6_outcome_consistency": {
+          "y_bar_minus_p_close_bar_pp": 14.955,
+          "excess_ece_over_p_close": 0.001544,
+          "roi_100_kill": false,
+          "pass": true
+        },
+        "layer_7_sample_and_fire_rate": {
+          "raw_n_bets": 5,
+          "raw_G_bets": 4,
+          "raw_fire_per_week": 0.22,
+          "pass_raw_leaked": false,
+          "clean_n_bets": 5,
+          "clean_G_bets": 4,
+          "clean_fire_per_week": 0.22,
+          "pass_post_a1_clean": false
+        },
+        "pre_phase2_audit_a1_leakage_free": {
+          "eval_inj_leaked_pct": 0.0,
+          "fired_inj_leaked": 0,
+          "fired_total": 5,
+          "pass": true
+        },
+        "overall_phase2_eligible": false
+      },
+      "garble_test": {
+        "n_checked_before": 360,
+        "leak": false,
+        "n_changed_before": 0,
+        "power_ok": true,
+        "n_changed_after": 286,
+        "cutoff_date": "2025-11-15"
+      },
+      "headline": {
+        "n_eval": 699,
+        "G_eval": 64,
+        "delta_ll_open": 0.00046,
+        "kl_cap_pct": 14.62,
+        "z_open": 4.391,
+        "delta_ll_calib": 3.2e-05,
+        "z_calib": 0.965,
+        "slope_close": 1.037,
+        "ece_close": 0.002105,
+        "n_bets_1pp": 5,
+        "G_bets_1pp": 4,
+        "fire_wk_1pp": 0.22,
+        "ev_close_pct_1pp": 5.513780468676994,
+        "ev_ci_lo_1pp": -8.992644130749628,
+        "ev_ci_hi_1pp": 20.020205068103614,
+        "prob_clv_pp_1pp": 2.323778036702511,
+        "roi_pct_1pp": 41.6,
+        "n_bets_2pp": 1,
+        "ev_close_pct_2pp": NaN,
+        "roi_pct_2pp": NaN
+      }
+    },
+    "nfl/props/receiving-yards": {
+      "series": "nfl/props/receiving-yards",
+      "sport": "NFL",
+      "family": "props",
+      "status": "TESTED",
+      "verdict": "FAIL",
+      "feature_mode": "panel+nfl_pit_form_rest (open_asof; no 2025 injury timestamps)",
+      "walkforward_split": "fit<=2025-03-01, val>=2024-08-01, grade=2025-08-01..2026-03-01",
+      "panel_counts": {
+        "raw_rows": 465573,
+        "market_kind": "ou",
+        "dropped_preseason_rows": 0,
+        "dropped_invalid_or_placeholder_odds": 20,
+        "dropped_late_postgame_rows": 14489,
+        "dropped_open_broken_hold": 71,
+        "dropped_close_broken_hold": 512,
+        "paired_open_close_rows": 19046,
+        "same_line_rows": 8335,
+        "passes_train_depth_rows": 18003,
+        "passes_eval_depth_rows": 7386,
+        "n_books_ge4_rows": 7386
+      },
+      "crosswalk_coverage": {
+        "series": "nfl/props/receiving-yards",
+        "n_main_offers": 19085,
+        "n_game_matched": 19085,
+        "n_player_crosswalked": 18998,
+        "n_game_and_player_matched": 18998,
+        "n_played_with_outcome": 17986,
+        "game_match_rate": 1.0,
+        "player_crosswalk_rate": 0.995441,
+        "joint_coverage_rate": 0.995441,
+        "coverage_bar": 0.95,
+        "passes_bar": true,
+        "status": "PASS"
+      },
+      "n_pushes_excluded": 0,
+      "asof_full_audit": {
+        "label": "nfl/props/receiving-yards:non_push",
+        "n_rows": 18588,
+        "n_inj_covered": 0,
+        "n_inj_uncovered": 18588,
+        "pct_inj_covered": 0.0,
+        "n_has_form": 18295,
+        "violations": {
+          "open_ts_missing": 0,
+          "inj_cov_missing_ts": 0,
+          "inj_leaked_gt_open": 0,
+          "uncov_has_ts": 0,
+          "uncov_nonzero": 0,
+          "pb_missing_ts": 0,
+          "pb_leaked_gt_open": 0,
+          "inj_min_leaked_gt_open": 0,
+          "max_feature_leaked_gt_open": 0
+        },
+        "inj_age_at_open_hours": {},
+        "max_feature_age_at_open_hours": {
+          "0.0": 0.4392,
+          "0.01": 8.1358,
+          "0.05": 27.3627,
+          "0.25": 71.7558,
+          "0.5": 113.0417,
+          "0.75": 160.7679,
+          "0.95": 982.0978,
+          "0.99": 5874.911,
+          "1.0": 17181.8811,
+          "mean": 394.8399
+        }
+      },
+      "fold2_meta": {
+        "fold": "fold2_2025",
+        "series": "nfl/props/receiving-yards",
+        "feature_cols": [
+          "z_open",
+          "open_hold",
+          "open_lead_hours",
+          "open_is_dfs",
+          "open_is_exchange",
+          "has_form",
+          "z_form_l10",
+          "z_form_l5",
+          "n_prior_games_log",
+          "usage_ratio",
+          "rest_days",
+          "is_b2b",
+          "games_in_7d",
+          "is_home"
+        ],
+        "fit_end_date": "2025-03-01",
+        "val_start_date": "2024-08-01",
+        "grade_start_date": "2025-08-01",
+        "grade_end_date": "2026-03-01",
+        "max_train_date": "2025-02-09",
+        "min_grade_date": "2025-09-04",
+        "max_grade_date": "2026-02-08",
+        "n_train_full": 12220,
+        "n_train_inner": 8882,
+        "n_val_inner": 672,
+        "n_grade_eval": 1973,
+        "n_grade_thin3": 778,
+        "G_grade_eval": 64,
+        "line_shift_beta": 0.05,
+        "tuned_glm_hp": {
+          "half_life": 270.0,
+          "lam_main": 30.0,
+          "lam_book": 100.0,
+          "val_ce": 0.693141
+        },
+        "tuned_lgb_hp": {
+          "half_life": 365.0,
+          "num_boost_round": 220,
+          "val_ce": 0.693113
+        },
+        "glm_top_coefs": {
+          "z_open": -0.01391,
+          "z_form_l10": 0.01068,
+          "z_form_l5": 0.00587,
+          "intercept": 0.00572,
+          "open_bk_24": 0.00412,
+          "open_bk_13": 0.00341,
+          "open_bk_10": -0.00329,
+          "open_bk_14": -0.00308,
+          "is_b2b": 0.00289,
+          "rest_days": -0.00262,
+          "open_bk_19": 0.00203,
+          "open_lead_hours": 0.00189
+        },
+        "open_asof_audit": {
+          "label": "nfl/props/receiving-yards:fold2_2025:eval",
+          "n_rows": 1973,
+          "n_inj_covered": 0,
+          "n_inj_uncovered": 1973,
+          "pct_inj_covered": 0.0,
+          "n_has_form": 1967,
+          "violations": {
+            "open_ts_missing": 0,
+            "inj_cov_missing_ts": 0,
+            "inj_leaked_gt_open": 0,
+            "uncov_has_ts": 0,
+            "uncov_nonzero": 0,
+            "pb_missing_ts": 0,
+            "pb_leaked_gt_open": 0,
+            "inj_min_leaked_gt_open": 0,
+            "max_feature_leaked_gt_open": 0
+          },
+          "inj_age_at_open_hours": {},
+          "max_feature_age_at_open_hours": {
+            "0.0": 0.5144,
+            "0.01": 7.1981,
+            "0.05": 17.3238,
+            "0.25": 57.5415,
+            "0.5": 78.0828,
+            "0.75": 132.2774,
+            "0.95": 471.9592,
+            "0.99": 5586.7744,
+            "1.0": 15066.6647,
+            "mean": 309.3512
+          }
+        }
+      },
+      "fold2_grades": {
+        "p_open_ctrl": {
+          "model": "p_open_ctrl",
+          "n": 1973,
+          "G": 64,
+          "ce_model": 0.6931333560433464,
+          "ce_open": 0.6931333560433464,
+          "ce_calib": 0.6929894201167317,
+          "gain_vs_open": {
+            "n": 1973,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "gain_vs_calib": {
+            "n": 1973,
+            "G": 64,
+            "mean": -0.00014393592661471916,
+            "se": 5.181817033728348e-05,
+            "z": -2.7777114799276577,
+            "ci_lo": -0.0002474862772389584,
+            "ci_hi": -4.038557599047992e-05
+          },
+          "gain_vs_glm": {
+            "n": 1973,
+            "G": 64,
+            "mean": -0.00012211832644127928,
+            "se": 4.8417483551339914e-05,
+            "z": -2.522194824763869,
+            "ci_lo": -0.00021887294678875292,
+            "ci_hi": -2.5363706093805625e-05
+          },
+          "same_line_n": 927,
+          "same_line_gain_vs_open": {
+            "n": 927,
+            "G": 63,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "same_line_gain_vs_calib": {
+            "n": 927,
+            "G": 63,
+            "mean": -1.115385173500686e-05,
+            "se": 2.9041068423122893e-05,
+            "z": -0.38407167300105294,
+            "ci_lo": -6.920612033704698e-05,
+            "ci_hi": 4.689841686703326e-05
+          },
+          "bin_gain_vs_open": {
+            "n": 1973,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "bin_gain_vs_calib": {
+            "n": 1973,
+            "G": 64,
+            "mean": 0.0007077163590117539,
+            "se": 0.00029055859475532215,
+            "z": 2.4357096013894135,
+            "ci_lo": 0.00012708133913433923,
+            "ci_hi": 0.0012883513788891684
+          },
+          "cal_vs_outcome": {
+            "intercept": -0.1323259923789271,
+            "slope": 1.8241121206597632,
+            "ece": 0.03401088416611188
+          },
+          "cal_vs_close": {
+            "intercept": 0.005175463243214233,
+            "slope": 0.5095777972682085,
+            "ece": 0.0025998476016049314
+          }
+        },
+        "p_calib": {
+          "model": "p_calib",
+          "n": 1973,
+          "G": 64,
+          "ce_model": 0.6929894201167317,
+          "ce_open": 0.6931333560433464,
+          "ce_calib": 0.6929894201167317,
+          "gain_vs_open": {
+            "n": 1973,
+            "G": 64,
+            "mean": 0.00014393592661471916,
+            "se": 5.181817033728348e-05,
+            "z": 2.7777114799276577,
+            "ci_lo": 4.038557599047992e-05,
+            "ci_hi": 0.0002474862772389584
+          },
+          "gain_vs_calib": {
+            "n": 1973,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "gain_vs_glm": {
+            "n": 1973,
+            "G": 64,
+            "mean": 2.1817600173439865e-05,
+            "se": 8.6482215616817e-06,
+            "z": 2.5227846000279044,
+            "ci_lo": 4.535508406029288e-06,
+            "ci_hi": 3.909969194085044e-05
+          },
+          "same_line_n": 927,
+          "same_line_gain_vs_open": {
+            "n": 927,
+            "G": 63,
+            "mean": 1.115385173500686e-05,
+            "se": 2.9041068423122893e-05,
+            "z": 0.38407167300105294,
+            "ci_lo": -4.689841686703326e-05,
+            "ci_hi": 6.920612033704698e-05
+          },
+          "same_line_gain_vs_calib": {
+            "n": 927,
+            "G": 63,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "bin_gain_vs_open": {
+            "n": 1973,
+            "G": 64,
+            "mean": -0.0007077163590117539,
+            "se": 0.00029055859475532215,
+            "z": -2.4357096013894135,
+            "ci_lo": -0.0012883513788891684,
+            "ci_hi": -0.00012708133913433923
+          },
+          "bin_gain_vs_calib": {
+            "n": 1973,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "cal_vs_outcome": {
+            "intercept": -0.15576763528121348,
+            "slope": 2.934192716825553,
+            "ece": 0.036295044006290134
+          },
+          "cal_vs_close": {
+            "intercept": -0.0013731148947210634,
+            "slope": 0.8196861609907996,
+            "ece": 0.001256592293561844
+          }
+        },
+        "p_glm": {
+          "model": "p_glm",
+          "n": 1973,
+          "G": 64,
+          "ce_model": 0.6930112377169052,
+          "ce_open": 0.6931333560433464,
+          "ce_calib": 0.6929894201167317,
+          "gain_vs_open": {
+            "n": 1973,
+            "G": 64,
+            "mean": 0.00012211832644127928,
+            "se": 4.8417483551339914e-05,
+            "z": 2.522194824763869,
+            "ci_lo": 2.5363706093805625e-05,
+            "ci_hi": 0.00021887294678875292
+          },
+          "gain_vs_calib": {
+            "n": 1973,
+            "G": 64,
+            "mean": -2.1817600173439865e-05,
+            "se": 8.6482215616817e-06,
+            "z": -2.5227846000279044,
+            "ci_lo": -3.909969194085044e-05,
+            "ci_hi": -4.535508406029288e-06
+          },
+          "gain_vs_glm": {
+            "n": 1973,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "same_line_n": 927,
+          "same_line_gain_vs_open": {
+            "n": 927,
+            "G": 63,
+            "mean": -1.7872160697298853e-05,
+            "se": 3.174061911309356e-05,
+            "z": -0.5630690640790391,
+            "ci_lo": -8.132075423737813e-05,
+            "ci_hi": 4.5576432842780436e-05
+          },
+          "same_line_gain_vs_calib": {
+            "n": 927,
+            "G": 63,
+            "mean": -2.902601243230571e-05,
+            "se": 5.288579429310817e-06,
+            "z": -5.488432729484077,
+            "ci_lo": -3.959773207706667e-05,
+            "ci_hi": -1.8454292787544748e-05
+          },
+          "bin_gain_vs_open": {
+            "n": 1973,
+            "G": 64,
+            "mean": -0.0008454190881156781,
+            "se": 0.00035608447975303645,
+            "z": -2.3742093132001183,
+            "ci_lo": -0.0015569971405685768,
+            "ci_hi": -0.00013384103566277936
+          },
+          "bin_gain_vs_calib": {
+            "n": 1973,
+            "G": 64,
+            "mean": -0.00013770272910392417,
+            "se": 0.0002069227822130933,
+            "z": -0.6654788208004815,
+            "ci_lo": -0.0005512049139715382,
+            "ci_hi": 0.00027579945576368983
+          },
+          "cal_vs_outcome": {
+            "intercept": -0.15529966493068717,
+            "slope": 2.3013445544645372,
+            "ece": 0.036879406630202186
+          },
+          "cal_vs_close": {
+            "intercept": -0.0019887216706984856,
+            "slope": 0.7353029866900018,
+            "ece": 0.002731017502930369
+          }
+        },
+        "p_lgb": {
+          "model": "p_lgb",
+          "n": 1973,
+          "G": 64,
+          "ce_model": 0.6930964108018525,
+          "ce_open": 0.6931333560433464,
+          "ce_calib": 0.6929894201167317,
+          "gain_vs_open": {
+            "n": 1973,
+            "G": 64,
+            "mean": 3.6945241493895335e-05,
+            "se": 2.334340231769768e-05,
+            "z": 1.5826845200661042,
+            "ci_lo": -9.702825757932569e-06,
+            "ci_hi": 8.359330874572324e-05
+          },
+          "gain_vs_calib": {
+            "n": 1973,
+            "G": 64,
+            "mean": -0.00010699068512082382,
+            "se": 4.1158152926108694e-05,
+            "z": -2.5995016178909776,
+            "ci_lo": -0.00018923869076833548,
+            "ci_hi": -2.4742679473312143e-05
+          },
+          "gain_vs_glm": {
+            "n": 1973,
+            "G": 64,
+            "mean": -8.517308494738394e-05,
+            "se": 3.6764282017421564e-05,
+            "z": -2.3167346204945005,
+            "ci_lo": -0.0001586406402194637,
+            "ci_hi": -1.1705529675304211e-05
+          },
+          "same_line_n": 927,
+          "same_line_gain_vs_open": {
+            "n": 927,
+            "G": 63,
+            "mean": -6.211759752183511e-05,
+            "se": 1.1551529510152705e-05,
+            "z": -5.377434864122504,
+            "ci_lo": -8.52087759908009e-05,
+            "ci_hi": -3.9026419052869325e-05
+          },
+          "same_line_gain_vs_calib": {
+            "n": 927,
+            "G": 63,
+            "mean": -7.327144925684197e-05,
+            "se": 1.9569990049497953e-05,
+            "z": -3.7440718708347873,
+            "ci_lo": -0.00011239130195441502,
+            "ci_hi": -3.415159655926892e-05
+          },
+          "bin_gain_vs_open": {
+            "n": 1973,
+            "G": 64,
+            "mean": -0.0007320794551235687,
+            "se": 0.00038219661050758704,
+            "z": -1.9154525053252298,
+            "ci_lo": -0.0014958384371148885,
+            "ci_hi": 3.16795268677512e-05
+          },
+          "bin_gain_vs_calib": {
+            "n": 1973,
+            "G": 64,
+            "mean": -2.4363096111814756e-05,
+            "se": 0.00036797790449857176,
+            "z": -0.06620804079259415,
+            "ci_lo": -0.0007597082614231362,
+            "ci_hi": 0.0007109820691995066
+          },
+          "cal_vs_outcome": {
+            "intercept": -0.15966541817909627,
+            "slope": 1.7224100231063717,
+            "ece": 0.03793787029426245
+          },
+          "cal_vs_close": {
+            "intercept": -0.0032501284409201373,
+            "slope": 0.5447287026296189,
+            "ece": 0.0035138148486165274
+          }
+        }
+      },
+      "fold2_bets": {
+        "p_glm_1pp": {
+          "model": "p_glm",
+          "threshold": 0.01,
+          "max_edge": 0.08,
+          "n_over_cap": 0,
+          "n_bets": 6,
+          "G": 5,
+          "fire_rate_per_week": 0.27,
+          "win_rate": 0.3333,
+          "mean_prob_clv_pp": {
+            "n": 6,
+            "G": 5,
+            "mean": 6.697745407960635,
+            "se": 1.6706978316476073,
+            "z": 4.0089507995323475,
+            "ci_lo": 2.05914459101806,
+            "ci_hi": 11.33634622490321
+          },
+          "mean_ev_at_close_pct": {
+            "n": 6,
+            "G": 5,
+            "mean": 18.499238016192155,
+            "se": 4.9701426964999635,
+            "z": 3.7220738207817554,
+            "ci_lo": 4.699909654360242,
+            "ci_hi": 32.29856637802407
+          },
+          "mean_price_clv_vs_med_pct": {
+            "n": 1,
+            "G": 0,
+            "mean": NaN,
+            "se": NaN,
+            "z": NaN,
+            "ci_lo": NaN,
+            "ci_hi": NaN
+          },
+          "roi_pct": {
+            "n": 6,
+            "G": 5,
+            "mean": -8.333333333333334,
+            "se": 64.03365241789125,
+            "z": -0.1301399032956766,
+            "ci_lo": -186.11925415692468,
+            "ci_hi": 169.452587490258
+          }
+        },
+        "p_lgb_1pp": {
+          "model": "p_lgb",
+          "threshold": 0.01,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        },
+        "p_calib_1pp": {
+          "model": "p_calib",
+          "threshold": 0.01,
+          "max_edge": 0.08,
+          "n_over_cap": 0,
+          "n_bets": 9,
+          "G": 7,
+          "fire_rate_per_week": 0.4,
+          "win_rate": 0.2222,
+          "mean_prob_clv_pp": {
+            "n": 9,
+            "G": 7,
+            "mean": 6.533958728265092,
+            "se": 1.099379927954691,
+            "z": 5.943312736681488,
+            "ci_lo": 3.8438729536418563,
+            "ci_hi": 9.224044502888328
+          },
+          "mean_ev_at_close_pct": {
+            "n": 9,
+            "G": 7,
+            "mean": 17.603051774250208,
+            "se": 3.3259191750437638,
+            "z": 5.292687779768004,
+            "ci_lo": 9.464820728885323,
+            "ci_hi": 25.741282819615094
+          },
+          "mean_price_clv_vs_med_pct": {
+            "n": 1,
+            "G": 0,
+            "mean": NaN,
+            "se": NaN,
+            "z": NaN,
+            "ci_lo": NaN,
+            "ci_hi": NaN
+          },
+          "roi_pct": {
+            "n": 9,
+            "G": 7,
+            "mean": -38.888888888888886,
+            "se": 38.18801438163857,
+            "z": -1.0183532587016966,
+            "ci_lo": -132.33159385101482,
+            "ci_hi": 54.553816073237044
+          }
+        },
+        "p_glm_2pp": {
+          "model": "p_glm",
+          "threshold": 0.02,
+          "max_edge": 0.08,
+          "n_over_cap": 0,
+          "n_bets": 3,
+          "G": 3,
+          "fire_rate_per_week": 0.13,
+          "win_rate": 0.3333,
+          "mean_prob_clv_pp": {
+            "n": 3,
+            "G": 3,
+            "mean": 6.364862274805506,
+            "se": 3.539650200443919,
+            "z": 1.7981613759481847,
+            "ci_lo": -8.865023322304019,
+            "ci_hi": 21.59474787191503
+          },
+          "mean_ev_at_close_pct": {
+            "n": 3,
+            "G": 3,
+            "mean": 18.97817410538908,
+            "se": 11.122604844888665,
+            "z": 1.7062706416393458,
+            "ci_lo": -28.878531991802667,
+            "ci_hi": 66.83488020258082
+          },
+          "mean_price_clv_vs_med_pct": {
+            "n": 1,
+            "G": 0,
+            "mean": NaN,
+            "se": NaN,
+            "z": NaN,
+            "ci_lo": NaN,
+            "ci_hi": NaN
+          },
+          "roi_pct": {
+            "n": 3,
+            "G": 3,
+            "mean": -3.3333333333333335,
+            "se": 96.66666666666667,
+            "z": -0.034482758620689655,
+            "ci_lo": -419.25643053729374,
+            "ci_hi": 412.5897638706271
+          }
+        },
+        "p_lgb_2pp": {
+          "model": "p_lgb",
+          "threshold": 0.02,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        },
+        "p_calib_2pp": {
+          "model": "p_calib",
+          "threshold": 0.02,
+          "max_edge": 0.08,
+          "n_over_cap": 0,
+          "n_bets": 4,
+          "G": 4,
+          "fire_rate_per_week": 0.18,
+          "win_rate": 0.25,
+          "mean_prob_clv_pp": {
+            "n": 4,
+            "G": 4,
+            "mean": 7.186117650239016,
+            "se": 2.6342023768931977,
+            "z": 2.7280051499742357,
+            "ci_lo": -1.197089971475764,
+            "ci_hi": 15.569325271953796
+          },
+          "mean_ev_at_close_pct": {
+            "n": 4,
+            "G": 4,
+            "mean": 20.385431486585762,
+            "se": 7.9897773814232735,
+            "z": 2.551439234587831,
+            "ci_lo": -5.0416060209685085,
+            "ci_hi": 45.81246899414003
+          },
+          "mean_price_clv_vs_med_pct": {
+            "n": 1,
+            "G": 0,
+            "mean": NaN,
+            "se": NaN,
+            "z": NaN,
+            "ci_lo": NaN,
+            "ci_hi": NaN
+          },
+          "roi_pct": {
+            "n": 4,
+            "G": 4,
+            "mean": -27.5,
+            "se": 72.5,
+            "z": -0.3793103448275862,
+            "ci_lo": -258.2273571331091,
+            "ci_hi": 203.22735713310905
+          }
+        }
+      },
+      "recalibrated_gate_grid": {
+        "layer_1_global_close_accuracy": {
+          "delta_ll_open": 0.000122,
+          "z_vs_open": 2.522,
+          "oracle_kl_nats": 0.001711,
+          "oracle_kl_capture_pct": 7.14,
+          "pass": false
+        },
+        "layer_2_feature_value_add": {
+          "delta_ll_calib": -2.2e-05,
+          "z_vs_calib": -2.523,
+          "pass": false
+        },
+        "layer_3_close_target_calibration": {
+          "slope_close": 0.7353,
+          "ece_close": 0.002731,
+          "pass": false
+        },
+        "layer_4_primary_economic_clv": {
+          "raw_ev_at_close_pct": 18.499,
+          "raw_ev_ci_lo_pct": 4.7,
+          "raw_prob_clv_pp": 6.698,
+          "raw_prob_ci_lo_pp": 2.059,
+          "pass_raw_leaked": true,
+          "clean_n_bets": 6,
+          "clean_ev_at_close_pct": 18.499,
+          "clean_ev_ci_lo_pct": 4.7,
+          "pass_post_a1_clean": true
+        },
+        "layer_5_control_attribution": {
+          "ev_diff_pp": 0.8962,
+          "glm_only_marginal_ev_pct": null,
+          "pass": true
+        },
+        "layer_6_outcome_consistency": {
+          "y_bar_minus_p_close_bar_pp": -7.673,
+          "excess_ece_over_p_close": 0.000893,
+          "roi_100_kill": false,
+          "pass": false
+        },
+        "layer_7_sample_and_fire_rate": {
+          "raw_n_bets": 6,
+          "raw_G_bets": 5,
+          "raw_fire_per_week": 0.27,
+          "pass_raw_leaked": false,
+          "clean_n_bets": 6,
+          "clean_G_bets": 5,
+          "clean_fire_per_week": 0.27,
+          "pass_post_a1_clean": false
+        },
+        "pre_phase2_audit_a1_leakage_free": {
+          "eval_inj_leaked_pct": 0.0,
+          "fired_inj_leaked": 0,
+          "fired_total": 6,
+          "pass": true
+        },
+        "overall_phase2_eligible": false
+      },
+      "garble_test": {
+        "n_checked_before": 939,
+        "leak": false,
+        "n_changed_before": 0,
+        "power_ok": true,
+        "n_changed_after": 896,
+        "cutoff_date": "2025-11-15"
+      },
+      "headline": {
+        "n_eval": 1973,
+        "G_eval": 64,
+        "delta_ll_open": 0.000122,
+        "kl_cap_pct": 7.14,
+        "z_open": 2.522,
+        "delta_ll_calib": -2.2e-05,
+        "z_calib": -2.523,
+        "slope_close": 0.7353,
+        "ece_close": 0.002731,
+        "n_bets_1pp": 6,
+        "G_bets_1pp": 5,
+        "fire_wk_1pp": 0.27,
+        "ev_close_pct_1pp": 18.499238016192155,
+        "ev_ci_lo_1pp": 4.699909654360242,
+        "ev_ci_hi_1pp": 32.29856637802407,
+        "prob_clv_pp_1pp": 6.697745407960635,
+        "roi_pct_1pp": -8.333333333333334,
+        "n_bets_2pp": 3,
+        "ev_close_pct_2pp": 18.97817410538908,
+        "roi_pct_2pp": -3.3333333333333335
+      }
+    },
+    "nfl/props/receptions": {
+      "series": "nfl/props/receptions",
+      "sport": "NFL",
+      "family": "props",
+      "status": "TESTED",
+      "verdict": "FAIL",
+      "feature_mode": "panel+nfl_pit_form_rest (open_asof; no 2025 injury timestamps)",
+      "walkforward_split": "fit<=2025-03-01, val>=2024-08-01, grade=2025-08-01..2026-03-01",
+      "panel_counts": {
+        "raw_rows": 404190,
+        "market_kind": "ou",
+        "dropped_preseason_rows": 0,
+        "dropped_invalid_or_placeholder_odds": 35,
+        "dropped_late_postgame_rows": 16816,
+        "dropped_open_broken_hold": 6,
+        "dropped_close_broken_hold": 766,
+        "paired_open_close_rows": 17294,
+        "same_line_rows": 15383,
+        "passes_train_depth_rows": 16861,
+        "passes_eval_depth_rows": 14293,
+        "n_books_ge4_rows": 14304
+      },
+      "crosswalk_coverage": {
+        "series": "nfl/props/receptions",
+        "n_main_offers": 17312,
+        "n_game_matched": 17312,
+        "n_player_crosswalked": 17227,
+        "n_game_and_player_matched": 17227,
+        "n_played_with_outcome": 16461,
+        "game_match_rate": 1.0,
+        "player_crosswalk_rate": 0.99509,
+        "joint_coverage_rate": 0.99509,
+        "coverage_bar": 0.95,
+        "passes_bar": true,
+        "status": "PASS"
+      },
+      "n_pushes_excluded": 0,
+      "asof_full_audit": {
+        "label": "nfl/props/receptions:non_push",
+        "n_rows": 16929,
+        "n_inj_covered": 0,
+        "n_inj_uncovered": 16929,
+        "pct_inj_covered": 0.0,
+        "n_has_form": 16670,
+        "violations": {
+          "open_ts_missing": 0,
+          "inj_cov_missing_ts": 0,
+          "inj_leaked_gt_open": 0,
+          "uncov_has_ts": 0,
+          "uncov_nonzero": 0,
+          "pb_missing_ts": 0,
+          "pb_leaked_gt_open": 0,
+          "inj_min_leaked_gt_open": 0,
+          "max_feature_leaked_gt_open": 0
+        },
+        "inj_age_at_open_hours": {},
+        "max_feature_age_at_open_hours": {
+          "0.0": 0.4372,
+          "0.01": 7.4935,
+          "0.05": 31.7934,
+          "0.25": 76.5223,
+          "0.5": 115.6411,
+          "0.75": 161.2991,
+          "0.95": 1145.1602,
+          "0.99": 5877.4833,
+          "1.0": 17183.3778,
+          "mean": 408.0965
+        }
+      },
+      "fold2_meta": {
+        "fold": "fold2_2025",
+        "series": "nfl/props/receptions",
+        "feature_cols": [
+          "z_open",
+          "open_hold",
+          "open_lead_hours",
+          "open_is_dfs",
+          "open_is_exchange",
+          "has_form",
+          "z_form_l10",
+          "z_form_l5",
+          "n_prior_games_log",
+          "usage_ratio",
+          "rest_days",
+          "is_b2b",
+          "games_in_7d",
+          "is_home"
+        ],
+        "fit_end_date": "2025-03-01",
+        "val_start_date": "2024-08-01",
+        "grade_start_date": "2025-08-01",
+        "grade_end_date": "2026-03-01",
+        "max_train_date": "2025-02-09",
+        "min_grade_date": "2025-09-04",
+        "max_grade_date": "2026-02-08",
+        "n_train_full": 11232,
+        "n_train_inner": 7979,
+        "n_val_inner": 3033,
+        "n_grade_eval": 2643,
+        "n_grade_thin3": 248,
+        "G_grade_eval": 64,
+        "line_shift_beta": 0.6663,
+        "tuned_glm_hp": {
+          "half_life": 365.0,
+          "lam_main": 30.0,
+          "lam_book": 100.0,
+          "val_ce": 0.687072
+        },
+        "tuned_lgb_hp": {
+          "half_life": 365.0,
+          "num_boost_round": 220,
+          "val_ce": 0.687004
+        },
+        "glm_top_coefs": {
+          "z_open": -0.07199,
+          "z_form_l5": 0.01917,
+          "z_form_l10": 0.01728,
+          "open_lead_hours": 0.00956,
+          "intercept": 0.00889,
+          "rest_days": -0.0056,
+          "has_form": 0.00398,
+          "open_bk_33": -0.00396,
+          "n_prior_games_log": -0.00393,
+          "open_bk_10": 0.00321,
+          "open_bk_12": -0.00221,
+          "open_bk_18": -0.0019
+        },
+        "open_asof_audit": {
+          "label": "nfl/props/receptions:fold2_2025:eval",
+          "n_rows": 2643,
+          "n_inj_covered": 0,
+          "n_inj_uncovered": 2643,
+          "pct_inj_covered": 0.0,
+          "n_has_form": 2636,
+          "violations": {
+            "open_ts_missing": 0,
+            "inj_cov_missing_ts": 0,
+            "inj_leaked_gt_open": 0,
+            "uncov_has_ts": 0,
+            "uncov_nonzero": 0,
+            "pb_missing_ts": 0,
+            "pb_leaked_gt_open": 0,
+            "inj_min_leaked_gt_open": 0,
+            "max_feature_leaked_gt_open": 0
+          },
+          "inj_age_at_open_hours": {},
+          "max_feature_age_at_open_hours": {
+            "0.0": 0.5144,
+            "0.01": 7.3831,
+            "0.05": 18.303,
+            "0.25": 63.2173,
+            "0.5": 85.5601,
+            "0.75": 132.893,
+            "0.95": 428.3359,
+            "0.99": 5580.3894,
+            "1.0": 15066.6647,
+            "mean": 282.3362
+          }
+        }
+      },
+      "fold2_grades": {
+        "p_open_ctrl": {
+          "model": "p_open_ctrl",
+          "n": 2643,
+          "G": 64,
+          "ce_model": 0.6857586521306601,
+          "ce_open": 0.6857586521306601,
+          "ce_calib": 0.6854645748030093,
+          "gain_vs_open": {
+            "n": 2643,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "gain_vs_calib": {
+            "n": 2643,
+            "G": 64,
+            "mean": -0.0002940773276509493,
+            "se": 5.383687402084459e-05,
+            "z": -5.462377468964641,
+            "ci_lo": -0.00040166173568938467,
+            "ci_hi": -0.00018649291961251392
+          },
+          "gain_vs_glm": {
+            "n": 2643,
+            "G": 64,
+            "mean": -0.0003782995886452779,
+            "se": 6.571860315318164e-05,
+            "z": -5.756354677282322,
+            "ci_lo": -0.0005096277377241122,
+            "ci_hi": -0.0002469714395664436
+          },
+          "same_line_n": 2315,
+          "same_line_gain_vs_open": {
+            "n": 2315,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "same_line_gain_vs_calib": {
+            "n": 2315,
+            "G": 64,
+            "mean": -0.0004714018885008105,
+            "se": 6.346315755593141e-05,
+            "z": -7.427961460716072,
+            "ci_lo": -0.0005982228892012098,
+            "ci_hi": -0.00034458088780041124
+          },
+          "bin_gain_vs_open": {
+            "n": 2643,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "bin_gain_vs_calib": {
+            "n": 2643,
+            "G": 64,
+            "mean": 0.00037440231770298997,
+            "se": 0.0006547034107902401,
+            "z": 0.5718655371767177,
+            "ci_lo": -0.0009339180514057581,
+            "ci_hi": 0.0016827226868117381
+          },
+          "cal_vs_outcome": {
+            "intercept": -0.16220456808733433,
+            "slope": 0.8640585720788032,
+            "ece": 0.04019332291556366
+          },
+          "cal_vs_close": {
+            "intercept": -0.009697122395888809,
+            "slope": 0.8214595427098798,
+            "ece": 0.009876155788333377
+          }
+        },
+        "p_calib": {
+          "model": "p_calib",
+          "n": 2643,
+          "G": 64,
+          "ce_model": 0.6854645748030093,
+          "ce_open": 0.6857586521306601,
+          "ce_calib": 0.6854645748030093,
+          "gain_vs_open": {
+            "n": 2643,
+            "G": 64,
+            "mean": 0.0002940773276509493,
+            "se": 5.383687402084459e-05,
+            "z": 5.462377468964641,
+            "ci_lo": 0.00018649291961251392,
+            "ci_hi": 0.00040166173568938467
+          },
+          "gain_vs_calib": {
+            "n": 2643,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "gain_vs_glm": {
+            "n": 2643,
+            "G": 64,
+            "mean": -8.422226099432859e-05,
+            "se": 3.096928290886471e-05,
+            "z": -2.7195418519109666,
+            "ci_lo": -0.0001461094346039076,
+            "ci_hi": -2.2335087384749565e-05
+          },
+          "same_line_n": 2315,
+          "same_line_gain_vs_open": {
+            "n": 2315,
+            "G": 64,
+            "mean": 0.0004714018885008105,
+            "se": 6.346315755593141e-05,
+            "z": 7.427961460716072,
+            "ci_lo": 0.00034458088780041124,
+            "ci_hi": 0.0005982228892012098
+          },
+          "same_line_gain_vs_calib": {
+            "n": 2315,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "bin_gain_vs_open": {
+            "n": 2643,
+            "G": 64,
+            "mean": -0.00037440231770298997,
+            "se": 0.0006547034107902401,
+            "z": -0.5718655371767177,
+            "ci_lo": -0.0016827226868117381,
+            "ci_hi": 0.0009339180514057581
+          },
+          "bin_gain_vs_calib": {
+            "n": 2643,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "cal_vs_outcome": {
+            "intercept": -0.16819062505348506,
+            "slope": 1.1073886652032394,
+            "ece": 0.044118937800164675
+          },
+          "cal_vs_close": {
+            "intercept": -0.015388060229210854,
+            "slope": 1.0527931970299278,
+            "ece": 0.004326733077943161
+          }
+        },
+        "p_glm": {
+          "model": "p_glm",
+          "n": 2643,
+          "G": 64,
+          "ce_model": 0.6853803525420149,
+          "ce_open": 0.6857586521306601,
+          "ce_calib": 0.6854645748030093,
+          "gain_vs_open": {
+            "n": 2643,
+            "G": 64,
+            "mean": 0.0003782995886452779,
+            "se": 6.571860315318164e-05,
+            "z": 5.756354677282322,
+            "ci_lo": 0.0002469714395664436,
+            "ci_hi": 0.0005096277377241122
+          },
+          "gain_vs_calib": {
+            "n": 2643,
+            "G": 64,
+            "mean": 8.422226099432859e-05,
+            "se": 3.096928290886471e-05,
+            "z": 2.7195418519109666,
+            "ci_lo": 2.2335087384749565e-05,
+            "ci_hi": 0.0001461094346039076
+          },
+          "gain_vs_glm": {
+            "n": 2643,
+            "G": 64,
+            "mean": 0.0,
+            "se": 0.0,
+            "z": NaN,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0
+          },
+          "same_line_n": 2315,
+          "same_line_gain_vs_open": {
+            "n": 2315,
+            "G": 64,
+            "mean": 0.0005049176317449119,
+            "se": 6.988786508780882e-05,
+            "z": 7.224682441086462,
+            "ci_lo": 0.0003652578775097237,
+            "ci_hi": 0.0006445773859801002
+          },
+          "same_line_gain_vs_calib": {
+            "n": 2315,
+            "G": 64,
+            "mean": 3.3515743244101464e-05,
+            "se": 2.2438355660134706e-05,
+            "z": 1.4936808985360497,
+            "ci_lo": -1.1323732579045467e-05,
+            "ci_hi": 7.83552190672484e-05
+          },
+          "bin_gain_vs_open": {
+            "n": 2643,
+            "G": 64,
+            "mean": -0.00030975674812892487,
+            "se": 0.0007115154070715875,
+            "z": -0.43534791383338156,
+            "ci_lo": -0.001731606832708227,
+            "ci_hi": 0.001112093336450377
+          },
+          "bin_gain_vs_calib": {
+            "n": 2643,
+            "G": 64,
+            "mean": 6.464556957406507e-05,
+            "se": 0.0003007434405489477,
+            "z": 0.2149525504398944,
+            "ci_lo": -0.0005363422405720733,
+            "ci_hi": 0.0006656333797202035
+          },
+          "cal_vs_outcome": {
+            "intercept": -0.1736064303957116,
+            "slope": 1.1101126110803576,
+            "ece": 0.04459713325886044
+          },
+          "cal_vs_close": {
+            "intercept": -0.02068017793309011,
+            "slope": 1.0443655839869657,
+            "ece": 0.0053273599361719475
+          }
+        },
+        "p_lgb": {
+          "model": "p_lgb",
+          "n": 2643,
+          "G": 64,
+          "ce_model": 0.6854055781726326,
+          "ce_open": 0.6857586521306601,
+          "ce_calib": 0.6854645748030093,
+          "gain_vs_open": {
+            "n": 2643,
+            "G": 64,
+            "mean": 0.00035307395802754323,
+            "se": 7.629033723055173e-05,
+            "z": 4.628029850760037,
+            "ci_lo": 0.00020061988413715221,
+            "ci_hi": 0.0005055280319179342
+          },
+          "gain_vs_calib": {
+            "n": 2643,
+            "G": 64,
+            "mean": 5.899663037659391e-05,
+            "se": 4.620345284302528e-05,
+            "z": 1.2768879108891067,
+            "ci_lo": -3.33336026440687e-05,
+            "ci_hi": 0.00015132686339725652
+          },
+          "gain_vs_glm": {
+            "n": 2643,
+            "G": 64,
+            "mean": -2.5225630617734677e-05,
+            "se": 2.6517216829255218e-05,
+            "z": -0.9512925425078701,
+            "ci_lo": -7.821606008244867e-05,
+            "ci_hi": 2.7764798846979317e-05
+          },
+          "same_line_n": 2315,
+          "same_line_gain_vs_open": {
+            "n": 2315,
+            "G": 64,
+            "mean": 0.0005021350883223833,
+            "se": 7.837278957899552e-05,
+            "z": 6.407007980955665,
+            "ci_lo": 0.0003455195654762295,
+            "ci_hi": 0.000658750611168537
+          },
+          "same_line_gain_vs_calib": {
+            "n": 2315,
+            "G": 64,
+            "mean": 3.073319982157279e-05,
+            "se": 3.416388435209982e-05,
+            "z": 0.8995815436216296,
+            "ci_lo": -3.7537875369218216e-05,
+            "ci_hi": 9.90042750123638e-05
+          },
+          "bin_gain_vs_open": {
+            "n": 2643,
+            "G": 64,
+            "mean": -0.0002120142158652812,
+            "se": 0.0007949061107287612,
+            "z": -0.26671604734665944,
+            "ci_lo": -0.001800507324432046,
+            "ci_hi": 0.0013764788927014837
+          },
+          "bin_gain_vs_calib": {
+            "n": 2643,
+            "G": 64,
+            "mean": 0.00016238810183770872,
+            "se": 0.0004642062698759685,
+            "z": 0.34981884643888433,
+            "ci_lo": -0.0007652541073477638,
+            "ci_hi": 0.0010900303110231812
+          },
+          "cal_vs_outcome": {
+            "intercept": -0.17168874451285043,
+            "slope": 1.10540947560771,
+            "ece": 0.04405401299983371
+          },
+          "cal_vs_close": {
+            "intercept": -0.018956467887096973,
+            "slope": 1.036109995925129,
+            "ece": 0.005066844121971158
+          }
+        }
+      },
+      "fold2_bets": {
+        "p_glm_1pp": {
+          "model": "p_glm",
+          "threshold": 0.01,
+          "max_edge": 0.08,
+          "n_over_cap": 0,
+          "n_bets": 21,
+          "G": 18,
+          "fire_rate_per_week": 0.93,
+          "win_rate": 0.381,
+          "mean_prob_clv_pp": {
+            "n": 21,
+            "G": 18,
+            "mean": 2.0519303001428817,
+            "se": 1.4386870804553418,
+            "z": 1.4262519821151445,
+            "ci_lo": -0.9834341138291367,
+            "ci_hi": 5.0872947141149005
+          },
+          "mean_ev_at_close_pct": {
+            "n": 21,
+            "G": 18,
+            "mean": 5.0237855335580415,
+            "se": 3.2936679694702518,
+            "z": 1.5252859669294654,
+            "ci_lo": -1.9252464566404761,
+            "ci_hi": 11.972817523756559
+          },
+          "mean_price_clv_vs_med_pct": {
+            "n": 15,
+            "G": 14,
+            "mean": 11.779860000000003,
+            "se": 3.743263828397485,
+            "z": 3.1469489034234157,
+            "ci_lo": 3.6930301522658215,
+            "ci_hi": 19.866689847734186
+          },
+          "roi_pct": {
+            "n": 21,
+            "G": 18,
+            "mean": -4.607709750566895,
+            "se": 25.838950651863147,
+            "z": -0.1783241824580307,
+            "ci_lo": -59.123130350730584,
+            "ci_hi": 49.90771084959679
+          }
+        },
+        "p_lgb_1pp": {
+          "model": "p_lgb",
+          "threshold": 0.01,
+          "max_edge": 0.08,
+          "n_over_cap": 0,
+          "n_bets": 7,
+          "G": 6,
+          "fire_rate_per_week": 0.31,
+          "win_rate": 0.4286,
+          "mean_prob_clv_pp": {
+            "n": 7,
+            "G": 6,
+            "mean": 4.956860010433156,
+            "se": 5.9513779818109835,
+            "z": 0.8328928234070593,
+            "ci_lo": -10.341644126616064,
+            "ci_hi": 20.25536414748238
+          },
+          "mean_ev_at_close_pct": {
+            "n": 7,
+            "G": 6,
+            "mean": 11.371219222115228,
+            "se": 13.713147742458938,
+            "z": 0.8292202079109392,
+            "ci_lo": -23.879549274046845,
+            "ci_hi": 46.6219877182773
+          },
+          "mean_price_clv_vs_med_pct": {
+            "n": 4,
+            "G": 4,
+            "mean": 13.542900000000001,
+            "se": 8.888587726498887,
+            "z": 1.5236278716837726,
+            "ci_lo": -14.744553169391429,
+            "ci_hi": 41.83035316939143
+          },
+          "roi_pct": {
+            "n": 7,
+            "G": 6,
+            "mean": 3.5714285714285716,
+            "se": 42.328518245893754,
+            "z": 0.0843740513353555,
+            "ci_lo": -105.23749156086622,
+            "ci_hi": 112.38034870372336
+          }
+        },
+        "p_calib_1pp": {
+          "model": "p_calib",
+          "threshold": 0.01,
+          "max_edge": 0.08,
+          "n_over_cap": 0,
+          "n_bets": 1,
+          "G": 1,
+          "fire_rate_per_week": 0.04,
+          "win_rate": 1.0,
+          "mean_prob_clv_pp": {
+            "n": 1,
+            "G": 0,
+            "mean": NaN,
+            "se": NaN,
+            "z": NaN,
+            "ci_lo": NaN,
+            "ci_hi": NaN
+          },
+          "mean_ev_at_close_pct": {
+            "n": 1,
+            "G": 0,
+            "mean": NaN,
+            "se": NaN,
+            "z": NaN,
+            "ci_lo": NaN,
+            "ci_hi": NaN
+          },
+          "mean_price_clv_vs_med_pct": {
+            "n": 1,
+            "G": 0,
+            "mean": NaN,
+            "se": NaN,
+            "z": NaN,
+            "ci_lo": NaN,
+            "ci_hi": NaN
+          },
+          "roi_pct": {
+            "n": 1,
+            "G": 0,
+            "mean": NaN,
+            "se": NaN,
+            "z": NaN,
+            "ci_lo": NaN,
+            "ci_hi": NaN
+          }
+        },
+        "p_glm_2pp": {
+          "model": "p_glm",
+          "threshold": 0.02,
+          "max_edge": 0.08,
+          "n_over_cap": 0,
+          "n_bets": 1,
+          "G": 1,
+          "fire_rate_per_week": 0.04,
+          "win_rate": 1.0,
+          "mean_prob_clv_pp": {
+            "n": 1,
+            "G": 0,
+            "mean": NaN,
+            "se": NaN,
+            "z": NaN,
+            "ci_lo": NaN,
+            "ci_hi": NaN
+          },
+          "mean_ev_at_close_pct": {
+            "n": 1,
+            "G": 0,
+            "mean": NaN,
+            "se": NaN,
+            "z": NaN,
+            "ci_lo": NaN,
+            "ci_hi": NaN
+          },
+          "mean_price_clv_vs_med_pct": {
+            "n": 1,
+            "G": 0,
+            "mean": NaN,
+            "se": NaN,
+            "z": NaN,
+            "ci_lo": NaN,
+            "ci_hi": NaN
+          },
+          "roi_pct": {
+            "n": 1,
+            "G": 0,
+            "mean": NaN,
+            "se": NaN,
+            "z": NaN,
+            "ci_lo": NaN,
+            "ci_hi": NaN
+          }
+        },
+        "p_lgb_2pp": {
+          "model": "p_lgb",
+          "threshold": 0.02,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        },
+        "p_calib_2pp": {
+          "model": "p_calib",
+          "threshold": 0.02,
+          "n_bets": 0,
+          "G": 0,
+          "fire_rate_per_week": 0.0
+        }
+      },
+      "recalibrated_gate_grid": {
+        "layer_1_global_close_accuracy": {
+          "delta_ll_open": 0.000378,
+          "z_vs_open": 5.756,
+          "oracle_kl_nats": 0.003662,
+          "oracle_kl_capture_pct": 10.33,
+          "pass": true
+        },
+        "layer_2_feature_value_add": {
+          "delta_ll_calib": 8.4e-05,
+          "z_vs_calib": 2.72,
+          "pass": false
+        },
+        "layer_3_close_target_calibration": {
+          "slope_close": 1.0444,
+          "ece_close": 0.005327,
+          "pass": true
+        },
+        "layer_4_primary_economic_clv": {
+          "raw_ev_at_close_pct": 5.024,
+          "raw_ev_ci_lo_pct": -1.925,
+          "raw_prob_clv_pp": 2.052,
+          "raw_prob_ci_lo_pp": -0.983,
+          "pass_raw_leaked": false,
+          "clean_n_bets": 21,
+          "clean_ev_at_close_pct": 5.024,
+          "clean_ev_ci_lo_pct": -1.925,
+          "pass_post_a1_clean": false
+        },
+        "layer_5_control_attribution": {
+          "ev_diff_pp": null,
+          "glm_only_marginal_ev_pct": 4.8861,
+          "pass": true
+        },
+        "layer_6_outcome_consistency": {
+          "y_bar_minus_p_close_bar_pp": -3.935,
+          "excess_ece_over_p_close": 0.005666,
+          "roi_100_kill": false,
+          "pass": false
+        },
+        "layer_7_sample_and_fire_rate": {
+          "raw_n_bets": 21,
+          "raw_G_bets": 18,
+          "raw_fire_per_week": 0.93,
+          "pass_raw_leaked": false,
+          "clean_n_bets": 21,
+          "clean_G_bets": 18,
+          "clean_fire_per_week": 0.93,
+          "pass_post_a1_clean": false
+        },
+        "pre_phase2_audit_a1_leakage_free": {
+          "eval_inj_leaked_pct": 0.0,
+          "fired_inj_leaked": 0,
+          "fired_total": 21,
+          "pass": true
+        },
+        "overall_phase2_eligible": false
+      },
+      "garble_test": {
+        "n_checked_before": 1169,
+        "leak": false,
+        "n_changed_before": 0,
+        "power_ok": true,
+        "n_changed_after": 1275,
+        "cutoff_date": "2025-11-15"
+      },
+      "headline": {
+        "n_eval": 2643,
+        "G_eval": 64,
+        "delta_ll_open": 0.000378,
+        "kl_cap_pct": 10.33,
+        "z_open": 5.756,
+        "delta_ll_calib": 8.4e-05,
+        "z_calib": 2.72,
+        "slope_close": 1.0444,
+        "ece_close": 0.005327,
+        "n_bets_1pp": 21,
+        "G_bets_1pp": 18,
+        "fire_wk_1pp": 0.93,
+        "ev_close_pct_1pp": 5.0237855335580415,
+        "ev_ci_lo_1pp": -1.9252464566404761,
+        "ev_ci_hi_1pp": 11.972817523756559,
+        "prob_clv_pp_1pp": 2.0519303001428817,
+        "roi_pct_1pp": -4.607709750566895,
+        "n_bets_2pp": 1,
+        "ev_close_pct_2pp": NaN,
+        "roi_pct_2pp": NaN
+      }
+    },
+    "nfl/props/rushing-receiving-yards": {
+      "series": "nfl/props/rushing-receiving-yards",
+      "sport": "NFL",
+      "family": "props",
+      "status": "NOT TESTED",
+      "reason": "insufficient history (tr_inner=0, val_inner=0, grade_eval=188)",
+      "panel_counts": {
+        "raw_rows": 46999,
+        "market_kind": "ou",
+        "dropped_preseason_rows": 0,
+        "dropped_invalid_or_placeholder_odds": 32,
+        "dropped_late_postgame_rows": 4413,
+        "dropped_open_broken_hold": 2,
+        "dropped_close_broken_hold": 412,
+        "paired_open_close_rows": 2376,
+        "same_line_rows": 1194,
+        "passes_train_depth_rows": 1683,
+        "passes_eval_depth_rows": 271,
+        "n_books_ge4_rows": 271
+      },
+      "crosswalk_coverage": {
+        "series": "nfl/props/rushing-receiving-yards",
+        "n_main_offers": 2389,
+        "n_game_matched": 2389,
+        "n_player_crosswalked": 2376,
+        "n_game_and_player_matched": 2376,
+        "n_played_with_outcome": 2295,
+        "game_match_rate": 1.0,
+        "player_crosswalk_rate": 0.994558,
+        "joint_coverage_rate": 0.994558,
+        "coverage_bar": 0.95,
+        "passes_bar": true,
+        "status": "PASS"
       }
     }
   }

@@ -1,0 +1,332 @@
+bp_player_id,bp_name,gsis_id,status,n_votes,how
+11606,DeAndre Hopkins,00-0030564,ok,6,game:exact
+11616,Keenan Allen,00-0030279,ok,4,game:exact
+11798,Kyle Juszczyk,00-0029892,ok,4,game:exact
+12119,Mike Evans,00-0031408,ok,6,game:exact
+12122,Brandin Cooks,00-0031236,ok,9,game:exact
+12123,Davante Adams,00-0031381,ok,9,game:exact
+12127,Odell Beckham Jr.,00-0031235,ok,2,game:exact
+13429,Adam Thielen,00-0030035,ok,2,game:exact
+13924,Ameer Abdullah,00-0032104,ok,2,game:exact
+13971,Tyler Lockett,00-0032211,ok,7,game:exact
+13981,Stefon Diggs,00-0031588,ok,8,game:exact
+14338,Raheem Mostert,00-0031687,ok,1,game:exact
+15495,Laquon Treadwell,00-0032951,ok,3,game:exact
+15514,Derrick Henry,00-0032764,ok,28,game:exact
+15569,Sterling Shepard,00-0032385,ok,6,game:exact
+15654,Chris Moore,00-0032398,ok,6,game:exact
+15665,Demarcus Robinson,00-0032775,ok,7,game:exact
+15688,Robbie Chosen,00-0032688,ok,1,game:exact
+16081,Kalif Raymond,00-0032464,ok,9,game:exact
+16393,Christian McCaffrey,00-0033280,ok,29,game:exact
+16406,Chris Godwin Jr.,00-0033921,ok,4,game:exact
+16421,Alvin Kamara,00-0033906,ok,20,game:exact
+16423,Samaje Perine,00-0033526,ok,20,game:exact
+16425,Kareem Hunt,00-0033923,ok,17,game:exact
+16427,JuJu Smith-Schuster,00-0033857,ok,11,game:exact
+16431,Zay Jones,00-0033891,ok,2,game:exact
+16433,Cooper Kupp,00-0033908,ok,10,game:exact
+16434,Curtis Samuel,00-0033282,ok,1,game:exact
+16439,Josh Reynolds,00-0033943,ok,3,game:exact
+16443,Noah Brown,00-0033591,ok,1,game:exact
+16445,Jeremy McNichols,00-0033955,ok,9,game:exact
+16447,James Conner,00-0033553,ok,3,game:exact
+16483,Austin Ekeler,00-0033699,ok,7,game:exact
+16489,Mack Hollins,00-0033555,ok,7,game:exact
+16556,Tim Patrick,00-0033375,ok,3,game:exact
+16673,Aaron Jones Sr.,00-0033293,ok,22,game:exact
+16757,David Moore,00-0033589,ok,1,game:exact
+16879,Dare Ogunbowale,00-0033854,ok,1,game:exact
+17066,Kendrick Bourne,00-0033307,ok,14,game:exact
+17115,Taysom Hill,00-0033357,ok,2,game:exact
+17240,Saquon Barkley,00-0034844,ok,26,game:exact
+17246,Nick Chubb,00-0034791,ok,15,game:exact
+17253,Courtland Sutton,00-0034348,ok,10,game:exact
+17258,Calvin Ridley,00-0034837,ok,4,game:exact
+17262,Cedrick Wilson Jr.,00-0034418,ok,1,game:exact
+17264,Dante Pettis,00-0034860,ok,1,game:exact
+17265,DJ Moore,00-0034827,ok,14,game:exact
+17289,Braxton Berrios,00-0034419,ok,1,game:exact
+17297,Nyheim Miller-Hines,00-0034367,ok,1,game:compat
+17301,Allen Lazard,00-0034521,ok,3,game:exact
+17528,Marquez Valdes-Scantling,00-0034272,ok,1,game:exact
+17530,Ray-Ray McCloud III,00-0034407,ok,4,game:exact
+17603,Justin Watson,00-0034386,ok,1,game:exact
+18166,KhaDarel Hodge,00-0034854,ok,1,game:exact
+18218,A.J. Brown,00-0035676,ok,9,game:exact
+18219,DK Metcalf,00-0035640,ok,7,game:exact
+18226,Hollywood Brown,,unresolved,0,unresolved
+18239,David Montgomery,00-0035685,ok,22,game:exact
+18244,Deebo Samuel Sr.,00-0035719,ok,20,game:exact
+18256,Justice Hill,00-0034975,ok,18,game:exact
+18269,Josh Jacobs,00-0035700,ok,19,game:exact
+18280,Devin Singletary,00-0035250,ok,14,game:exact
+18283,Miles Sanders,00-0035243,ok,3,game:exact
+18345,Hunter Renfrow,00-0034983,ok,3,game:exact
+18406,Ty Johnson,00-0035537,ok,21,game:exact
+18466,Terry McLaurin,00-0035659,ok,6,game:exact
+18520,KaVontae Turpin,00-0037801,ok,15,game:exact
+18566,David Sills V,00-0035359,ok,5,game:exact
+18585,Greg Dortch,00-0035500,ok,3,game:exact
+18590,Lil'Jordan Humphrey,00-0035406,ok,1,game:exact
+18598,Jakobi Meyers,00-0034960,ok,7,game:exact
+18616,Travis Homer,00-0035594,ok,2,game:exact
+18633,Tyler Johnson,00-0036427,ok,6,game:exact
+18656,Ashton Dulin,00-0035021,ok,1,game:exact
+18705,Tony Pollard,00-0035261,ok,27,game:exact
+18706,Darius Slayton,00-0035535,ok,3,game:exact
+18714,Scotty Miller,00-0035298,ok,1,game:compat
+18864,Olamide Zaccheaus,00-0035208,ok,3,game:exact
+19201,Jerry Jeudy,00-0036407,ok,12,game:exact
+19202,CeeDee Lamb,00-0036358,ok,13,game:exact
+19210,D'Andre Swift,00-0036275,ok,29,game:exact
+19211,Tee Higgins,00-0036410,ok,10,game:exact
+19217,Jonathan Taylor,00-0036223,ok,27,game:exact
+19222,DeVonta Smith,00-0036912,ok,10,game:exact
+19231,Travis Etienne Jr.,00-0036973,ok,23,game:exact
+19236,Justin Jefferson,00-0036322,ok,11,game:exact
+19245,J.K. Dobbins,00-0036158,ok,20,game:exact
+19268,Cam Akers,00-0036414,ok,1,game:exact
+19278,Michael Pittman Jr.,00-0036252,ok,6,game:exact
+19302,Najee Harris,00-0036893,ok,6,game:exact
+19358,AJ Dillon,00-0036265,ok,2,game:exact
+19398,Gabe Davis,00-0036196,ok,1,game:exact
+19449,Salvon Ahmed,00-0036020,ok,1,game:exact
+19483,Van Jefferson,00-0036415,ok,3,game:exact
+19590,Jauan Jennings,00-0036259,ok,9,game:exact
+19647,Rico Dowdle,00-0036139,ok,24,game:exact
+19739,Cody White,00-0035891,ok,3,game:exact
+19747,Nick Westbrook-Ikhine,00-0036182,ok,2,game:exact
+19788,Ja'Marr Chase,00-0036900,ok,13,game:exact
+19790,Jaylen Waddle,00-0036613,ok,9,game:exact
+19792,Chuba Hubbard,00-0036555,ok,26,game:exact
+19794,Rashod Bateman,00-0036550,ok,8,game:exact
+19799,Amon-Ra St. Brown,00-0036963,ok,11,game:exact
+19801,Tylan Wallace,00-0036630,ok,1,game:exact
+19810,Darnell Mooney,00-0036309,ok,14,game:exact
+20094,Brian Robinson Jr.,00-0037746,ok,17,game:exact
+20095,Zamir White,00-0038040,ok,2,game:exact
+20111,Chris Olave,00-0037239,ok,13,game:exact
+20113,Dyami Brown,00-0036626,ok,4,game:exact
+20114,Elijah Moore,00-0036980,ok,3,game:exact
+20126,Tutu Atwell,00-0036849,ok,4,game:exact
+20130,Nico Collins,00-0036554,ok,7,game:exact
+20155,Jaret Patterson,00-0036755,ok,2,game:exact
+22726,Rhamondre Stevenson,00-0036875,ok,28,game:exact
+22728,Michael Carter,00-0036924,ok,12,game:exact
+22739,Javonte Williams,00-0036997,ok,28,game:exact
+22763,Khalil Herbert,00-0036906,ok,4,game:exact
+22813,Elijah Mitchell,00-0036567,ok,2,game:exact
+22845,Joshua Palmer,00-0036988,ok,5,game:compat
+22895,John Metchie III,00-0037614,ok,1,game:exact
+22905,Treylon Burks,00-0037742,ok,1,game:exact
+22908,Tank Bigsby,00-0038555,ok,5,game:exact
+22913,Tyquan Thornton,00-0038104,ok,9,game:exact
+22915,George Holani,00-0039299,ok,11,game:exact
+22916,Zay Flowers,00-0039064,ok,18,game:exact
+22921,Jerome Ford,00-0037267,ok,7,game:exact
+22930,Will Shipley,00-0039746,ok,6,game:exact
+22947,Dameon Pierce,00-0037258,ok,4,game:exact
+22948,Jashaun Corbin,00-0037410,ok,2,game:exact
+22958,James Cook III,00-0037248,ok,29,game:exact
+22963,George Pickens,00-0037247,ok,15,game:exact
+22965,Arian Smith,00-0040582,ok,3,game:exact
+22968,Jahmyr Gibbs,00-0039139,ok,28,game:exact
+22969,Jordan Mason,00-0037525,ok,21,game:exact
+22976,Tyler Goodson,00-0037120,ok,5,game:exact
+22980,Tyrone Tracy Jr.,00-0039384,ok,17,game:exact
+22982,Breece Hall,00-0038120,ok,22,game:exact
+22985,Wan'Dale Robinson,00-0038117,ok,10,game:exact
+22986,Chris Rodriguez Jr.,00-0038611,ok,13,game:exact
+22989,Kayshon Boutte,00-0038608,ok,5,game:exact
+22997,Corey Kiner,00-0040556,ok,6,game:exact
+23000,Brian Thomas Jr.,00-0039893,ok,6,game:exact
+23013,Blake Corum,00-0039738,ok,26,game:exact
+23019,Xavier Worthy,00-0039894,ok,14,game:exact
+23020,Jayden Reed,00-0039146,ok,7,game:exact
+23021,Kenneth Walker III,00-0038134,ok,28,game:exact
+23049,Kevin Austin Jr.,00-0037231,ok,1,game:exact
+23054,Audric Estime,00-0039373,ok,6,game:exact
+23059,Kyren Williams,00-0037840,ok,30,game:exact
+23062,Emeka Egbuka,00-0040129,ok,12,game:exact
+23064,Marvin Harrison Jr.,00-0039849,ok,7,game:exact
+23065,TreVeyon Henderson,00-0040734,ok,27,game:exact
+23070,Jaxon Smith-Njigba,00-0038543,ok,13,game:exact
+23072,Garrett Wilson,00-0037740,ok,9,game:exact
+23079,Seth McGowan,00-0041125,ok,7,game:exact
+23080,Marvin Mims Jr.,00-0038976,ok,12,game:exact
+23092,Troy Franklin,00-0039868,ok,5,game:exact
+23101,Jahan Dotson,00-0037741,ok,12,game:exact
+23106,Parker Washington,00-0038606,ok,9,game:exact
+23107,Jordan Addison,00-0038994,ok,5,game:exact
+23113,Rashee Rice,00-0039067,ok,7,game:exact
+23118,MarShawn Lloyd,00-0039811,ok,10,game:exact
+23123,Quentin Johnston,00-0038544,ok,5,game:exact
+23133,Bijan Robinson,00-0038542,ok,27,game:exact
+23135,Jordan Whittington,00-0039751,ok,7,game:exact
+23136,De'Von Achane,00-0039040,ok,19,game:exact
+23152,Zach Charbonnet,00-0039165,ok,20,game:exact
+23163,Drake London,00-0037238,ok,7,game:exact
+23179,Jalen McMillan,00-0039855,ok,1,game:exact
+23180,Puka Nacua,00-0039075,ok,19,game:exact
+23310,Kenny Gainwell,00-0036919,ok,28,game:exact
+23451,Adam Prentice,00-0036727,ok,1,game:exact
+23677,Jameson Williams,00-0037240,ok,16,game:exact
+23679,Sean Tucker,00-0038951,ok,9,game:exact
+23682,Devin Neal,00-0040202,ok,6,game:exact
+23739,Calvin Austin III,00-0037837,ok,3,game:exact
+23748,Khalil Shakir,00-0037261,ok,13,game:exact
+23770,Jalen Tolbert,00-0037666,ok,6,game:exact
+23791,Alec Pierce,00-0037664,ok,4,game:exact
+23794,Romeo Doubs,00-0037816,ok,13,game:exact
+23798,Hassan Haskins,00-0037617,ok,1,game:exact
+23812,Tyler Badie,00-0037085,ok,1,game:exact
+23886,Christian Watson,00-0038124,ok,13,game:exact
+23891,Rachaad White,00-0037256,ok,26,game:exact
+23905,Skyy Moore,00-0038090,ok,1,game:exact
+23957,Xavier Weaver,00-0039521,ok,1,game:exact
+24049,Bo Melton,00-0037091,ok,1,game:exact
+24172,Tyler Allgeier,00-0037263,ok,24,game:exact
+24173,Pierre Strong Jr.,00-0038098,ok,3,game:exact
+24177,Jalen Nailor,00-0037291,ok,11,game:exact
+24205,Malik Davis,00-0037563,ok,1,game:exact
+24209,Jaylen Warren,00-0037228,ok,27,game:exact
+24214,Velus Jones Jr.,00-0037745,ok,1,game:exact
+24333,Isiah Pacheco,00-0037197,ok,13,game:exact
+24344,Jaydon Blue,00-0040586,ok,2,game:exact
+24346,Braelon Allen,00-0039794,ok,13,game:exact
+24351,Raheim Sanders,00-0040466,ok,4,game:exact
+24352,Israel Abanikanda,00-0038389,ok,1,game:exact
+24354,Dontayvion Wicks,00-0038393,ok,10,game:exact
+24357,Adonai Mitchell,00-0039890,ok,5,game:exact
+24360,Kendre Miller,00-0038551,ok,8,game:exact
+24362,Kaytron Allen,00-0041096,ok,1,game:exact
+24370,Mitch Tinsley,00-0038839,ok,1,game:compat
+24371,Isaiah Bond,00-0040782,ok,6,game:exact
+24562,Connor Heyward,00-0037304,ok,1,game:exact
+24570,Dareke Young,00-0037093,ok,1,game:exact
+24687,Rashid Shaheed,00-0037545,ok,19,game:exact
+24706,Josh Downs,00-0038997,ok,9,game:exact
+24901,Bam Knight,00-0037157,ok,14,game:exact
+25251,Jalin Hyatt,00-0038938,ok,1,game:exact
+25287,Cedric Tillman,00-0038979,ok,7,game:exact
+25304,DeMario Douglas,00-0038621,ok,6,game:exact
+25322,Roschon Johnson,00-0039021,ok,5,game:exact
+25323,Tyjae Spears,00-0039032,ok,19,game:exact
+25324,Chase Brown,00-0038597,ok,27,game:exact
+25325,Evan Hull,00-0038397,ok,1,game:exact
+25332,Xavier Hutchinson,00-0038618,ok,4,game:exact
+25333,Michael Wilson,00-0038559,ok,7,game:exact
+25335,Andrei Iosivas,00-0038619,ok,7,game:exact
+25337,Tre Tucker,00-0038563,ok,6,game:exact
+25339,Jake Bobo,00-0038752,ok,1,game:exact
+25360,Keaton Mitchell,00-0038454,ok,17,game:exact
+25388,Trey Benson,00-0039921,ok,3,game:exact
+25391,Quinshon Judkins,00-0040784,ok,22,game:exact
+25393,Trevor Etienne,00-0040644,ok,5,game:exact
+25394,Jaydn Ott,00-0040959,ok,1,game:exact
+25395,Omarion Hampton,00-0040666,ok,20,game:exact
+25396,CJ Donaldson,00-0041326,ok,3,game:exact
+25403,Jeremiyah Love,00-0041027,ok,6,game:exact
+25409,Malik Nabers,00-0039337,ok,8,game:exact
+25411,Rome Odunze,00-0039919,ok,7,game:exact
+25417,Tetairoa McMillan,00-0040124,ok,11,game:exact
+25418,Antonio Williams,00-0041040,ok,3,game:exact
+25419,Zachariah Branch,00-0041044,ok,2,game:exact
+25420,Makai Lemon,00-0040867,ok,3,game:exact
+25468,Jalen Brooks,00-0038640,ok,1,game:exact
+25495,Jared Wayne,00-0038728,ok,1,game:exact
+25627,Xavier Smith,00-0038359,ok,1,game:exact
+25631,Brycen Tremayne,00-0038840,ok,2,game:exact
+25654,Emari Demercado,00-0038705,ok,10,game:exact
+25668,Malik Heath,00-0038465,ok,3,game:exact
+25748,Zavier Scott,00-0038440,ok,3,game:exact
+25813,Tyrell Shavers,00-0038679,ok,2,game:exact
+25823,Chris Brooks,00-0038685,ok,8,game:exact
+25857,Ryan Miller,00-0038824,ok,1,game:exact
+25876,Jaleel McLaughlin,00-0038794,ok,4,game:exact
+25885,Emanuel Wilson,00-0038797,ok,13,game:exact
+25941,Hunter Luepke,00-0038738,ok,1,game:exact
+25977,Isaiah Davis,00-0039798,ok,15,game:exact
+25981,Bucky Irving,00-0039361,ok,20,game:exact
+25984,Ollie Gordon II,00-0040198,ok,9,game:exact
+25987,Jaylen Wright,00-0039874,ok,8,game:exact
+25989,Ashton Jeanty,00-0040122,ok,28,game:exact
+26009,Carnell Tate,00-0041438,ok,4,game:exact
+26011,Devontez Walker,00-0039792,ok,1,game:exact
+26019,Keon Coleman,00-0039901,ok,6,game:exact
+26022,Tory Horton,00-0040648,ok,3,game:exact
+26023,Malachi Corley,00-0039920,ok,1,game:exact
+26024,Matthew Golden,00-0040667,ok,13,game:exact
+26034,Travis Hunter,00-0040718,ok,3,game:exact
+26038,Chris Bell,00-0041525,ok,4,game:exact
+26039,Germie Bernard,00-0041489,ok,1,game:exact
+26122,Ladd McConkey,00-0039915,ok,7,game:exact
+26136,Xavier Legette,00-0039342,ok,5,game:exact
+26148,Jonathon Brooks,00-0039344,ok,2,game:exact
+26160,Roman Wilson,00-0039739,ok,1,game:exact
+26162,Jamari Thrash,00-0039379,ok,3,game:exact
+26191,Ray Davis,00-0039875,ok,5,game:exact
+26194,Dylan Laube,00-0039407,ok,1,game:exact
+26214,Ricky Pearsall,00-0039916,ok,2,game:exact
+26215,Tre' Harris,00-0040727,ok,8,game:exact
+26309,Sione Vaki,00-0039364,ok,9,game:exact
+26314,Malik Washington,00-0039880,ok,15,game:exact
+26328,Luke McCaffrey,00-0039355,ok,4,game:exact
+26329,Jawhar Jordan,00-0039405,ok,3,game:exact
+26355,Kimani Vidal,00-0039391,ok,16,game:exact
+26379,Isaiah Williams,00-0039451,ok,6,game:exact
+26398,Ryan Flournoy,00-0039410,ok,8,game:exact
+26403,Jalen Coker,00-0039491,ok,4,game:exact
+26409,Devaughn Vele,00-0039424,ok,5,game:exact
+26413,Casey Washington,00-0039394,ok,3,game:exact
+26546,Mason Tipton,00-0039623,ok,1,global:exact
+26626,Kameron Johnson,00-0039589,ok,1,game:exact
+26964,Terrell Jennings,00-0039757,ok,1,game:exact
+27016,Luther Burden III,00-0040735,ok,15,game:exact
+27059,Elic Ayomanor,00-0040170,ok,8,game:exact
+27077,Jayden Higgins,00-0040130,ok,7,game:exact
+27102,Dylan Sampson,00-0040162,ok,12,game:exact
+27122,Jaylin Noel,00-0040138,ok,5,game:exact
+27131,Kyle Monangai,00-0040236,ok,19,game:exact
+27142,RJ Harvey,00-0040730,ok,24,game:exact
+27144,Savion Williams,00-0040009,ok,4,game:exact
+27147,Tez Johnson,00-0040237,ok,5,game:exact
+27165,Kaleb Johnson,00-0040142,ok,8,game:exact
+27166,Cam Skattebo,00-0040715,ok,16,game:exact
+27182,Tai Felton,00-0040154,ok,1,game:exact
+27211,Pat Bryant,00-0040134,ok,4,game:exact
+27224,Jack Bech,00-0040729,ok,4,game:exact
+27259,Brashard Smith,00-0040078,ok,8,game:exact
+27285,LeQuint Allen Jr.,00-0040238,ok,1,game:exact
+27288,Dont'e Thornton Jr.,00-0040581,ok,1,game:exact
+27294,Jimmy Horn Jr.,00-0040218,ok,1,game:exact
+27297,Bhayshul Tuten,00-0040719,ok,23,game:exact
+27315,Chimere Dike,00-0040705,ok,4,game:exact
+27316,Jacory Croskey-Merritt,00-0040242,ok,20,game:exact
+27320,Jonah Coleman,00-0041496,ok,5,game:exact
+27329,Jadarian Price,00-0041512,ok,6,game:exact
+27331,KC Concepcion Jr.,00-0041547,ok,5,game:exact
+27337,Ja'Kobi Lane,00-0040870,ok,1,game:exact
+27339,Denzel Boston,00-0041037,ok,3,game:exact
+27446,Isaac TeSlaa,00-0040669,ok,9,game:exact
+27447,LaJohntay Wester,00-0040075,ok,1,game:exact
+27449,Konata Mumpfield,00-0040590,ok,1,game:exact
+27454,Jaylin Lane,00-0040164,ok,7,game:exact
+27487,Kyle Williams,00-0040131,ok,6,game:exact
+27498,Lan Larison,00-0040568,ok,1,game:exact
+27520,Woody Marks,00-0040583,ok,24,game:exact
+27667,Nate Carter,00-0040547,ok,1,game:exact
+27866,Darius Cooper,00-0040024,ok,1,game:exact
+27994,Malachi Fields,00-0041042,ok,6,game:exact
+28084,Demond Claiborne,00-0041104,ok,1,game:exact
+28107,Emmett Johnson,00-0041013,ok,11,game:exact
+28108,Mike Washington Jr.,00-0040878,ok,10,game:exact
+28127,Omar Cooper Jr.,00-0041511,ok,2,game:exact
+28129,Bryce Lance,00-0041067,ok,1,game:exact
+28130,Ted Hurst III,00-0041048,ok,2,game:exact
+28135,Caleb Douglas,00-0041523,ok,1,game:exact
+28137,Josh Cameron,00-0041100,ok,1,game:exact
+28178,Dohnte Meyers,00-0040785,ok,1,game:exact
+28401,Kaelon Black,00-0041052,ok,10,game:exact
+28510,Gregory Desrosiers,00-0041376,ok,1,game:exact
