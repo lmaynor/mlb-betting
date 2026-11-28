@@ -134,39 +134,46 @@ def _load_nfl_games_master(cache_dir: Path, need_periods: bool = False) -> pd.Da
     sc["went_ot"] = pd.to_numeric(sc["overtime"], errors="coerce").fillna(0.0) > 0
 
     if need_periods:
-        # Derive quarter/half cumulative scores from nflverse pbp
-        ensure_adc_env()
-        os.environ.setdefault("GOOGLE_CLOUD_PROJECT", "concrete-crow-445205-m4")
-        q_rows = []
-        for yr in (2021, 2022, 2023, 2024, 2025):
-            p = cache_gcs_blob(f"NFL/nflverse/pbp/play_by_play_{yr}.parquet", cache_dir)
-            pbp = pd.read_parquet(p, columns=["game_id", "qtr", "total_home_score", "total_away_score"])
-            pbp = pbp.dropna(subset=["game_id", "qtr", "total_home_score", "total_away_score"])
-            end_q = pbp.groupby(["game_id", "qtr"], as_index=False).agg(
-                h=("total_home_score", "max"), a=("total_away_score", "max")
-            )
-            piv_h = end_q.pivot(index="game_id", columns="qtr", values="h").fillna(0.0)
-            piv_a = end_q.pivot(index="game_id", columns="qtr", values="a").fillna(0.0)
-            for gid in piv_h.index:
-                h1 = float(piv_h.loc[gid].get(1, 0.0))
-                h2 = float(piv_h.loc[gid].get(2, h1))
-                h3 = float(piv_h.loc[gid].get(3, h2))
-                h4 = float(piv_h.loc[gid].get(4, h3))
-                hot = float(max(piv_h.loc[gid].get(5, h4) - h4, 0.0))
-                a1 = float(piv_a.loc[gid].get(1, 0.0))
-                a2 = float(piv_a.loc[gid].get(2, a1))
-                a3 = float(piv_a.loc[gid].get(3, a2))
-                a4 = float(piv_a.loc[gid].get(4, a3))
-                aot = float(max(piv_a.loc[gid].get(5, a4) - a4, 0.0))
-                q_rows.append({
-                    "game_id": gid,
-                    "home_q1": h1, "away_q1": a1,
-                    "home_q2": max(h2 - h1, 0.0), "away_q2": max(a2 - a1, 0.0),
-                    "home_q3": max(h3 - h2, 0.0), "away_q3": max(a3 - a2, 0.0),
-                    "home_q4": max(h4 - h3, 0.0), "away_q4": max(a4 - a3, 0.0),
-                    "home_ot": hot, "away_ot": aot,
-                })
-        qdf = pd.DataFrame(q_rows)
+        # Derive quarter/half cumulative scores and safety flag from nflverse pbp (cached)
+        p_cache = Path(cache_dir) / "NFL" / "nfl_game_periods_safety.parquet"
+        if p_cache.exists():
+            qdf = pd.read_parquet(p_cache)
+        else:
+            ensure_adc_env()
+            os.environ.setdefault("GOOGLE_CLOUD_PROJECT", "concrete-crow-445205-m4")
+            q_rows = []
+            for yr in (2021, 2022, 2023, 2024, 2025, 2026):
+                p = cache_gcs_blob(f"NFL/nflverse/pbp/pbp_{yr}.parquet", cache_dir)
+                pbp = pd.read_parquet(p, columns=["game_id", "qtr", "total_home_score", "total_away_score", "safety"])
+                pbp = pbp.dropna(subset=["game_id", "qtr", "total_home_score", "total_away_score"])
+                saf = pbp.groupby("game_id")["safety"].apply(lambda s: float((pd.to_numeric(s, errors="coerce").fillna(0.0) > 0).any())).to_dict()
+                end_q = pbp.groupby(["game_id", "qtr"], as_index=False).agg(
+                    h=("total_home_score", "max"), a=("total_away_score", "max")
+                )
+                piv_h = end_q.pivot(index="game_id", columns="qtr", values="h").fillna(0.0)
+                piv_a = end_q.pivot(index="game_id", columns="qtr", values="a").fillna(0.0)
+                for gid in piv_h.index:
+                    h1 = float(piv_h.loc[gid].get(1, 0.0))
+                    h2 = float(piv_h.loc[gid].get(2, h1))
+                    h3 = float(piv_h.loc[gid].get(3, h2))
+                    h4 = float(piv_h.loc[gid].get(4, h3))
+                    hot = float(max(piv_h.loc[gid].get(5, h4) - h4, 0.0))
+                    a1 = float(piv_a.loc[gid].get(1, 0.0))
+                    a2 = float(piv_a.loc[gid].get(2, a1))
+                    a3 = float(piv_a.loc[gid].get(3, a2))
+                    a4 = float(piv_a.loc[gid].get(4, a3))
+                    aot = float(max(piv_a.loc[gid].get(5, a4) - a4, 0.0))
+                    q_rows.append({
+                        "game_id": gid,
+                        "home_q1": h1, "away_q1": a1,
+                        "home_q2": max(h2 - h1, 0.0), "away_q2": max(a2 - a1, 0.0),
+                        "home_q3": max(h3 - h2, 0.0), "away_q3": max(a3 - a2, 0.0),
+                        "home_q4": max(h4 - h3, 0.0), "away_q4": max(a4 - a3, 0.0),
+                        "home_ot": hot, "away_ot": aot,
+                        "has_safety": float(saf.get(gid, 0.0)),
+                    })
+            qdf = pd.DataFrame(q_rows).drop_duplicates("game_id")
+            qdf.to_parquet(p_cache, index=False)
         sc = sc.merge(qdf, on="game_id", how="left")
     return sc
 
@@ -280,7 +287,14 @@ def _load_ncaaf_games_master(cache_dir: Path) -> pd.DataFrame:
 def _compute_game_outcome_values(gm_df: pd.DataFrame, market_slug: str, market_kind: str) -> pd.DataFrame:
     """Compute (away_val, home_val) or scalar `outcome_val` on canonical games master."""
     g = gm_df.copy()
+    if market_slug == "safety":
+        g["away_val"] = np.nan
+        g["home_val"] = np.nan
+        g["outcome_val"] = g["has_safety"].astype(float) if "has_safety" in g.columns else np.nan
+        return g
     if market_slug == "overtime":
+        g["away_val"] = np.nan
+        g["home_val"] = np.nan
         if "went_ot" in g.columns:
             g["outcome_val"] = g["went_ot"].astype(float)
         elif "away_ot" in g.columns:
@@ -536,7 +550,7 @@ def run_game_series(series: str, dedup: pd.DataFrame, cache_dir: Path, out_dir: 
         }
 
     ev_df = df[["event_id", "date", "away", "home"]].drop_duplicates("event_id").copy()
-    need_periods = any(tok in market_slug for tok in ("first-half", "second-half", "q1-", "q2-", "q3-", "q4-"))
+    need_periods = any(tok in market_slug for tok in ("first-half", "second-half", "q1-", "q2-", "q3-", "q4-", "safety"))
 
     if sport == "NBA":
         gm_master = _load_nba_games_master(cache_dir)
@@ -565,6 +579,10 @@ def run_game_series(series: str, dedup: pd.DataFrame, cache_dir: Path, out_dir: 
         gm_master["home_abbr"] = gm_master["home_abbreviation"].map(canon_ncaab_team)
         gm_master["tip_utc"] = pd.to_datetime(gm_master["date"], utc=True, errors="coerce")
         gm_master["pb_end_utc"] = gm_master["tip_utc"] + pd.Timedelta(hours=2.5)
+        if "status_period" in gm_master.columns and "format_regulation_periods" in gm_master.columns:
+            sp_n = pd.to_numeric(gm_master["status_period"], errors="coerce")
+            reg_n = pd.to_numeric(gm_master["format_regulation_periods"], errors="coerce").fillna(2.0)
+            gm_master["went_ot"] = (sp_n > reg_n).where(sp_n.notna(), np.nan)
     elif sport == "NCAAF":
         gm_master = _load_ncaaf_games_master(cache_dir)
         gm_master["tip_utc"] = pd.to_datetime(gm_master["start_utc"], utc=True, errors="coerce")
