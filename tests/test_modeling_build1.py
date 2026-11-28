@@ -16,7 +16,12 @@ from modeling.build1.audits import (
 )
 from modeling.build1.book_dedup import apply_parent_book_map, build_parent_book_table
 from modeling.build1.crosswalks import build_nhl_crosswalk, measure_main_line_coverage
-from modeling.build1.datasets import assemble_family_dataset, build_open_close_panels
+from modeling.build1.datasets import (
+    assemble_family_dataset,
+    assert_open_asof_discipline,
+    build_nba_pit_features,
+    build_open_close_panels,
+)
 from modeling.build1.library_io import ExcludedSeriesError, clean_bettingpros_frame, load_series
 from modeling.build1.models import (
     DesignPreprocessor,
@@ -26,6 +31,11 @@ from modeling.build1.models import (
     evaluate_family_verdict,
     grade_bet_rule,
     run_future_garble_test,
+)
+from modeling.build1.phase2_head import (
+    attach_open_asof_l10_median,
+    build_side_candidate_frame,
+    fit_and_grade_phase2_head,
 )
 from modeling.build1.schema_audit import audit_series_schema
 
@@ -337,3 +347,232 @@ def test_audits_detect_intraday_leakage_and_benchmark_ece() -> None:
     assert a4["outcome_slope_p_glm"]["n"] == n
     a5 = audit_a5_rebounds_ece(df)
     assert a5["passes_excess_ece_le_0_005"] is True
+
+
+def test_open_asof_injury_and_boxscore_discipline(tmp_path: Path) -> None:
+    """Verify injury report version > open is never selected, no-report takes zero state, and assert fails loudly."""
+    day_dir = tmp_path / "NBA" / "injuries" / "official" / "2025-11-10"
+    day_dir.mkdir(parents=True, exist_ok=True)
+
+    # Report 1: 2025-11-09 17:30 ET = 22:30 UTC (BEFORE open1 = 2025-11-10T14:00Z, AFTER open_early = 2025-11-09T20:00Z)
+    rep1 = pd.DataFrame([
+        {
+            "report_ts_et": "2025-11-09T17:30:00-05:00",
+            "game_date": "2025-11-10",
+            "game_time_et": "07:30 PM",
+            "matchup": "BOS@NYK",
+            "team": "Boston Celtics",
+            "team_code": "BOS",
+            "player_raw": "Tatum, Jayson",
+            "player": "Jayson Tatum",
+            "status": "Questionable",
+            "reason": "Injury/Illness",
+            "reason_cat": "injury_illness",
+        },
+        {
+            "report_ts_et": "2025-11-09T17:30:00-05:00",
+            "game_date": "2025-11-10",
+            "game_time_et": "07:30 PM",
+            "matchup": "LAL@MIA",
+            "team": "Los Angeles Lakers",
+            "team_code": "LAL",
+            "player_raw": "NOT YET SUBMITTED",
+            "player": None,
+            "status": "NOT_SUBMITTED",
+            "reason": "",
+            "reason_cat": "none",
+        },
+    ])
+    rep1.to_csv(day_dir / "report_01.csv", index=False)
+
+    # Report 2: 2025-11-10 13:30 ET = 18:30 UTC (AFTER open1 = 2025-11-10T14:00Z -> MUST NEVER BE SELECTED for open1!)
+    rep2 = pd.DataFrame([
+        {
+            "report_ts_et": "2025-11-10T13:30:00-05:00",
+            "game_date": "2025-11-10",
+            "game_time_et": "07:30 PM",
+            "matchup": "BOS@NYK",
+            "team": "Boston Celtics",
+            "team_code": "BOS",
+            "player_raw": "Tatum, Jayson",
+            "player": "Jayson Tatum",
+            "status": "Out",
+            "reason": "Injury/Illness",
+            "reason_cat": "injury_illness",
+        },
+        {
+            "report_ts_et": "2025-11-10T13:30:00-05:00",
+            "game_date": "2025-11-10",
+            "game_time_et": "07:30 PM",
+            "matchup": "BOS@NYK",
+            "team": "Boston Celtics",
+            "team_code": "BOS",
+            "player_raw": "Brown, Jaylen",
+            "player": "Jaylen Brown",
+            "status": "Out",
+            "reason": "Injury/Illness",
+            "reason_cat": "injury_illness",
+        },
+        {
+            "report_ts_et": "2025-11-10T13:30:00-05:00",
+            "game_date": "2025-11-10",
+            "game_time_et": "07:30 PM",
+            "matchup": "LAL@MIA",
+            "team": "Los Angeles Lakers",
+            "team_code": "LAL",
+            "player_raw": "James, LeBron",
+            "player": "LeBron James",
+            "status": "Out",
+            "reason": "Injury/Illness",
+            "reason_cat": "injury_illness",
+        },
+    ])
+    rep2.to_csv(day_dir / "report_02.csv", index=False)
+
+    # Boxscores: prior games on 2025-11-08 (finished well before open) and 2025-11-09 late tip (2025-11-10T03:30Z -> ends 06:30Z)
+    pb = pd.DataFrame([
+        # Prior game 1 (2025-11-08, ends 2025-11-09T03:00Z)
+        {"game_id": 1001, "season_type": 2, "game_date": "2025-11-08", "game_date_time": "2025-11-09T00:00:00Z",
+         "athlete_id": 10, "athlete_display_name": "Jayson Tatum", "team_abbreviation": "BOS", "home_away": "away",
+         "did_not_play": False, "minutes": 36.0, "points": 28.0},
+        {"game_id": 1001, "season_type": 2, "game_date": "2025-11-08", "game_date_time": "2025-11-09T00:00:00Z",
+         "athlete_id": 11, "athlete_display_name": "Jaylen Brown", "team_abbreviation": "BOS", "home_away": "away",
+         "did_not_play": False, "minutes": 34.0, "points": 24.0},
+        {"game_id": 1001, "season_type": 2, "game_date": "2025-11-08", "game_date_time": "2025-11-09T00:00:00Z",
+         "athlete_id": 12, "athlete_display_name": "Jalen Brunson", "team_abbreviation": "NY", "home_away": "home",
+         "did_not_play": False, "minutes": 35.0, "points": 26.0},
+        # Prior game 2 (2025-11-09, late tip 2025-11-10T03:30Z -> ends 06:30Z, AFTER open_very_early=2025-11-09T20:00Z)
+        {"game_id": 1002, "season_type": 2, "game_date": "2025-11-09", "game_date_time": "2025-11-10T03:30:00Z",
+         "athlete_id": 20, "athlete_display_name": "LeBron James", "team_abbreviation": "LAL", "home_away": "away",
+         "did_not_play": False, "minutes": 38.0, "points": 30.0},
+        {"game_id": 1002, "season_type": 2, "game_date": "2025-11-09", "game_date_time": "2025-11-10T03:30:00Z",
+         "athlete_id": 21, "athlete_display_name": "Bam Adebayo", "team_abbreviation": "MIA", "home_away": "home",
+         "did_not_play": False, "minutes": 33.0, "points": 18.0},
+        # Target games on 2025-11-10
+        {"game_id": 2001, "season_type": 2, "game_date": "2025-11-10", "game_date_time": "2025-11-11T00:30:00Z",
+         "athlete_id": 10, "athlete_display_name": "Jayson Tatum", "team_abbreviation": "BOS", "home_away": "away",
+         "did_not_play": False, "minutes": 35.0, "points": 31.0},
+        {"game_id": 2001, "season_type": 2, "game_date": "2025-11-10", "game_date_time": "2025-11-11T00:30:00Z",
+         "athlete_id": 12, "athlete_display_name": "Jalen Brunson", "team_abbreviation": "NY", "home_away": "home",
+         "did_not_play": False, "minutes": 35.0, "points": 25.0},
+        {"game_id": 2002, "season_type": 2, "game_date": "2025-11-10", "game_date_time": "2025-11-11T00:30:00Z",
+         "athlete_id": 20, "athlete_display_name": "LeBron James", "team_abbreviation": "LAL", "home_away": "away",
+         "did_not_play": False, "minutes": 36.0, "points": 27.0},
+        {"game_id": 2002, "season_type": 2, "game_date": "2025-11-10", "game_date_time": "2025-11-11T00:30:00Z",
+         "athlete_id": 21, "athlete_display_name": "Bam Adebayo", "team_abbreviation": "MIA", "home_away": "home",
+         "did_not_play": False, "minutes": 32.0, "points": 19.0},
+    ])
+
+    panel = pd.DataFrame([
+        # Row 0: BOS Tatum open at 2025-11-10T14:00Z -> must select rep1 (22:30Z Nov 9: Q only), NOT rep2 (18:30Z Nov 10: Out + Brown Out)
+        {"game_id": 2001, "native_id": 10, "g_date": "2025-11-10", "open_line": 27.5, "open_upd_utc": "2025-11-10T14:00:00Z"},
+        # Row 1: BOS Tatum open at 2025-11-09T20:00Z -> BEFORE rep1 (22:30Z Nov 9) -> no-report state!
+        {"game_id": 2001, "native_id": 10, "g_date": "2025-11-10", "open_line": 27.5, "open_upd_utc": "2025-11-09T20:00:00Z"},
+        # Row 2: LAL LeBron open at 2025-11-10T14:00Z -> rep1 has NOT_SUBMITTED, rep2 is after open -> no-report state!
+        {"game_id": 2002, "native_id": 20, "g_date": "2025-11-10", "open_line": 25.5, "open_upd_utc": "2025-11-10T14:00:00Z"},
+        # Row 3: LAL LeBron open at 2025-11-10T04:00Z -> game 1002 ended at 06:30Z > 04:00Z -> has_form must be 0!
+        {"game_id": 2002, "native_id": 20, "g_date": "2025-11-10", "open_line": 25.5, "open_upd_utc": "2025-11-10T04:00:00Z"},
+    ])
+    feat = build_nba_pit_features(panel, pb, "points", tmp_path)
+    joined = pd.concat([panel, feat], axis=1)
+
+    # Row 0: selected rep1 (Questionable, Brown not out yet!)
+    assert joined.loc[0, "inj_covered"] == 1.0
+    assert joined.loc[0, "inj_report_id"] == "2025-11-10/report_01"
+    assert joined.loc[0, "own_inj_listed"] == 1.0
+    assert joined.loc[0, "own_inj_q_or_worse"] == 1.0
+    assert joined.loc[0, "team_out_count"] == 0.0
+    assert joined.loc[0, "team_missing_min_l10"] == 0.0
+    assert joined.loc[0, "has_form"] == 1.0
+
+    # Row 1: no report <= open -> no-report state (inj_covered=0, all counts=0, no report_id)
+    assert joined.loc[1, "inj_covered"] == 0.0
+    assert pd.isna(joined.loc[1, "inj_report_id"])
+    assert pd.isna(joined.loc[1, "inj_asof_utc"])
+    for c in ("own_inj_listed", "own_inj_q_or_worse", "team_out_count", "team_q_count", "team_missing_min_l10"):
+        assert joined.loc[1, c] == 0.0
+
+    # Row 2: NOT_SUBMITTED at rep1 and rep2 after open -> no-report state, and prior game 1002 ended 06:30Z <= 14:00Z
+    assert joined.loc[2, "inj_covered"] == 0.0
+    assert joined.loc[2, "team_out_count"] == 0.0
+    assert joined.loc[2, "has_form"] == 1.0
+
+    # Row 3: prior game 1002 ended 06:30Z > 04:00Z -> prior boxscore excluded!
+    assert joined.loc[3, "has_form"] == 0.0
+    assert pd.isna(joined.loc[3, "prior_boxscore_end_utc"])
+
+    # Hard assert passes on clean joined frame
+    audit = assert_open_asof_discipline(joined, label="synthetic_clean")
+    assert audit["n_inj_covered"] == 1
+    assert audit["n_inj_uncovered"] == 3
+    assert all(v == 0 for v in audit["violations"].values())
+
+    # Hard assert fails loudly if a feature timestamp exceeds open_upd_utc
+    bad = joined.copy()
+    bad.loc[0, "inj_asof_utc"] = pd.Timestamp("2025-11-10T18:30:00Z")
+    with pytest.raises(AssertionError, match="inj_leaked=1"):
+        assert_open_asof_discipline(bad, label="synthetic_leaked")
+
+
+def test_phase2_open_outcome_residual_head() -> None:
+    """Verify Phase 2 candidate slice, open-asof L10 median, and H2-gated execution grading."""
+    rng = np.random.default_rng(19)
+    # 1. Open-asof L10 median excludes boxscores finishing after open_upd_utc
+    pb = pd.DataFrame([
+        {"game_id": 1, "season_type": 2, "game_date": "2025-11-08", "game_date_time": "2025-11-09T00:00:00Z",
+         "athlete_id": 50, "did_not_play": False, "minutes": 30.0, "rebounds": 8.0},
+        {"game_id": 2, "season_type": 2, "game_date": "2025-11-09", "game_date_time": "2025-11-10T03:30:00Z",
+         "athlete_id": 50, "did_not_play": False, "minutes": 32.0, "rebounds": 14.0},
+    ])
+    q_df = pd.DataFrame([
+        {"native_id": 50, "open_upd_utc": "2025-11-10T05:00:00Z"},  # before game 2 ends (06:30Z) -> med=8.0
+        {"native_id": 50, "open_upd_utc": "2025-11-10T12:00:00Z"},  # after game 2 ends (06:30Z) -> med=(8+14)/2=11.0
+    ])
+    med = attach_open_asof_l10_median(q_df, pb, stat_col="rebounds")
+    assert med.iloc[0] == 8.0
+    assert med.iloc[1] == 11.0
+
+    # 2. Synthetic train/eval frames for fit_and_grade_phase2_head
+    def _synth_panel(dates: list[str], start_id: int) -> pd.DataFrame:
+        n = len(dates)
+        p_op = rng.uniform(0.45, 0.55, n)
+        p_glm = np.clip(p_op + rng.normal(0.0, 0.025, n), 0.35, 0.65)
+        y = (rng.uniform(size=n) < p_glm).astype(float)
+        return build_fold2_export_frame(pd.DataFrame({
+            "row_id": [f"r:{start_id + i}" for i in range(n)],
+            "event_id": np.arange(start_id, start_id + n),
+            "bp_player_id": np.arange(n) % 20 + 1,
+            "date": dates,
+            "open_parent_book_id": np.where(np.arange(n) % 2 == 0, 10, 19),
+            "n_close_parent_books": np.full(n, 6),
+            "open_line": np.full(n, 7.5),
+            "stat_med10": np.full(n, 7.0),
+            "open_hold": np.full(n, 0.045),
+            "open_lead_hours": np.full(n, 16.0),
+            "team_q_count": np.zeros(n),
+            "imp_open_over": p_op + 0.0225,
+            "imp_open_under": (1.0 - p_op) + 0.0225,
+            "dec_open_over": 1.0 / (p_op + 0.0225),
+            "dec_open_under": 1.0 / ((1.0 - p_op) + 0.0225),
+            "open_over_odds": np.full(n, -110.0),
+            "open_under_odds": np.full(n, -110.0),
+            "med_close_over_at_open": np.full(n, -110.0),
+            "med_close_under_at_open": np.full(n, -110.0),
+            "is_same_line": np.ones(n, dtype=bool),
+            "p_open": p_op,
+            "p_calib": p_op,
+            "p_glm": p_glm,
+            "p_close_target": p_glm,
+            "y_open": y,
+        }))
+
+    tr_dates = [f"2023-11-{(i % 25) + 1:02d}" for i in range(250)] + [f"2024-11-{(i % 25) + 1:02d}" for i in range(250)]
+    ev_dates = [f"2025-11-{(i % 25) + 1:02d}" for i in range(250)]
+    tr_df = _synth_panel(tr_dates, 0)
+    ev_df = _synth_panel(ev_dates, 1000)
+    tr_cand = build_side_candidate_frame(tr_df, apply_candidate_filter=True)
+    ev_cand = build_side_candidate_frame(ev_df, apply_candidate_filter=True)
+    res = fit_and_grade_phase2_head(tr_cand, ev_df, ev_cand)
+    assert res["execution_comparison_fold2"]["ungated_p1_1pp"]["n_bets"] == int(ev_df["fired_glm_1pp"].sum())
+    assert res["execution_comparison_fold2"]["h2_gated"]["n_bets"] <= res["execution_comparison_fold2"]["ungated_p1_1pp"]["n_bets"]
+    assert res["eval_candidate_slice"]["n_side_rows"] == len(ev_cand)
