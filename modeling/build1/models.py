@@ -305,8 +305,9 @@ def _fit_lgb_model(
         "bagging_fraction": 0.8,
         "bagging_freq": 1,
         "monotone_constraints": mono,
+        "deterministic": True,
         "seed": seed,
-        "n_jobs": 2,
+        "n_jobs": 1,
         "verbose": -1,
     }
     return lgb.train(params, ds, num_boost_round=int(num_boost_round))
