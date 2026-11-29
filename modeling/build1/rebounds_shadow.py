@@ -29,6 +29,7 @@ import requests
 from scipy.optimize import brentq
 
 from ev.kalshi_props import kalshi_player_codes, parse_prop_ticker
+from ev.sizing import PAPER_BANKROLL_USD, pnl_usd, size_side
 from mlb.execution.kalshi.fees import taker_fee
 from mlb_core.data.player_names import norm_name
 from mlb_core.odds.utils import american_to_decimal, american_to_implied_prob, clv_pct_from_prices
@@ -165,6 +166,11 @@ PER_FIRE_COLUMNS: list[str] = [
     "ev_at_close_pct",
     "price_clv_vs_med_pct",
     "roi_pct",
+    "fair_probability",
+    "best_price",
+    "blended_probability",
+    "kelly_stake_usd",
+    "kelly_pnl_usd",
     "inj_covered",
     "inj_report_id",
     "inj_asof_utc",
@@ -1328,6 +1334,26 @@ def score_shadow_day(
             roi_val = ((taken_dec - 1.0) if won_b else -1.0) * 100.0
             g_status = "graded"
 
+        # Kelly sizing annotation (ev.sizing): blend of the open market fair (p_open) and the model
+        # (p_glm) under the repo blend doctrine, sized at the fire's taken open price. Annotation
+        # only -- the STACK+E fire set above is unchanged; a fire whose taken price does not beat
+        # the blend simply sizes to $0 and settles at $0 P&L.
+        sizing = size_side(
+            float(row["p_glm"]),
+            float(row["p_open"]),
+            side,
+            taken_odds,
+            sport="nba",
+            stat="rebounds",
+        )
+        stake_usd = float(sizing["kelly_stake_usd"])
+        if g_status == "graded":
+            pnl_val = pnl_usd(stake_usd, taken_dec, bool(won_val))
+        elif g_status == "push":
+            pnl_val = pnl_usd(stake_usd, taken_dec, True, is_push=True)
+        else:
+            pnl_val = None
+
         fire_rows.append(
             {
                 "fire_id": fid,
@@ -1379,6 +1405,11 @@ def score_shadow_day(
                 "ev_at_close_pct": round(ev_pct, 3),
                 "price_clv_vs_med_pct": round(float(price_clv), 3) if np.isfinite(price_clv) else np.nan,
                 "roi_pct": round(float(roi_val), 3) if pd.notna(roi_val) else np.nan,
+                "fair_probability": round(float(sizing["fair_probability"]), 6) if sizing["fair_probability"] is not None else np.nan,
+                "best_price": int(taken_odds),
+                "blended_probability": round(float(sizing["blended_probability"]), 6) if sizing["blended_probability"] is not None else np.nan,
+                "kelly_stake_usd": stake_usd,
+                "kelly_pnl_usd": float(pnl_val) if pnl_val is not None else np.nan,
                 "inj_covered": bool(float(row["inj_covered"]) == 1.0),
                 "inj_report_id": row["inj_report_id"],
                 "inj_asof_utc": row["inj_asof_utc"].isoformat() if pd.notna(row["inj_asof_utc"]) else None,
@@ -1645,6 +1676,31 @@ def compute_forward_shadow_gate_grid(
             "win_rate": round(float(k_gr["kalshi_won"].astype(float).mean()), 4) if len(k_gr) else None,
         }
 
+    # Kelly dollar accounting over the logged fires (ev.sizing stakes; graded fires only --
+    # vetoes have already been re-marked void in fires_all by the caller, so they drop out).
+    kelly_block: dict[str, Any] = {
+        "bankroll_usd": PAPER_BANKROLL_USD,
+        "n_bets_staked": 0,
+        "total_staked_usd": 0.0,
+        "total_pnl_usd": 0.0,
+        "roi_on_stakes_pct": None,
+    }
+    if len(fires_all) and "kelly_stake_usd" in fires_all.columns and "kelly_pnl_usd" in fires_all.columns:
+        graded_f = fires_all[fires_all["grade_status"] == "graded"]
+        stakes_s = pd.to_numeric(graded_f["kelly_stake_usd"], errors="coerce").fillna(0.0)
+        pnls_s = pd.to_numeric(graded_f["kelly_pnl_usd"], errors="coerce")
+        ok_m = pnls_s.notna()
+        tot_stake = float(stakes_s[ok_m].sum())
+        tot_pnl = float(pnls_s[ok_m].sum())
+        kelly_block.update(
+            {
+                "n_bets_staked": int((stakes_s[ok_m] > 0).sum()),
+                "total_staked_usd": round(tot_stake, 2),
+                "total_pnl_usd": round(tot_pnl, 2),
+                "roi_on_stakes_pct": round(100.0 * tot_pnl / tot_stake, 3) if tot_stake > 0 else None,
+            }
+        )
+
     return _json_safe(
         {
             "benchmark_standard": "RUL-20261128_forward_shadow",
@@ -1676,6 +1732,7 @@ def compute_forward_shadow_gate_grid(
                 "roi_pct": roi_d,
             },
             "kalshi_mapped_metrics": kalshi_summary,
+            "kelly_sizing_usd": kelly_block,
             "forward_shadow_gate_grid": {
                 "layer_1_global_close_accuracy": {
                     "bar": "delta_ll_open >= +0.00020, z >= 2.0",
@@ -1776,6 +1833,13 @@ def _format_plain_summary(day: str, is_smoke: bool, day_fires: pd.DataFrame, gra
             f"ROI {_fmt_num(roi.get('mean'), '+.2f', '%')}."
         ),
     ]
+    kly = grade.get("kelly_sizing_usd") or {}
+    if kly:
+        lines.append(
+            f"Kelly sizing (${PAPER_BANKROLL_USD:,.0f} paper bankroll, quarter Kelly on the blend): "
+            f"{kly.get('n_bets_staked', 0)} staked bet(s), ${kly.get('total_staked_usd', 0.0):.2f} staked, "
+            f"dollar P&L ${kly.get('total_pnl_usd', 0.0):+.2f}."
+        )
     if k.get("n_mapped", 0) > 0:
         kev = k.get("ev_at_close_net_pct") or {}
         kclv = k.get("prob_clv_pp") or {}
@@ -1879,6 +1943,19 @@ def write_shadow_outputs(
     kroi_d = km.get("roi_net_pct") or {}
     gg = grade.get("forward_shadow_gate_grid", {})
 
+    def _kelly_sums(df_f: pd.DataFrame) -> tuple[float, float]:
+        """(staked $, P&L $) over graded fires of a fires frame; (0, 0) when unsized."""
+        if not len(df_f) or "kelly_pnl_usd" not in df_f.columns:
+            return 0.0, 0.0
+        g = df_f[df_f["grade_status"] == "graded"]
+        st = pd.to_numeric(g["kelly_stake_usd"], errors="coerce").fillna(0.0)
+        pn = pd.to_numeric(g["kelly_pnl_usd"], errors="coerce")
+        okm = pn.notna()
+        return float(st[okm].sum()), float(pn[okm].sum())
+
+    day_staked_usd, day_pnl_usd = _kelly_sums(day_fires)
+    run_staked_usd, run_pnl_usd = _kelly_sums(fires_all)
+
     day_row = {
         "date": day,
         "is_smoke": is_smoke,
@@ -1894,6 +1971,10 @@ def write_shadow_outputs(
         "running_ev_ci_hi_pct": ev_d.get("ci_hi"),
         "running_prob_clv_pp": clv_d.get("mean"),
         "running_roi_pct": roi_d.get("mean"),
+        "day_kelly_staked_usd": round(day_staked_usd, 2),
+        "day_kelly_pnl_usd": round(day_pnl_usd, 2),
+        "running_kelly_staked_usd": round(run_staked_usd, 2),
+        "running_kelly_pnl_usd": round(run_pnl_usd, 2),
         "kalshi_mapped": km.get("n_mapped", 0),
         "kalshi_quoted": km.get("n_quoted_at_fire", 0),
         "kalshi_net_ev_pct": kev_d.get("mean"),

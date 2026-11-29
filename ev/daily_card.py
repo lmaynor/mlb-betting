@@ -46,6 +46,7 @@ from zoneinfo import ZoneInfo
 
 from mlb_core.alerts.beezy_score import beezy_score
 from mlb_core import storage
+from ev.sizing import annotate_pick
 
 log = logging.getLogger("ev.daily_card")
 
@@ -326,7 +327,26 @@ def build_daily_card(rows: list[dict[str, Any]], now: datetime | None = None) ->
             game_deduped.append(r)
 
     # No count cap: every play that clears the gate (and the per-player / per-game dedupe above) is on the card. NEVER pads.
+    # Sizing annotation (ev.sizing): every pick gains fair_probability, best_price, blended_probability,
+    # kelly_stake_usd and gate_stamp. Annotation only -- it runs after all selection and never changes
+    # which plays are on the card.
+    for r in game_deduped:
+        r.update(annotate_pick(r, cell_ok=_cell_ok(r)))
     return game_deduped
+
+
+def _cell_ok(r: dict[str, Any]) -> bool | None:
+    """Whether the pick's (sport, stat) cell carries a measured signal (ev.model_picks gate).
+
+    Deferred import: ev.model_picks imports this module. None when the check itself
+    is unavailable, so an unknown cell never fails a pick's gate_stamp on its own.
+    """
+    try:
+        from ev.model_picks import has_measured_signal
+
+        return bool(has_measured_signal(r))
+    except Exception:
+        return None
 
 
 def central_today_str() -> str:
