@@ -257,11 +257,12 @@ def fit_production(seasons=(2021, 2022, 2023, 2024, 2025)):
     strengths = compute_strengths(pbp)
     df = play_frame(pbp, strengths)
     wp = WPModel(extended=False).fit(df)
+    wp_ext = WPModel(extended=True).fit(df)
     mm = _DistModel().fit(margin_feats(df), df["result"].to_numpy(float),
                           df["sec"].to_numpy(float))
     tm = _DistModel().fit(total_feats(df), df["total"].to_numpy(float),
                           df["sec"].to_numpy(float))
-    return {"wp": wp, "margin": mm, "total": tm}
+    return {"wp": wp, "wp_extended": wp_ext, "margin": mm, "total": tm}
 
 
 if __name__ == "__main__":

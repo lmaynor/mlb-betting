@@ -63,10 +63,42 @@ def _mid(r):
     return (float(r["yb"]) + float(r["ya"])) / 2.0
 
 
+def _book_depth_dollars(books: list, tk: str, t_ref: float, side: str,
+                        limit: float):
+    """Executable depth in dollars at the touch for one side, from the
+    measurement lane's top-5 orderbook file (ML markets only).
+
+    Kalshi book semantics: yes_dollars levels are bids to buy YES at
+    that price; no_dollars levels are bids to buy NO. Buying YES at the
+    ask matches NO bids priced (1 - ask); depth at the stale price =
+    size resting at that best level, valued at the price paid.
+    Returns None when no usable book row exists."""
+    cand = [b for b in books if b.get("tk") == tk and b.get("t", 0) <= t_ref + 15]
+    if not cand:
+        return None
+    ob = cand[-1].get("ob") or {}
+    levels = ob.get("no_dollars") if side == "yes" else ob.get("yes_dollars")
+    if not levels:
+        return None
+    try:
+        parsed = [(float(p), float(s)) for p, s in levels]
+    except Exception:
+        return None
+    if side == "yes":
+        touch = [(p, s) for p, s in parsed if abs((1.0 - p) - limit) < 1e-9]
+        return round(sum(s * limit for _, s in touch), 2) if touch else 0.0
+    touch = [(p, s) for p, s in parsed if abs((1.0 - p) - limit) < 1e-9]
+    return round(sum(s * limit for _, s in touch), 2) if touch else 0.0
+
+
 def score_gate_a(meas_dir: str = MEAS_DIR,
                  w0: float = WINDOW_START, w1: float = WINDOW_END) -> dict:
     snaps = pd.DataFrame(_load("kalshi_snapshots.jsonl"))
     events = _load("espn_events.jsonl")
+    try:
+        books = _load("kalshi_books.jsonl")
+    except FileNotFoundError:
+        books = []
     snaps = snaps[(snaps["series"] == "KXNFLGAME")]
     snaps = snaps.sort_values("t")
 
@@ -164,6 +196,83 @@ def score_gate_a(meas_dir: str = MEAS_DIR,
             "suspended_at_print": susp,
         })
 
+    # --- injury events, reported separately (Luc, Nov 29) -------------
+    # For each injury_blob_change our feed printed, had Kalshi already
+    # repriced BEFORE the print? Measure: the share of the total move
+    # (pre-print mid -> settled mid) that had already happened by the
+    # last snapshot at or before T_feed, on the game's most-moved ML
+    # market. >=50% of the move already in, and that pre-move itself
+    # > fee+1c, means Kalshi was ahead of our injury feed.
+    inj_recs = []
+    for e in events:
+        if e.get("kind") != "injury_blob_change" or not (w0 <= e["t"] < w1):
+            continue
+        code = e.get("code")
+        ev_tk = f"KXNFLGAME-26NOV29{code}"
+        tks = [tk for tk, g in by_tk.items() if g["ev"].iloc[0] == ev_tk]
+        T = e["t"]
+        best = None
+        for tk in tks:
+            g = by_tk[tk]
+            pre = g[g["t"] <= T]
+            post = g[(g["t"] >= T + 45) & (g["t"] <= T + 75)]
+            if not len(pre) or not len(post):
+                continue
+            m_pre = _mid(pre.iloc[-1])
+            post_mids = [m for m in (_mid(r) for _, r in post.iterrows())
+                         if m is not None]
+            if m_pre is None or not post_mids:
+                continue
+            m_set = float(np.median(post_mids))
+            total_move = m_set - m_pre
+            # move already printed 60s BEFORE our feed's print vs at print
+            pre60 = g[g["t"] <= T - 60]
+            m_pre60 = _mid(pre60.iloc[-1]) if len(pre60) else None
+            share_before = None
+            if m_pre60 is not None and abs(total_move) > 1e-9:
+                share_before = (m_pre - m_pre60) / total_move
+            rec = {"tk": tk, "total_move": round(float(total_move), 4),
+                   "m_pre": round(float(m_pre), 4), "m_settled": round(float(m_set), 4),
+                   "share_of_move_before_our_print":
+                       None if share_before is None else round(float(share_before), 3)}
+            if best is None or abs(rec["total_move"]) > abs(best["total_move"]):
+                best = rec
+        ahead = None
+        survivor = None
+        if best is not None:
+            ahead = bool(best["share_of_move_before_our_print"] is not None
+                         and best["share_of_move_before_our_print"] >= 0.5
+                         and abs(best["total_move"]) > fee(0.5) + 0.01)
+            # Defense-only test (Luc): did any post-injury stale window
+            # past fee+1c survive to T_feed+2.5s at real depth? This is
+            # evidence FOR Luc to revisit, never a v1 trigger.
+            g = by_tk[best["tk"]]
+            cand = g[(g["t"] >= T + 2.5) & (g["t"] <= T + 14.5)]
+            if len(cand):
+                r = cand.iloc[0]
+                if r.get("status") == "active" and r.get("ya") is not None \
+                        and r.get("yb") is not None:
+                    ya, yb = float(r["ya"]), float(r["yb"])
+                    m_set = best["m_settled"]
+                    if best["total_move"] > 0:
+                        edge = m_set - ya
+                        side, limit = "yes", ya
+                    else:
+                        edge = yb - m_set
+                        side, limit = "no", 1.0 - yb
+                    if ya - yb <= 0.10 and edge > fee(limit) + 0.01:
+                        survivor = {
+                            "tk": best["tk"], "side": side,
+                            "edge_c": round(edge * 100, 2),
+                            "depth_usd": _book_depth_dollars(
+                                books, best["tk"], T + 2.5, side, limit)}
+        inj_recs.append({"event": {k: e.get(k) for k in ("kind", "code", "t", "ts")},
+                         "most_moved_market": best,
+                         "kalshi_ahead_of_our_feed": ahead,
+                         "stale_survivor_at_2p5s": survivor})
+    n_inj_graded = sum(1 for r in inj_recs if r["kalshi_ahead_of_our_feed"] is not None)
+    n_inj_ahead = sum(1 for r in inj_recs if r["kalshi_ahead_of_our_feed"])
+
     gr = [r for r in recs if r["gradeable"]]
     lags = [r["lag_s"] for r in gr if r["lag_s"] is not None]
     n = len(gr)
@@ -175,14 +284,36 @@ def score_gate_a(meas_dir: str = MEAS_DIR,
                   if any(r["suspended_at_print"] is not None for r in gr) else None)
     med_lag = float(np.median(lags)) if lags else None
 
+    # --- kill (d): depth mirage, over the stale-at-2.5s survivors ----
+    depth_usds, gross_ev = [], 0.0
+    for r in gr:
+        if not r.get("stale_2p5"):
+            continue
+        T = r["event"]["t"]
+        g = by_tk[r["fav_ticker"]]
+        cand = g[(g["t"] >= T + 2.5) & (g["t"] <= T + 14.5)]
+        if not len(cand):
+            continue
+        row = cand.iloc[0]
+        if row.get("ya") is None:
+            continue
+        ya = float(row["ya"])
+        edge = r["new_level"] - ya
+        d = _book_depth_dollars(books, r["fav_ticker"], T + 2.5, "yes", ya)
+        r["depth_usd_at_stale"] = d
+        if d is not None:
+            depth_usds.append(d)
+            gross_ev += edge * (d / ya if ya > 0 else 0.0)
+    med_depth = float(np.median(depth_usds)) if depth_usds else None
+
     kills = {}
     kills["a_latency_wall"] = bool(
         (med_lag is not None and med_lag < 3.0) or
         (share_stale_35 is not None and share_stale_35 < 0.15))
     kills["b_suspension_wall"] = bool(susp_share is not None and susp_share >= 0.80)
     kills["c_volume_floor"] = bool(n_stale_25 < 10)
-    # (d) depth mirage needs book depth at surviving stale prices; scored
-    # by depth_at_survivors() once kalshi_books.jsonl has live rows.
+    kills["d_depth_mirage"] = (
+        None if med_depth is None else bool(med_depth < 25.0 or gross_ev < 50.0))
     out = {
         "window_utc": ["2026-11-29T18:00:00Z", "2026-11-30T00:00:00Z"],
         "major_events_seen": len(majors), "gradeable": n,
@@ -191,7 +322,15 @@ def score_gate_a(meas_dir: str = MEAS_DIR,
         "share_stale_at_3p5s": None if share_stale_35 is None else round(float(share_stale_35), 3),
         "n_stale_at_2p5s": n_stale_25,
         "share_suspended_at_print": None if susp_share is None else round(float(susp_share), 3),
-        "kills_a_b_c": kills,
+        "median_depth_usd_at_survivors": None if med_depth is None
+            else round(med_depth, 2),
+        "gross_slate_ev_usd": round(gross_ev, 2),
+        "kills": kills,
+        "injury_events_graded": n_inj_graded,
+        "injury_events_kalshi_ahead": n_inj_ahead,
+        "injury_stale_survivors_at_2p5s": sum(
+            1 for r in inj_recs if r.get("stale_survivor_at_2p5s")),
+        "injury_records": inj_recs,
         "records": recs,
     }
     return out
