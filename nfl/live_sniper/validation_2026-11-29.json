@@ -1,0 +1,166 @@
+{
+ "folds": [
+  {
+   "test_seasons": [
+    2024
+   ],
+   "n_train": 156841,
+   "n_test": 39450,
+   "base_rate": 0.5413,
+   "climatology_logloss": 0.6913,
+   "wp_core_logloss": 0.4681,
+   "wp_core_brier": 0.1578,
+   "wp_core_reliability": [
+    {
+     "bin": 0,
+     "n": 3945,
+     "mean_pred": 0.0449,
+     "empirical": 0.018
+    },
+    {
+     "bin": 1,
+     "n": 3945,
+     "mean_pred": 0.1937,
+     "empirical": 0.1627
+    },
+    {
+     "bin": 2,
+     "n": 3945,
+     "mean_pred": 0.3319,
+     "empirical": 0.3138
+    },
+    {
+     "bin": 3,
+     "n": 3945,
+     "mean_pred": 0.4386,
+     "empirical": 0.3853
+    },
+    {
+     "bin": 4,
+     "n": 3945,
+     "mean_pred": 0.5136,
+     "empirical": 0.5708
+    },
+    {
+     "bin": 5,
+     "n": 3945,
+     "mean_pred": 0.575,
+     "empirical": 0.4907
+    },
+    {
+     "bin": 6,
+     "n": 3945,
+     "mean_pred": 0.644,
+     "empirical": 0.6733
+    },
+    {
+     "bin": 7,
+     "n": 3945,
+     "mean_pred": 0.7387,
+     "empirical": 0.7719
+    },
+    {
+     "bin": 8,
+     "n": 3945,
+     "mean_pred": 0.8632,
+     "empirical": 0.9293
+    },
+    {
+     "bin": 9,
+     "n": 3945,
+     "mean_pred": 0.9736,
+     "empirical": 0.9997
+    }
+   ],
+   "wp_extended_logloss": 0.4634,
+   "wp_extended_brier": 0.1561,
+   "nflverse_home_wp_logloss_ref": 0.4692,
+   "margin_rmse": 9.835,
+   "margin_80pct_interval_coverage": 0.8003,
+   "wp_from_margin_logloss": 0.466,
+   "total_rmse": 9.573,
+   "total_80pct_interval_coverage": 0.8308
+  },
+  {
+   "test_seasons": [
+    2025
+   ],
+   "n_train": 157812,
+   "n_test": 38479,
+   "base_rate": 0.5398,
+   "climatology_logloss": 0.6904,
+   "wp_core_logloss": 0.5355,
+   "wp_core_brier": 0.183,
+   "wp_core_reliability": [
+    {
+     "bin": 0,
+     "n": 3848,
+     "mean_pred": 0.0407,
+     "empirical": 0.0975
+    },
+    {
+     "bin": 1,
+     "n": 3848,
+     "mean_pred": 0.1692,
+     "empirical": 0.2105
+    },
+    {
+     "bin": 2,
+     "n": 3848,
+     "mean_pred": 0.3073,
+     "empirical": 0.4205
+    },
+    {
+     "bin": 3,
+     "n": 3848,
+     "mean_pred": 0.4173,
+     "empirical": 0.4498
+    },
+    {
+     "bin": 4,
+     "n": 3847,
+     "mean_pred": 0.5019,
+     "empirical": 0.4832
+    },
+    {
+     "bin": 5,
+     "n": 3848,
+     "mean_pred": 0.585,
+     "empirical": 0.546
+    },
+    {
+     "bin": 6,
+     "n": 3848,
+     "mean_pred": 0.6659,
+     "empirical": 0.5647
+    },
+    {
+     "bin": 7,
+     "n": 3848,
+     "mean_pred": 0.765,
+     "empirical": 0.7513
+    },
+    {
+     "bin": 8,
+     "n": 3848,
+     "mean_pred": 0.8817,
+     "empirical": 0.8729
+    },
+    {
+     "bin": 9,
+     "n": 3848,
+     "mean_pred": 0.9791,
+     "empirical": 0.9766
+    }
+   ],
+   "wp_extended_logloss": 0.5292,
+   "wp_extended_brier": 0.1808,
+   "nflverse_home_wp_logloss_ref": 0.5,
+   "margin_rmse": 9.968,
+   "margin_80pct_interval_coverage": 0.7975,
+   "wp_from_margin_logloss": 0.5302,
+   "total_rmse": 9.789,
+   "total_80pct_interval_coverage": 0.8118
+  }
+ ]
+}
