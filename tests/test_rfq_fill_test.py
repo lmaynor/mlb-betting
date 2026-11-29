@@ -2645,3 +2645,123 @@ def test_reconcile_open_quotes_present_or_unreadable_never_releases(tmp_path):
     assert quoter.reconcile_open_quotes() == ["q-1"]
     assert quoter.ledger.get_quote("q-1")["state"] == "expired"
     assert quoter.exposure.committed() == pytest.approx(0.0)
+
+
+# ------------------------------------------------- Nov 28, 2026 wedge fix: flag cache, liveness
+
+def test_gcs_flag_source_caches_reads():
+    clock = [1000.0]
+    probes = []
+    state = {"stop": False}
+
+    def exists_fn(key):
+        probes.append(key)
+        return (not state["stop"]) if key.endswith("/ENABLE") else state["stop"]
+
+    src = GcsFlagSource(exists_fn=exists_fn, clock=lambda: clock[0])
+    assert src.flags() == (True, False, True)
+    assert len(probes) == 2
+    # Within the TTL the cached read is served: no new probes, even across callers.
+    clock[0] += 10.0
+    assert src.flags() == (True, False, True)
+    assert len(probes) == 2
+    # Past the TTL a refresh sees the STOP object appear.
+    state["stop"] = True
+    clock[0] += 15.0
+    assert src.flags() == (False, True, True)
+    assert len(probes) == 4
+
+
+def test_gcs_flag_source_error_fails_closed_and_caches_briefly():
+    clock = [2000.0]
+    calls = [0]
+
+    def boom(key):
+        calls[0] += 1
+        raise RuntimeError("gcs down")
+
+    src = GcsFlagSource(exists_fn=boom, clock=lambda: clock[0])
+    assert src.flags() == (False, True, False)
+    assert calls[0] == 1  # the ENABLE probe raises; the STOP probe never runs
+    # The failure is cached for the short error TTL: no per-evaluation retry storm.
+    clock[0] += 2.0
+    assert src.flags() == (False, True, False)
+    assert calls[0] == 1
+    # Past the error TTL the source probes again (and still fails closed).
+    clock[0] += 10.0
+    assert src.flags() == (False, True, False)
+    assert calls[0] == 2
+
+
+def test_decision_log_liveness_counters(tmp_path):
+    log = DecisionLog(path=tmp_path / "d.jsonl")
+    assert log.records_written == 0 and log.last_record_ts is None
+    log.record({"event": "EVALUATION", "ts": 111.0})
+    log.record({"event": "HEARTBEAT", "ts": 222.0})
+    assert log.records_written == 2
+    assert log.last_record_ts == 222.0
+
+
+def test_pool_liveness_stats_advance(tmp_path):
+    cfg = FillTestConfig(sizing_mode="caps_only_test", eval_workers=2)
+    book = InMemoryFairBook(clock=lambda: NOW)
+    pricer = StubPricer(book, {})
+    pricer.default_decision = _canned_decision(
+        no_bid=0.48, p_yes_true=0.46, contracts=9.0, collateral=4.32
+    )
+    quoter, client, _ = _pool_quoter(tmp_path, cfg=cfg, pricer=pricer)
+    try:
+        before = quoter.liveness_stats()
+        assert before["pending_evals"] == 0 and before["evaluations_completed"] == 0
+        assert before["last_evaluation_ts"] is None
+        assert quoter.submit_rfq_created(_pool_msg("live-1")) is True
+        assert quoter.wait_for_eval_idle(timeout=30.0)
+        after = quoter.liveness_stats()
+        assert after["pending_evals"] == 0
+        assert after["evaluations_completed"] >= 1
+        assert after["last_evaluation_ts"] is not None
+    finally:
+        quoter.stop_eval_pool()
+
+
+def test_liveness_watchdog_fires_only_on_pending_and_stale():
+    from scripts.kalshi_rfq_fill_test import LivenessWatchdog
+
+    class _FakeQuoter:
+        def __init__(self, pending, last):
+            self._stats = {"pending_evals": pending, "evaluations_completed": 0,
+                           "last_evaluation_ts": last, "eval_queue_depth": pending}
+
+        def liveness_stats(self):
+            return dict(self._stats)
+
+    exits = []
+    # Pending work, last completion 1000s ago, stale bound 600s: wedged.
+    wd = LivenessWatchdog(_FakeQuoter(3, 500.0), stale_sec=600.0,
+                          exit_fn=exits.append, clock=lambda: 2000.0)
+    wd.start()
+    try:
+        assert wd.check_once(now=2000.0) is True
+    finally:
+        wd.disarm()
+    # Nothing pending: a quiet market is legitimate silence, never a wedge.
+    wd2 = LivenessWatchdog(_FakeQuoter(0, 500.0), stale_sec=600.0,
+                           exit_fn=exits.append, clock=lambda: 2000.0)
+    wd2.start()
+    try:
+        assert wd2.check_once(now=2000.0) is False
+    finally:
+        wd2.disarm()
+    # Pending but recently completed: healthy.
+    wd3 = LivenessWatchdog(_FakeQuoter(3, 1900.0), stale_sec=600.0,
+                           exit_fn=exits.append, clock=lambda: 2000.0)
+    wd3.start()
+    try:
+        assert wd3.check_once(now=2000.0) is False
+    finally:
+        wd3.disarm()
+    # Disarmed (shutdown drain): never fires.
+    wd4 = LivenessWatchdog(_FakeQuoter(3, 500.0), stale_sec=600.0,
+                           exit_fn=exits.append, clock=lambda: 2000.0)
+    assert wd4.check_once(now=2000.0) is False
+    assert exits == []

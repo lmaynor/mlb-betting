@@ -133,28 +133,61 @@ class FillTestConfig:
 
 
 class GcsFlagSource:
-    """GCS/storage-backed ENABLE/STOP flag reader; unreadable fails closed as stopped."""
+    """GCS/storage-backed ENABLE/STOP flag reader; unreadable fails closed as stopped.
+
+    Reads are CACHED (Nov 28, 2026 wedge fix): flags() sits at the top of every
+    evaluation, and the uncached version issued two GCS existence probes per
+    evaluation through a storage helper that built a fresh client per call and
+    passed no timeout -- a stalled flag read could park every evaluation worker
+    before any of them wrote a decision record, which is the shape of the
+    2026-11-28 quoter wedge (evaluations frozen ~39 min, housekeeping alive).
+    A successful read is now served from cache for cache_ttl_sec; a failed read
+    still fails closed immediately (same semantics as before) and the failure
+    is cached for the shorter error_ttl_sec so an outage cannot turn into a
+    per-evaluation retry storm against a sick store.
+    """
 
     def __init__(
         self,
         enable_key: str = ENABLE_KEY,
         stop_key: str = STOP_KEY,
         exists_fn: Callable[[str], bool] | None = None,
+        *,
+        cache_ttl_sec: float = 20.0,
+        error_ttl_sec: float = 5.0,
+        clock: Callable[[], float] = time.time,
     ):
         self.enable_key = enable_key
         self.stop_key = stop_key
         self._exists_fn = exists_fn
+        self.cache_ttl_sec = float(cache_ttl_sec)
+        self.error_ttl_sec = float(error_ttl_sec)
+        self._clock = clock
+        self._lock = threading.Lock()
+        self._cached: tuple[bool, bool, bool] | None = None
+        self._cached_at = 0.0
+        self._cached_ttl = 0.0
 
     def flags(self) -> tuple[bool, bool, bool]:
-        try:
-            exists_fn = self._exists_fn
-            if exists_fn is None:
-                from mlb_core.storage import exists as exists_fn
-            enabled = bool(exists_fn(self.enable_key))
-            stopped = bool(exists_fn(self.stop_key))
-            return (enabled, stopped, True)
-        except Exception:  # noqa: BLE001 -- fail closed on unreadable flag store
-            return (False, True, False)
+        with self._lock:
+            now = self._clock()
+            if self._cached is not None and (now - self._cached_at) < self._cached_ttl:
+                return self._cached
+            try:
+                exists_fn = self._exists_fn
+                if exists_fn is None:
+                    from mlb_core.storage import exists as exists_fn
+                enabled = bool(exists_fn(self.enable_key))
+                stopped = bool(exists_fn(self.stop_key))
+                result = (enabled, stopped, True)
+                ttl = self.cache_ttl_sec
+            except Exception:  # noqa: BLE001 -- fail closed on unreadable flag store
+                result = (False, True, False)
+                ttl = self.error_ttl_sec
+            self._cached = result
+            self._cached_at = now
+            self._cached_ttl = ttl
+            return result
 
 
 class FileFlagSource:
@@ -486,6 +519,10 @@ class DecisionLog:
         self._buf: list[str] = []
         self._seq = 0
         self._lock = threading.Lock()
+        # Liveness counters (Nov 28, 2026 wedge fix): the runner's watchdog and
+        # heartbeat read these to prove the decision path is still writing.
+        self.records_written = 0
+        self.last_record_ts: float | None = None
 
     def record(self, entry: dict) -> dict:
         payload = dict(entry)
@@ -501,6 +538,11 @@ class DecisionLog:
                     fh.write(line)
             if self.storage_prefix is not None:
                 self._buf.append(line)
+            self.records_written += 1
+            try:
+                self.last_record_ts = float(payload["ts"])
+            except (TypeError, ValueError):
+                self.last_record_ts = self._clock()
         return payload
 
     def flush(self) -> int:
@@ -789,6 +831,14 @@ class FillTestQuoter:
         self._pool_stop = threading.Event()
         self._pending_cond = threading.Condition()
         self._pending_evals = 0
+        # Liveness (Nov 28, 2026 wedge fix): completed-evaluation counter and
+        # the clock time of the most recent completion. Guarded by
+        # _pending_cond, the same lock as _pending_evals. The runner's
+        # watchdog exits the process when work is pending but no evaluation
+        # has completed inside the stale window -- the 2026-11-28 wedge sat
+        # in exactly that state for ~39 minutes while housekeeping ran on.
+        self._evaluations_completed = 0
+        self._last_evaluation_ts: float | None = None
 
     def start(self) -> None:
         with self._lock:
@@ -1831,6 +1881,16 @@ class FillTestQuoter:
         with self._pending_cond:
             return self._pending_cond.wait_for(lambda: self._pending_evals == 0, timeout=timeout)
 
+    def liveness_stats(self) -> dict:
+        """Evaluation-path liveness for the runner's watchdog and heartbeat."""
+        with self._pending_cond:
+            return {
+                "pending_evals": self._pending_evals,
+                "evaluations_completed": self._evaluations_completed,
+                "last_evaluation_ts": self._last_evaluation_ts,
+                "eval_queue_depth": self._eval_queue.qsize(),
+            }
+
     def _eval_worker_loop(self) -> None:
         while not self._pool_stop.is_set():
             try:
@@ -1864,6 +1924,8 @@ class FillTestQuoter:
                 self._eval_queue.task_done()
                 with self._pending_cond:
                     self._pending_evals -= 1
+                    self._evaluations_completed += 1
+                    self._last_evaluation_ts = self._clock()
                     self._pending_cond.notify_all()
 
     def on_quote_accepted(self, msg: dict, received_ts: float | None = None) -> str:

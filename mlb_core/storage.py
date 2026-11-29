@@ -185,10 +185,13 @@ def write_csv(df: pd.DataFrame, key: str, index: bool = False) -> None:
                 f"parquet twin write failed for {_twin_key(key)}: {e}")
 
 
+_GCS_EXISTS_TIMEOUT = 10   # seconds -- an existence probe on a hot path must fail fast, never park a caller
+
+
 def exists(key: str) -> bool:
     """Check whether a key exists in GCS or on local disk."""
     if _get_bucket():
-        return _gcs_blob(key).exists()
+        return _gcs_blob(key).exists(timeout=_GCS_EXISTS_TIMEOUT)
     return _local_path(key).exists()
 
 

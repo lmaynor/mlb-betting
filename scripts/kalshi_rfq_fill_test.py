@@ -20,6 +20,7 @@ import math
 import os
 import signal
 import sys
+import threading
 import time
 from dataclasses import replace
 from typing import Mapping
@@ -319,6 +320,79 @@ def _read_prod_credentials(env: Mapping[str, str] | None = None) -> tuple[str, b
         return key_id, fh.read()
 
 
+class LivenessWatchdog:
+    """Exit the process when the evaluation pool wedges (Nov 28, 2026 fix).
+
+    The Nov 28 wedge: the evaluation path stopped writing decision records
+    for ~39 minutes while asyncio housekeeping (sweeps, reconciles, feed
+    reloads) kept running, so the service looked alive and only an external
+    watch noticed. This watchdog runs on its own thread, immune to
+    event-loop starvation: when evaluations are pending but none has
+    completed inside stale_sec, it flushes the decision log and exits
+    nonzero; the systemd unit's Restart=on-failure brings the quoter back
+    clean (startup hydration reconciles any open quotes). A quiet market
+    never trips it: with nothing pending, silence is legitimate.
+    """
+
+    def __init__(self, quoter, *, stale_sec: float = 600.0, check_sec: float = 30.0,
+                 exit_fn=None, clock=time.time, decision_log=None):
+        self._quoter = quoter
+        self._stale_sec = float(stale_sec)
+        self._check_sec = float(check_sec)
+        self._exit_fn = exit_fn if exit_fn is not None else os._exit
+        self._clock = clock
+        self._decision_log = decision_log
+        self._armed = False
+        self._armed_at: float | None = None
+        self._thread: threading.Thread | None = None
+
+    def start(self) -> None:
+        self._armed = True
+        self._armed_at = self._clock()
+        self._thread = threading.Thread(
+            target=self._run, name="quoter-liveness-watchdog", daemon=True
+        )
+        self._thread.start()
+
+    def disarm(self) -> None:
+        self._armed = False
+
+    def check_once(self, now: float | None = None) -> bool:
+        """True when the wedge condition holds at `now` (testable without the thread)."""
+        if not self._armed:
+            return False
+        now = self._clock() if now is None else now
+        stats = self._quoter.liveness_stats()
+        if stats["pending_evals"] <= 0:
+            return False
+        last = stats["last_evaluation_ts"]
+        if last is None:
+            last = self._armed_at if self._armed_at is not None else now
+        return (now - last) > self._stale_sec
+
+    def _run(self) -> None:
+        while self._armed:
+            time.sleep(self._check_sec)
+            if not self._armed:
+                return
+            try:
+                wedged = self.check_once()
+            except Exception:  # noqa: BLE001 -- a watchdog must never die on a stats error
+                log.exception("liveness watchdog check failed")
+                continue
+            if wedged:
+                log.critical(
+                    "liveness watchdog: evaluations pending but none completed in %.0fs; "
+                    "exiting for restart", self._stale_sec)
+                try:
+                    if self._decision_log is not None:
+                        self._decision_log.flush()
+                except Exception:  # noqa: BLE001 -- exit regardless of flush state
+                    pass
+                self._exit_fn(3)
+                return
+
+
 async def _run_live_async(args) -> int:
     cfg = FillTestConfig(
         sizing_mode=args.sizing_mode,
@@ -388,6 +462,8 @@ async def _run_live_async(args) -> int:
     )
     quoter.start()
     quoter.start_eval_pool()
+    watchdog = LivenessWatchdog(quoter, decision_log=decision_log)
+    watchdog.start()
 
     async def on_event(typ, msg, ts):
         if typ == "rfq_created":
@@ -446,6 +522,22 @@ async def _run_live_async(args) -> int:
                     log.info("open-quote reconcile released %d venue-gone quote(s): %s", len(gone), gone)
             except Exception as exc:  # noqa: BLE001
                 log.warning("open-quote reconcile failed: %r", exc)
+            try:
+                stats = quoter.liveness_stats()
+                decision_log.record({
+                    "event": "HEARTBEAT",
+                    "rfq_id": "",
+                    "outcome": "HEARTBEAT",
+                    "reason": "",
+                    "records_written": decision_log.records_written,
+                    "evaluations_completed": stats["evaluations_completed"],
+                    "pending_evals": stats["pending_evals"],
+                    "eval_queue_depth": stats["eval_queue_depth"],
+                    "last_evaluation_ts": stats["last_evaluation_ts"],
+                    "ts": time.time(),
+                })
+            except Exception as exc:  # noqa: BLE001
+                log.warning("heartbeat record failed: %r", exc)
 
     async def reload_props():
         while True:
@@ -484,6 +576,7 @@ async def _run_live_async(args) -> int:
         if main_task in done:
             main_task.result()
     finally:
+        watchdog.disarm()
         stream.stop()
         poller.stop()
         # Drain the pool before cancelling open quotes: in-flight evaluations
