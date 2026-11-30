@@ -1,0 +1,2151 @@
+[
+ {
+  "f": "app/about/page.tsx",
+  "l": 16,
+  "kind": "jsx-text",
+  "s": "What is beezy.fyi?",
+  "ctx": "<h1 className=\"text-[24px] font-bold text-text-primary\" style={{ margin: '0 0 16px' }}>What is beezy.fyi?</h1>"
+ },
+ {
+  "f": "app/about/page.tsx",
+  "l": 28,
+  "kind": "jsx-text",
+  "s": "What it does",
+  "ctx": "<h2>What it does</h2>"
+ },
+ {
+  "f": "app/about/page.tsx",
+  "l": 31,
+  "kind": "jsx-text",
+  "s": "Player prop projections.",
+  "ctx": "<li><strong>Player prop projections.</strong> Models project minutes, snaps and time on ice, teammate-injury redistribution and full outcome distributions, rath"
+ },
+ {
+  "f": "app/about/page.tsx",
+  "l": 32,
+  "kind": "jsx-text",
+  "s": "Public results ledger.",
+  "ctx": "<li><strong>Public results ledger.</strong> Every flagged play is paper-tracked and graded on the <a href=\"/results\">results page</a>, wins and losses alike. Pa"
+ },
+ {
+  "f": "app/about/page.tsx",
+  "l": 32,
+  "kind": "jsx-text",
+  "s": "Every flagged play is paper-tracked and graded on the",
+  "ctx": "<li><strong>Public results ledger.</strong> Every flagged play is paper-tracked and graded on the <a href=\"/results\">results page</a>, wins and losses alike. Pa"
+ },
+ {
+  "f": "app/about/page.tsx",
+  "l": 32,
+  "kind": "jsx-text",
+  "s": "results page",
+  "ctx": "<li><strong>Public results ledger.</strong> Every flagged play is paper-tracked and graded on the <a href=\"/results\">results page</a>, wins and losses alike. Pa"
+ },
+ {
+  "f": "app/about/page.tsx",
+  "l": 43,
+  "kind": "jsx-text",
+  "s": "pricing page",
+  "ctx": "<a href=\"/pricing\">pricing page</a>{PRE_LAUNCH ? ' to lock these prices.' : '.'}"
+ },
+ {
+  "f": "app/about/page.tsx",
+  "l": 54,
+  "kind": "jsx-text",
+  "s": "See also:",
+  "ctx": "<p>See also: <a href=\"/compare/oddsjam-alternative\">beezy.fyi compared with OddsJam and other tools</a>.</p>"
+ },
+ {
+  "f": "app/about/page.tsx",
+  "l": 54,
+  "kind": "jsx-text",
+  "s": "beezy.fyi compared with OddsJam and other tools",
+  "ctx": "<p>See also: <a href=\"/compare/oddsjam-alternative\">beezy.fyi compared with OddsJam and other tools</a>.</p>"
+ },
+ {
+  "f": "app/blocked/page.tsx",
+  "l": 34,
+  "kind": "jsx-text",
+  "s": "Responsible gambling",
+  "ctx": "<Link className=\"text-link\" href=\"/legal/responsible-gambling\">Responsible gambling</Link>"
+ },
+ {
+  "f": "app/cheat-sheet/cheat-sheet-client.tsx",
+  "l": 110,
+  "kind": "jsx-text",
+  "s": "Official play",
+  "ctx": "<span className=\"ui-heading text-micro py-0.5 px-[5px] rounded-chip border border-[color:#57F287] bg-[rgba(87,242,135,0.12)] text-signal whitespace-nowrap\">Offi"
+ },
+ {
+  "f": "app/cheat-sheet/cheat-sheet-client.tsx",
+  "l": 165,
+  "kind": "jsx-text",
+  "s": "Post to X",
+  "ctx": "<div className=\"ui-heading text-micro text-text-secondary mb-3\">Post to X</div>"
+ },
+ {
+  "f": "app/cheat-sheet/cheat-sheet-client.tsx",
+  "l": 187,
+  "kind": "aria-label",
+  "s": "Link reply",
+  "ctx": "<textarea readOnly value={LINK_REPLY} rows={3} onFocus={e => e.currentTarget.select()} aria-label=\"Link reply\" className=\"mono\" style={field} />"
+ },
+ {
+  "f": "app/cheat-sheet/cheat-sheet-client.tsx",
+  "l": 250,
+  "kind": "jsx-text",
+  "s": "Daily Card",
+  "ctx": "<h1 className=\"sr-only\">Daily Card</h1>"
+ },
+ {
+  "f": "app/cheat-sheet/cheat-sheet-client.tsx",
+  "l": 258,
+  "kind": "jsx-text",
+  "s": "Daily plays",
+  "ctx": "<div className=\"text-[15px] font-semibold text-text-primary leading-[1.15] mt-2\">Daily plays</div>"
+ },
+ {
+  "f": "app/cheat-sheet/cheat-sheet-client.tsx",
+  "l": 267,
+  "kind": "title",
+  "s": "Every past day's plays with their results",
+  "ctx": "<Link href=\"/picks/history\" className=\"block no-underline mono text-micro text-neutral-300 border border-separator-border rounded-chip py-1.5 px-2.5 mt-2 leadin"
+ },
+ {
+  "f": "app/cheat-sheet/cheat-sheet-client.tsx",
+  "l": 273,
+  "kind": "jsx-text",
+  "s": "GRADED HISTORY &rarr;",
+  "ctx": "{' '}<span className=\"text-link\">GRADED HISTORY &rarr;</span>"
+ },
+ {
+  "f": "app/cheat-sheet/cheat-sheet-client.tsx",
+  "l": 284,
+  "kind": "aria-label",
+  "s": "Sport",
+  "ctx": "<div role=\"group\" aria-label=\"Sport\" className=\"flex flex-wrap gap-1.5\">"
+ },
+ {
+  "f": "app/cheat-sheet/cheat-sheet-client.tsx",
+  "l": 314,
+  "kind": "jsx-text",
+  "s": "YESTERDAY&apos;S PLAYS",
+  "ctx": "<div className=\"mono text-micro text-text-secondary mb-1.5 text-center\">YESTERDAY&apos;S PLAYS</div>"
+ },
+ {
+  "f": "app/cheat-sheet/cheat-sheet-client.tsx",
+  "l": 349,
+  "kind": "jsx-text",
+  "s": "What is this",
+  "ctx": "<div className=\"ui-heading text-micro text-text-secondary mb-2.5\">What is this</div>"
+ },
+ {
+  "f": "app/cheat-sheet/cheat-sheet-client.tsx",
+  "l": 354,
+  "kind": "jsx-text",
+  "s": "Graded History",
+  "ctx": "Tap a play to see why it made the card. Past days and results are in <Link className=\"text-link\" href=\"/picks/history\">Graded History</Link>; each sport&apos;s "
+ },
+ {
+  "f": "app/cheat-sheet/cheat-sheet-client.tsx",
+  "l": 362,
+  "kind": "jsx-text",
+  "s": "Score legend",
+  "ctx": "<div className=\"ui-heading text-micro text-text-secondary mb-2.5\">Score legend</div>"
+ },
+ {
+  "f": "app/cheat-sheet/cheat-sheet-client.tsx",
+  "l": 380,
+  "kind": "jsx-text",
+  "s": "All picks &rarr;",
+  "ctx": "<Link href=\"/picks\" className=\"mono cheat-sheet-picks-link mt-4 text-micro text-text-secondary no-underline\">All picks &rarr;</Link>"
+ },
+ {
+  "f": "app/compare/oddsjam-alternative/page.tsx",
+  "l": 27,
+  "kind": "jsx-text",
+  "s": "beezy.fyi vs OddsJam and other sports betting tools",
+  "ctx": "<h1 className=\"text-[24px] font-bold text-text-primary\" style={{ margin: '0 0 16px' }}>beezy.fyi vs OddsJam and other sports betting tools</h1>"
+ },
+ {
+  "f": "app/compare/oddsjam-alternative/page.tsx",
+  "l": 38,
+  "kind": "jsx-text",
+  "s": "What it is",
+  "ctx": "<thead><tr><th style={th}>Tool</th><th style={th}>Price</th><th style={th}>What it is</th></tr></thead>"
+ },
+ {
+  "f": "app/compare/oddsjam-alternative/page.tsx",
+  "l": 50,
+  "kind": "jsx-text",
+  "s": "beezy.fyi vs OddsJam",
+  "ctx": "<h2>beezy.fyi vs OddsJam</h2>"
+ },
+ {
+  "f": "app/compare/oddsjam-alternative/page.tsx",
+  "l": 53,
+  "kind": "jsx-text",
+  "s": "results ledger",
+  "ctx": "alongside sportsbooks. Its flagged plays are logged to the public <a href=\"/results\">results ledger</a> as paper"
+ },
+ {
+  "f": "app/compare/oddsjam-alternative/page.tsx",
+  "l": 56,
+  "kind": "jsx-text",
+  "s": "beezy.fyi vs Props.cash and Outlier",
+  "ctx": "<h2>beezy.fyi vs Props.cash and Outlier</h2>"
+ },
+ {
+  "f": "app/compare/oddsjam-alternative/page.tsx",
+  "l": 61,
+  "kind": "jsx-text",
+  "s": "beezy.fyi vs Unabated",
+  "ctx": "<h2>beezy.fyi vs Unabated</h2>"
+ },
+ {
+  "f": "app/compare/oddsjam-alternative/page.tsx",
+  "l": 66,
+  "kind": "jsx-text",
+  "s": "beezy.fyi vs Pikkit and Betstamp",
+  "ctx": "<h2>beezy.fyi vs Pikkit and Betstamp</h2>"
+ },
+ {
+  "f": "app/compare/oddsjam-alternative/page.tsx",
+  "l": 71,
+  "kind": "jsx-text",
+  "s": "Prices and descriptions reflect each vendor&apos;s public pages as of October 2026 and may have changed.",
+  "ctx": "<p>Prices and descriptions reflect each vendor&apos;s public pages as of October 2026 and may have changed. <a href=\"/pricing\">beezy.fyi pricing</a>.</p>"
+ },
+ {
+  "f": "app/compare/oddsjam-alternative/page.tsx",
+  "l": 71,
+  "kind": "jsx-text",
+  "s": "beezy.fyi pricing",
+  "ctx": "<p>Prices and descriptions reflect each vendor&apos;s public pages as of October 2026 and may have changed. <a href=\"/pricing\">beezy.fyi pricing</a>.</p>"
+ },
+ {
+  "f": "app/dashboard/error.tsx",
+  "l": 13,
+  "kind": "jsx-text",
+  "s": "Failed to load this page. Data may be temporarily unavailable.",
+  "ctx": "<p className=\"text-sm text-text-secondary mb-6\">Failed to load this page. Data may be temporarily unavailable.</p>"
+ },
+ {
+  "f": "app/dashboard/picks/page.tsx",
+  "l": 60,
+  "kind": "label",
+  "s": "Today's Picks",
+  "ctx": "<StatCard label=\"Today's Picks\" value={String(pending.length)} sub=\"Pending\" />"
+ },
+ {
+  "f": "app/dashboard/picks/page.tsx",
+  "l": 61,
+  "kind": "label",
+  "s": "Season ROI",
+  "ctx": "<StatCard label=\"Season ROI\"    value={`${parseFloat(String(stats.roi)) > 0 ? '+' : ''}${parseFloat(String(stats.roi)).toFixed(1)}%`} accent />"
+ },
+ {
+  "f": "app/dashboard/picks/page.tsx",
+  "l": 62,
+  "kind": "label",
+  "s": "Win Rate",
+  "ctx": "<StatCard label=\"Win Rate\"      value={`${parseFloat(String(stats.win_rate)).toFixed(1)}%`} />"
+ },
+ {
+  "f": "app/dashboard/picks/page.tsx",
+  "l": 63,
+  "kind": "label",
+  "s": "Settled Bets",
+  "ctx": "<StatCard label=\"Settled Bets\"  value={String(stats.total_bets)} />"
+ },
+ {
+  "f": "app/dashboard/picks/page.tsx",
+  "l": 68,
+  "kind": "jsx-text",
+  "s": "Today&apos;s Picks",
+  "ctx": "<h2 className=\"text-sm font-semibold\">Today&apos;s Picks</h2>"
+ },
+ {
+  "f": "app/dashboard/picks/page.tsx",
+  "l": 74,
+  "kind": "jsx-text",
+  "s": "No qualifying picks for today yet.",
+  "ctx": "<p className=\"mono text-xs text-text-secondary\">No qualifying picks for today yet.</p>"
+ },
+ {
+  "f": "app/dashboard/picks/page.tsx",
+  "l": 75,
+  "kind": "jsx-text",
+  "s": "Model runs in Central Time after lineups post.",
+  "ctx": "<p className=\"mono text-xs text-text-secondary mt-1\">Model runs in Central Time after lineups post.</p>"
+ },
+ {
+  "f": "app/dashboard/picks/page.tsx",
+  "l": 133,
+  "kind": "jsx-text",
+  "s": "Settled Today",
+  "ctx": "<h2 className=\"text-sm font-semibold mb-4\">Settled Today</h2>"
+ },
+ {
+  "f": "app/dashboard/tab-bar.tsx",
+  "l": 16,
+  "kind": "aria-label",
+  "s": "Dashboard",
+  "ctx": "<nav aria-label=\"Dashboard\" className=\"mb-5 flex gap-1 border-b border-separator-border\">"
+ },
+ {
+  "f": "app/error.tsx",
+  "l": 5,
+  "kind": "jsx-text",
+  "s": "Something went wrong",
+  "ctx": "<h1 className=\"ui-display text-[26px] text-text-primary mb-2.5\">Something went wrong</h1>"
+ },
+ {
+  "f": "app/error.tsx",
+  "l": 6,
+  "kind": "jsx-text",
+  "s": "An error occurred. Please try again.",
+  "ctx": "<p className=\"times text-[15px] text-text-secondary mb-7\">An error occurred. Please try again.</p>"
+ },
+ {
+  "f": "app/error.tsx",
+  "l": 7,
+  "kind": "jsx-text",
+  "s": "Try again",
+  "ctx": "<button onClick={reset} className=\"btn btn-primary\">Try again</button>"
+ },
+ {
+  "f": "app/learn/[slug]/page.tsx",
+  "l": 71,
+  "kind": "jsx-text",
+  "s": "Try it:",
+  "ctx": "<span className=\"text-text-secondary\">Try it:</span>"
+ },
+ {
+  "f": "app/learn/page.tsx",
+  "l": 31,
+  "kind": "jsx-text",
+  "s": "Data-driven betting education. No gut-feel advice.",
+  "ctx": "<p className=\"times text-headline-regular text-text-secondary\">Data-driven betting education. No gut-feel advice.</p>"
+ },
+ {
+  "f": "app/legal/privacy/page.tsx",
+  "l": 9,
+  "kind": "title",
+  "s": "Privacy Policy",
+  "ctx": "<LegalPage title=\"Privacy Policy\">"
+ },
+ {
+  "f": "app/legal/privacy/page.tsx",
+  "l": 19,
+  "kind": "jsx-text",
+  "s": "Authentication (Clerk):",
+  "ctx": "<strong>Authentication (Clerk):</strong> your email address, name or username, and OAuth identifiers. Sign-in,"
+ },
+ {
+  "f": "app/legal/privacy/page.tsx",
+  "l": 23,
+  "kind": "jsx-text",
+  "s": "Billing (Stripe):",
+  "ctx": "<strong>Billing (Stripe):</strong> subscription status, Stripe Customer ID, and plan metadata. beezy.fyi never"
+ },
+ {
+  "f": "app/legal/privacy/page.tsx",
+  "l": 27,
+  "kind": "jsx-text",
+  "s": "Discord role sync (beezy-bot):",
+  "ctx": "<strong>Discord role sync (beezy-bot):</strong> an optional Discord User ID, stored only if you link your account"
+ },
+ {
+  "f": "app/legal/privacy/page.tsx",
+  "l": 28,
+  "kind": "jsx-text",
+  "s": "account settings",
+  "ctx": "from <a href=\"/dashboard/settings\">account settings</a> or the <code>/link</code> command, so subscriber roles can"
+ },
+ {
+  "f": "app/legal/privacy/page.tsx",
+  "l": 28,
+  "kind": "jsx-text",
+  "s": "or the",
+  "ctx": "from <a href=\"/dashboard/settings\">account settings</a> or the <code>/link</code> command, so subscriber roles can"
+ },
+ {
+  "f": "app/legal/privacy/page.tsx",
+  "l": 32,
+  "kind": "jsx-text",
+  "s": "Launch waitlist:",
+  "ctx": "<strong>Launch waitlist:</strong> if you join the pre-launch waitlist, we store your email address and which"
+ },
+ {
+  "f": "app/legal/privacy/page.tsx",
+  "l": 42,
+  "kind": "jsx-text",
+  "s": "Browser local storage:",
+  "ctx": "<strong>Browser local storage:</strong> your selected sportsbooks (<code>beezy_my_books</code>) and any bet slip"
+ },
+ {
+  "f": "app/legal/privacy/page.tsx",
+  "l": 42,
+  "kind": "jsx-text",
+  "s": "your selected sportsbooks (",
+  "ctx": "<strong>Browser local storage:</strong> your selected sportsbooks (<code>beezy_my_books</code>) and any bet slip"
+ },
+ {
+  "f": "app/legal/privacy/page.tsx",
+  "l": 46,
+  "kind": "jsx-text",
+  "s": "Request data:",
+  "ctx": "<strong>Request data:</strong> our host (Vercel) receives your IP address and request headers. Region headers"
+ },
+ {
+  "f": "app/legal/privacy/page.tsx",
+  "l": 51,
+  "kind": "jsx-text",
+  "s": "Support messages:",
+  "ctx": "<strong>Support messages:</strong> anything you include when you email or message us."
+ },
+ {
+  "f": "app/legal/privacy/page.tsx",
+  "l": 61,
+  "kind": "jsx-text",
+  "s": "To provide and secure the Service, including gating paid content and syncing Discord roles.",
+  "ctx": "<li>To provide and secure the Service, including gating paid content and syncing Discord roles.</li>"
+ },
+ {
+  "f": "app/legal/privacy/page.tsx",
+  "l": 62,
+  "kind": "jsx-text",
+  "s": "To process subscriptions and send receipts and renewal notices.",
+  "ctx": "<li>To process subscriptions and send receipts and renewal notices.</li>"
+ },
+ {
+  "f": "app/legal/privacy/page.tsx",
+  "l": 63,
+  "kind": "jsx-text",
+  "s": "To answer support requests and send service announcements.",
+  "ctx": "<li>To answer support requests and send service announcements.</li>"
+ },
+ {
+  "f": "app/legal/privacy/page.tsx",
+  "l": 64,
+  "kind": "jsx-text",
+  "s": "To send launch updates to waitlist subscribers who asked for them.",
+  "ctx": "<li>To send launch updates to waitlist subscribers who asked for them.</li>"
+ },
+ {
+  "f": "app/legal/privacy/page.tsx",
+  "l": 65,
+  "kind": "jsx-text",
+  "s": "To prevent fraud and abuse and to comply with the law.",
+  "ctx": "<li>To prevent fraud and abuse and to comply with the law.</li>"
+ },
+ {
+  "f": "app/legal/privacy/page.tsx",
+  "l": 102,
+  "kind": "jsx-text",
+  "s": "The Service is not directed at anyone under 18, and we do not knowingly collect their information.",
+  "ctx": "<p>The Service is not directed at anyone under 18, and we do not knowingly collect their information.</p>"
+ },
+ {
+  "f": "app/legal/privacy/page.tsx",
+  "l": 105,
+  "kind": "jsx-text",
+  "s": "We may update this policy and will change the &quot;Last updated&quot; date above when we do.",
+  "ctx": "<p>We may update this policy and will change the &quot;Last updated&quot; date above when we do.</p>"
+ },
+ {
+  "f": "app/legal/refunds/page.tsx",
+  "l": 9,
+  "kind": "title",
+  "s": "Refund Policy",
+  "ctx": "<LegalPage title=\"Refund Policy\">"
+ },
+ {
+  "f": "app/legal/refunds/page.tsx",
+  "l": 13,
+  "kind": "jsx-text",
+  "s": "account settings",
+  "ctx": "<a href=\"/dashboard/settings\">account settings</a> (Stripe customer portal) or by emailing{' '}"
+ },
+ {
+  "f": "app/legal/refunds/page.tsx",
+  "l": 28,
+  "kind": "jsx-text",
+  "s": "Responsible Gambling",
+  "ctx": "prepaid period that has not yet started. See <a href=\"/legal/responsible-gambling\">Responsible Gambling</a>."
+ },
+ {
+  "f": "app/legal/refunds/page.tsx",
+  "l": 38,
+  "kind": "jsx-text",
+  "s": "Nothing in this policy limits rights you have under the law that applies to you.",
+  "ctx": "<p>Nothing in this policy limits rights you have under the law that applies to you.</p>"
+ },
+ {
+  "f": "app/legal/responsible-gambling/page.tsx",
+  "l": 8,
+  "kind": "title",
+  "s": "Responsible Gambling",
+  "ctx": "<LegalPage title=\"Responsible Gambling\">"
+ },
+ {
+  "f": "app/legal/responsible-gambling/page.tsx",
+  "l": 10,
+  "kind": "jsx-text",
+  "s": "If you or someone you know has a gambling problem, help is available 24/7:",
+  "ctx": "<p style={{ fontWeight: 600, margin: '0 0 8px' }}>If you or someone you know has a gambling problem, help is available 24/7:</p>"
+ },
+ {
+  "f": "app/legal/responsible-gambling/page.tsx",
+  "l": 13,
+  "kind": "jsx-text",
+  "s": "National Problem Gambling Helpline:",
+  "ctx": "<strong>National Problem Gambling Helpline:</strong> <a href=\"tel:18004262537\">1-800-GAMBLER (1-800-426-2537)</a>, call or text"
+ },
+ {
+  "f": "app/legal/responsible-gambling/page.tsx",
+  "l": 16,
+  "kind": "jsx-text",
+  "s": "National Council on Problem Gambling:",
+  "ctx": "<strong>National Council on Problem Gambling:</strong>{' '}"
+ },
+ {
+  "f": "app/legal/responsible-gambling/page.tsx",
+  "l": 20,
+  "kind": "jsx-text",
+  "s": "Gamblers Anonymous:",
+  "ctx": "<strong>Gamblers Anonymous:</strong>{' '}"
+ },
+ {
+  "f": "app/legal/responsible-gambling/page.tsx",
+  "l": 24,
+  "kind": "jsx-text",
+  "s": "Illinois Self-Exclusion (Illinois Gaming Board):",
+  "ctx": "<strong>Illinois Self-Exclusion (Illinois Gaming Board):</strong>{' '}"
+ },
+ {
+  "f": "app/legal/responsible-gambling/page.tsx",
+  "l": 28,
+  "kind": "jsx-text",
+  "s": "Crisis Text Line:",
+  "ctx": "<strong>Crisis Text Line:</strong> text HOME to 741741"
+ },
+ {
+  "f": "app/legal/responsible-gambling/page.tsx",
+  "l": 53,
+  "kind": "jsx-text",
+  "s": "Only stake money you can afford to lose. Never use rent, bills, savings, or borrowed money.",
+  "ctx": "<li>Only stake money you can afford to lose. Never use rent, bills, savings, or borrowed money.</li>"
+ },
+ {
+  "f": "app/legal/responsible-gambling/page.tsx",
+  "l": 54,
+  "kind": "jsx-text",
+  "s": "Set a budget and a time limit before you start, and stop when you reach either.",
+  "ctx": "<li>Set a budget and a time limit before you start, and stop when you reach either.</li>"
+ },
+ {
+  "f": "app/legal/responsible-gambling/page.tsx",
+  "l": 56,
+  "kind": "jsx-text",
+  "s": "Never chase losses by raising stakes.",
+  "ctx": "<li>Never chase losses by raising stakes.</li>"
+ },
+ {
+  "f": "app/legal/responsible-gambling/page.tsx",
+  "l": 61,
+  "kind": "jsx-text",
+  "s": "Spending more time or money than you intended.",
+  "ctx": "<li>Spending more time or money than you intended.</li>"
+ },
+ {
+  "f": "app/legal/responsible-gambling/page.tsx",
+  "l": 62,
+  "kind": "jsx-text",
+  "s": "Chasing losses.",
+  "ctx": "<li>Chasing losses.</li>"
+ },
+ {
+  "f": "app/legal/responsible-gambling/page.tsx",
+  "l": 63,
+  "kind": "jsx-text",
+  "s": "Gambling that affects work, school, or relationships.",
+  "ctx": "<li>Gambling that affects work, school, or relationships.</li>"
+ },
+ {
+  "f": "app/legal/responsible-gambling/page.tsx",
+  "l": 64,
+  "kind": "jsx-text",
+  "s": "Hiding your activity or borrowing to fund it.",
+  "ctx": "<li>Hiding your activity or borrowing to fund it.</li>"
+ },
+ {
+  "f": "app/legal/responsible-gambling/page.tsx",
+  "l": 65,
+  "kind": "jsx-text",
+  "s": "Feeling restless or irritable when you try to stop.",
+  "ctx": "<li>Feeling restless or irritable when you try to stop.</li>"
+ },
+ {
+  "f": "app/legal/responsible-gambling/page.tsx",
+  "l": 67,
+  "kind": "jsx-text",
+  "s": "If any of these sound familiar, use the resources at the top of this page.",
+  "ctx": "<p>If any of these sound familiar, use the resources at the top of this page.</p>"
+ },
+ {
+  "f": "app/legal/responsible-gambling/page.tsx",
+  "l": 78,
+  "kind": "jsx-text",
+  "s": "We do not market the Service as a guaranteed path to profit.",
+  "ctx": "<li>We do not market the Service as a guaranteed path to profit.</li>"
+ },
+ {
+  "f": "app/legal/terms/page.tsx",
+  "l": 9,
+  "kind": "title",
+  "s": "Terms of Service",
+  "ctx": "<LegalPage title=\"Terms of Service\">"
+ },
+ {
+  "f": "app/legal/terms/page.tsx",
+  "l": 63,
+  "kind": "jsx-text",
+  "s": "account settings",
+  "ctx": "You can cancel at any time from <a href=\"/dashboard/settings\">account settings</a> (Stripe customer portal) or by"
+ },
+ {
+  "f": "app/legal/terms/page.tsx",
+  "l": 65,
+  "kind": "jsx-text",
+  "s": "Refund Policy",
+  "ctx": "end of the current paid period. See the <a href=\"/legal/refunds\">Refund Policy</a>."
+ },
+ {
+  "f": "app/legal/terms/page.tsx",
+  "l": 69,
+  "kind": "jsx-text",
+  "s": "You agree not to:",
+  "ctx": "<p>You agree not to:</p>"
+ },
+ {
+  "f": "app/legal/terms/page.tsx",
+  "l": 71,
+  "kind": "jsx-text",
+  "s": "Resell, redistribute, or sublicense Service content without written consent.",
+  "ctx": "<li>Resell, redistribute, or sublicense Service content without written consent.</li>"
+ },
+ {
+  "f": "app/legal/terms/page.tsx",
+  "l": 72,
+  "kind": "jsx-text",
+  "s": "Scrape, crawl, or bulk-extract content from the Service.",
+  "ctx": "<li>Scrape, crawl, or bulk-extract content from the Service.</li>"
+ },
+ {
+  "f": "app/legal/terms/page.tsx",
+  "l": 73,
+  "kind": "jsx-text",
+  "s": "Share a paid login or Discord role with other people.",
+  "ctx": "<li>Share a paid login or Discord role with other people.</li>"
+ },
+ {
+  "f": "app/legal/terms/page.tsx",
+  "l": 74,
+  "kind": "jsx-text",
+  "s": "Use the Service to build a competing product.",
+  "ctx": "<li>Use the Service to build a competing product.</li>"
+ },
+ {
+  "f": "app/legal/terms/page.tsx",
+  "l": 75,
+  "kind": "jsx-text",
+  "s": "Circumvent geographic restrictions or authentication.",
+  "ctx": "<li>Circumvent geographic restrictions or authentication.</li>"
+ },
+ {
+  "f": "app/legal/terms/page.tsx",
+  "l": 76,
+  "kind": "jsx-text",
+  "s": "Use the Service in violation of applicable law.",
+  "ctx": "<li>Use the Service in violation of applicable law.</li>"
+ },
+ {
+  "f": "app/legal/terms/page.tsx",
+  "l": 125,
+  "kind": "jsx-text",
+  "s": "Privacy Policy",
+  "ctx": "These Terms, with the <a href=\"/legal/privacy\">Privacy Policy</a>, <a href=\"/legal/refunds\">Refund Policy</a>, and{' '}"
+ },
+ {
+  "f": "app/legal/terms/page.tsx",
+  "l": 125,
+  "kind": "jsx-text",
+  "s": "Refund Policy",
+  "ctx": "These Terms, with the <a href=\"/legal/privacy\">Privacy Policy</a>, <a href=\"/legal/refunds\">Refund Policy</a>, and{' '}"
+ },
+ {
+  "f": "app/legal/terms/page.tsx",
+  "l": 126,
+  "kind": "jsx-text",
+  "s": "Responsible Gambling",
+  "ctx": "<a href=\"/legal/responsible-gambling\">Responsible Gambling</a> page, are the entire agreement between you and the"
+ },
+ {
+  "f": "app/legal/terms/page.tsx",
+  "l": 131,
+  "kind": "jsx-text",
+  "s": "Send notices and support requests through any of these routes.",
+  "ctx": "<p>Send notices and support requests through any of these routes.</p>"
+ },
+ {
+  "f": "app/login/page.tsx",
+  "l": 15,
+  "kind": "jsx-text",
+  "s": "Sign in",
+  "ctx": "<h1 className=\"text-title-2-bold text-text-primary\">Sign in</h1>"
+ },
+ {
+  "f": "app/models/[slug]/page.tsx",
+  "l": 117,
+  "kind": "label",
+  "s": "Win Rate",
+  "ctx": "<StatBlock label=\"Win Rate\"     value={winRate !== null ? `${winRate.toFixed(1)}%` : '--'}             sub=\"W / (W+L)\" />"
+ },
+ {
+  "f": "app/models/[slug]/page.tsx",
+  "l": 120,
+  "kind": "jsx-text",
+  "s": "Avg Edge",
+  "ctx": "<div className=\"ui-heading text-micro text-text-secondary mb-1.5\">Avg Edge</div>"
+ },
+ {
+  "f": "app/models/[slug]/page.tsx",
+  "l": 124,
+  "kind": "jsx-text",
+  "s": "Model vs implied",
+  "ctx": "<div className=\"times text-mini text-text-secondary\">Model vs implied</div>"
+ },
+ {
+  "f": "app/models/[slug]/page.tsx",
+  "l": 133,
+  "kind": "jsx-text",
+  "s": "Model configuration",
+  "ctx": "<div className=\"ui-display text-[16px] text-text-primary mb-4\">Model configuration</div>"
+ },
+ {
+  "f": "app/models/[slug]/page.tsx",
+  "l": 153,
+  "kind": "jsx-text",
+  "s": "Model prob vs actual hit rate",
+  "ctx": "<span className=\"mono text-micro text-text-secondary\">Model prob vs actual hit rate</span>"
+ },
+ {
+  "f": "app/models/[slug]/page.tsx",
+  "l": 156,
+  "kind": "jsx-text",
+  "s": "Available after more settled bets.",
+  "ctx": "<p className=\"mono text-mini text-text-secondary\">Available after more settled bets.</p>"
+ },
+ {
+  "f": "app/models/[slug]/page.tsx",
+  "l": 184,
+  "kind": "jsx-text",
+  "s": "Feature List",
+  "ctx": "<div className=\"text-compact font-semibold text-text-primary\" style={{ }}>Feature List</div>"
+ },
+ {
+  "f": "app/models/[slug]/page.tsx",
+  "l": 232,
+  "kind": "label",
+  "s": "Total P&L",
+  "ctx": "<StatBlock label=\"Total P&L\"   value={`${totalPnl >= 0 ? '+' : '-'}$${Math.abs(totalPnl).toLocaleString(undefined, { maximumFractionDigits: 0 })}`} accent={tota"
+ },
+ {
+  "f": "app/models/[slug]/page.tsx",
+  "l": 233,
+  "kind": "label",
+  "s": "Avg Edge",
+  "ctx": "<StatBlock label=\"Avg Edge\"    value={avgEdge !== null ? `${avgEdge >= 0 ? '+' : ''}${avgEdge.toFixed(1)}%` : '--'} />"
+ },
+ {
+  "f": "app/models/[slug]/page.tsx",
+  "l": 234,
+  "kind": "label",
+  "s": "Win Rate",
+  "ctx": "<StatBlock label=\"Win Rate\"    value={winRate !== null ? `${winRate.toFixed(1)}%` : '--'} />"
+ },
+ {
+  "f": "app/models/[slug]/page.tsx",
+  "l": 236,
+  "kind": "jsx-text",
+  "s": "Sample Size",
+  "ctx": "<div className=\"ui-heading text-micro text-text-secondary mb-1.5\">Sample Size</div>"
+ },
+ {
+  "f": "app/models/[slug]/page.tsx",
+  "l": 238,
+  "kind": "jsx-text",
+  "s": "Settled bets",
+  "ctx": "<div className=\"times text-mini text-text-secondary\">Settled bets</div>"
+ },
+ {
+  "f": "app/models/[slug]/page.tsx",
+  "l": 245,
+  "kind": "jsx-text",
+  "s": "Full settled history",
+  "ctx": "<h2 className=\"ui-display text-[20px] text-text-primary\">Full settled history</h2>"
+ },
+ {
+  "f": "app/models/[slug]/page.tsx",
+  "l": 253,
+  "kind": "jsx-text",
+  "s": "No settled bets yet.",
+  "ctx": "<p className=\"mono text-compact text-text-secondary\">No settled bets yet.</p>"
+ },
+ {
+  "f": "app/models/page.tsx",
+  "l": 90,
+  "kind": "jsx-text",
+  "s": "Data gap: not projected yet.",
+  "ctx": "{sys.gap ? <span className=\"text-gold\">Data gap: not projected yet.</span> : sys.description}"
+ },
+ {
+  "f": "app/models/page.tsx",
+  "l": 96,
+  "kind": "jsx-text",
+  "s": "Detail &rarr;",
+  "ctx": "<td className={TD}><Link href={`/models/${sport}/${sys.slug}`} className=\"times whitespace-nowrap text-body-2-semibold text-link no-underline hover:underline\">D"
+ },
+ {
+  "f": "app/models/page.tsx",
+  "l": 115,
+  "kind": "jsx-text",
+  "s": "View results &rarr;",
+  "ctx": "<Link href=\"/results\" className=\"text-body-2-semibold text-link no-underline hover:underline\">View results &rarr;</Link>"
+ },
+ {
+  "f": "app/models/page.tsx",
+  "l": 119,
+  "kind": "jsx-text",
+  "s": "XGBoost + count-model sims",
+  "ctx": "<span><span className=\"text-text-tertiary\">MLB</span> XGBoost + count-model sims</span>"
+ },
+ {
+  "f": "app/models/page.tsx",
+  "l": 120,
+  "kind": "jsx-text",
+  "s": "NFL / NHL / NBA",
+  "ctx": "<span><span className=\"text-text-tertiary\">NFL / NHL / NBA</span> empirical projections</span>"
+ },
+ {
+  "f": "app/models/page.tsx",
+  "l": 120,
+  "kind": "jsx-text",
+  "s": "empirical projections",
+  "ctx": "<span><span className=\"text-text-tertiary\">NFL / NHL / NBA</span> empirical projections</span>"
+ },
+ {
+  "f": "app/models/page.tsx",
+  "l": 121,
+  "kind": "jsx-text",
+  "s": "walk-forward, no future data",
+  "ctx": "<span><span className=\"text-text-tertiary\">Validation</span> walk-forward, no future data</span>"
+ },
+ {
+  "f": "app/models/page.tsx",
+  "l": 123,
+  "kind": "jsx-text",
+  "s": "Records as of",
+  "ctx": "{stats.length > 0 && <span><span className=\"text-text-tertiary\">Records as of</span> {asOfLabel()}</span>}"
+ },
+ {
+  "f": "app/models/page.tsx",
+  "l": 127,
+  "kind": "jsx-text",
+  "s": "Training Methodology",
+  "ctx": "<div className=\"ui-heading mb-3 text-text-secondary\">Training Methodology</div>"
+ },
+ {
+  "f": "app/models/page.tsx",
+  "l": 135,
+  "kind": "jsx-text",
+  "s": "Why the routine matters, and how models fail without it:",
+  "ctx": "<p className=\"text-body-2-regular text-text-secondary mt-2.5\">Why the routine matters, and how models fail without it: <Link href=\"/learn/machine-learning-sport"
+ },
+ {
+  "f": "app/models/page.tsx",
+  "l": 135,
+  "kind": "jsx-text",
+  "s": "machine learning for sports betting",
+  "ctx": "<p className=\"text-body-2-regular text-text-secondary mt-2.5\">Why the routine matters, and how models fail without it: <Link href=\"/learn/machine-learning-sport"
+ },
+ {
+  "f": "app/models/page.tsx",
+  "l": 140,
+  "kind": "jsx-text",
+  "s": "Active systems",
+  "ctx": "<div className={cx(LBL, 'mb-2.5')}>Active systems</div>"
+ },
+ {
+  "f": "app/models/page.tsx",
+  "l": 165,
+  "kind": "jsx-text",
+  "s": "Detail &rarr;",
+  "ctx": "<Link href={model.href} className=\"times text-body-2-semibold text-link no-underline hover:underline\">Detail &rarr;</Link>"
+ },
+ {
+  "f": "app/models/page.tsx",
+  "l": 195,
+  "kind": "jsx-text",
+  "s": "Pipeline models",
+  "ctx": "<div className={cx(LBL, 'mb-2.5')}>Pipeline models</div>"
+ },
+ {
+  "f": "app/models/page.tsx",
+  "l": 205,
+  "kind": "jsx-text",
+  "s": "Detail &rarr;",
+  "ctx": "{slug && <div className=\"times mt-2 text-caption-1-semibold text-link\">Detail &rarr;</div>}"
+ },
+ {
+  "f": "app/models/page.tsx",
+  "l": 222,
+  "kind": "jsx-text",
+  "s": "Data sources",
+  "ctx": "<div className={cx(LBL, 'mb-2.5 mt-6')}>Data sources</div>"
+ },
+ {
+  "f": "app/not-found.tsx",
+  "l": 8,
+  "kind": "jsx-text",
+  "s": "Page not found",
+  "ctx": "<h1 className=\"ui-display text-[26px] text-text-primary mb-2.5\">Page not found</h1>"
+ },
+ {
+  "f": "app/not-found.tsx",
+  "l": 9,
+  "kind": "jsx-text",
+  "s": "The page you&apos;re looking for doesn&apos;t exist or has moved.",
+  "ctx": "<p className=\"times text-[15px] text-text-secondary mb-7\">The page you&apos;re looking for doesn&apos;t exist or has moved.</p>"
+ },
+ {
+  "f": "app/not-found.tsx",
+  "l": 10,
+  "kind": "jsx-text",
+  "s": "Go home",
+  "ctx": "<Link href=\"/\" className=\"btn btn-primary\">Go home</Link>"
+ },
+ {
+  "f": "app/signup/page.tsx",
+  "l": 83,
+  "kind": "jsx-text",
+  "s": "Create Account",
+  "ctx": "<h1 className=\"ui-display mb-6 text-[28px]\">Create Account</h1>"
+ },
+ {
+  "f": "components/landing/command-center-client.tsx",
+  "l": 24,
+  "kind": "aria-label",
+  "s": "Today's top plays",
+  "ctx": "<section className=\"mt-7\" aria-label=\"Today's top plays\">"
+ },
+ {
+  "f": "components/landing/command-center-client.tsx",
+  "l": 26,
+  "kind": "jsx-text",
+  "s": "Today&apos;s top plays",
+  "ctx": "<h2 className=\"text-headline-bold text-text-primary\">Today&apos;s top plays</h2>"
+ },
+ {
+  "f": "components/landing/command-center-client.tsx",
+  "l": 28,
+  "kind": "jsx-text",
+  "s": "Odds Terminal &rarr;",
+  "ctx": "<Link href=\"/ev\" className=\"text-caption-1-semibold text-link hover:underline\">Odds Terminal &rarr;</Link>"
+ },
+ {
+  "f": "components/landing/command-center-client.tsx",
+  "l": 29,
+  "kind": "jsx-text",
+  "s": "All picks &rarr;",
+  "ctx": "<Link href=\"/picks\" className=\"text-caption-1-semibold text-link hover:underline\">All picks &rarr;</Link>"
+ },
+ {
+  "f": "components/landing/command-center-client.tsx",
+  "l": 42,
+  "kind": "jsx-text",
+  "s": "Book &amp; price",
+  "ctx": "<th className={TH}>Book &amp; price</th>"
+ },
+ {
+  "f": "components/landing/hero-perf-card.tsx",
+  "l": 16,
+  "kind": "jsx-text",
+  "s": "Public ledger growth (1/4 Kelly)",
+  "ctx": "<div className=\"ui-heading mb-2 text-text-secondary\">Public ledger growth (1/4 Kelly)</div>"
+ },
+ {
+  "f": "components/landing/hero-perf-card.tsx",
+  "l": 30,
+  "kind": "aria-label",
+  "s": "Cumulative bankroll, last 45 days with results",
+  "ctx": "<div className=\"h-[84px]\" aria-label=\"Cumulative bankroll, last 45 days with results\">"
+ },
+ {
+  "f": "components/landing/hero.tsx",
+  "l": 20,
+  "kind": "jsx-text",
+  "s": "Strike market dislocations.",
+  "ctx": "Stop betting into vig. <span className=\"text-signal\">Strike market dislocations.</span>"
+ },
+ {
+  "f": "components/landing/hero.tsx",
+  "l": 29,
+  "kind": "jsx-text",
+  "s": "Open Odds Terminal &rarr;",
+  "ctx": "<Link href=\"/ev\" className=\"btn btn-primary\">Open Odds Terminal &rarr;</Link>"
+ },
+ {
+  "f": "components/landing/hero.tsx",
+  "l": 30,
+  "kind": "jsx-text",
+  "s": "Today&apos;s picks",
+  "ctx": "<Link href=\"/picks\" className=\"btn btn-ghost\">Today&apos;s picks</Link>"
+ },
+ {
+  "f": "components/landing/how-it-works.tsx",
+  "l": 11,
+  "kind": "jsx-text",
+  "s": "How it works",
+  "ctx": "<h2 className=\"mb-3 text-headline-bold text-text-primary\">How it works</h2>"
+ },
+ {
+  "f": "components/landing/models-grid.tsx",
+  "l": 47,
+  "kind": "title",
+  "s": "Coverage by league & system",
+  "ctx": "<SectionHeader title=\"Coverage by league & system\" href=\"/picks\" link=\"Explore all models &rarr;\" />"
+ },
+ {
+  "f": "components/landing/pricing-summary.tsx",
+  "l": 16,
+  "kind": "title",
+  "s": "Pricing",
+  "ctx": "<SectionHeader title=\"Pricing\" href=\"/pricing\" link={PRE_LAUNCH ? 'Join the waitlist \\u2192' : 'Compare plans \\u2192'} />"
+ },
+ {
+  "f": "components/landing/pricing-summary.tsx",
+  "l": 29,
+  "kind": "jsx-text",
+  "s": "Pre-launch: paid plans open after the 200-bet gate. Prices lock at launch.",
+  "ctx": "{PRE_LAUNCH && <p className=\"mt-2 text-caption-2-regular text-text-secondary\">Pre-launch: paid plans open after the 200-bet gate. Prices lock at launch.</p>}"
+ },
+ {
+  "f": "components/landing/pricing.tsx",
+  "l": 75,
+  "kind": "jsx-text",
+  "s": "Join waitlist",
+  "ctx": "return <Link href=\"/signup\" className={cx('w-full', featured ? 'btn btn-primary' : 'btn btn-ghost')}>Join waitlist</Link>"
+ },
+ {
+  "f": "components/landing/pricing.tsx",
+  "l": 95,
+  "kind": "jsx-text",
+  "s": "Explorer tier",
+  "ctx": "<span className=\"ui-heading text-mini text-signal\">Explorer tier</span>"
+ },
+ {
+  "f": "components/landing/pricing.tsx",
+  "l": 109,
+  "kind": "aria-label",
+  "s": "League",
+  "ctx": "<div role=\"radiogroup\" aria-label=\"League\" className=\"mb-4 flex flex-wrap gap-1.5\">"
+ },
+ {
+  "f": "components/landing/pricing.tsx",
+  "l": 136,
+  "kind": "label",
+  "s": "Get All-Access Pro",
+  "ctx": "<Cta tier=\"pro_monthly\" label=\"Get All-Access Pro\" featured />"
+ },
+ {
+  "f": "components/landing/pricing.tsx",
+  "l": 145,
+  "kind": "label",
+  "s": "Get Annual Pro",
+  "ctx": "<Cta tier=\"pro_annual\" label=\"Get Annual Pro\" />"
+ },
+ {
+  "f": "components/landing/pricing.tsx",
+  "l": 151,
+  "kind": "jsx-text",
+  "s": "Launch waitlist",
+  "ctx": "<div className=\"ui-heading mb-1.5 text-mini text-text-secondary\">Launch waitlist</div>"
+ },
+ {
+  "f": "components/landing/pricing.tsx",
+  "l": 163,
+  "kind": "jsx-text",
+  "s": "How the dual-engine terminal works",
+  "ctx": "<div className=\"ui-heading border-b border-separator-border px-4 py-3 text-mini text-text-secondary\">How the dual-engine terminal works</div>"
+ },
+ {
+  "f": "components/landing/pricing.tsx",
+  "l": 181,
+  "kind": "jsx-text",
+  "s": "or the",
+  "ctx": "Questions: <a href={`mailto:${SITE_CONFIG.supportEmail}`} className=\"text-link\">{SITE_CONFIG.supportEmail}</a> or the <a href={DISCORD_URL} className=\"text-link"
+ },
+ {
+  "f": "components/landing/recent-picks-table.tsx",
+  "l": 43,
+  "kind": "title",
+  "s": "Recent graded plays",
+  "ctx": "<SectionHeader title=\"Recent graded plays\" href=\"/results\" link=\"View full ledger &rarr;\" />"
+ },
+ {
+  "f": "components/landing/recent-picks-table.tsx",
+  "l": 54,
+  "kind": "jsx-text",
+  "s": "Book &amp; price",
+  "ctx": "<th className={TH}>Book &amp; price</th>"
+ },
+ {
+  "f": "components/landing/recent-picks-table.tsx",
+  "l": 73,
+  "kind": "title",
+  "s": "Paper-tracked model output with no tested edge",
+  "ctx": "{b.player && <div className=\"text-caption-1-regular text-text-secondary\">{pickText(b)}{isWinterSport(b.sport) && <span className=\"ui-heading ml-2 text-gold\" tit"
+ },
+ {
+  "f": "components/landing/recent-picks-table.tsx",
+  "l": 94,
+  "kind": "jsx-text",
+  "s": "All results by sport &rarr;",
+  "ctx": "<div className=\"mt-2\"><Link href=\"/results\" className=\"text-caption-1-regular text-link\">All results by sport &rarr;</Link></div>"
+ },
+ {
+  "f": "components/layout/footer.tsx",
+  "l": 29,
+  "kind": "aria-label",
+  "s": "Join Discord",
+  "ctx": "<a href={DISCORD_URL} target=\"_blank\" rel=\"noopener noreferrer\" className={`${SOCIAL_BOX} text-[#8b92f0]`} aria-label=\"Join Discord\">"
+ },
+ {
+  "f": "components/layout/footer.tsx",
+  "l": 32,
+  "kind": "aria-label",
+  "s": "Follow Beezy.FYI on X",
+  "ctx": "<a href={X_URL} target=\"_blank\" rel=\"noopener noreferrer\" className={`${SOCIAL_BOX} text-text-secondary`} aria-label=\"Follow Beezy.FYI on X\">"
+ },
+ {
+  "f": "components/layout/footer.tsx",
+  "l": 39,
+  "kind": "jsx-text",
+  "s": "Launch waitlist",
+  "ctx": "<div className=\"ui-heading mb-2 text-mini text-text-secondary\">Launch waitlist</div>"
+ },
+ {
+  "f": "components/layout/footer.tsx",
+  "l": 40,
+  "kind": "label",
+  "s": "Notify me",
+  "ctx": "<WaitlistForm source=\"footer\" label=\"Notify me\" />"
+ },
+ {
+  "f": "components/layout/install-app-button.tsx",
+  "l": 136,
+  "kind": "aria-label",
+  "s": "Install beezy.fyi web app",
+  "ctx": "aria-label=\"Install beezy.fyi web app\""
+ },
+ {
+  "f": "components/layout/install-app-button.tsx",
+  "l": 137,
+  "kind": "title",
+  "s": "Install beezy.fyi to your home screen or dock",
+  "ctx": "title=\"Install beezy.fyi to your home screen or dock\""
+ },
+ {
+  "f": "components/layout/install-app-button.tsx",
+  "l": 163,
+  "kind": "aria-label",
+  "s": "Install beezy.fyi",
+  "ctx": "aria-label=\"Install beezy.fyi\""
+ },
+ {
+  "f": "components/layout/install-app-button.tsx",
+  "l": 184,
+  "kind": "aria-label",
+  "s": "Close install modal",
+  "ctx": "aria-label=\"Close install modal\""
+ },
+ {
+  "f": "components/layout/live-ticker.tsx",
+  "l": 49,
+  "kind": "jsx-text",
+  "s": "Latest results",
+  "ctx": "<span className=\"mono ticker-label text-micro text-neutral-300 whitespace-nowrap\">Latest results</span>"
+ },
+ {
+  "f": "components/layout/nav.tsx",
+  "l": 40,
+  "kind": "jsx-text",
+  "s": "Sign In",
+  "ctx": "signIn={<Link href=\"/login\" className={SIGN_IN}>Sign In</Link>} />"
+ },
+ {
+  "f": "components/layout/nav.tsx",
+  "l": 54,
+  "kind": "jsx-text",
+  "s": "Sign In",
+  "ctx": "<Link href=\"/login\" className={SIGN_IN}>Sign In</Link>"
+ },
+ {
+  "f": "components/layout/nav.tsx",
+  "l": 56,
+  "kind": "jsx-text",
+  "s": "Sign In",
+  "ctx": "<SignInButton mode=\"modal\"><button className={SIGN_IN}>Sign In</button></SignInButton>"
+ },
+ {
+  "f": "components/layout/nav.tsx",
+  "l": 88,
+  "kind": "aria-label",
+  "s": "beezy.fyi home",
+  "ctx": "<Link href=\"/\" aria-label=\"beezy.fyi home\" className=\"flex shrink-0 items-center no-underline\">"
+ },
+ {
+  "f": "components/layout/nav.tsx",
+  "l": 110,
+  "kind": "aria-label",
+  "s": "Join Discord",
+  "ctx": "<a href={DISCORD_URL} target=\"_blank\" rel=\"noopener noreferrer\" aria-label=\"Join Discord\" className={ICON_BOX}>"
+ },
+ {
+  "f": "components/layout/nav.tsx",
+  "l": 113,
+  "kind": "aria-label",
+  "s": "Follow Beezy.FYI on X",
+  "ctx": "<a href={X_URL} target=\"_blank\" rel=\"noopener noreferrer\" aria-label=\"Follow Beezy.FYI on X\" className={cx(ICON_BOX, 'nav-xl')}>"
+ },
+ {
+  "f": "components/models/projection-model-detail.tsx",
+  "l": 87,
+  "kind": "jsx-text",
+  "s": "Data gap.",
+  "ctx": "<strong className=\"text-gold\">Data gap.</strong> {system.gap}"
+ },
+ {
+  "f": "components/models/projection-model-detail.tsx",
+  "l": 93,
+  "kind": "label",
+  "s": "Live MAE",
+  "ctx": "<StatBlock label=\"Live MAE\" value={live ? live.mae.toFixed(maeDigits(live.mae)) : '--'} sub={live ? `last-5 average ${live.baselineMae.toFixed(maeDigits(live.ba"
+ },
+ {
+  "f": "components/models/projection-model-detail.tsx",
+  "l": 94,
+  "kind": "label",
+  "s": "Vs last-5 average",
+  "ctx": "<StatBlock label=\"Vs last-5 average\" value={live ? `${live.dMae <= 0 ? '' : '+'}${((live.dMae / live.baselineMae) * 100).toFixed(1)}%` : '--'} accent={live != n"
+ },
+ {
+  "f": "components/models/projection-model-detail.tsx",
+  "l": 96,
+  "kind": "label",
+  "s": "Rows today",
+  "ctx": "<StatBlock label=\"Rows today\" value={today ? String(today.rows) : '--'} sub={today ? `${today.priced} priced, ${today.confluence} model + market` : 'board unava"
+ },
+ {
+  "f": "components/models/projection-model-detail.tsx",
+  "l": 97,
+  "kind": "label",
+  "s": "Research model",
+  "ctx": "<StatBlock label=\"Research model\" value={model?.trained ? 'Trained' : 'None'} sub={model?.blend ? `blend c ${model.blend.c >= 0 ? '+' : ''}${model.blend.c.toFix"
+ },
+ {
+  "f": "components/models/projection-model-detail.tsx",
+  "l": 103,
+  "kind": "jsx-text",
+  "s": "Model configuration",
+  "ctx": "<div className=\"ui-display text-[16px] text-text-primary mb-4\">Model configuration</div>"
+ },
+ {
+  "f": "components/models/projection-model-detail.tsx",
+  "l": 122,
+  "kind": "jsx-text",
+  "s": "model vs baseline, shorter bar is better",
+  "ctx": "<span className=\"mono text-micro text-text-secondary\">model vs baseline, shorter bar is better</span>"
+ },
+ {
+  "f": "components/models/projection-model-detail.tsx",
+  "l": 124,
+  "kind": "label",
+  "s": "Live engine MAE vs last-5 average",
+  "ctx": "{live && <VersusBar label=\"Live engine MAE vs last-5 average\" model={live.mae} baseline={live.baselineMae} color={color} />}"
+ },
+ {
+  "f": "components/models/projection-model-detail.tsx",
+  "l": 125,
+  "kind": "label",
+  "s": "Research model MAE vs trailing-mean baseline",
+  "ctx": "{v && v.mae != null && v.baselineMae != null && <VersusBar label=\"Research model MAE vs trailing-mean baseline\" model={v.mae} baseline={v.baselineMae} color={co"
+ },
+ {
+  "f": "components/models/projection-model-detail.tsx",
+  "l": 126,
+  "kind": "label",
+  "s": "Research model CRPS vs baseline",
+  "ctx": "{v && v.crps != null && v.baselineCrps != null && <VersusBar label=\"Research model CRPS vs baseline\" model={v.crps} baseline={v.baselineCrps} color={color} />}"
+ },
+ {
+  "f": "components/models/projection-model-detail.tsx",
+  "l": 139,
+  "kind": "jsx-text",
+  "s": "Feature List",
+  "ctx": "<div className=\"text-compact font-semibold text-text-primary\" style={{ }}>Feature List</div>"
+ },
+ {
+  "f": "components/models/projection-model-detail.tsx",
+  "l": 156,
+  "kind": "jsx-text",
+  "s": "What the live board runs.",
+  "ctx": "<div><strong className=\"text-text-primary\">What the live board runs.</strong> {gap ? 'Nothing: this stat is not projected.' : LIVE_ENGINE.summary}</div>"
+ },
+ {
+  "f": "components/models/projection-model-detail.tsx",
+  "l": 157,
+  "kind": "jsx-text",
+  "s": "Research model result.",
+  "ctx": "{model && <div><strong className=\"text-text-primary\">Research model result.</strong> {model.verdict}</div>}"
+ },
+ {
+  "f": "components/models/projection-model-detail.tsx",
+  "l": 158,
+  "kind": "jsx-text",
+  "s": "Against prices.",
+  "ctx": "<div><strong className=\"text-text-primary\">Against prices.</strong> {model?.trained ? spec.marketVerdict : 'No study has compared this stat with prices.'}</div>"
+ },
+ {
+  "f": "components/picks/day-toggle.tsx",
+  "l": 59,
+  "kind": "aria-label",
+  "s": "Day",
+  "ctx": "<nav className=\"inline-flex overflow-x-auto\" ref={strip} aria-label=\"Day\" style={{ maxWidth: '100%' }}>"
+ },
+ {
+  "f": "components/picks/filter-bar.tsx",
+  "l": 75,
+  "kind": "aria-label",
+  "s": "Search player, team or city",
+  "ctx": "aria-label=\"Search player, team or city\""
+ },
+ {
+  "f": "components/picks/filter-bar.tsx",
+  "l": 76,
+  "kind": "placeholder",
+  "s": "Search player, team...",
+  "ctx": "placeholder=\"Search player, team...\""
+ },
+ {
+  "f": "components/picks/filter-bar.tsx",
+  "l": 121,
+  "kind": "title",
+  "s": "Filter Picks",
+  "ctx": "title=\"Filter Picks\""
+ },
+ {
+  "f": "components/picks/filter-bar.tsx",
+  "l": 176,
+  "kind": "jsx-text",
+  "s": "Market / system",
+  "ctx": "<span className=\"ui-heading text-micro text-text-secondary\">Market / system</span>"
+ },
+ {
+  "f": "components/picks/filter-bar.tsx",
+  "l": 205,
+  "kind": "title",
+  "s": "Select only +EV alerts",
+  "ctx": "title=\"Select only +EV alerts\""
+ },
+ {
+  "f": "components/picks/filter-bar.tsx",
+  "l": 206,
+  "kind": "aria-label",
+  "s": "Only +EV alerts",
+  "ctx": "aria-label=\"Only +EV alerts\""
+ },
+ {
+  "f": "components/picks/filter-bar.tsx",
+  "l": 411,
+  "kind": "jsx-text",
+  "s": "Sort by",
+  "ctx": "<div className=\"ui-heading text-micro text-text-secondary mb-1.5\">Sort by</div>"
+ },
+ {
+  "f": "components/picks/filter-bar.tsx",
+  "l": 472,
+  "kind": "jsx-text",
+  "s": "Choose your books on the",
+  "ctx": "<span className=\"text-mini text-text-secondary\">Choose your books on the <Link className=\"text-link\" href=\"/ev\">Odds Terminal</Link> first.</span>"
+ },
+ {
+  "f": "components/picks/filter-bar.tsx",
+  "l": 472,
+  "kind": "jsx-text",
+  "s": "Odds Terminal",
+  "ctx": "<span className=\"text-mini text-text-secondary\">Choose your books on the <Link className=\"text-link\" href=\"/ev\">Odds Terminal</Link> first.</span>"
+ },
+ {
+  "f": "components/picks/filter-bar.tsx",
+  "l": 482,
+  "kind": "aria-label",
+  "s": "Search player, team or city",
+  "ctx": "<input key={qParam} type=\"search\" aria-label=\"Search player, team or city\" placeholder=\"Player, team or city\" defaultValue={qParam}"
+ },
+ {
+  "f": "components/picks/filter-bar.tsx",
+  "l": 482,
+  "kind": "placeholder",
+  "s": "Player, team or city",
+  "ctx": "<input key={qParam} type=\"search\" aria-label=\"Search player, team or city\" placeholder=\"Player, team or city\" defaultValue={qParam}"
+ },
+ {
+  "f": "components/picks/filter-bar.tsx",
+  "l": 489,
+  "kind": "aria-label",
+  "s": "Sport",
+  "ctx": "<select aria-label=\"Sport\" value={sportParam} onChange={e => set('sport', e.target.value, 'all')} style={{ ...CONTROL, ...SELECT }}>"
+ },
+ {
+  "f": "components/picks/filter-bar.tsx",
+  "l": 490,
+  "kind": "jsx-text",
+  "s": "All sports",
+  "ctx": "<option value=\"all\">All sports</option>"
+ },
+ {
+  "f": "components/picks/filter-bar.tsx",
+  "l": 496,
+  "kind": "aria-label",
+  "s": "Market",
+  "ctx": "<select aria-label=\"Market\" value={market} onChange={e => set('market', e.target.value, 'ALL')} style={{ ...CONTROL, ...SELECT }}>"
+ },
+ {
+  "f": "components/picks/filter-bar.tsx",
+  "l": 505,
+  "kind": "aria-label",
+  "s": "Signal",
+  "ctx": "<select aria-label=\"Signal\" value={signal.toLowerCase()} onChange={e => set('signal', e.target.value, 'all')} style={{ ...CONTROL, ...SELECT }}>"
+ },
+ {
+  "f": "components/picks/filter-bar.tsx",
+  "l": 512,
+  "kind": "aria-label",
+  "s": "Book",
+  "ctx": "<select aria-label=\"Book\" value={bookValue}"
+ },
+ {
+  "f": "components/picks/filter-bar.tsx",
+  "l": 520,
+  "kind": "jsx-text",
+  "s": "All books",
+  "ctx": "<option value=\"ALL\">All books</option>"
+ },
+ {
+  "f": "components/picks/filter-bar.tsx",
+  "l": 528,
+  "kind": "aria-label",
+  "s": "Result",
+  "ctx": "<select aria-label=\"Result\" value={result.toLowerCase()} onChange={e => set('result', e.target.value, 'all')} style={{ ...CONTROL, ...SELECT }}>"
+ },
+ {
+  "f": "components/picks/filter-bar.tsx",
+  "l": 535,
+  "kind": "aria-label",
+  "s": "Sort",
+  "ctx": "<select aria-label=\"Sort\" value={sort} onChange={e => push(p => { if (e.target.value === 'score') p.delete('sort'); else p.set('sort', e.target.value) })} style"
+ },
+ {
+  "f": "components/picks/filter-bar.tsx",
+  "l": 548,
+  "kind": "jsx-text",
+  "s": "Choose your books on the",
+  "ctx": "<span className=\"text-mini text-text-secondary\">Choose your books on the <Link className=\"text-link\" href=\"/ev\">Odds Terminal</Link> first.</span>"
+ },
+ {
+  "f": "components/picks/filter-bar.tsx",
+  "l": 548,
+  "kind": "jsx-text",
+  "s": "Odds Terminal",
+  "ctx": "<span className=\"text-mini text-text-secondary\">Choose your books on the <Link className=\"text-link\" href=\"/ev\">Odds Terminal</Link> first.</span>"
+ },
+ {
+  "f": "components/picks/games-strip.tsx",
+  "l": 48,
+  "kind": "aria-label",
+  "s": "Games",
+  "ctx": "<nav className=\"overflow-x-auto bg-background-full\" aria-label=\"Games\" style={{ scrollSnapType: 'x proximity', borderBottom: B }}>"
+ },
+ {
+  "f": "components/picks/lambda-bar.tsx",
+  "l": 82,
+  "kind": "title",
+  "s": "Share of the last 5 and 10 games that landed on the listed side of the line",
+  "ctx": "return <span className=\"inline-flex flex-col gap-[3px]\" title=\"Share of the last 5 and 10 games that landed on the listed side of the line\">{one('L5', l5)}{one("
+ },
+ {
+  "f": "components/picks/market-prices.tsx",
+  "l": 53,
+  "kind": "jsx-text",
+  "s": "Odds Terminal",
+  "ctx": "{' '}Kalshi asks are on the <Link className=\"text-link\" href=\"/ev\">Odds Terminal</Link>."
+ },
+ {
+  "f": "components/picks/market-prices.tsx",
+  "l": 56,
+  "kind": "title",
+  "s": "No prices beating the market",
+  "ctx": "? <Empty title=\"No prices beating the market\" body={`No ${short} prop price is beating the other books at the moment. Rows appear around game windows, before th"
+ },
+ {
+  "f": "components/picks/market-prices.tsx",
+  "l": 81,
+  "kind": "title",
+  "s": "The projection also favors this side",
+  "ctx": "{confluence?.has(confluenceKey(r.player, String(r.stat ?? r.market), String(r.side))) && <span className=\"ui-heading text-micro text-signal border border-[color"
+ },
+ {
+  "f": "components/picks/market-prices.tsx",
+  "l": 81,
+  "kind": "jsx-text",
+  "s": "Model + market",
+  "ctx": "{confluence?.has(confluenceKey(r.player, String(r.stat ?? r.market), String(r.side))) && <span className=\"ui-heading text-micro text-signal border border-[color"
+ },
+ {
+  "f": "components/picks/picks-table.tsx",
+  "l": 124,
+  "kind": "title",
+  "s": "Paper-tracked model output with no tested edge against prices",
+  "ctx": "return <span className=\"ui-heading text-gold\" title=\"Paper-tracked model output with no tested edge against prices\">UNVALIDATED &middot; PAPER</span>"
+ },
+ {
+  "f": "components/picks/picks-table.tsx",
+  "l": 124,
+  "kind": "jsx-text",
+  "s": "UNVALIDATED &middot; PAPER",
+  "ctx": "return <span className=\"ui-heading text-gold\" title=\"Paper-tracked model output with no tested edge against prices\">UNVALIDATED &middot; PAPER</span>"
+ },
+ {
+  "f": "components/picks/research-tabs.tsx",
+  "l": 13,
+  "kind": "aria-label",
+  "s": "Prop research views",
+  "ctx": "<nav aria-label=\"Prop research views\" className=\"inline-flex gap-0.5 p-[3px] bg-background-secondary-default border border-separator-border rounded-control\">"
+ },
+ {
+  "f": "components/picks/sport-board-page.tsx",
+  "l": 91,
+  "kind": "title",
+  "s": "NFL, NHL and NBA projections are model output with no tested edge against prices. They are not tracked in the public results.",
+  "ctx": "<span className=\"ui-heading text-micro text-warn border border-[color:rgba(245,158,11,0.45)] rounded-[6px] py-0.5 px-2\" title=\"NFL, NHL and NBA projections are "
+ },
+ {
+  "f": "components/picks/sport-board-page.tsx",
+  "l": 129,
+  "kind": "jsx-text",
+  "s": "Market prices",
+  "ctx": "<h2 className=\"text-[15px] font-semibold text-text-primary\" style={{ margin: '32px 0 10px' }}>Market prices</h2>"
+ },
+ {
+  "f": "components/picks/sport-projections-board.tsx",
+  "l": 55,
+  "kind": "jsx-text",
+  "s": "Nothing to show",
+  "ctx": "<div className=\"text-text-primary font-semibold mb-1.5\">Nothing to show</div>"
+ },
+ {
+  "f": "components/picks/sport-projections-board.tsx",
+  "l": 93,
+  "kind": "jsx-text",
+  "s": "Official play",
+  "ctx": "<span className=\"ui-heading pb-hide-m text-micro text-signal border border-[color:#57F287] rounded-chip bg-[rgba(87,242,135,0.12)]\" style={{ padding: '1px 5px' "
+ },
+ {
+  "f": "components/picks/sport-projections-board.tsx",
+  "l": 122,
+  "kind": "title",
+  "s": "The feed does not name this player's team",
+  "ctx": "<span className=\"mono inline-flex items-center gap-[5px] text-neutral-300 text-compact\" title=\"The feed does not name this player's team\">"
+ },
+ {
+  "f": "components/picks/sport-projections-board.tsx",
+  "l": 136,
+  "kind": "title",
+  "s": "The model's probability for the listed side",
+  "ctx": "{r.pModel != null && <span className=\"mono pb-hide-m ml-2 text-[12px] text-neutral-300\" title=\"The model's probability for the listed side\">{pct(r.pModel)}</spa"
+ },
+ {
+  "f": "components/picks/sport-projections-board.tsx",
+  "l": 158,
+  "kind": "title",
+  "s": "Share of the last 5 and last 10 games that landed on the listed side of the line",
+  "ctx": "<span title=\"Share of the last 5 and last 10 games that landed on the listed side of the line\">"
+ },
+ {
+  "f": "components/picks/sport-projections-board.tsx",
+  "l": 162,
+  "kind": "title",
+  "s": "The player's average in this stat over his last 10 games and this season",
+  "ctx": "<span title=\"The player's average in this stat over his last 10 games and this season\" className=\"text-neutral-300\">"
+ },
+ {
+  "f": "components/picks/sport-projections-board.tsx",
+  "l": 177,
+  "kind": "title",
+  "s": "Model probability minus the de-vigged market probability for this side",
+  "ctx": "<span className=\"mono\" title=\"Model probability minus the de-vigged market probability for this side\" style={{ color: (r.modelEdge ?? 0) > 0 ? 'var(--signal)' :"
+ },
+ {
+  "f": "components/picks/sport-projections-board.tsx",
+  "l": 178,
+  "kind": "title",
+  "s": "The model and the market price both favor this side",
+  "ctx": "{r.confluence && <span className=\"ui-heading pb-hide-m ml-2 text-micro text-signal border border-[color:rgba(87,242,135,0.35)] rounded-chip\" title=\"The model an"
+ },
+ {
+  "f": "components/picks/sport-projections-board.tsx",
+  "l": 178,
+  "kind": "jsx-text",
+  "s": "Model + market",
+  "ctx": "{r.confluence && <span className=\"ui-heading pb-hide-m ml-2 text-micro text-signal border border-[color:rgba(87,242,135,0.35)] rounded-chip\" title=\"The model an"
+ },
+ {
+  "f": "components/picks/sport-projections-board.tsx",
+  "l": 183,
+  "kind": "title",
+  "s": "Best price against the market's fair probability, not the model's",
+  "ctx": "<span className=\"mono\" title=\"Best price against the market's fair probability, not the model's\" style={{ color: (r.marketEv ?? 0) > 0 ? 'var(--signal)' : 'var("
+ },
+ {
+  "f": "components/picks/sport-projections-board.tsx",
+  "l": 206,
+  "kind": "aria-label",
+  "s": "How to read RANGE",
+  "ctx": "<ul className=\"mt-2.5 flex flex-wrap gap-x-4 gap-y-1 p-0 list-none text-[12px] text-text-secondary\" aria-label=\"How to read RANGE\">"
+ },
+ {
+  "f": "components/picks/sport-projections-board.tsx",
+  "l": 242,
+  "kind": "jsx-text",
+  "s": "Unvalidated model output. Paper only, not in the public results.",
+  "ctx": "{r.sport !== 'mlb' && <div className=\"mt-2 text-mini text-warn\">Unvalidated model output. Paper only, not in the public results.</div>}"
+ },
+ {
+  "f": "components/picks/system-methodology.tsx",
+  "l": 30,
+  "kind": "jsx-text",
+  "s": "How it works",
+  "ctx": "<div className=\"ui-heading text-micro mb-[6px]\" style={{ color: SPORT_PILLARS.mlb.accent }}>How it works</div>"
+ },
+ {
+  "f": "components/picks/system-methodology.tsx",
+  "l": 34,
+  "kind": "jsx-text",
+  "s": "Key features",
+  "ctx": "<div className=\"ui-heading text-text-secondary mb-1.5\">Key features</div>"
+ },
+ {
+  "f": "components/picks/system-methodology.tsx",
+  "l": 37,
+  "kind": "jsx-text",
+  "s": "Read the guide to this market &rarr;",
+  "ctx": "{system.learnSlug && <div><Link className=\"text-link\" href={`/learn/${system.learnSlug}`}>Read the guide to this market &rarr;</Link></div>}"
+ },
+ {
+  "f": "components/picks/system-methodology.tsx",
+  "l": 50,
+  "kind": "jsx-text",
+  "s": "Data gap.",
+  "ctx": "<strong className=\"text-gold\">Data gap.</strong> {system.gap}"
+ },
+ {
+  "f": "components/picks/system-methodology.tsx",
+  "l": 55,
+  "kind": "jsx-text",
+  "s": "Live board.",
+  "ctx": "<div><strong className=\"text-text-primary\">Live board.</strong> {system.family}.{system.gap ? '' : ` ${LIVE_ENGINE.summary}`}</div>"
+ },
+ {
+  "f": "components/picks/system-methodology.tsx",
+  "l": 56,
+  "kind": "jsx-text",
+  "s": "Research model.",
+  "ctx": "{model && <div className=\"mt-1.5\"><strong className=\"text-text-primary\">Research model.</strong> {model.trained ? model.distribution : 'None trained for this st"
+ },
+ {
+  "f": "components/picks/system-methodology.tsx",
+  "l": 59,
+  "kind": "jsx-text",
+  "s": "What the live board looks at",
+  "ctx": "<div className=\"ui-heading text-micro mb-[6px]\" style={{ color: pillar.accent }}>What the live board looks at</div>"
+ },
+ {
+  "f": "components/picks/system-methodology.tsx",
+  "l": 64,
+  "kind": "jsx-text",
+  "s": "Live board accuracy",
+  "ctx": "<div className=\"ui-heading text-micro mb-2\" style={{ color: pillar.accent }}>Live board accuracy</div>"
+ },
+ {
+  "f": "components/picks/system-methodology.tsx",
+  "l": 68,
+  "kind": "label",
+  "s": "MAE (ENGINE VS L5)",
+  "ctx": "<Stat label=\"MAE (ENGINE VS L5)\" value={pair(live.mae, live.baselineMae, live.mae >= 10 ? 1 : 3)} title=\"Mean absolute error of the projection on past games, us"
+ },
+ {
+  "f": "components/picks/system-methodology.tsx",
+  "l": 68,
+  "kind": "title",
+  "s": "Mean absolute error of the projection on past games, using only earlier games; L5 is the player's average over the last five. Lower is better.",
+  "ctx": "<Stat label=\"MAE (ENGINE VS L5)\" value={pair(live.mae, live.baselineMae, live.mae >= 10 ? 1 : 3)} title=\"Mean absolute error of the projection on past games, us"
+ },
+ {
+  "f": "components/picks/system-methodology.tsx",
+  "l": 69,
+  "kind": "label",
+  "s": "MAE change",
+  "ctx": "<Stat label=\"MAE change\" value={`${live.dMae <= 0 ? '' : '+'}${((live.dMae / live.baselineMae) * 100).toFixed(1)}% (se ${((live.dMaeSe / live.baselineMae) * 100"
+ },
+ {
+  "f": "components/picks/system-methodology.tsx",
+  "l": 69,
+  "kind": "title",
+  "s": "Paired over the same games, as a share of the L5 error; negative means the engine is more accurate.",
+  "ctx": "<Stat label=\"MAE change\" value={`${live.dMae <= 0 ? '' : '+'}${((live.dMae / live.baselineMae) * 100).toFixed(1)}% (se ${((live.dMaeSe / live.baselineMae) * 100"
+ },
+ {
+  "f": "components/picks/system-methodology.tsx",
+  "l": 75,
+  "kind": "jsx-text",
+  "s": "Research model validation",
+  "ctx": "<div className=\"ui-heading text-micro mb-2\" style={{ color: pillar.accent }}>Research model validation</div>"
+ },
+ {
+  "f": "components/picks/system-methodology.tsx",
+  "l": 78,
+  "kind": "label",
+  "s": "MAE (MODEL VS BASELINE)",
+  "ctx": "<Stat label=\"MAE (MODEL VS BASELINE)\" value={v ? pair(v.mae, v.baselineMae, 3) : '--'} title=\"Lower is better; the baseline is the best trailing-average forecas"
+ },
+ {
+  "f": "components/picks/system-methodology.tsx",
+  "l": 78,
+  "kind": "title",
+  "s": "Lower is better; the baseline is the best trailing-average forecaster in the study",
+  "ctx": "<Stat label=\"MAE (MODEL VS BASELINE)\" value={v ? pair(v.mae, v.baselineMae, 3) : '--'} title=\"Lower is better; the baseline is the best trailing-average forecas"
+ },
+ {
+  "f": "components/picks/system-methodology.tsx",
+  "l": 79,
+  "kind": "label",
+  "s": "CRPS (MODEL VS BASELINE)",
+  "ctx": "<Stat label=\"CRPS (MODEL VS BASELINE)\" value={v ? pair(v.crps, v.baselineCrps, 3) : '--'} />"
+ },
+ {
+  "f": "components/picks/system-methodology.tsx",
+  "l": 82,
+  "kind": "label",
+  "s": "BLEND c (t)",
+  "ctx": "<Stat label=\"BLEND c (t)\" value={model?.blend ? `${model.blend.c >= 0 ? '+' : ''}${model.blend.c.toFixed(2)} (${model.blend.t >= 0 ? '+' : ''}${model.blend.t.to"
+ },
+ {
+  "f": "components/picks/system-methodology.tsx",
+  "l": 82,
+  "kind": "title",
+  "s": "c > 0 with a large t: the trained research model adds information beyond the market. It does not say the information is tradable.",
+  "ctx": "<Stat label=\"BLEND c (t)\" value={model?.blend ? `${model.blend.c >= 0 ? '+' : ''}${model.blend.c.toFixed(2)} (${model.blend.t >= 0 ? '+' : ''}${model.blend.t.to"
+ },
+ {
+  "f": "components/picks/system-methodology.tsx",
+  "l": 86,
+  "kind": "jsx-text",
+  "s": "Against prices.",
+  "ctx": "<div><strong className=\"text-text-primary\">Against prices.</strong> {model?.trained ? spec.marketVerdict : 'No study has compared this stat with prices.'}</div>"
+ },
+ {
+  "f": "components/picks/system-methodology.tsx",
+  "l": 100,
+  "kind": "jsx-text",
+  "s": "KEY FEATURES (RESEARCH MODEL)",
+  "ctx": "<div className=\"ui-heading text-micro mb-[6px]\" style={{ color: pillar.accent }}>KEY FEATURES (RESEARCH MODEL)</div>"
+ },
+ {
+  "f": "components/picks/system-methodology.tsx",
+  "l": 103,
+  "kind": "jsx-text",
+  "s": "Against prices.",
+  "ctx": "<div><strong className=\"text-text-primary\">Against prices.</strong> {spec.marketVerdict}</div>"
+ },
+ {
+  "f": "components/picks/system-methodology.tsx",
+  "l": 104,
+  "kind": "jsx-text",
+  "s": "What the daily board runs.",
+  "ctx": "<div><strong className=\"text-text-primary\">What the daily board runs.</strong> {LIVE_ENGINE.summary}</div>"
+ },
+ {
+  "f": "components/picks/system-page.tsx",
+  "l": 94,
+  "kind": "jsx-text",
+  "s": "Full history &rarr;",
+  "ctx": "<Link className=\"text-link\" href={`/results?system=${system.key}`}>Full history &rarr;</Link>"
+ },
+ {
+  "f": "components/picks/system-page.tsx",
+  "l": 102,
+  "kind": "jsx-text",
+  "s": "not tracked in the public results",
+  "ctx": "<span className=\"text-text-secondary\">not tracked in the public results</span>"
+ },
+ {
+  "f": "components/picks/system-page.tsx",
+  "l": 118,
+  "kind": "jsx-text",
+  "s": "Market prices",
+  "ctx": "<h2 className=\"text-[15px] font-semibold text-text-primary\" style={{ margin: '32px 0 10px' }}>Market prices</h2>"
+ },
+ {
+  "f": "components/picks/system-page.tsx",
+  "l": 124,
+  "kind": "jsx-text",
+  "s": "Data gap.",
+  "ctx": "{system.gap && <div role=\"note\" style={{ ...SURFACE, padding: '14px 16px', fontSize: '13px', color: 'var(--color-neutral-300)', lineHeight: 1.55 }}><strong clas"
+ },
+ {
+  "f": "components/picks/system-strip.tsx",
+  "l": 24,
+  "kind": "jsx-text",
+  "s": "All systems",
+  "ctx": "<Link href={`/picks/${sport}/systems`} aria-current={active == null ? 'page' : undefined} style={{ ...CHIP, ...(active == null ? ON : {}) }}>All systems</Link>"
+ },
+ {
+  "f": "components/picks/systems-table.tsx",
+  "l": 59,
+  "kind": "jsx-text",
+  "s": "HIT %",
+  "ctx": "<th style={{ ...TH, ...R }}>HIT %</th>"
+ },
+ {
+  "f": "components/picks/systems-table.tsx",
+  "l": 65,
+  "kind": "title",
+  "s": "Projections on the board right now, and how many of them have a posted line",
+  "ctx": "<th style={{ ...TH, ...R }} title=\"Projections on the board right now, and how many of them have a posted line\">TODAY (ROWS / PRICED)</th>"
+ },
+ {
+  "f": "components/picks/systems-table.tsx",
+  "l": 65,
+  "kind": "jsx-text",
+  "s": "TODAY (ROWS / PRICED)",
+  "ctx": "<th style={{ ...TH, ...R }} title=\"Projections on the board right now, and how many of them have a posted line\">TODAY (ROWS / PRICED)</th>"
+ },
+ {
+  "f": "components/picks/systems-table.tsx",
+  "l": 66,
+  "kind": "title",
+  "s": "Mean absolute error of the mean the live board uses on past games, against the trailing-5 average (lower is better). Accuracy of the projection, not edge against a price.",
+  "ctx": "<th style={{ ...TH, ...R }} title=\"Mean absolute error of the mean the live board uses on past games, against the trailing-5 average (lower is better). Accuracy"
+ },
+ {
+  "f": "components/picks/systems-table.tsx",
+  "l": 66,
+  "kind": "jsx-text",
+  "s": "LIVE MAE (ENGINE / L5)",
+  "ctx": "<th style={{ ...TH, ...R }} title=\"Mean absolute error of the mean the live board uses on past games, against the trailing-5 average (lower is better). Accuracy"
+ },
+ {
+  "f": "components/picks/systems-table.tsx",
+  "l": 67,
+  "kind": "title",
+  "s": "Out-of-sample mean absolute error of the trained research model, and of the trailing-average baseline",
+  "ctx": "<th style={{ ...TH, ...R }} title=\"Out-of-sample mean absolute error of the trained research model, and of the trailing-average baseline\">RESEARCH MAE (MODEL / "
+ },
+ {
+  "f": "components/picks/systems-table.tsx",
+  "l": 67,
+  "kind": "jsx-text",
+  "s": "RESEARCH MAE (MODEL / BASE)",
+  "ctx": "<th style={{ ...TH, ...R }} title=\"Out-of-sample mean absolute error of the trained research model, and of the trailing-average baseline\">RESEARCH MAE (MODEL / "
+ },
+ {
+  "f": "components/picks/systems-table.tsx",
+  "l": 68,
+  "kind": "title",
+  "s": "Brier score against proxy or real lines in the study",
+  "ctx": "<th style={{ ...TH, ...R }} title=\"Brier score against proxy or real lines in the study\">Brier</th>"
+ },
+ {
+  "f": "components/picks/systems-table.tsx",
+  "l": 69,
+  "kind": "title",
+  "s": "Blend coefficient c vs the market and its t-statistic: > 0 means the research model adds information",
+  "ctx": "<th style={{ ...TH, ...R }} title=\"Blend coefficient c vs the market and its t-statistic: > 0 means the research model adds information\">BLEND c (t)</th>"
+ },
+ {
+  "f": "components/picks/systems-table.tsx",
+  "l": 69,
+  "kind": "jsx-text",
+  "s": "BLEND c (t)",
+  "ctx": "<th style={{ ...TH, ...R }} title=\"Blend coefficient c vs the market and its t-statistic: > 0 means the research model adds information\">BLEND c (t)</th>"
+ },
+ {
+  "f": "components/picks/systems-table.tsx",
+  "l": 127,
+  "kind": "jsx-text",
+  "s": "View System -&gt;",
+  "ctx": "<Link className=\"text-link no-underline\" href={href}>View System -&gt;</Link>"
+ },
+ {
+  "f": "components/picks/systems-table.tsx",
+  "l": 139,
+  "kind": "jsx-text",
+  "s": "means no study produced a number.",
+  "ctx": "<>The board runs an empirical estimator. LIVE MAE is that estimator&rsquo;s accuracy on past games against the trailing-5 average; RESEARCH MAE, Brier and blend"
+ },
+ {
+  "f": "components/picks/top-picks-table.tsx",
+  "l": 70,
+  "kind": "jsx-text",
+  "s": "Official play",
+  "ctx": "<span className=\"ui-heading text-micro text-signal border border-[color:#57F287] rounded-chip py-[1px] px-[5px] bg-[rgba(87,242,135,0.12)]\">Official play</span>"
+ },
+ {
+  "f": "components/picks/top-picks-table.tsx",
+  "l": 82,
+  "kind": "title",
+  "s": "The model behind this pick has no tested edge against prices. It is tracked on paper at 1 unit and graded after the game.",
+  "ctx": "<span className=\"ui-heading ml-2 text-micro text-gold border border-[color:rgba(245,158,11,0.35)] rounded-chip py-[1px] px-[5px]\" title=\"The model behind this p"
+ },
+ {
+  "f": "components/picks/top-picks-table.tsx",
+  "l": 82,
+  "kind": "jsx-text",
+  "s": "UNVALIDATED &middot; PAPER",
+  "ctx": "<span className=\"ui-heading ml-2 text-micro text-gold border border-[color:rgba(245,158,11,0.35)] rounded-chip py-[1px] px-[5px]\" title=\"The model behind this p"
+ },
+ {
+  "f": "components/picks/top-picks-table.tsx",
+  "l": 85,
+  "kind": "title",
+  "s": "Projections come from an empirical estimator on game logs and are not tracked in the public results yet.",
+  "ctx": "<span className=\"ui-heading ml-2 text-micro text-gold border border-[color:rgba(245,158,11,0.35)] rounded-chip py-[1px] px-[5px]\" title=\"Projections come from a"
+ },
+ {
+  "f": "components/picks/top-picks-table.tsx",
+  "l": 85,
+  "kind": "jsx-text",
+  "s": "SHADOW &middot; CALIBRATING",
+  "ctx": "<span className=\"ui-heading ml-2 text-micro text-gold border border-[color:rgba(245,158,11,0.35)] rounded-chip py-[1px] px-[5px]\" title=\"Projections come from a"
+ },
+ {
+  "f": "components/ui/bankroll-input.tsx",
+  "l": 15,
+  "kind": "toast/confirm",
+  "s": "Enter a valid amount",
+  "ctx": "if (isNaN(n) || n <= 0) { setError('Enter a valid amount'); return }"
+ },
+ {
+  "f": "components/ui/bankroll-input.tsx",
+  "l": 28,
+  "kind": "toast/confirm",
+  "s": "Failed to save",
+  "ctx": "setError('Failed to save')"
+ },
+ {
+  "f": "components/ui/bankroll-input.tsx",
+  "l": 41,
+  "kind": "placeholder",
+  "s": "1000",
+  "ctx": "placeholder=\"1000\""
+ },
+ {
+  "f": "components/ui/edge-ev-legend.tsx",
+  "l": 5,
+  "kind": "jsx-text",
+  "s": "Reading Model edge, Price EV and Score",
+  "ctx": "<summary style={{ cursor: 'pointer', fontSize: '13px', fontWeight: 600, color: 'var(--color-neutral-300)' }}>Reading Model edge, Price EV and Score</summary>"
+ },
+ {
+  "f": "components/ui/edge-ev-legend.tsx",
+  "l": 8,
+  "kind": "jsx-text",
+  "s": "Model edge",
+  "ctx": "<strong>Model edge</strong> compares two opinions: the model&rsquo;s probability for the listed side minus the market&rsquo;s fair"
+ },
+ {
+  "f": "components/ui/edge-ev-legend.tsx",
+  "l": 13,
+  "kind": "jsx-text",
+  "s": "Price EV",
+  "ctx": "<strong>Price EV</strong> asks a different question: if the market is right, does the best price on the board pay more than a fair"
+ },
+ {
+  "f": "components/ui/edge-ev-legend.tsx",
+  "l": 18,
+  "kind": "jsx-text",
+  "s": "only the model likes this",
+  "ctx": "A large Model edge beside a negative Price EV reads: <em>only the model likes this</em>. No book is mispriced against the market, and"
+ },
+ {
+  "f": "components/ui/edge-ev-legend.tsx",
+  "l": 27,
+  "kind": "jsx-text",
+  "s": "Market fair",
+  "ctx": "<strong>Market fair</strong> is that consensus probability, its American price and how many books it rests on. <strong>Form</strong> is"
+ },
+ {
+  "f": "components/ui/edge-ev-legend.tsx",
+  "l": 27,
+  "kind": "jsx-text",
+  "s": "is that consensus probability, its American price and how many books it rests on.",
+  "ctx": "<strong>Market fair</strong> is that consensus probability, its American price and how many books it rests on. <strong>Form</strong> is"
+ },
+ {
+  "f": "components/ui/league-filter.tsx",
+  "l": 60,
+  "kind": "jsx-text",
+  "s": "All leagues",
+  "ctx": "{others.length > 0 && <button type=\"button\" onClick={() => onPick('all')} className=\"button-press-motion cursor-pointer rounded-md border border-transparent bg-"
+ },
+ {
+  "f": "components/ui/lock-glyph.tsx",
+  "l": 4,
+  "kind": "aria-label",
+  "s": "Locked",
+  "ctx": "<svg width={size} height={size} viewBox=\"0 0 16 16\" fill=\"none\" stroke={color} strokeWidth=\"1.5\" strokeLinecap=\"round\" strokeLinejoin=\"round\" role=\"img\" aria-la"
+ },
+ {
+  "f": "components/ui/mobile-sheet.tsx",
+  "l": 224,
+  "kind": "aria-label",
+  "s": "Close",
+  "ctx": "aria-label=\"Close\""
+ },
+ {
+  "f": "components/ui/score-legend.tsx",
+  "l": 7,
+  "kind": "jsx-text",
+  "s": "How the Beezy Score works",
+  "ctx": "<summary style={{ cursor: 'pointer', fontSize: '13px', fontWeight: 600, color: 'var(--color-neutral-300)' }}>How the Beezy Score works</summary>"
+ },
+ {
+  "f": "components/ui/score-legend.tsx",
+  "l": 15,
+  "kind": "jsx-text",
+  "s": "longshots are penalised (15% to win is 0, 50% or better is the max).",
+  "ctx": "<li><strong>Hit probability, up to {SCORE_WEIGHTS.hit}:</strong> longshots are penalised (15% to win is 0, 50% or better is the max).</li>"
+ },
+ {
+  "f": "components/ui/sport-assets.tsx",
+  "l": 29,
+  "kind": "aria-label",
+  "s": "No photo",
+  "ctx": "<svg width={size} height={size} viewBox=\"0 0 100 100\" role=\"img\" aria-label=\"No photo\" className={className} style={{ flex: '0 0 auto' }}>"
+ },
+ {
+  "f": "components/ui/tool-header.tsx",
+  "l": 20,
+  "kind": "aria-label",
+  "s": "Calculators",
+  "ctx": "<nav aria-label=\"Calculators\" className=\"inline-flex gap-0.5 p-[3px] bg-background-secondary-default border border-separator-border rounded-control\">"
+ },
+ {
+  "f": "components/ui/tool-header.tsx",
+  "l": 32,
+  "kind": "jsx-text",
+  "s": "All tools &rarr;",
+  "ctx": "<Link className=\"text-[13px] text-link no-underline\" href=\"/tools\">All tools &rarr;</Link>"
+ },
+ {
+  "f": "components/ui/waitlist-form.tsx",
+  "l": 11,
+  "kind": "label",
+  "s": "Join the waitlist",
+  "ctx": "export function WaitlistForm({ source, label = 'Join the waitlist' }: { source: string; label?: string }) {"
+ },
+ {
+  "f": "components/ui/waitlist-form.tsx",
+  "l": 57,
+  "kind": "placeholder",
+  "s": "you@email.com",
+  "ctx": "placeholder=\"you@email.com\""
+ },
+ {
+  "f": "components/ui/waitlist-form.tsx",
+  "l": 58,
+  "kind": "aria-label",
+  "s": "Email address",
+  "ctx": "aria-label=\"Email address\""
+ },
+ {
+  "f": "lib/access.ts",
+  "l": 45,
+  "kind": "jsx-text",
+  "s": "number, env: Env = process.env): Limited",
+  "ctx": "export function limitRows<T>(rows: T[], viewer: Viewer, surface: Surface, sport: League, score: (r: T) => number, env: Env = process.env): Limited<T> {"
+ },
+ {
+  "f": "lib/game-board.ts",
+  "l": 65,
+  "kind": "jsx-text",
+  "s": "Math.abs(a - b)",
+  "ctx": "const near = (a: number, b: number) => Math.abs(a - b) < 1e-6"
+ },
+ {
+  "f": "lib/markdown.ts",
+  "l": 6,
+  "kind": "jsx-text",
+  "s": "s.replace(/&/g, '&amp;').replace(/",
+  "ctx": "const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')"
+ },
+ {
+  "f": "lib/soccer-games.ts",
+  "l": 146,
+  "kind": "jsx-text",
+  "s": "r.line != null && Math.abs(r.line - line)",
+  "ctx": "const row = totals.find(r => r.line != null && Math.abs(r.line - line) < 1e-9)"
+ },
+ {
+  "f": "lib/tokens.ts",
+  "l": 318,
+  "kind": "jsx-text",
+  "s": "Over 10.5 Rebounds' for a winter bet type; anytime TD reads '",
+  "ctx": "/** '<Player> Over 10.5 Rebounds' for a winter bet type; anytime TD reads '<Player> Anytime TD' / '<Player> No Anytime TD'. */"
+ },
+ {
+  "f": "lib/tokens.ts",
+  "l": 318,
+  "kind": "jsx-text",
+  "s": "Anytime TD' / '",
+  "ctx": "/** '<Player> Over 10.5 Rebounds' for a winter bet type; anytime TD reads '<Player> Anytime TD' / '<Player> No Anytime TD'. */"
+ },
+ {
+  "f": "lib/top-picks-data.ts",
+  "l": 20,
+  "kind": "jsx-text",
+  "s": "p.slug) as Exclude",
+  "ctx": "const PROJECTION_SPORTS = LIVE_SPORTS.filter(p => p.board === 'projection').map(p => p.slug) as Exclude<SportSlug, 'mlb'>[]"
+ },
+ {
+  "f": "middleware.ts",
+  "l": 60,
+  "kind": "jsx-text",
+  "s": "and /picks/",
+  "ctx": "// The canonical picks boards (/picks/<sport> and /picks/<sport>/<system>, no query string) are the site's"
+ }
+]

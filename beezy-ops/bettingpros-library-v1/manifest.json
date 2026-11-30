@@ -1,0 +1,6850 @@
+{
+ "library": "bettingpros-library-v1",
+ "built": "2026-11-27",
+ "source_profile": "~/workspace/beezy/bettingpros-library-profile-2026-11-27.md",
+ "bucket": "concrete-crow-445205-m4-mlb-data",
+ "project": "concrete-crow-445205-m4",
+ "status_counts": {
+  "FIX": 31,
+  "EXCLUDED": 165,
+  "CORE": 152
+ },
+ "global_repairs": [
+  "drop rows with odds < -100000 at read time (feed glitches; genuine extremes such as -50000 are kept)",
+  "NHL puck line unified across spread/ (through 2026-11-18) and puck-line/ (from 2026-11-19) at read time",
+  "NHL blocked shots serves no pre-2026 rows at read time"
+ ],
+ "usage_rules": [
+  "Never join on the `team` column: it is the player's current team, not his team on the game date. Join on player_id only; the `player` name string is display-only (it carries suffixes).",
+  "Depth gates must count independent books by era (PartyCasino is a BetMGM skin, SugarHouse a BetRivers skin); 2021-22 consensus rests on ~3 independent books, and book_kind must be separated (sportsbook vs open snapshots vs dfs vs exchange).",
+  "Ignore the `line` column for moneyline (placeholder 1.0 in NBA/NHL, NaN in NCAAB/NCAAF).",
+  "Zero-row marker files in CORE/FIX series are the explicit absence record, not junk: 'not offered' must stay distinguishable from 'not crawled'."
+ ],
+ "series": [
+  {
+   "id": "mlb/futures/make-playoffs",
+   "sport": "MLB",
+   "family": "futures",
+   "market": "make-playoffs",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 622,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_mlb_futures",
+     "folder": "make-playoffs"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "mlb/futures/most-hits",
+   "sport": "MLB",
+   "family": "futures",
+   "market": "most-hits",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 1819,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_mlb_futures",
+     "folder": "most-hits"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "mlb/futures/most-home-runs",
+   "sport": "MLB",
+   "family": "futures",
+   "market": "most-home-runs",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 2965,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_mlb_futures",
+     "folder": "most-home-runs"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "mlb/futures/most-rbi",
+   "sport": "MLB",
+   "family": "futures",
+   "market": "most-rbi",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 882,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_mlb_futures",
+     "folder": "most-rbi"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "mlb/futures/most-runs",
+   "sport": "MLB",
+   "family": "futures",
+   "market": "most-runs",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 186,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_mlb_futures",
+     "folder": "most-runs"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "mlb/futures/most-saves",
+   "sport": "MLB",
+   "family": "futures",
+   "market": "most-saves",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 341,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_mlb_futures",
+     "folder": "most-saves"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "mlb/futures/most-stolen-bases",
+   "sport": "MLB",
+   "family": "futures",
+   "market": "most-stolen-bases",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 454,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_mlb_futures",
+     "folder": "most-stolen-bases"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "mlb/futures/most-strikeouts",
+   "sport": "MLB",
+   "family": "futures",
+   "market": "most-strikeouts",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 776,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_mlb_futures",
+     "folder": "most-strikeouts"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "mlb/futures/most-wins",
+   "sport": "MLB",
+   "family": "futures",
+   "market": "most-wins",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 879,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_mlb_futures",
+     "folder": "most-wins"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "mlb/futures/over-under-wins",
+   "sport": "MLB",
+   "family": "futures",
+   "market": "over-under-wins",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 660,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_mlb_futures",
+     "folder": "over-under-wins"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "mlb/futures/world-series",
+   "sport": "MLB",
+   "family": "futures",
+   "market": "world-series",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 30,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_mlb_futures",
+     "folder": "world-series"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "mlb/futures/{conference}-championship",
+   "sport": "MLB",
+   "family": "futures",
+   "market": "{conference}-championship",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 30,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_mlb_futures",
+     "folder": "{conference}-championship"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "mlb/futures/{conference}-cy-young",
+   "sport": "MLB",
+   "family": "futures",
+   "market": "{conference}-cy-young",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 1624,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_mlb_futures",
+     "folder": "{conference}-cy-young"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "mlb/futures/{conference}-mvp",
+   "sport": "MLB",
+   "family": "futures",
+   "market": "{conference}-mvp",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 2375,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_mlb_futures",
+     "folder": "{conference}-mvp"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "mlb/futures/{conference}-rookie-of-the-year",
+   "sport": "MLB",
+   "family": "futures",
+   "market": "{conference}-rookie-of-the-year",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 985,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_mlb_futures",
+     "folder": "{conference}-rookie-of-the-year"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "mlb/futures/{conference}-{division}-championship",
+   "sport": "MLB",
+   "family": "futures",
+   "market": "{conference}-{division}-championship",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 420,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_mlb_futures",
+     "folder": "{conference}-{division}-championship"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "mlb/games/fifth-inning-run-line",
+   "sport": "MLB",
+   "family": "games",
+   "market": "fifth-inning-run-line",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_mlb_games",
+     "folder": "fifth-inning-run-line"
+    }
+   ],
+   "reason": "Frozen MLB wide bank: outside the BNK-13 profile scope \u2014 MLB was excluded from the backfill by design (0 units) and the profile's library covers the other seven sports."
+  },
+  {
+   "id": "mlb/games/fifth-inning-team-total-runs",
+   "sport": "MLB",
+   "family": "games",
+   "market": "fifth-inning-team-total-runs",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_mlb_games",
+     "folder": "fifth-inning-team-total-runs"
+    }
+   ],
+   "reason": "Frozen MLB wide bank: outside the BNK-13 profile scope \u2014 MLB was excluded from the backfill by design (0 units) and the profile's library covers the other seven sports."
+  },
+  {
+   "id": "mlb/games/fifth-inning-total-runs",
+   "sport": "MLB",
+   "family": "games",
+   "market": "fifth-inning-total-runs",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_mlb_games",
+     "folder": "fifth-inning-total-runs"
+    }
+   ],
+   "reason": "Frozen MLB wide bank: outside the BNK-13 profile scope \u2014 MLB was excluded from the backfill by design (0 units) and the profile's library covers the other seven sports."
+  },
+  {
+   "id": "mlb/games/first-inning-run-line",
+   "sport": "MLB",
+   "family": "games",
+   "market": "first-inning-run-line",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_mlb_games",
+     "folder": "first-inning-run-line"
+    }
+   ],
+   "reason": "Frozen MLB wide bank: outside the BNK-13 profile scope \u2014 MLB was excluded from the backfill by design (0 units) and the profile's library covers the other seven sports."
+  },
+  {
+   "id": "mlb/games/first-inning-total-runs",
+   "sport": "MLB",
+   "family": "games",
+   "market": "first-inning-total-runs",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_mlb_games",
+     "folder": "first-inning-total-runs"
+    }
+   ],
+   "reason": "Frozen MLB wide bank: outside the BNK-13 profile scope \u2014 MLB was excluded from the backfill by design (0 units) and the profile's library covers the other seven sports."
+  },
+  {
+   "id": "mlb/games/moneyline",
+   "sport": "MLB",
+   "family": "games",
+   "market": "moneyline",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_mlb_games",
+     "folder": "moneyline"
+    }
+   ],
+   "reason": "Frozen MLB wide bank: outside the BNK-13 profile scope \u2014 MLB was excluded from the backfill by design (0 units) and the profile's library covers the other seven sports."
+  },
+  {
+   "id": "mlb/games/result-after-fifth-inning",
+   "sport": "MLB",
+   "family": "games",
+   "market": "result-after-fifth-inning",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_mlb_games",
+     "folder": "result-after-fifth-inning"
+    }
+   ],
+   "reason": "Frozen MLB wide bank: outside the BNK-13 profile scope \u2014 MLB was excluded from the backfill by design (0 units) and the profile's library covers the other seven sports."
+  },
+  {
+   "id": "mlb/games/result-after-first-inning",
+   "sport": "MLB",
+   "family": "games",
+   "market": "result-after-first-inning",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_mlb_games",
+     "folder": "result-after-first-inning"
+    }
+   ],
+   "reason": "Frozen MLB wide bank: outside the BNK-13 profile scope \u2014 MLB was excluded from the backfill by design (0 units) and the profile's library covers the other seven sports."
+  },
+  {
+   "id": "mlb/games/run-in-first-inning",
+   "sport": "MLB",
+   "family": "games",
+   "market": "run-in-first-inning",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_mlb_games",
+     "folder": "run-in-first-inning"
+    }
+   ],
+   "reason": "Frozen MLB wide bank: outside the BNK-13 profile scope \u2014 MLB was excluded from the backfill by design (0 units) and the profile's library covers the other seven sports."
+  },
+  {
+   "id": "mlb/games/run-line",
+   "sport": "MLB",
+   "family": "games",
+   "market": "run-line",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_mlb_games",
+     "folder": "run-line"
+    }
+   ],
+   "reason": "Frozen MLB wide bank: outside the BNK-13 profile scope \u2014 MLB was excluded from the backfill by design (0 units) and the profile's library covers the other seven sports."
+  },
+  {
+   "id": "mlb/games/second-inning-total-runs",
+   "sport": "MLB",
+   "family": "games",
+   "market": "second-inning-total-runs",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_mlb_games",
+     "folder": "second-inning-total-runs"
+    }
+   ],
+   "reason": "Frozen MLB wide bank: outside the BNK-13 profile scope \u2014 MLB was excluded from the backfill by design (0 units) and the profile's library covers the other seven sports."
+  },
+  {
+   "id": "mlb/games/team-to-score-first",
+   "sport": "MLB",
+   "family": "games",
+   "market": "team-to-score-first",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_mlb_games",
+     "folder": "team-to-score-first"
+    }
+   ],
+   "reason": "Frozen MLB wide bank: outside the BNK-13 profile scope \u2014 MLB was excluded from the backfill by design (0 units) and the profile's library covers the other seven sports."
+  },
+  {
+   "id": "mlb/games/team-total-runs",
+   "sport": "MLB",
+   "family": "games",
+   "market": "team-total-runs",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_mlb_games",
+     "folder": "team-total-runs"
+    }
+   ],
+   "reason": "Frozen MLB wide bank: outside the BNK-13 profile scope \u2014 MLB was excluded from the backfill by design (0 units) and the profile's library covers the other seven sports."
+  },
+  {
+   "id": "mlb/games/total",
+   "sport": "MLB",
+   "family": "games",
+   "market": "total",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_mlb_games",
+     "folder": "total"
+    }
+   ],
+   "reason": "Frozen MLB wide bank: outside the BNK-13 profile scope \u2014 MLB was excluded from the backfill by design (0 units) and the profile's library covers the other seven sports."
+  },
+  {
+   "id": "nba/futures/6th-man",
+   "sport": "NBA",
+   "family": "futures",
+   "market": "6th-man",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 924,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_futures",
+     "folder": "6th-man"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nba/futures/championship",
+   "sport": "NBA",
+   "family": "futures",
+   "market": "championship",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 509,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_futures",
+     "folder": "championship"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nba/futures/clutch-player",
+   "sport": "NBA",
+   "family": "futures",
+   "market": "clutch-player",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 675,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_futures",
+     "folder": "clutch-player"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nba/futures/defensive-player",
+   "sport": "NBA",
+   "family": "futures",
+   "market": "defensive-player",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 770,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_futures",
+     "folder": "defensive-player"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nba/futures/improved",
+   "sport": "NBA",
+   "family": "futures",
+   "market": "improved",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 935,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_futures",
+     "folder": "improved"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nba/futures/make-playoffs",
+   "sport": "NBA",
+   "family": "futures",
+   "market": "make-playoffs",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 391,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_futures",
+     "folder": "make-playoffs"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nba/futures/most-assists",
+   "sport": "NBA",
+   "family": "futures",
+   "market": "most-assists",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 164,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_futures",
+     "folder": "most-assists"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nba/futures/most-blocks",
+   "sport": "NBA",
+   "family": "futures",
+   "market": "most-blocks",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 154,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_futures",
+     "folder": "most-blocks"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nba/futures/most-points",
+   "sport": "NBA",
+   "family": "futures",
+   "market": "most-points",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 165,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_futures",
+     "folder": "most-points"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nba/futures/most-rebounds",
+   "sport": "NBA",
+   "family": "futures",
+   "market": "most-rebounds",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 178,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_futures",
+     "folder": "most-rebounds"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nba/futures/most-threes",
+   "sport": "NBA",
+   "family": "futures",
+   "market": "most-threes",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 210,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_futures",
+     "folder": "most-threes"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nba/futures/mvp",
+   "sport": "NBA",
+   "family": "futures",
+   "market": "mvp",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 601,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_futures",
+     "folder": "mvp"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nba/futures/over-under-wins",
+   "sport": "NBA",
+   "family": "futures",
+   "market": "over-under-wins",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 446,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_futures",
+     "folder": "over-under-wins"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nba/futures/rookie-of-the-year",
+   "sport": "NBA",
+   "family": "futures",
+   "market": "rookie-of-the-year",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 355,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_futures",
+     "folder": "rookie-of-the-year"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nba/futures/{conference}-championship",
+   "sport": "NBA",
+   "family": "futures",
+   "market": "{conference}-championship",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 477,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_futures",
+     "folder": "{conference}-championship"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nba/futures/{conference}-{division}",
+   "sport": "NBA",
+   "family": "futures",
+   "market": "{conference}-{division}",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 430,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_futures",
+     "folder": "{conference}-{division}"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nba/games/first-half-over-under",
+   "sport": "NBA",
+   "family": "games",
+   "market": "first-half-over-under",
+   "market_id": 153,
+   "status": "CORE",
+   "date_start": "2021-10-01",
+   "date_end": "2026-11-26",
+   "files": 1423,
+   "rows": 137458,
+   "zero_row_files": 282,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_games",
+     "folder": "first-half-over-under"
+    }
+   ]
+  },
+  {
+   "id": "nba/games/first-half-spread",
+   "sport": "NBA",
+   "family": "games",
+   "market": "first-half-spread",
+   "market_id": 163,
+   "status": "CORE",
+   "date_start": "2021-10-01",
+   "date_end": "2026-11-26",
+   "files": 1423,
+   "rows": 135414,
+   "zero_row_files": 282,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_games",
+     "folder": "first-half-spread"
+    }
+   ]
+  },
+  {
+   "id": "nba/games/first-to-10-points",
+   "sport": "NBA",
+   "family": "games",
+   "market": "first-to-10-points",
+   "market_id": 137,
+   "status": "CORE",
+   "date_start": "2021-10-01",
+   "date_end": "2026-11-26",
+   "files": 1423,
+   "rows": 55837,
+   "zero_row_files": 500,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_games",
+     "folder": "first-to-10-points"
+    }
+   ]
+  },
+  {
+   "id": "nba/games/first-to-20-points",
+   "sport": "NBA",
+   "family": "games",
+   "market": "first-to-20-points",
+   "market_id": 138,
+   "status": "CORE",
+   "date_start": "2021-10-01",
+   "date_end": "2026-11-26",
+   "files": 1423,
+   "rows": 66509,
+   "zero_row_files": 480,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_games",
+     "folder": "first-to-20-points"
+    }
+   ]
+  },
+  {
+   "id": "nba/games/first-to-25-points",
+   "sport": "NBA",
+   "family": "games",
+   "market": "first-to-25-points",
+   "market_id": 139,
+   "status": "CORE",
+   "date_start": "2021-10-01",
+   "date_end": "2026-11-26",
+   "files": 1423,
+   "rows": 43204,
+   "zero_row_files": 615,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_games",
+     "folder": "first-to-25-points"
+    }
+   ]
+  },
+  {
+   "id": "nba/games/first-to-50-points",
+   "sport": "NBA",
+   "family": "games",
+   "market": "first-to-50-points",
+   "market_id": 140,
+   "status": "CORE",
+   "date_start": "2021-10-01",
+   "date_end": "2026-11-26",
+   "files": 1423,
+   "rows": 42938,
+   "zero_row_files": 566,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_games",
+     "folder": "first-to-50-points"
+    }
+   ]
+  },
+  {
+   "id": "nba/games/first-to-75-points",
+   "sport": "NBA",
+   "family": "games",
+   "market": "first-to-75-points",
+   "market_id": 141,
+   "status": "CORE",
+   "date_start": "2021-10-01",
+   "date_end": "2026-11-26",
+   "files": 1423,
+   "rows": 16492,
+   "zero_row_files": 1020,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_games",
+     "folder": "first-to-75-points"
+    }
+   ]
+  },
+  {
+   "id": "nba/games/moneyline",
+   "sport": "NBA",
+   "family": "games",
+   "market": "moneyline",
+   "market_id": 127,
+   "status": "CORE",
+   "date_start": "2021-10-01",
+   "date_end": "2026-11-26",
+   "files": 1423,
+   "rows": 172255,
+   "zero_row_files": 255,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_games",
+     "folder": "moneyline"
+    }
+   ]
+  },
+  {
+   "id": "nba/games/overtime",
+   "sport": "NBA",
+   "family": "games",
+   "market": "overtime",
+   "market_id": 150,
+   "status": "CORE",
+   "date_start": "2021-10-01",
+   "date_end": "2026-11-26",
+   "files": 1423,
+   "rows": 98388,
+   "zero_row_files": 306,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_games",
+     "folder": "overtime"
+    }
+   ]
+  },
+  {
+   "id": "nba/games/q1-over-under",
+   "sport": "NBA",
+   "family": "games",
+   "market": "q1-over-under",
+   "market_id": 154,
+   "status": "CORE",
+   "date_start": "2021-10-01",
+   "date_end": "2026-11-26",
+   "files": 1423,
+   "rows": 125116,
+   "zero_row_files": 282,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_games",
+     "folder": "q1-over-under"
+    }
+   ]
+  },
+  {
+   "id": "nba/games/q1-spread",
+   "sport": "NBA",
+   "family": "games",
+   "market": "q1-spread",
+   "market_id": 164,
+   "status": "CORE",
+   "date_start": "2021-10-01",
+   "date_end": "2026-11-26",
+   "files": 1423,
+   "rows": 126394,
+   "zero_row_files": 282,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_games",
+     "folder": "q1-spread"
+    }
+   ]
+  },
+  {
+   "id": "nba/games/q2-over-under",
+   "sport": "NBA",
+   "family": "games",
+   "market": "q2-over-under",
+   "market_id": 159,
+   "status": "CORE",
+   "date_start": "2021-10-01",
+   "date_end": "2026-11-26",
+   "files": 1423,
+   "rows": 102196,
+   "zero_row_files": 287,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_games",
+     "folder": "q2-over-under"
+    }
+   ]
+  },
+  {
+   "id": "nba/games/q2-spread",
+   "sport": "NBA",
+   "family": "games",
+   "market": "q2-spread",
+   "market_id": 167,
+   "status": "CORE",
+   "date_start": "2021-10-01",
+   "date_end": "2026-11-26",
+   "files": 1423,
+   "rows": 107093,
+   "zero_row_files": 287,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_games",
+     "folder": "q2-spread"
+    }
+   ]
+  },
+  {
+   "id": "nba/games/q3-over-under",
+   "sport": "NBA",
+   "family": "games",
+   "market": "q3-over-under",
+   "market_id": 161,
+   "status": "CORE",
+   "date_start": "2021-10-01",
+   "date_end": "2026-11-26",
+   "files": 1423,
+   "rows": 91558,
+   "zero_row_files": 287,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_games",
+     "folder": "q3-over-under"
+    }
+   ]
+  },
+  {
+   "id": "nba/games/q3-spread",
+   "sport": "NBA",
+   "family": "games",
+   "market": "q3-spread",
+   "market_id": 168,
+   "status": "CORE",
+   "date_start": "2021-10-01",
+   "date_end": "2026-11-26",
+   "files": 1423,
+   "rows": 105863,
+   "zero_row_files": 287,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_games",
+     "folder": "q3-spread"
+    }
+   ]
+  },
+  {
+   "id": "nba/games/q4-over-under",
+   "sport": "NBA",
+   "family": "games",
+   "market": "q4-over-under",
+   "market_id": 155,
+   "status": "CORE",
+   "date_start": "2021-10-01",
+   "date_end": "2026-11-26",
+   "files": 1423,
+   "rows": 88102,
+   "zero_row_files": 287,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_games",
+     "folder": "q4-over-under"
+    }
+   ]
+  },
+  {
+   "id": "nba/games/q4-spread",
+   "sport": "NBA",
+   "family": "games",
+   "market": "q4-spread",
+   "market_id": 165,
+   "status": "CORE",
+   "date_start": "2021-10-01",
+   "date_end": "2026-11-26",
+   "files": 1423,
+   "rows": 105091,
+   "zero_row_files": 287,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_games",
+     "folder": "q4-spread"
+    }
+   ]
+  },
+  {
+   "id": "nba/games/result-after-first-half",
+   "sport": "NBA",
+   "family": "games",
+   "market": "result-after-first-half",
+   "market_id": 143,
+   "status": "CORE",
+   "date_start": "2021-10-01",
+   "date_end": "2026-11-26",
+   "files": 1423,
+   "rows": 162143,
+   "zero_row_files": 282,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_games",
+     "folder": "result-after-first-half"
+    }
+   ]
+  },
+  {
+   "id": "nba/games/result-after-q1",
+   "sport": "NBA",
+   "family": "games",
+   "market": "result-after-q1",
+   "market_id": 144,
+   "status": "CORE",
+   "date_start": "2021-10-01",
+   "date_end": "2026-11-26",
+   "files": 1423,
+   "rows": 154440,
+   "zero_row_files": 282,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_games",
+     "folder": "result-after-q1"
+    }
+   ]
+  },
+  {
+   "id": "nba/games/result-after-q2",
+   "sport": "NBA",
+   "family": "games",
+   "market": "result-after-q2",
+   "market_id": 148,
+   "status": "CORE",
+   "date_start": "2021-10-01",
+   "date_end": "2026-11-26",
+   "files": 1423,
+   "rows": 105520,
+   "zero_row_files": 287,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_games",
+     "folder": "result-after-q2"
+    }
+   ]
+  },
+  {
+   "id": "nba/games/result-after-q3",
+   "sport": "NBA",
+   "family": "games",
+   "market": "result-after-q3",
+   "market_id": 149,
+   "status": "CORE",
+   "date_start": "2021-10-01",
+   "date_end": "2026-11-26",
+   "files": 1423,
+   "rows": 104692,
+   "zero_row_files": 287,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_games",
+     "folder": "result-after-q3"
+    }
+   ]
+  },
+  {
+   "id": "nba/games/result-after-q4",
+   "sport": "NBA",
+   "family": "games",
+   "market": "result-after-q4",
+   "market_id": 146,
+   "status": "CORE",
+   "date_start": "2021-10-01",
+   "date_end": "2026-11-26",
+   "files": 1423,
+   "rows": 99100,
+   "zero_row_files": 287,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_games",
+     "folder": "result-after-q4"
+    }
+   ]
+  },
+  {
+   "id": "nba/games/result-after-second-half",
+   "sport": "NBA",
+   "family": "games",
+   "market": "result-after-second-half",
+   "market_id": 247,
+   "status": "CORE",
+   "date_start": "2021-10-01",
+   "date_end": "2026-11-26",
+   "files": 1423,
+   "rows": 76187,
+   "zero_row_files": 287,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_games",
+     "folder": "result-after-second-half"
+    }
+   ]
+  },
+  {
+   "id": "nba/games/second-half-over-under",
+   "sport": "NBA",
+   "family": "games",
+   "market": "second-half-over-under",
+   "market_id": 158,
+   "status": "CORE",
+   "date_start": "2021-10-01",
+   "date_end": "2026-11-26",
+   "files": 1423,
+   "rows": 59326,
+   "zero_row_files": 311,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_games",
+     "folder": "second-half-over-under"
+    }
+   ]
+  },
+  {
+   "id": "nba/games/second-half-spread",
+   "sport": "NBA",
+   "family": "games",
+   "market": "second-half-spread",
+   "market_id": 166,
+   "status": "CORE",
+   "date_start": "2021-10-01",
+   "date_end": "2026-11-26",
+   "files": 1423,
+   "rows": 64778,
+   "zero_row_files": 290,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_games",
+     "folder": "second-half-spread"
+    }
+   ]
+  },
+  {
+   "id": "nba/games/spread",
+   "sport": "NBA",
+   "family": "games",
+   "market": "spread",
+   "market_id": 129,
+   "status": "CORE",
+   "date_start": "2021-10-01",
+   "date_end": "2026-11-26",
+   "files": 1423,
+   "rows": 171855,
+   "zero_row_files": 255,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_games",
+     "folder": "spread"
+    }
+   ]
+  },
+  {
+   "id": "nba/games/team-to-score-first",
+   "sport": "NBA",
+   "family": "games",
+   "market": "team-to-score-first",
+   "market_id": 145,
+   "status": "CORE",
+   "date_start": "2021-10-01",
+   "date_end": "2026-11-26",
+   "files": 1423,
+   "rows": 51893,
+   "zero_row_files": 377,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_games",
+     "folder": "team-to-score-first"
+    }
+   ]
+  },
+  {
+   "id": "nba/games/team-total-points",
+   "sport": "NBA",
+   "family": "games",
+   "market": "team-total-points",
+   "market_id": 363,
+   "status": "CORE",
+   "date_start": "2021-10-01",
+   "date_end": "2026-11-26",
+   "files": 1423,
+   "rows": 116154,
+   "zero_row_files": 775,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_games",
+     "folder": "team-total-points"
+    }
+   ]
+  },
+  {
+   "id": "nba/games/total",
+   "sport": "NBA",
+   "family": "games",
+   "market": "total",
+   "market_id": 128,
+   "status": "CORE",
+   "date_start": "2021-10-01",
+   "date_end": "2026-11-26",
+   "files": 1423,
+   "rows": 168732,
+   "zero_row_files": 255,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba_games",
+     "folder": "total"
+    }
+   ]
+  },
+  {
+   "id": "nba/props/assists",
+   "sport": "NBA",
+   "family": "props",
+   "market": "assists",
+   "market_id": 151,
+   "status": "CORE",
+   "date_start": "2021-10-01",
+   "date_end": "2026-11-26",
+   "files": 1423,
+   "rows": 1704171,
+   "zero_row_files": 281,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba",
+     "folder": "assists"
+    }
+   ]
+  },
+  {
+   "id": "nba/props/blocks",
+   "sport": "NBA",
+   "family": "props",
+   "market": "blocks",
+   "market_id": 152,
+   "status": "CORE",
+   "date_start": "2021-10-01",
+   "date_end": "2026-11-26",
+   "files": 1423,
+   "rows": 1061768,
+   "zero_row_files": 327,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba",
+     "folder": "blocks"
+    }
+   ]
+  },
+  {
+   "id": "nba/props/double-double",
+   "sport": "NBA",
+   "family": "props",
+   "market": "double-double",
+   "market_id": 136,
+   "status": "CORE",
+   "date_start": "2021-10-01",
+   "date_end": "2026-11-26",
+   "files": 1423,
+   "rows": 626147,
+   "zero_row_files": 448,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba",
+     "folder": "double-double"
+    }
+   ]
+  },
+  {
+   "id": "nba/props/eighth-overall-pick",
+   "sport": "NBA",
+   "family": "props",
+   "market": "eighth-overall-pick",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba",
+     "folder": "eighth-overall-pick"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nba/props/fifth-overall-pick",
+   "sport": "NBA",
+   "family": "props",
+   "market": "fifth-overall-pick",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba",
+     "folder": "fifth-overall-pick"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nba/props/first-basket",
+   "sport": "NBA",
+   "family": "props",
+   "market": "first-basket",
+   "market_id": 142,
+   "status": "CORE",
+   "date_start": "2021-10-01",
+   "date_end": "2026-11-26",
+   "files": 1423,
+   "rows": 519115,
+   "zero_row_files": 326,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba",
+     "folder": "first-basket"
+    }
+   ]
+  },
+  {
+   "id": "nba/props/first-overall-pick",
+   "sport": "NBA",
+   "family": "props",
+   "market": "first-overall-pick",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba",
+     "folder": "first-overall-pick"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nba/props/fourth-overall-pick",
+   "sport": "NBA",
+   "family": "props",
+   "market": "fourth-overall-pick",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba",
+     "folder": "fourth-overall-pick"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nba/props/most-points",
+   "sport": "NBA",
+   "family": "props",
+   "market": "most-points",
+   "market_id": 147,
+   "status": "CORE",
+   "date_start": "2021-10-01",
+   "date_end": "2026-11-26",
+   "files": 1423,
+   "rows": 221020,
+   "zero_row_files": 418,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba",
+     "folder": "most-points"
+    }
+   ]
+  },
+  {
+   "id": "nba/props/ninth-overall-pick",
+   "sport": "NBA",
+   "family": "props",
+   "market": "ninth-overall-pick",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba",
+     "folder": "ninth-overall-pick"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nba/props/points",
+   "sport": "NBA",
+   "family": "props",
+   "market": "points",
+   "market_id": 156,
+   "status": "CORE",
+   "date_start": "2021-10-01",
+   "date_end": "2026-11-26",
+   "files": 1423,
+   "rows": 2095088,
+   "zero_row_files": 269,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba",
+     "folder": "points"
+    }
+   ]
+  },
+  {
+   "id": "nba/props/points-assists",
+   "sport": "NBA",
+   "family": "props",
+   "market": "points-assists",
+   "market_id": 335,
+   "status": "CORE",
+   "date_start": "2021-10-01",
+   "date_end": "2026-11-26",
+   "files": 1423,
+   "rows": 1293529,
+   "zero_row_files": 550,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba",
+     "folder": "points-assists"
+    }
+   ]
+  },
+  {
+   "id": "nba/props/points-assists-rebounds",
+   "sport": "NBA",
+   "family": "props",
+   "market": "points-assists-rebounds",
+   "market_id": 338,
+   "status": "CORE",
+   "date_start": "2021-10-01",
+   "date_end": "2026-11-26",
+   "files": 1423,
+   "rows": 1397177,
+   "zero_row_files": 522,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba",
+     "folder": "points-assists-rebounds"
+    }
+   ]
+  },
+  {
+   "id": "nba/props/points-rebounds",
+   "sport": "NBA",
+   "family": "props",
+   "market": "points-rebounds",
+   "market_id": 336,
+   "status": "CORE",
+   "date_start": "2021-10-01",
+   "date_end": "2026-11-26",
+   "files": 1423,
+   "rows": 1391321,
+   "zero_row_files": 556,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba",
+     "folder": "points-rebounds"
+    }
+   ]
+  },
+  {
+   "id": "nba/props/rebounds",
+   "sport": "NBA",
+   "family": "props",
+   "market": "rebounds",
+   "market_id": 157,
+   "status": "CORE",
+   "date_start": "2021-10-01",
+   "date_end": "2026-11-26",
+   "files": 1423,
+   "rows": 2049859,
+   "zero_row_files": 273,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba",
+     "folder": "rebounds"
+    }
+   ]
+  },
+  {
+   "id": "nba/props/rebounds-assists",
+   "sport": "NBA",
+   "family": "props",
+   "market": "rebounds-assists",
+   "market_id": 337,
+   "status": "CORE",
+   "date_start": "2021-10-01",
+   "date_end": "2026-11-26",
+   "files": 1423,
+   "rows": 1250104,
+   "zero_row_files": 556,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba",
+     "folder": "rebounds-assists"
+    }
+   ]
+  },
+  {
+   "id": "nba/props/second-overall-pick",
+   "sport": "NBA",
+   "family": "props",
+   "market": "second-overall-pick",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba",
+     "folder": "second-overall-pick"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nba/props/seventh-overall-pick",
+   "sport": "NBA",
+   "family": "props",
+   "market": "seventh-overall-pick",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba",
+     "folder": "seventh-overall-pick"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nba/props/sixth-overall-pick",
+   "sport": "NBA",
+   "family": "props",
+   "market": "sixth-overall-pick",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba",
+     "folder": "sixth-overall-pick"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nba/props/steals",
+   "sport": "NBA",
+   "family": "props",
+   "market": "steals",
+   "market_id": 160,
+   "status": "CORE",
+   "date_start": "2021-10-01",
+   "date_end": "2026-11-26",
+   "files": 1423,
+   "rows": 1124594,
+   "zero_row_files": 327,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba",
+     "folder": "steals"
+    }
+   ]
+  },
+  {
+   "id": "nba/props/tenth-overall-pick",
+   "sport": "NBA",
+   "family": "props",
+   "market": "tenth-overall-pick",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba",
+     "folder": "tenth-overall-pick"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nba/props/third-overall-pick",
+   "sport": "NBA",
+   "family": "props",
+   "market": "third-overall-pick",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba",
+     "folder": "third-overall-pick"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nba/props/threes",
+   "sport": "NBA",
+   "family": "props",
+   "market": "threes",
+   "market_id": 162,
+   "status": "CORE",
+   "date_start": "2021-10-01",
+   "date_end": "2026-11-26",
+   "files": 1423,
+   "rows": 1475409,
+   "zero_row_files": 298,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba",
+     "folder": "threes"
+    }
+   ]
+  },
+  {
+   "id": "nba/props/top-10-pick",
+   "sport": "NBA",
+   "family": "props",
+   "market": "top-10-pick",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nba",
+     "folder": "top-10-pick"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "ncaab/futures/championship",
+   "sport": "NCAAB",
+   "family": "futures",
+   "market": "championship",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 2470,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaab_futures",
+     "folder": "championship"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "ncaab/futures/final-four",
+   "sport": "NCAAB",
+   "family": "futures",
+   "market": "final-four",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 938,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaab_futures",
+     "folder": "final-four"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "ncaab/futures/top-seed",
+   "sport": "NCAAB",
+   "family": "futures",
+   "market": "top-seed",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 267,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaab_futures",
+     "folder": "top-seed"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "ncaab/futures/wooden",
+   "sport": "NCAAB",
+   "family": "futures",
+   "market": "wooden",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 1294,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaab_futures",
+     "folder": "wooden"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "ncaab/futures/{conference}-championship",
+   "sport": "NCAAB",
+   "family": "futures",
+   "market": "{conference}-championship",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 1890,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaab_futures",
+     "folder": "{conference}-championship"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "ncaab/games/moneyline",
+   "sport": "NCAAB",
+   "family": "games",
+   "market": "moneyline",
+   "market_id": 224,
+   "status": "CORE",
+   "date_start": "2021-11-01",
+   "date_end": "2026-11-26",
+   "files": 932,
+   "rows": 633685,
+   "zero_row_files": 178,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaab_games",
+     "folder": "moneyline"
+    }
+   ]
+  },
+  {
+   "id": "ncaab/games/overtime",
+   "sport": "NCAAB",
+   "family": "games",
+   "market": "overtime",
+   "market_id": 273,
+   "status": "CORE",
+   "date_start": "2021-11-01",
+   "date_end": "2026-11-26",
+   "files": 932,
+   "rows": 198208,
+   "zero_row_files": 182,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaab_games",
+     "folder": "overtime"
+    }
+   ]
+  },
+  {
+   "id": "ncaab/games/result-after-first-half",
+   "sport": "NCAAB",
+   "family": "games",
+   "market": "result-after-first-half",
+   "market_id": 271,
+   "status": "CORE",
+   "date_start": "2021-11-01",
+   "date_end": "2026-11-26",
+   "files": 932,
+   "rows": 517285,
+   "zero_row_files": 178,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaab_games",
+     "folder": "result-after-first-half"
+    }
+   ]
+  },
+  {
+   "id": "ncaab/games/result-after-first-half-3-way",
+   "sport": "NCAAB",
+   "family": "games",
+   "market": "result-after-first-half-3-way",
+   "market_id": 275,
+   "status": "CORE",
+   "date_start": "2021-11-01",
+   "date_end": "2026-11-26",
+   "files": 932,
+   "rows": 268656,
+   "zero_row_files": 350,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaab_games",
+     "folder": "result-after-first-half-3-way"
+    }
+   ]
+  },
+  {
+   "id": "ncaab/games/result-after-second-half",
+   "sport": "NCAAB",
+   "family": "games",
+   "market": "result-after-second-half",
+   "market_id": 272,
+   "status": "CORE",
+   "date_start": "2021-11-01",
+   "date_end": "2026-11-26",
+   "files": 932,
+   "rows": 194269,
+   "zero_row_files": 246,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaab_games",
+     "folder": "result-after-second-half"
+    }
+   ]
+  },
+  {
+   "id": "ncaab/games/result-after-second-half-3-way",
+   "sport": "NCAAB",
+   "family": "games",
+   "market": "result-after-second-half-3-way",
+   "market_id": 276,
+   "status": "CORE",
+   "date_start": "2021-11-01",
+   "date_end": "2026-11-26",
+   "files": 932,
+   "rows": 87847,
+   "zero_row_files": 512,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaab_games",
+     "folder": "result-after-second-half-3-way"
+    }
+   ]
+  },
+  {
+   "id": "ncaab/games/spread",
+   "sport": "NCAAB",
+   "family": "games",
+   "market": "spread",
+   "market_id": 226,
+   "status": "CORE",
+   "date_start": "2021-11-01",
+   "date_end": "2026-11-26",
+   "files": 932,
+   "rows": 630536,
+   "zero_row_files": 178,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaab_games",
+     "folder": "spread"
+    }
+   ]
+  },
+  {
+   "id": "ncaab/games/team-total-points",
+   "sport": "NCAAB",
+   "family": "games",
+   "market": "team-total-points",
+   "market_id": 274,
+   "status": "CORE",
+   "date_start": "2021-11-01",
+   "date_end": "2026-11-26",
+   "files": 932,
+   "rows": 733308,
+   "zero_row_files": 178,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaab_games",
+     "folder": "team-total-points"
+    }
+   ]
+  },
+  {
+   "id": "ncaab/games/total",
+   "sport": "NCAAB",
+   "family": "games",
+   "market": "total",
+   "market_id": 225,
+   "status": "CORE",
+   "date_start": "2021-11-01",
+   "date_end": "2026-11-26",
+   "files": 932,
+   "rows": 597914,
+   "zero_row_files": 178,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaab_games",
+     "folder": "total"
+    }
+   ]
+  },
+  {
+   "id": "ncaab/props/points",
+   "sport": "NCAAB",
+   "family": "props",
+   "market": "points",
+   "market_id": 269,
+   "status": "CORE",
+   "date_start": "2021-11-01",
+   "date_end": "2026-11-26",
+   "files": 932,
+   "rows": 676137,
+   "zero_row_files": 195,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaab",
+     "folder": "points"
+    }
+   ]
+  },
+  {
+   "id": "ncaab/props/rebounds",
+   "sport": "NCAAB",
+   "family": "props",
+   "market": "rebounds",
+   "market_id": 270,
+   "status": "CORE",
+   "date_start": "2021-11-01",
+   "date_end": "2026-11-26",
+   "files": 932,
+   "rows": 516117,
+   "zero_row_files": 320,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaab",
+     "folder": "rebounds"
+    }
+   ]
+  },
+  {
+   "id": "ncaaf/futures/championship",
+   "sport": "NCAAF",
+   "family": "futures",
+   "market": "championship",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 655,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf_futures",
+     "folder": "championship"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "ncaaf/futures/heisman",
+   "sport": "NCAAF",
+   "family": "futures",
+   "market": "heisman",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 352,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf_futures",
+     "folder": "heisman"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "ncaaf/futures/make-playoffs",
+   "sport": "NCAAF",
+   "family": "futures",
+   "market": "make-playoffs",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 464,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf_futures",
+     "folder": "make-playoffs"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "ncaaf/futures/over-under-wins",
+   "sport": "NCAAF",
+   "family": "futures",
+   "market": "over-under-wins",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 276,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf_futures",
+     "folder": "over-under-wins"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "ncaaf/futures/total-passing-yards",
+   "sport": "NCAAF",
+   "family": "futures",
+   "market": "total-passing-yards",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 56,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf_futures",
+     "folder": "total-passing-yards"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "ncaaf/futures/total-receiving-yards",
+   "sport": "NCAAF",
+   "family": "futures",
+   "market": "total-receiving-yards",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 22,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf_futures",
+     "folder": "total-receiving-yards"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "ncaaf/futures/total-rushing-yards",
+   "sport": "NCAAF",
+   "family": "futures",
+   "market": "total-rushing-yards",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 20,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf_futures",
+     "folder": "total-rushing-yards"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "ncaaf/futures/{conference}-championship",
+   "sport": "NCAAF",
+   "family": "futures",
+   "market": "{conference}-championship",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 655,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf_futures",
+     "folder": "{conference}-championship"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "ncaaf/futures/{division}-championship",
+   "sport": "NCAAF",
+   "family": "futures",
+   "market": "{division}-championship",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 14,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf_futures",
+     "folder": "{division}-championship"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "ncaaf/games/first-half-over-under",
+   "sport": "NCAAF",
+   "family": "games",
+   "market": "first-half-over-under",
+   "market_id": 209,
+   "status": "CORE",
+   "date_start": "2022-09-01",
+   "date_end": "2026-11-26",
+   "files": 823,
+   "rows": 87554,
+   "zero_row_files": 456,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf_games",
+     "folder": "first-half-over-under"
+    }
+   ]
+  },
+  {
+   "id": "ncaaf/games/first-half-spread",
+   "sport": "NCAAF",
+   "family": "games",
+   "market": "first-half-spread",
+   "market_id": 213,
+   "status": "CORE",
+   "date_start": "2022-09-01",
+   "date_end": "2026-11-26",
+   "files": 823,
+   "rows": 82888,
+   "zero_row_files": 456,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf_games",
+     "folder": "first-half-spread"
+    }
+   ]
+  },
+  {
+   "id": "ncaaf/games/first-team-to-score",
+   "sport": "NCAAF",
+   "family": "games",
+   "market": "first-team-to-score",
+   "market_id": 204,
+   "status": "CORE",
+   "date_start": "2022-09-01",
+   "date_end": "2026-11-26",
+   "files": 823,
+   "rows": 22723,
+   "zero_row_files": 562,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf_games",
+     "folder": "first-team-to-score"
+    }
+   ]
+  },
+  {
+   "id": "ncaaf/games/moneyline",
+   "sport": "NCAAF",
+   "family": "games",
+   "market": "moneyline",
+   "market_id": 198,
+   "status": "CORE",
+   "date_start": "2022-09-01",
+   "date_end": "2026-11-26",
+   "files": 823,
+   "rows": 150214,
+   "zero_row_files": 454,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf_games",
+     "folder": "moneyline"
+    }
+   ]
+  },
+  {
+   "id": "ncaaf/games/q1-over-under",
+   "sport": "NCAAF",
+   "family": "games",
+   "market": "q1-over-under",
+   "market_id": 210,
+   "status": "CORE",
+   "date_start": "2022-09-01",
+   "date_end": "2026-11-26",
+   "files": 823,
+   "rows": 74410,
+   "zero_row_files": 461,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf_games",
+     "folder": "q1-over-under"
+    }
+   ]
+  },
+  {
+   "id": "ncaaf/games/q1-spread",
+   "sport": "NCAAF",
+   "family": "games",
+   "market": "q1-spread",
+   "market_id": 214,
+   "status": "CORE",
+   "date_start": "2022-09-01",
+   "date_end": "2026-11-26",
+   "files": 823,
+   "rows": 71308,
+   "zero_row_files": 464,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf_games",
+     "folder": "q1-spread"
+    }
+   ]
+  },
+  {
+   "id": "ncaaf/games/q2-spread",
+   "sport": "NCAAF",
+   "family": "games",
+   "market": "q2-spread",
+   "market_id": 217,
+   "status": "CORE",
+   "date_start": "2022-09-01",
+   "date_end": "2026-11-26",
+   "files": 823,
+   "rows": 24985,
+   "zero_row_files": 577,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf_games",
+     "folder": "q2-spread"
+    }
+   ]
+  },
+  {
+   "id": "ncaaf/games/q3-spread",
+   "sport": "NCAAF",
+   "family": "games",
+   "market": "q3-spread",
+   "market_id": 218,
+   "status": "CORE",
+   "date_start": "2022-09-01",
+   "date_end": "2026-11-26",
+   "files": 823,
+   "rows": 23015,
+   "zero_row_files": 572,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf_games",
+     "folder": "q3-spread"
+    }
+   ]
+  },
+  {
+   "id": "ncaaf/games/q4-spread",
+   "sport": "NCAAF",
+   "family": "games",
+   "market": "q4-spread",
+   "market_id": 215,
+   "status": "CORE",
+   "date_start": "2022-09-01",
+   "date_end": "2026-11-26",
+   "files": 823,
+   "rows": 22857,
+   "zero_row_files": 572,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf_games",
+     "folder": "q4-spread"
+    }
+   ]
+  },
+  {
+   "id": "ncaaf/games/result-after-first-half",
+   "sport": "NCAAF",
+   "family": "games",
+   "market": "result-after-first-half",
+   "market_id": 202,
+   "status": "CORE",
+   "date_start": "2022-09-01",
+   "date_end": "2026-11-26",
+   "files": 823,
+   "rows": 89337,
+   "zero_row_files": 459,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf_games",
+     "folder": "result-after-first-half"
+    }
+   ]
+  },
+  {
+   "id": "ncaaf/games/result-after-q1",
+   "sport": "NCAAF",
+   "family": "games",
+   "market": "result-after-q1",
+   "market_id": 203,
+   "status": "CORE",
+   "date_start": "2022-09-01",
+   "date_end": "2026-11-26",
+   "files": 823,
+   "rows": 75037,
+   "zero_row_files": 463,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf_games",
+     "folder": "result-after-q1"
+    }
+   ]
+  },
+  {
+   "id": "ncaaf/games/result-after-q2",
+   "sport": "NCAAF",
+   "family": "games",
+   "market": "result-after-q2",
+   "market_id": 207,
+   "status": "CORE",
+   "date_start": "2022-09-01",
+   "date_end": "2026-11-26",
+   "files": 823,
+   "rows": 19104,
+   "zero_row_files": 665,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf_games",
+     "folder": "result-after-q2"
+    }
+   ]
+  },
+  {
+   "id": "ncaaf/games/result-after-q3",
+   "sport": "NCAAF",
+   "family": "games",
+   "market": "result-after-q3",
+   "market_id": 208,
+   "status": "CORE",
+   "date_start": "2022-09-01",
+   "date_end": "2026-11-26",
+   "files": 823,
+   "rows": 21165,
+   "zero_row_files": 635,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf_games",
+     "folder": "result-after-q3"
+    }
+   ]
+  },
+  {
+   "id": "ncaaf/games/result-after-q4",
+   "sport": "NCAAF",
+   "family": "games",
+   "market": "result-after-q4",
+   "market_id": 205,
+   "status": "CORE",
+   "date_start": "2022-09-01",
+   "date_end": "2026-11-26",
+   "files": 823,
+   "rows": 21028,
+   "zero_row_files": 635,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf_games",
+     "folder": "result-after-q4"
+    }
+   ]
+  },
+  {
+   "id": "ncaaf/games/result-after-second-half",
+   "sport": "NCAAF",
+   "family": "games",
+   "market": "result-after-second-half",
+   "market_id": 206,
+   "status": "CORE",
+   "date_start": "2022-09-01",
+   "date_end": "2026-11-26",
+   "files": 823,
+   "rows": 14193,
+   "zero_row_files": 661,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf_games",
+     "folder": "result-after-second-half"
+    }
+   ]
+  },
+  {
+   "id": "ncaaf/games/second-half-over-under",
+   "sport": "NCAAF",
+   "family": "games",
+   "market": "second-half-over-under",
+   "market_id": 211,
+   "status": "CORE",
+   "date_start": "2022-09-01",
+   "date_end": "2026-11-26",
+   "files": 823,
+   "rows": 22562,
+   "zero_row_files": 556,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf_games",
+     "folder": "second-half-over-under"
+    }
+   ]
+  },
+  {
+   "id": "ncaaf/games/second-half-spread",
+   "sport": "NCAAF",
+   "family": "games",
+   "market": "second-half-spread",
+   "market_id": 216,
+   "status": "CORE",
+   "date_start": "2022-09-01",
+   "date_end": "2026-11-26",
+   "files": 823,
+   "rows": 16614,
+   "zero_row_files": 637,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf_games",
+     "folder": "second-half-spread"
+    }
+   ]
+  },
+  {
+   "id": "ncaaf/games/spread",
+   "sport": "NCAAF",
+   "family": "games",
+   "market": "spread",
+   "market_id": 200,
+   "status": "CORE",
+   "date_start": "2022-09-01",
+   "date_end": "2026-11-26",
+   "files": 823,
+   "rows": 161025,
+   "zero_row_files": 453,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf_games",
+     "folder": "spread"
+    }
+   ]
+  },
+  {
+   "id": "ncaaf/games/total",
+   "sport": "NCAAF",
+   "family": "games",
+   "market": "total",
+   "market_id": 199,
+   "status": "CORE",
+   "date_start": "2022-09-01",
+   "date_end": "2026-11-26",
+   "files": 823,
+   "rows": 160303,
+   "zero_row_files": 453,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf_games",
+     "folder": "total"
+    }
+   ]
+  },
+  {
+   "id": "ncaaf/games/total-points",
+   "sport": "NCAAF",
+   "family": "games",
+   "market": "total-points",
+   "market_id": 212,
+   "status": "CORE",
+   "date_start": "2022-09-01",
+   "date_end": "2026-11-26",
+   "files": 823,
+   "rows": 58630,
+   "zero_row_files": 614,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf_games",
+     "folder": "total-points"
+    }
+   ]
+  },
+  {
+   "id": "ncaaf/props/extra-points-made",
+   "sport": "NCAAF",
+   "family": "props",
+   "market": "extra-points-made",
+   "market_id": 456,
+   "status": "FIX",
+   "date_start": "2026-08-01",
+   "date_end": "2026-11-26",
+   "files": 118,
+   "rows": 2647,
+   "zero_row_files": 85,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf",
+     "folder": "extra-points-made"
+    }
+   ],
+   "reason": "Retention is the 2026 season only (110 dates, ~46% of them markers). Usable for 2026-season work only; do not treat as deep history."
+  },
+  {
+   "id": "ncaaf/props/field-goals-made",
+   "sport": "NCAAF",
+   "family": "props",
+   "market": "field-goals-made",
+   "market_id": 455,
+   "status": "FIX",
+   "date_start": "2026-08-01",
+   "date_end": "2026-11-26",
+   "files": 118,
+   "rows": 2612,
+   "zero_row_files": 85,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf",
+     "folder": "field-goals-made"
+    }
+   ],
+   "reason": "Retention is the 2026 season only (110 dates, ~46% of them markers). Usable for 2026-season work only; do not treat as deep history."
+  },
+  {
+   "id": "ncaaf/props/first-touchdown-scored",
+   "sport": "NCAAF",
+   "family": "props",
+   "market": "first-touchdown-scored",
+   "market_id": 445,
+   "status": "FIX",
+   "date_start": "2026-08-01",
+   "date_end": "2026-11-26",
+   "files": 118,
+   "rows": 97731,
+   "zero_row_files": 62,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf",
+     "folder": "first-touchdown-scored"
+    }
+   ],
+   "reason": "Retention is the 2026 season only (110 dates, ~46% of them markers). Usable for 2026-season work only; do not treat as deep history."
+  },
+  {
+   "id": "ncaaf/props/interceptions",
+   "sport": "NCAAF",
+   "family": "props",
+   "market": "interceptions",
+   "market_id": 444,
+   "status": "FIX",
+   "date_start": "2026-08-01",
+   "date_end": "2026-11-26",
+   "files": 118,
+   "rows": 6190,
+   "zero_row_files": 63,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf",
+     "folder": "interceptions"
+    }
+   ],
+   "reason": "Retention is the 2026 season only (110 dates, ~46% of them markers). Usable for 2026-season work only; do not treat as deep history."
+  },
+  {
+   "id": "ncaaf/props/kicking-points",
+   "sport": "NCAAF",
+   "family": "props",
+   "market": "kicking-points",
+   "market_id": 459,
+   "status": "FIX",
+   "date_start": "2026-08-01",
+   "date_end": "2026-11-26",
+   "files": 118,
+   "rows": 3446,
+   "zero_row_files": 85,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf",
+     "folder": "kicking-points"
+    }
+   ],
+   "reason": "Retention is the 2026 season only (110 dates, ~46% of them markers). Usable for 2026-season work only; do not treat as deep history."
+  },
+  {
+   "id": "ncaaf/props/longest-field-goal",
+   "sport": "NCAAF",
+   "family": "props",
+   "market": "longest-field-goal",
+   "market_id": 457,
+   "status": "EXCLUDED",
+   "date_start": "2026-08-01",
+   "date_end": "2026-11-26",
+   "files": 118,
+   "rows": 0,
+   "zero_row_files": 118,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf",
+     "folder": "longest-field-goal"
+    }
+   ],
+   "reason": "Zero rows across its entire history (118 files, five seasons of pure markers). Any join against it returns empty or NaN-priced rows."
+  },
+  {
+   "id": "ncaaf/props/longest-passing-completion",
+   "sport": "NCAAF",
+   "family": "props",
+   "market": "longest-passing-completion",
+   "market_id": 458,
+   "status": "FIX",
+   "date_start": "2026-08-01",
+   "date_end": "2026-11-26",
+   "files": 118,
+   "rows": 5818,
+   "zero_row_files": 74,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf",
+     "folder": "longest-passing-completion"
+    }
+   ],
+   "reason": "Retention is the 2026 season only (110 dates, ~46% of them markers). Usable for 2026-season work only; do not treat as deep history."
+  },
+  {
+   "id": "ncaaf/props/longest-reception",
+   "sport": "NCAAF",
+   "family": "props",
+   "market": "longest-reception",
+   "market_id": 453,
+   "status": "FIX",
+   "date_start": "2026-08-01",
+   "date_end": "2026-11-26",
+   "files": 118,
+   "rows": 27248,
+   "zero_row_files": 71,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf",
+     "folder": "longest-reception"
+    }
+   ],
+   "reason": "Retention is the 2026 season only (110 dates, ~46% of them markers). Usable for 2026-season work only; do not treat as deep history."
+  },
+  {
+   "id": "ncaaf/props/longest-rush",
+   "sport": "NCAAF",
+   "family": "props",
+   "market": "longest-rush",
+   "market_id": 454,
+   "status": "FIX",
+   "date_start": "2026-08-01",
+   "date_end": "2026-11-26",
+   "files": 118,
+   "rows": 9760,
+   "zero_row_files": 74,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf",
+     "folder": "longest-rush"
+    }
+   ],
+   "reason": "Retention is the 2026 season only (110 dates, ~46% of them markers). Usable for 2026-season work only; do not treat as deep history."
+  },
+  {
+   "id": "ncaaf/props/passing-attempts",
+   "sport": "NCAAF",
+   "family": "props",
+   "market": "passing-attempts",
+   "market_id": 442,
+   "status": "FIX",
+   "date_start": "2026-08-01",
+   "date_end": "2026-11-26",
+   "files": 118,
+   "rows": 6471,
+   "zero_row_files": 64,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf",
+     "folder": "passing-attempts"
+    }
+   ],
+   "reason": "Retention is the 2026 season only (110 dates, ~46% of them markers). Usable for 2026-season work only; do not treat as deep history."
+  },
+  {
+   "id": "ncaaf/props/passing-completions",
+   "sport": "NCAAF",
+   "family": "props",
+   "market": "passing-completions",
+   "market_id": 443,
+   "status": "FIX",
+   "date_start": "2026-08-01",
+   "date_end": "2026-11-26",
+   "files": 118,
+   "rows": 5805,
+   "zero_row_files": 64,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf",
+     "folder": "passing-completions"
+    }
+   ],
+   "reason": "Retention is the 2026 season only (110 dates, ~46% of them markers). Usable for 2026-season work only; do not treat as deep history."
+  },
+  {
+   "id": "ncaaf/props/passing-rushing-yards",
+   "sport": "NCAAF",
+   "family": "props",
+   "market": "passing-rushing-yards",
+   "market_id": 452,
+   "status": "FIX",
+   "date_start": "2026-08-01",
+   "date_end": "2026-11-26",
+   "files": 118,
+   "rows": 4722,
+   "zero_row_files": 71,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf",
+     "folder": "passing-rushing-yards"
+    }
+   ],
+   "reason": "Retention is the 2026 season only (110 dates, ~46% of them markers). Usable for 2026-season work only; do not treat as deep history."
+  },
+  {
+   "id": "ncaaf/props/passing-touchdowns",
+   "sport": "NCAAF",
+   "family": "props",
+   "market": "passing-touchdowns",
+   "market_id": 441,
+   "status": "FIX",
+   "date_start": "2026-08-01",
+   "date_end": "2026-11-26",
+   "files": 118,
+   "rows": 15137,
+   "zero_row_files": 62,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf",
+     "folder": "passing-touchdowns"
+    }
+   ],
+   "reason": "Retention is the 2026 season only (110 dates, ~46% of them markers). Usable for 2026-season work only; do not treat as deep history."
+  },
+  {
+   "id": "ncaaf/props/passing-yards",
+   "sport": "NCAAF",
+   "family": "props",
+   "market": "passing-yards",
+   "market_id": 440,
+   "status": "FIX",
+   "date_start": "2026-08-01",
+   "date_end": "2026-11-26",
+   "files": 118,
+   "rows": 17227,
+   "zero_row_files": 62,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf",
+     "folder": "passing-yards"
+    }
+   ],
+   "reason": "Retention is the 2026 season only (110 dates, ~46% of them markers). Usable for 2026-season work only; do not treat as deep history."
+  },
+  {
+   "id": "ncaaf/props/receiving-touchdowns",
+   "sport": "NCAAF",
+   "family": "props",
+   "market": "receiving-touchdowns",
+   "market_id": 451,
+   "status": "FIX",
+   "date_start": "2026-08-01",
+   "date_end": "2026-11-26",
+   "files": 118,
+   "rows": 21552,
+   "zero_row_files": 74,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf",
+     "folder": "receiving-touchdowns"
+    }
+   ],
+   "reason": "Retention is the 2026 season only (110 dates, ~46% of them markers). Usable for 2026-season work only; do not treat as deep history."
+  },
+  {
+   "id": "ncaaf/props/receiving-yards",
+   "sport": "NCAAF",
+   "family": "props",
+   "market": "receiving-yards",
+   "market_id": 435,
+   "status": "FIX",
+   "date_start": "2026-08-01",
+   "date_end": "2026-11-26",
+   "files": 118,
+   "rows": 63261,
+   "zero_row_files": 62,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf",
+     "folder": "receiving-yards"
+    }
+   ],
+   "reason": "Retention is the 2026 season only (110 dates, ~46% of them markers). Usable for 2026-season work only; do not treat as deep history."
+  },
+  {
+   "id": "ncaaf/props/receptions",
+   "sport": "NCAAF",
+   "family": "props",
+   "market": "receptions",
+   "market_id": 436,
+   "status": "FIX",
+   "date_start": "2026-08-01",
+   "date_end": "2026-11-26",
+   "files": 118,
+   "rows": 39843,
+   "zero_row_files": 63,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf",
+     "folder": "receptions"
+    }
+   ],
+   "reason": "Retention is the 2026 season only (110 dates, ~46% of them markers). Usable for 2026-season work only; do not treat as deep history."
+  },
+  {
+   "id": "ncaaf/props/rushing-attempts",
+   "sport": "NCAAF",
+   "family": "props",
+   "market": "rushing-attempts",
+   "market_id": 438,
+   "status": "FIX",
+   "date_start": "2026-08-01",
+   "date_end": "2026-11-26",
+   "files": 118,
+   "rows": 9934,
+   "zero_row_files": 64,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf",
+     "folder": "rushing-attempts"
+    }
+   ],
+   "reason": "Retention is the 2026 season only (110 dates, ~46% of them markers). Usable for 2026-season work only; do not treat as deep history."
+  },
+  {
+   "id": "ncaaf/props/rushing-receiving-yards",
+   "sport": "NCAAF",
+   "family": "props",
+   "market": "rushing-receiving-yards",
+   "market_id": 439,
+   "status": "FIX",
+   "date_start": "2026-08-01",
+   "date_end": "2026-11-26",
+   "files": 118,
+   "rows": 6996,
+   "zero_row_files": 65,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf",
+     "folder": "rushing-receiving-yards"
+    }
+   ],
+   "reason": "Retention is the 2026 season only (110 dates, ~46% of them markers). Usable for 2026-season work only; do not treat as deep history."
+  },
+  {
+   "id": "ncaaf/props/rushing-touchdowns",
+   "sport": "NCAAF",
+   "family": "props",
+   "market": "rushing-touchdowns",
+   "market_id": 450,
+   "status": "FIX",
+   "date_start": "2026-08-01",
+   "date_end": "2026-11-26",
+   "files": 118,
+   "rows": 10266,
+   "zero_row_files": 72,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf",
+     "folder": "rushing-touchdowns"
+    }
+   ],
+   "reason": "Retention is the 2026 season only (110 dates, ~46% of them markers). Usable for 2026-season work only; do not treat as deep history."
+  },
+  {
+   "id": "ncaaf/props/rushing-yards",
+   "sport": "NCAAF",
+   "family": "props",
+   "market": "rushing-yards",
+   "market_id": 437,
+   "status": "FIX",
+   "date_start": "2026-08-01",
+   "date_end": "2026-11-26",
+   "files": 118,
+   "rows": 35213,
+   "zero_row_files": 62,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf",
+     "folder": "rushing-yards"
+    }
+   ],
+   "reason": "Retention is the 2026 season only (110 dates, ~46% of them markers). Usable for 2026-season work only; do not treat as deep history."
+  },
+  {
+   "id": "ncaaf/props/touchdown-scored",
+   "sport": "NCAAF",
+   "family": "props",
+   "market": "touchdown-scored",
+   "market_id": 446,
+   "status": "FIX",
+   "date_start": "2026-08-01",
+   "date_end": "2026-11-26",
+   "files": 118,
+   "rows": 100780,
+   "zero_row_files": 62,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ncaaf",
+     "folder": "touchdown-scored"
+    }
+   ],
+   "reason": "Retention is the 2026 season only (110 dates, ~46% of them markers). Usable for 2026-season work only; do not treat as deep history."
+  },
+  {
+   "id": "nfl/futures/comeback-player-of-the-year",
+   "sport": "NFL",
+   "family": "futures",
+   "market": "comeback-player-of-the-year",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 284,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_futures",
+     "folder": "comeback-player-of-the-year"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nfl/futures/defensive-player-of-year",
+   "sport": "NFL",
+   "family": "futures",
+   "market": "defensive-player-of-year",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 837,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_futures",
+     "folder": "defensive-player-of-year"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nfl/futures/defensive-rookie-of-year",
+   "sport": "NFL",
+   "family": "futures",
+   "market": "defensive-rookie-of-year",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 477,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_futures",
+     "folder": "defensive-rookie-of-year"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nfl/futures/make-playoffs",
+   "sport": "NFL",
+   "family": "futures",
+   "market": "make-playoffs",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 394,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_futures",
+     "folder": "make-playoffs"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nfl/futures/most-interceptions",
+   "sport": "NFL",
+   "family": "futures",
+   "market": "most-interceptions",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 110,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_futures",
+     "folder": "most-interceptions"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nfl/futures/most-kicking-points",
+   "sport": "NFL",
+   "family": "futures",
+   "market": "most-kicking-points",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 0,
+   "zero_row_files": 1,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_futures",
+     "folder": "most-kicking-points"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nfl/futures/most-passing-touchdowns",
+   "sport": "NFL",
+   "family": "futures",
+   "market": "most-passing-touchdowns",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 133,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_futures",
+     "folder": "most-passing-touchdowns"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nfl/futures/most-passing-yards",
+   "sport": "NFL",
+   "family": "futures",
+   "market": "most-passing-yards",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 122,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_futures",
+     "folder": "most-passing-yards"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nfl/futures/most-receiving-touchdowns",
+   "sport": "NFL",
+   "family": "futures",
+   "market": "most-receiving-touchdowns",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 273,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_futures",
+     "folder": "most-receiving-touchdowns"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nfl/futures/most-receiving-yards",
+   "sport": "NFL",
+   "family": "futures",
+   "market": "most-receiving-yards",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 227,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_futures",
+     "folder": "most-receiving-yards"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nfl/futures/most-receptions",
+   "sport": "NFL",
+   "family": "futures",
+   "market": "most-receptions",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 117,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_futures",
+     "folder": "most-receptions"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nfl/futures/most-rushing-touchdowns",
+   "sport": "NFL",
+   "family": "futures",
+   "market": "most-rushing-touchdowns",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 162,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_futures",
+     "folder": "most-rushing-touchdowns"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nfl/futures/most-rushing-yards",
+   "sport": "NFL",
+   "family": "futures",
+   "market": "most-rushing-yards",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 157,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_futures",
+     "folder": "most-rushing-yards"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nfl/futures/most-sacks",
+   "sport": "NFL",
+   "family": "futures",
+   "market": "most-sacks",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 180,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_futures",
+     "folder": "most-sacks"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nfl/futures/most-tackles",
+   "sport": "NFL",
+   "family": "futures",
+   "market": "most-tackles",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 0,
+   "zero_row_files": 1,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_futures",
+     "folder": "most-tackles"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nfl/futures/mvp",
+   "sport": "NFL",
+   "family": "futures",
+   "market": "mvp",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 522,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_futures",
+     "folder": "mvp"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nfl/futures/next-team",
+   "sport": "NFL",
+   "family": "futures",
+   "market": "next-team",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 128,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_futures",
+     "folder": "next-team"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nfl/futures/offensive-player-of-year",
+   "sport": "NFL",
+   "family": "futures",
+   "market": "offensive-player-of-year",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 719,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_futures",
+     "folder": "offensive-player-of-year"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nfl/futures/offensive-rookie-of-year",
+   "sport": "NFL",
+   "family": "futures",
+   "market": "offensive-rookie-of-year",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 479,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_futures",
+     "folder": "offensive-rookie-of-year"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nfl/futures/over-under-wins",
+   "sport": "NFL",
+   "family": "futures",
+   "market": "over-under-wins",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 520,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_futures",
+     "folder": "over-under-wins"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nfl/futures/super-bowl",
+   "sport": "NFL",
+   "family": "futures",
+   "market": "super-bowl",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 494,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_futures",
+     "folder": "super-bowl"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nfl/futures/super-bowl-mvp",
+   "sport": "NFL",
+   "family": "futures",
+   "market": "super-bowl-mvp",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 94,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_futures",
+     "folder": "super-bowl-mvp"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nfl/futures/total-interceptions",
+   "sport": "NFL",
+   "family": "futures",
+   "market": "total-interceptions",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 0,
+   "zero_row_files": 1,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_futures",
+     "folder": "total-interceptions"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nfl/futures/total-passing-touchdowns",
+   "sport": "NFL",
+   "family": "futures",
+   "market": "total-passing-touchdowns",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 179,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_futures",
+     "folder": "total-passing-touchdowns"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nfl/futures/total-passing-yards",
+   "sport": "NFL",
+   "family": "futures",
+   "market": "total-passing-yards",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 204,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_futures",
+     "folder": "total-passing-yards"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nfl/futures/total-rec-touchdowns",
+   "sport": "NFL",
+   "family": "futures",
+   "market": "total-rec-touchdowns",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 403,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_futures",
+     "folder": "total-rec-touchdowns"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nfl/futures/total-receiving-yards",
+   "sport": "NFL",
+   "family": "futures",
+   "market": "total-receiving-yards",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 474,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_futures",
+     "folder": "total-receiving-yards"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nfl/futures/total-receptions",
+   "sport": "NFL",
+   "family": "futures",
+   "market": "total-receptions",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 288,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_futures",
+     "folder": "total-receptions"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nfl/futures/total-rushing-touchdowns",
+   "sport": "NFL",
+   "family": "futures",
+   "market": "total-rushing-touchdowns",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 291,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_futures",
+     "folder": "total-rushing-touchdowns"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nfl/futures/total-rushing-yards",
+   "sport": "NFL",
+   "family": "futures",
+   "market": "total-rushing-yards",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 335,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_futures",
+     "folder": "total-rushing-yards"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nfl/futures/{conference}-championship",
+   "sport": "NFL",
+   "family": "futures",
+   "market": "{conference}-championship",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 476,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_futures",
+     "folder": "{conference}-championship"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nfl/futures/{conference}-{division}",
+   "sport": "NFL",
+   "family": "futures",
+   "market": "{conference}-{division}",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 499,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_futures",
+     "folder": "{conference}-{division}"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nfl/games/coin-toss-outcome",
+   "sport": "NFL",
+   "family": "games",
+   "market": "coin-toss-outcome",
+   "market_id": 58,
+   "status": "EXCLUDED",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 86,
+   "zero_row_files": 985,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_games",
+     "folder": "coin-toss-outcome"
+    }
+   ],
+   "reason": "Near-empty novelty market: 86 rows total across 993 dates. Nothing gradeable."
+  },
+  {
+   "id": "nfl/games/coin-toss-winner",
+   "sport": "NFL",
+   "family": "games",
+   "market": "coin-toss-winner",
+   "market_id": 59,
+   "status": "EXCLUDED",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 389,
+   "zero_row_files": 973,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_games",
+     "folder": "coin-toss-winner"
+    }
+   ],
+   "reason": "Near-empty novelty market: 389 rows total across 993 dates. Nothing gradeable."
+  },
+  {
+   "id": "nfl/games/first-challenge",
+   "sport": "NFL",
+   "family": "games",
+   "market": "first-challenge",
+   "market_id": 60,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 6120,
+   "zero_row_files": 833,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_games",
+     "folder": "first-challenge"
+    }
+   ]
+  },
+  {
+   "id": "nfl/games/first-field-goal",
+   "sport": "NFL",
+   "family": "games",
+   "market": "first-field-goal",
+   "market_id": 61,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 12751,
+   "zero_row_files": 669,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_games",
+     "folder": "first-field-goal"
+    }
+   ]
+  },
+  {
+   "id": "nfl/games/first-half-over-under",
+   "sport": "NFL",
+   "family": "games",
+   "market": "first-half-over-under",
+   "market_id": 97,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 31912,
+   "zero_row_files": 642,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_games",
+     "folder": "first-half-over-under"
+    }
+   ]
+  },
+  {
+   "id": "nfl/games/first-half-spread",
+   "sport": "NFL",
+   "family": "games",
+   "market": "first-half-spread",
+   "market_id": 112,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 31329,
+   "zero_row_files": 642,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_games",
+     "folder": "first-half-spread"
+    }
+   ]
+  },
+  {
+   "id": "nfl/games/first-score",
+   "sport": "NFL",
+   "family": "games",
+   "market": "first-score",
+   "market_id": 65,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 22542,
+   "zero_row_files": 642,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_games",
+     "folder": "first-score"
+    }
+   ]
+  },
+  {
+   "id": "nfl/games/first-team-penalty",
+   "sport": "NFL",
+   "family": "games",
+   "market": "first-team-penalty",
+   "market_id": 63,
+   "status": "EXCLUDED",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 0,
+   "zero_row_files": 993,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_games",
+     "folder": "first-team-penalty"
+    }
+   ],
+   "reason": "Zero rows across its entire history (993 files, five seasons of pure markers). Any join against it returns empty or NaN-priced rows."
+  },
+  {
+   "id": "nfl/games/first-timeout",
+   "sport": "NFL",
+   "family": "games",
+   "market": "first-timeout",
+   "market_id": 67,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 10754,
+   "zero_row_files": 703,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_games",
+     "folder": "first-timeout"
+    }
+   ]
+  },
+  {
+   "id": "nfl/games/first-to-10-points",
+   "sport": "NFL",
+   "family": "games",
+   "market": "first-to-10-points",
+   "market_id": 307,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 22549,
+   "zero_row_files": 678,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_games",
+     "folder": "first-to-10-points"
+    }
+   ]
+  },
+  {
+   "id": "nfl/games/first-to-15-points",
+   "sport": "NFL",
+   "family": "games",
+   "market": "first-to-15-points",
+   "market_id": 308,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 22929,
+   "zero_row_files": 668,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_games",
+     "folder": "first-to-15-points"
+    }
+   ]
+  },
+  {
+   "id": "nfl/games/first-to-20-points",
+   "sport": "NFL",
+   "family": "games",
+   "market": "first-to-20-points",
+   "market_id": 309,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 29654,
+   "zero_row_files": 667,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_games",
+     "folder": "first-to-20-points"
+    }
+   ]
+  },
+  {
+   "id": "nfl/games/first-to-25-points",
+   "sport": "NFL",
+   "family": "games",
+   "market": "first-to-25-points",
+   "market_id": 310,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 22420,
+   "zero_row_files": 666,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_games",
+     "folder": "first-to-25-points"
+    }
+   ]
+  },
+  {
+   "id": "nfl/games/last-score",
+   "sport": "NFL",
+   "family": "games",
+   "market": "last-score",
+   "market_id": 69,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 14656,
+   "zero_row_files": 642,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_games",
+     "folder": "last-score"
+    }
+   ]
+  },
+  {
+   "id": "nfl/games/last-score-first-half",
+   "sport": "NFL",
+   "family": "games",
+   "market": "last-score-first-half",
+   "market_id": 70,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 8432,
+   "zero_row_files": 685,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_games",
+     "folder": "last-score-first-half"
+    }
+   ]
+  },
+  {
+   "id": "nfl/games/longest-field-goal",
+   "sport": "NFL",
+   "family": "games",
+   "market": "longest-field-goal",
+   "market_id": 72,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 6474,
+   "zero_row_files": 860,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_games",
+     "folder": "longest-field-goal"
+    }
+   ]
+  },
+  {
+   "id": "nfl/games/moneyline",
+   "sport": "NFL",
+   "family": "games",
+   "market": "moneyline",
+   "market_id": 1,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 39238,
+   "zero_row_files": 642,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_games",
+     "folder": "moneyline"
+    }
+   ]
+  },
+  {
+   "id": "nfl/games/overtime",
+   "sport": "NFL",
+   "family": "games",
+   "market": "overtime",
+   "market_id": 93,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 26986,
+   "zero_row_files": 642,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_games",
+     "folder": "overtime"
+    }
+   ]
+  },
+  {
+   "id": "nfl/games/q1-over-under",
+   "sport": "NFL",
+   "family": "games",
+   "market": "q1-over-under",
+   "market_id": 98,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 31876,
+   "zero_row_files": 642,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_games",
+     "folder": "q1-over-under"
+    }
+   ]
+  },
+  {
+   "id": "nfl/games/q1-spread",
+   "sport": "NFL",
+   "family": "games",
+   "market": "q1-spread",
+   "market_id": 113,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 29620,
+   "zero_row_files": 642,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_games",
+     "folder": "q1-spread"
+    }
+   ]
+  },
+  {
+   "id": "nfl/games/q2-over-under",
+   "sport": "NFL",
+   "family": "games",
+   "market": "q2-over-under",
+   "market_id": 109,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 15096,
+   "zero_row_files": 643,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_games",
+     "folder": "q2-over-under"
+    }
+   ]
+  },
+  {
+   "id": "nfl/games/q2-spread",
+   "sport": "NFL",
+   "family": "games",
+   "market": "q2-spread",
+   "market_id": 116,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 16093,
+   "zero_row_files": 643,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_games",
+     "folder": "q2-spread"
+    }
+   ]
+  },
+  {
+   "id": "nfl/games/q3-over-under",
+   "sport": "NFL",
+   "family": "games",
+   "market": "q3-over-under",
+   "market_id": 110,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 15052,
+   "zero_row_files": 643,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_games",
+     "folder": "q3-over-under"
+    }
+   ]
+  },
+  {
+   "id": "nfl/games/q3-spread",
+   "sport": "NFL",
+   "family": "games",
+   "market": "q3-spread",
+   "market_id": 117,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 16014,
+   "zero_row_files": 643,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_games",
+     "folder": "q3-spread"
+    }
+   ]
+  },
+  {
+   "id": "nfl/games/q4-over-under",
+   "sport": "NFL",
+   "family": "games",
+   "market": "q4-over-under",
+   "market_id": 99,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 14962,
+   "zero_row_files": 643,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_games",
+     "folder": "q4-over-under"
+    }
+   ]
+  },
+  {
+   "id": "nfl/games/q4-spread",
+   "sport": "NFL",
+   "family": "games",
+   "market": "q4-spread",
+   "market_id": 114,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 15946,
+   "zero_row_files": 644,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_games",
+     "folder": "q4-spread"
+    }
+   ]
+  },
+  {
+   "id": "nfl/games/result-after-h1",
+   "sport": "NFL",
+   "family": "games",
+   "market": "result-after-h1",
+   "market_id": 62,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 39620,
+   "zero_row_files": 642,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_games",
+     "folder": "result-after-h1"
+    }
+   ]
+  },
+  {
+   "id": "nfl/games/result-after-q1",
+   "sport": "NFL",
+   "family": "games",
+   "market": "result-after-q1",
+   "market_id": 64,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 37667,
+   "zero_row_files": 642,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_games",
+     "folder": "result-after-q1"
+    }
+   ]
+  },
+  {
+   "id": "nfl/games/result-after-q2",
+   "sport": "NFL",
+   "family": "games",
+   "market": "result-after-q2",
+   "market_id": 80,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 18472,
+   "zero_row_files": 643,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_games",
+     "folder": "result-after-q2"
+    }
+   ]
+  },
+  {
+   "id": "nfl/games/result-after-q3",
+   "sport": "NFL",
+   "family": "games",
+   "market": "result-after-q3",
+   "market_id": 92,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 18133,
+   "zero_row_files": 643,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_games",
+     "folder": "result-after-q3"
+    }
+   ]
+  },
+  {
+   "id": "nfl/games/result-after-q4",
+   "sport": "NFL",
+   "family": "games",
+   "market": "result-after-q4",
+   "market_id": 68,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 17177,
+   "zero_row_files": 643,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_games",
+     "folder": "result-after-q4"
+    }
+   ]
+  },
+  {
+   "id": "nfl/games/result-after-second-half",
+   "sport": "NFL",
+   "family": "games",
+   "market": "result-after-second-half",
+   "market_id": 79,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 22829,
+   "zero_row_files": 651,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_games",
+     "folder": "result-after-second-half"
+    }
+   ]
+  },
+  {
+   "id": "nfl/games/safety",
+   "sport": "NFL",
+   "family": "games",
+   "market": "safety",
+   "market_id": 94,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 20757,
+   "zero_row_files": 642,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_games",
+     "folder": "safety"
+    }
+   ]
+  },
+  {
+   "id": "nfl/games/second-half-over-under",
+   "sport": "NFL",
+   "family": "games",
+   "market": "second-half-over-under",
+   "market_id": 108,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 19628,
+   "zero_row_files": 648,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_games",
+     "folder": "second-half-over-under"
+    }
+   ]
+  },
+  {
+   "id": "nfl/games/second-half-spread",
+   "sport": "NFL",
+   "family": "games",
+   "market": "second-half-spread",
+   "market_id": 115,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 21614,
+   "zero_row_files": 642,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_games",
+     "folder": "second-half-spread"
+    }
+   ]
+  },
+  {
+   "id": "nfl/games/shutout",
+   "sport": "NFL",
+   "family": "games",
+   "market": "shutout",
+   "market_id": 95,
+   "status": "EXCLUDED",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 0,
+   "zero_row_files": 993,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_games",
+     "folder": "shutout"
+    }
+   ],
+   "reason": "Zero rows across its entire history (993 files, five seasons of pure markers). Any join against it returns empty or NaN-priced rows."
+  },
+  {
+   "id": "nfl/games/special-teams-touchdown",
+   "sport": "NFL",
+   "family": "games",
+   "market": "special-teams-touchdown",
+   "market_id": 96,
+   "status": "EXCLUDED",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 0,
+   "zero_row_files": 993,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_games",
+     "folder": "special-teams-touchdown"
+    }
+   ],
+   "reason": "Zero rows across its entire history (993 files, five seasons of pure markers). Any join against it returns empty or NaN-priced rows."
+  },
+  {
+   "id": "nfl/games/spread",
+   "sport": "NFL",
+   "family": "games",
+   "market": "spread",
+   "market_id": 3,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 38786,
+   "zero_row_files": 642,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_games",
+     "folder": "spread"
+    }
+   ]
+  },
+  {
+   "id": "nfl/games/team-first-touchdown",
+   "sport": "NFL",
+   "family": "games",
+   "market": "team-first-touchdown",
+   "market_id": 90,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 19967,
+   "zero_row_files": 642,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_games",
+     "folder": "team-first-touchdown"
+    }
+   ]
+  },
+  {
+   "id": "nfl/games/team-last-touchdown",
+   "sport": "NFL",
+   "family": "games",
+   "market": "team-last-touchdown",
+   "market_id": 91,
+   "status": "FIX",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 2448,
+   "zero_row_files": 919,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_games",
+     "folder": "team-last-touchdown"
+    }
+   ],
+   "reason": "Novelty market named in the profile's leader/novelty group: rows on only a minority of game dates. Usable only with a per-date availability check before grading."
+  },
+  {
+   "id": "nfl/games/total",
+   "sport": "NFL",
+   "family": "games",
+   "market": "total",
+   "market_id": 2,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 38754,
+   "zero_row_files": 642,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_games",
+     "folder": "total"
+    }
+   ]
+  },
+  {
+   "id": "nfl/games/total-points",
+   "sport": "NFL",
+   "family": "games",
+   "market": "total-points",
+   "market_id": 111,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 41924,
+   "zero_row_files": 644,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl_games",
+     "folder": "total-points"
+    }
+   ]
+  },
+  {
+   "id": "nfl/props/fastest-40-yard-dash-defensive-backs",
+   "sport": "NFL",
+   "family": "props",
+   "market": "fastest-40-yard-dash-defensive-backs",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "fastest-40-yard-dash-defensive-backs"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nfl/props/fastest-40-yard-dash-overall",
+   "sport": "NFL",
+   "family": "props",
+   "market": "fastest-40-yard-dash-overall",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "fastest-40-yard-dash-overall"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nfl/props/fastest-40-yard-dash-position",
+   "sport": "NFL",
+   "family": "props",
+   "market": "fastest-40-yard-dash-position",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "fastest-40-yard-dash-position"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nfl/props/fastest-40-yard-dash-running-backs",
+   "sport": "NFL",
+   "family": "props",
+   "market": "fastest-40-yard-dash-running-backs",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "fastest-40-yard-dash-running-backs"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nfl/props/fastest-40-yard-dash-tight-ends",
+   "sport": "NFL",
+   "family": "props",
+   "market": "fastest-40-yard-dash-tight-ends",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "fastest-40-yard-dash-tight-ends"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nfl/props/fastest-40-yard-dash-wide-receivers",
+   "sport": "NFL",
+   "family": "props",
+   "market": "fastest-40-yard-dash-wide-receivers",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "fastest-40-yard-dash-wide-receivers"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nfl/props/fifth-overall-pick",
+   "sport": "NFL",
+   "family": "props",
+   "market": "fifth-overall-pick",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "fifth-overall-pick"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nfl/props/first-cb-drafted",
+   "sport": "NFL",
+   "family": "props",
+   "market": "first-cb-drafted",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "first-cb-drafted"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nfl/props/first-def-drafted",
+   "sport": "NFL",
+   "family": "props",
+   "market": "first-def-drafted",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "first-def-drafted"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nfl/props/first-drafted-position-by-team",
+   "sport": "NFL",
+   "family": "props",
+   "market": "first-drafted-position-by-team",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "first-drafted-position-by-team"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nfl/props/first-lb-drafted",
+   "sport": "NFL",
+   "family": "props",
+   "market": "first-lb-drafted",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "first-lb-drafted"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nfl/props/first-ol-drafted",
+   "sport": "NFL",
+   "family": "props",
+   "market": "first-ol-drafted",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "first-ol-drafted"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nfl/props/first-overall-pick",
+   "sport": "NFL",
+   "family": "props",
+   "market": "first-overall-pick",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "first-overall-pick"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nfl/props/first-qb-drafted",
+   "sport": "NFL",
+   "family": "props",
+   "market": "first-qb-drafted",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "first-qb-drafted"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nfl/props/first-rb-drafted",
+   "sport": "NFL",
+   "family": "props",
+   "market": "first-rb-drafted",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "first-rb-drafted"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nfl/props/first-te-drafted",
+   "sport": "NFL",
+   "family": "props",
+   "market": "first-te-drafted",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "first-te-drafted"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nfl/props/first-touchdown-scored",
+   "sport": "NFL",
+   "family": "props",
+   "market": "first-touchdown-scored",
+   "market_id": 66,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 436557,
+   "zero_row_files": 642,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "first-touchdown-scored"
+    }
+   ]
+  },
+  {
+   "id": "nfl/props/first-wr-drafted",
+   "sport": "NFL",
+   "family": "props",
+   "market": "first-wr-drafted",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "first-wr-drafted"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nfl/props/fourth-overall-pick",
+   "sport": "NFL",
+   "family": "props",
+   "market": "fourth-overall-pick",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "fourth-overall-pick"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nfl/props/interceptions",
+   "sport": "NFL",
+   "family": "props",
+   "market": "interceptions",
+   "market_id": 101,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 52207,
+   "zero_row_files": 643,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "interceptions"
+    }
+   ]
+  },
+  {
+   "id": "nfl/props/last-touchdown-scored",
+   "sport": "NFL",
+   "family": "props",
+   "market": "last-touchdown-scored",
+   "market_id": 71,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 395188,
+   "zero_row_files": 642,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "last-touchdown-scored"
+    }
+   ]
+  },
+  {
+   "id": "nfl/props/most-passing-touchdowns",
+   "sport": "NFL",
+   "family": "props",
+   "market": "most-passing-touchdowns",
+   "market_id": 73,
+   "status": "FIX",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 5074,
+   "zero_row_files": 819,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "most-passing-touchdowns"
+    }
+   ],
+   "reason": "Leader/novelty prop: rows on only 8-56% of game dates. Usable only with a per-date availability check before any grading."
+  },
+  {
+   "id": "nfl/props/most-passing-yards",
+   "sport": "NFL",
+   "family": "props",
+   "market": "most-passing-yards",
+   "market_id": 74,
+   "status": "FIX",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 4917,
+   "zero_row_files": 816,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "most-passing-yards"
+    }
+   ],
+   "reason": "Leader/novelty prop: rows on only 8-56% of game dates. Usable only with a per-date availability check before any grading."
+  },
+  {
+   "id": "nfl/props/most-receiving-yards",
+   "sport": "NFL",
+   "family": "props",
+   "market": "most-receiving-yards",
+   "market_id": 75,
+   "status": "FIX",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 46218,
+   "zero_row_files": 796,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "most-receiving-yards"
+    }
+   ],
+   "reason": "Leader/novelty prop: rows on only 8-56% of game dates. Usable only with a per-date availability check before any grading."
+  },
+  {
+   "id": "nfl/props/most-rushing-yards",
+   "sport": "NFL",
+   "family": "props",
+   "market": "most-rushing-yards",
+   "market_id": 76,
+   "status": "FIX",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 22247,
+   "zero_row_files": 806,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "most-rushing-yards"
+    }
+   ],
+   "reason": "Leader/novelty prop: rows on only 8-56% of game dates. Usable only with a per-date availability check before any grading."
+  },
+  {
+   "id": "nfl/props/mr-irrelevant-position",
+   "sport": "NFL",
+   "family": "props",
+   "market": "mr-irrelevant-position",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "mr-irrelevant-position"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nfl/props/passing-attempts",
+   "sport": "NFL",
+   "family": "props",
+   "market": "passing-attempts",
+   "market_id": 333,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 56253,
+   "zero_row_files": 732,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "passing-attempts"
+    }
+   ]
+  },
+  {
+   "id": "nfl/props/passing-completions",
+   "sport": "NFL",
+   "family": "props",
+   "market": "passing-completions",
+   "market_id": 100,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 70520,
+   "zero_row_files": 643,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "passing-completions"
+    }
+   ]
+  },
+  {
+   "id": "nfl/props/passing-touchdowns",
+   "sport": "NFL",
+   "family": "props",
+   "market": "passing-touchdowns",
+   "market_id": 102,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 75582,
+   "zero_row_files": 642,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "passing-touchdowns"
+    }
+   ]
+  },
+  {
+   "id": "nfl/props/passing-yards",
+   "sport": "NFL",
+   "family": "props",
+   "market": "passing-yards",
+   "market_id": 103,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 81083,
+   "zero_row_files": 642,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "passing-yards"
+    }
+   ]
+  },
+  {
+   "id": "nfl/props/player-draft-position",
+   "sport": "NFL",
+   "family": "props",
+   "market": "player-draft-position",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "player-draft-position"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nfl/props/player-draft-round",
+   "sport": "NFL",
+   "family": "props",
+   "market": "player-draft-round",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "player-draft-round"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nfl/props/receiving-yards",
+   "sport": "NFL",
+   "family": "props",
+   "market": "receiving-yards",
+   "market_id": 105,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 465573,
+   "zero_row_files": 642,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "receiving-yards"
+    }
+   ]
+  },
+  {
+   "id": "nfl/props/receptions",
+   "sport": "NFL",
+   "family": "props",
+   "market": "receptions",
+   "market_id": 104,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 404190,
+   "zero_row_files": 642,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "receptions"
+    }
+   ]
+  },
+  {
+   "id": "nfl/props/rushing-attempts",
+   "sport": "NFL",
+   "family": "props",
+   "market": "rushing-attempts",
+   "market_id": 106,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 120764,
+   "zero_row_files": 643,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "rushing-attempts"
+    }
+   ]
+  },
+  {
+   "id": "nfl/props/rushing-receiving-yards",
+   "sport": "NFL",
+   "family": "props",
+   "market": "rushing-receiving-yards",
+   "market_id": 406,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 46999,
+   "zero_row_files": 893,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "rushing-receiving-yards"
+    }
+   ]
+  },
+  {
+   "id": "nfl/props/rushing-yards",
+   "sport": "NFL",
+   "family": "props",
+   "market": "rushing-yards",
+   "market_id": 107,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 212104,
+   "zero_row_files": 642,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "rushing-yards"
+    }
+   ]
+  },
+  {
+   "id": "nfl/props/second-overall-pick",
+   "sport": "NFL",
+   "family": "props",
+   "market": "second-overall-pick",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "second-overall-pick"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nfl/props/second-qb-drafted",
+   "sport": "NFL",
+   "family": "props",
+   "market": "second-qb-drafted",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "second-qb-drafted"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nfl/props/second-wr-drafted",
+   "sport": "NFL",
+   "family": "props",
+   "market": "second-wr-drafted",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "second-wr-drafted"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nfl/props/team-to-draft",
+   "sport": "NFL",
+   "family": "props",
+   "market": "team-to-draft",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "team-to-draft"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nfl/props/third-overall-pick",
+   "sport": "NFL",
+   "family": "props",
+   "market": "third-overall-pick",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "third-overall-pick"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nfl/props/top-5-pick",
+   "sport": "NFL",
+   "family": "props",
+   "market": "top-5-pick",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "top-5-pick"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nfl/props/total-cb-drafted-in-round-1",
+   "sport": "NFL",
+   "family": "props",
+   "market": "total-cb-drafted-in-round-1",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "total-cb-drafted-in-round-1"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nfl/props/total-db-drafted-in-round-1",
+   "sport": "NFL",
+   "family": "props",
+   "market": "total-db-drafted-in-round-1",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "total-db-drafted-in-round-1"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nfl/props/total-def-drafted-in-round-1",
+   "sport": "NFL",
+   "family": "props",
+   "market": "total-def-drafted-in-round-1",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "total-def-drafted-in-round-1"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nfl/props/total-dl-drafted-in-round-1",
+   "sport": "NFL",
+   "family": "props",
+   "market": "total-dl-drafted-in-round-1",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "total-dl-drafted-in-round-1"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nfl/props/total-off-drafted-in-round-1",
+   "sport": "NFL",
+   "family": "props",
+   "market": "total-off-drafted-in-round-1",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "total-off-drafted-in-round-1"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nfl/props/total-ol-drafted-in-round-1",
+   "sport": "NFL",
+   "family": "props",
+   "market": "total-ol-drafted-in-round-1",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "total-ol-drafted-in-round-1"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nfl/props/total-qb-drafted-in-round-1",
+   "sport": "NFL",
+   "family": "props",
+   "market": "total-qb-drafted-in-round-1",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "total-qb-drafted-in-round-1"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nfl/props/total-rb-drafted-in-round-1",
+   "sport": "NFL",
+   "family": "props",
+   "market": "total-rb-drafted-in-round-1",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "total-rb-drafted-in-round-1"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nfl/props/total-s-drafted-in-round-1",
+   "sport": "NFL",
+   "family": "props",
+   "market": "total-s-drafted-in-round-1",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "total-s-drafted-in-round-1"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nfl/props/total-te-drafted-in-round-1",
+   "sport": "NFL",
+   "family": "props",
+   "market": "total-te-drafted-in-round-1",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "total-te-drafted-in-round-1"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nfl/props/total-wr-drafted-in-round-1",
+   "sport": "NFL",
+   "family": "props",
+   "market": "total-wr-drafted-in-round-1",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-19",
+   "date_end": "2026-11-26",
+   "files": 8,
+   "rows": 0,
+   "zero_row_files": 8,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "total-wr-drafted-in-round-1"
+    }
+   ],
+   "reason": "Draft-special placeholder folder: 8 forward marker files (Nov 19-26, 2026), no history; excluded from the backfill by design because no offers attach outside draft windows. A placeholder, not data."
+  },
+  {
+   "id": "nfl/props/touchdown-scored",
+   "sport": "NFL",
+   "family": "props",
+   "market": "touchdown-scored",
+   "market_id": 78,
+   "status": "CORE",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 428638,
+   "zero_row_files": 642,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "touchdown-scored"
+    }
+   ]
+  },
+  {
+   "id": "nfl/props/touchdowns",
+   "sport": "NFL",
+   "family": "props",
+   "market": "touchdowns",
+   "market_id": 334,
+   "status": "FIX",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 47374,
+   "zero_row_files": 961,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "touchdowns"
+    }
+   ],
+   "reason": "Leader/novelty prop: rows on only 8-56% of game dates. Usable only with a per-date availability check before any grading."
+  },
+  {
+   "id": "nfl/props/weekly-fantasy-points",
+   "sport": "NFL",
+   "family": "props",
+   "market": "weekly-fantasy-points",
+   "market_id": 253,
+   "status": "FIX",
+   "date_start": "2021-09-01",
+   "date_end": "2026-11-26",
+   "files": 993,
+   "rows": 63286,
+   "zero_row_files": 835,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nfl",
+     "folder": "weekly-fantasy-points"
+    }
+   ],
+   "reason": "Leader/novelty prop: rows on only 8-56% of game dates. Usable only with a per-date availability check before any grading."
+  },
+  {
+   "id": "nhl/futures/calder-trophy",
+   "sport": "NHL",
+   "family": "futures",
+   "market": "calder-trophy",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 416,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nhl_futures",
+     "folder": "calder-trophy"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nhl/futures/championship",
+   "sport": "NHL",
+   "family": "futures",
+   "market": "championship",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 528,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nhl_futures",
+     "folder": "championship"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nhl/futures/hart-trophy",
+   "sport": "NHL",
+   "family": "futures",
+   "market": "hart-trophy",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 594,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nhl_futures",
+     "folder": "hart-trophy"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nhl/futures/make-playoffs",
+   "sport": "NHL",
+   "family": "futures",
+   "market": "make-playoffs",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 464,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nhl_futures",
+     "folder": "make-playoffs"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nhl/futures/norris-trophy",
+   "sport": "NHL",
+   "family": "futures",
+   "market": "norris-trophy",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 326,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nhl_futures",
+     "folder": "norris-trophy"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nhl/futures/over-under-points",
+   "sport": "NHL",
+   "family": "futures",
+   "market": "over-under-points",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 293,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nhl_futures",
+     "folder": "over-under-points"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nhl/futures/presidents-trophy",
+   "sport": "NHL",
+   "family": "futures",
+   "market": "presidents-trophy",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 374,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nhl_futures",
+     "folder": "presidents-trophy"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nhl/futures/vezina-trophy",
+   "sport": "NHL",
+   "family": "futures",
+   "market": "vezina-trophy",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 293,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nhl_futures",
+     "folder": "vezina-trophy"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nhl/futures/{conference}-championship",
+   "sport": "NHL",
+   "family": "futures",
+   "market": "{conference}-championship",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 475,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nhl_futures",
+     "folder": "{conference}-championship"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nhl/futures/{division}-championship",
+   "sport": "NHL",
+   "family": "futures",
+   "market": "{division}-championship",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 462,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nhl_futures",
+     "folder": "{division}-championship"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "nhl/games/moneyline",
+   "sport": "NHL",
+   "family": "games",
+   "market": "moneyline",
+   "market_id": 193,
+   "status": "CORE",
+   "date_start": "2021-01-01",
+   "date_end": "2026-11-26",
+   "files": 1612,
+   "rows": 186898,
+   "zero_row_files": 253,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nhl_games",
+     "folder": "moneyline"
+    }
+   ]
+  },
+  {
+   "id": "nhl/games/puck-line",
+   "sport": "NHL",
+   "family": "games",
+   "market": "puck-line",
+   "market_id": 195,
+   "status": "FIX",
+   "date_start": "2021-01-01",
+   "date_end": "2026-11-26",
+   "files": 1612,
+   "rows": 187999,
+   "zero_row_files": 253,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nhl_games",
+     "folder": "spread",
+     "to": "2026-11-18"
+    },
+    {
+     "prefix": "Odds/bettingpros_nhl_games",
+     "folder": "puck-line",
+     "from": "2026-11-19"
+    }
+   ],
+   "reason": "One market (market_id 195) split across two folders: written as spread/ through 2026-11-18 and as puck-line/ from 2026-11-19. Reading either folder alone gives a truncated series.",
+   "repairs": [
+    "union-spread-and-puck-line-folders-at-read-time",
+    "relabel-market-to-puck-line"
+   ],
+   "relabel_market_to": "puck-line"
+  },
+  {
+   "id": "nhl/games/team-total-goals",
+   "sport": "NHL",
+   "family": "games",
+   "market": "team-total-goals",
+   "market_id": 317,
+   "status": "CORE",
+   "date_start": "2022-10-01",
+   "date_end": "2026-11-26",
+   "files": 1150,
+   "rows": 161628,
+   "zero_row_files": 203,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nhl_games",
+     "folder": "team-total-goals"
+    }
+   ]
+  },
+  {
+   "id": "nhl/games/three-way-score",
+   "sport": "NHL",
+   "family": "games",
+   "market": "three-way-score",
+   "market_id": 316,
+   "status": "CORE",
+   "date_start": "2022-10-01",
+   "date_end": "2026-11-26",
+   "files": 1150,
+   "rows": 154810,
+   "zero_row_files": 194,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nhl_games",
+     "folder": "three-way-score"
+    }
+   ]
+  },
+  {
+   "id": "nhl/games/total",
+   "sport": "NHL",
+   "family": "games",
+   "market": "total",
+   "market_id": 194,
+   "status": "CORE",
+   "date_start": "2021-01-01",
+   "date_end": "2026-11-26",
+   "files": 1612,
+   "rows": 184903,
+   "zero_row_files": 253,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nhl_games",
+     "folder": "total"
+    }
+   ]
+  },
+  {
+   "id": "nhl/props/assists",
+   "sport": "NHL",
+   "family": "props",
+   "market": "assists",
+   "market_id": 320,
+   "status": "CORE",
+   "date_start": "2022-10-01",
+   "date_end": "2026-11-26",
+   "files": 1150,
+   "rows": 1520631,
+   "zero_row_files": 207,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nhl",
+     "folder": "assists"
+    }
+   ]
+  },
+  {
+   "id": "nhl/props/blocked-shots",
+   "sport": "NHL",
+   "family": "props",
+   "market": "blocked-shots",
+   "market_id": 362,
+   "status": "FIX",
+   "date_start": "2022-10-01",
+   "date_end": "2026-11-26",
+   "files": 1150,
+   "rows": 280467,
+   "zero_row_files": 455,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nhl",
+     "folder": "blocked-shots"
+    }
+   ],
+   "reason": "Files complete from 2022-10-01 but content is mostly zero-row markers before 2026 (books rarely posted it). Pre-2026 is effectively no-panel.",
+   "repairs": [
+    "no-pre-2026-rows-at-read-time"
+   ],
+   "read_restriction": {
+    "earliest_date": "2026-01-01"
+   }
+  },
+  {
+   "id": "nhl/props/goals",
+   "sport": "NHL",
+   "family": "props",
+   "market": "goals",
+   "market_id": 318,
+   "status": "CORE",
+   "date_start": "2022-10-01",
+   "date_end": "2026-11-26",
+   "files": 1150,
+   "rows": 1627876,
+   "zero_row_files": 242,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nhl",
+     "folder": "goals"
+    }
+   ]
+  },
+  {
+   "id": "nhl/props/points",
+   "sport": "NHL",
+   "family": "props",
+   "market": "points",
+   "market_id": 319,
+   "status": "CORE",
+   "date_start": "2022-10-01",
+   "date_end": "2026-11-26",
+   "files": 1150,
+   "rows": 1494534,
+   "zero_row_files": 207,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nhl",
+     "folder": "points"
+    }
+   ]
+  },
+  {
+   "id": "nhl/props/saves",
+   "sport": "NHL",
+   "family": "props",
+   "market": "saves",
+   "market_id": 322,
+   "status": "FIX",
+   "date_start": "2022-10-01",
+   "date_end": "2026-11-26",
+   "files": 1150,
+   "rows": 200114,
+   "zero_row_files": 206,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nhl",
+     "folder": "saves"
+    }
+   ],
+   "reason": "Early years thin: Nov 2022 sample has 184 rows across 3 books (16 books by 2026). Usable only with era-aware depth gates / per-era book minimums."
+  },
+  {
+   "id": "nhl/props/shots",
+   "sport": "NHL",
+   "family": "props",
+   "market": "shots",
+   "market_id": 321,
+   "status": "CORE",
+   "date_start": "2022-10-01",
+   "date_end": "2026-11-26",
+   "files": 1150,
+   "rows": 1759181,
+   "zero_row_files": 205,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_nhl",
+     "folder": "shots"
+    }
+   ]
+  },
+  {
+   "id": "ufc/games/fight-distance",
+   "sport": "UFC",
+   "family": "games",
+   "market": "fight-distance",
+   "market_id": 240,
+   "status": "CORE",
+   "date_start": "2022-01-01",
+   "date_end": "2026-11-26",
+   "files": 772,
+   "rows": 42713,
+   "zero_row_files": 560,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ufc_games",
+     "folder": "fight-distance"
+    }
+   ]
+  },
+  {
+   "id": "ufc/games/fight-ending",
+   "sport": "UFC",
+   "family": "games",
+   "market": "fight-ending",
+   "market_id": 238,
+   "status": "CORE",
+   "date_start": "2022-01-01",
+   "date_end": "2026-11-26",
+   "files": 772,
+   "rows": 38350,
+   "zero_row_files": 563,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ufc_games",
+     "folder": "fight-ending"
+    }
+   ]
+  },
+  {
+   "id": "ufc/games/method-of-victory",
+   "sport": "UFC",
+   "family": "games",
+   "market": "method-of-victory",
+   "market_id": 239,
+   "status": "CORE",
+   "date_start": "2022-01-01",
+   "date_end": "2026-11-26",
+   "files": 772,
+   "rows": 106223,
+   "zero_row_files": 563,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ufc_games",
+     "folder": "method-of-victory"
+    }
+   ]
+  },
+  {
+   "id": "ufc/games/moneyline",
+   "sport": "UFC",
+   "family": "games",
+   "market": "moneyline",
+   "market_id": 237,
+   "status": "CORE",
+   "date_start": "2022-01-01",
+   "date_end": "2026-11-26",
+   "files": 772,
+   "rows": 44756,
+   "zero_row_files": 560,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ufc_games",
+     "folder": "moneyline"
+    }
+   ]
+  },
+  {
+   "id": "ufc/games/total-rounds",
+   "sport": "UFC",
+   "family": "games",
+   "market": "total-rounds",
+   "market_id": 241,
+   "status": "CORE",
+   "date_start": "2022-01-01",
+   "date_end": "2026-11-26",
+   "files": 772,
+   "rows": 37666,
+   "zero_row_files": 560,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_ufc_games",
+     "folder": "total-rounds"
+    }
+   ]
+  },
+  {
+   "id": "wnba/futures/6th-player",
+   "sport": "WNBA",
+   "family": "futures",
+   "market": "6th-player",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 585,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_wnba_futures",
+     "folder": "6th-player"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "wnba/futures/championship",
+   "sport": "WNBA",
+   "family": "futures",
+   "market": "championship",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 240,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_wnba_futures",
+     "folder": "championship"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "wnba/futures/defensive-player",
+   "sport": "WNBA",
+   "family": "futures",
+   "market": "defensive-player",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 469,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_wnba_futures",
+     "folder": "defensive-player"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "wnba/futures/improved",
+   "sport": "WNBA",
+   "family": "futures",
+   "market": "improved",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 493,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_wnba_futures",
+     "folder": "improved"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "wnba/futures/most-assists",
+   "sport": "WNBA",
+   "family": "futures",
+   "market": "most-assists",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 60,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_wnba_futures",
+     "folder": "most-assists"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "wnba/futures/most-rebounds",
+   "sport": "WNBA",
+   "family": "futures",
+   "market": "most-rebounds",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 54,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_wnba_futures",
+     "folder": "most-rebounds"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "wnba/futures/most-threes",
+   "sport": "WNBA",
+   "family": "futures",
+   "market": "most-threes",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 78,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_wnba_futures",
+     "folder": "most-threes"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "wnba/futures/mvp",
+   "sport": "WNBA",
+   "family": "futures",
+   "market": "mvp",
+   "market_id": null,
+   "status": "EXCLUDED",
+   "date_start": "2026-11-23",
+   "date_end": "2026-11-23",
+   "files": 1,
+   "rows": 658,
+   "zero_row_files": 0,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_wnba_futures",
+     "folder": "mvp"
+    }
+   ],
+   "reason": "Futures prefix: no historical prices exist (the backfill excluded all futures markets by design); contents are weekly snapshots from Nov 2026 forward only. Mistaking them for history would fabricate a price record."
+  },
+  {
+   "id": "wnba/games/moneyline",
+   "sport": "WNBA",
+   "family": "games",
+   "market": "moneyline",
+   "market_id": 371,
+   "status": "CORE",
+   "date_start": "2024-05-01",
+   "date_end": "2026-10-31",
+   "files": 552,
+   "rows": 27353,
+   "zero_row_files": 202,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_wnba_games",
+     "folder": "moneyline"
+    }
+   ]
+  },
+  {
+   "id": "wnba/games/spread",
+   "sport": "WNBA",
+   "family": "games",
+   "market": "spread",
+   "market_id": 373,
+   "status": "CORE",
+   "date_start": "2024-05-01",
+   "date_end": "2026-10-31",
+   "files": 552,
+   "rows": 27426,
+   "zero_row_files": 202,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_wnba_games",
+     "folder": "spread"
+    }
+   ]
+  },
+  {
+   "id": "wnba/games/team-total-points",
+   "sport": "WNBA",
+   "family": "games",
+   "market": "team-total-points",
+   "market_id": 374,
+   "status": "CORE",
+   "date_start": "2024-05-01",
+   "date_end": "2026-10-31",
+   "files": 552,
+   "rows": 25170,
+   "zero_row_files": 244,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_wnba_games",
+     "folder": "team-total-points"
+    }
+   ]
+  },
+  {
+   "id": "wnba/games/total",
+   "sport": "WNBA",
+   "family": "games",
+   "market": "total",
+   "market_id": 372,
+   "status": "CORE",
+   "date_start": "2024-05-01",
+   "date_end": "2026-10-31",
+   "files": 552,
+   "rows": 25696,
+   "zero_row_files": 202,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_wnba_games",
+     "folder": "total"
+    }
+   ]
+  },
+  {
+   "id": "wnba/props/assists",
+   "sport": "WNBA",
+   "family": "props",
+   "market": "assists",
+   "market_id": 391,
+   "status": "CORE",
+   "date_start": "2025-05-01",
+   "date_end": "2026-10-31",
+   "files": 368,
+   "rows": 82731,
+   "zero_row_files": 124,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_wnba",
+     "folder": "assists"
+    }
+   ]
+  },
+  {
+   "id": "wnba/props/blocks",
+   "sport": "WNBA",
+   "family": "props",
+   "market": "blocks",
+   "market_id": 392,
+   "status": "CORE",
+   "date_start": "2025-05-01",
+   "date_end": "2026-10-31",
+   "files": 368,
+   "rows": 2117,
+   "zero_row_files": 216,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_wnba",
+     "folder": "blocks"
+    }
+   ]
+  },
+  {
+   "id": "wnba/props/first-basket",
+   "sport": "WNBA",
+   "family": "props",
+   "market": "first-basket",
+   "market_id": 434,
+   "status": "CORE",
+   "date_start": "2025-05-01",
+   "date_end": "2026-10-31",
+   "files": 368,
+   "rows": 29675,
+   "zero_row_files": 280,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_wnba",
+     "folder": "first-basket"
+    }
+   ]
+  },
+  {
+   "id": "wnba/props/points",
+   "sport": "WNBA",
+   "family": "props",
+   "market": "points",
+   "market_id": 393,
+   "status": "CORE",
+   "date_start": "2025-05-01",
+   "date_end": "2026-10-31",
+   "files": 368,
+   "rows": 149371,
+   "zero_row_files": 124,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_wnba",
+     "folder": "points"
+    }
+   ]
+  },
+  {
+   "id": "wnba/props/points-assists",
+   "sport": "WNBA",
+   "family": "props",
+   "market": "points-assists",
+   "market_id": 394,
+   "status": "CORE",
+   "date_start": "2025-05-01",
+   "date_end": "2026-10-31",
+   "files": 368,
+   "rows": 56517,
+   "zero_row_files": 126,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_wnba",
+     "folder": "points-assists"
+    }
+   ]
+  },
+  {
+   "id": "wnba/props/points-assists-rebounds",
+   "sport": "WNBA",
+   "family": "props",
+   "market": "points-assists-rebounds",
+   "market_id": 396,
+   "status": "CORE",
+   "date_start": "2025-05-01",
+   "date_end": "2026-10-31",
+   "files": 368,
+   "rows": 71120,
+   "zero_row_files": 126,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_wnba",
+     "folder": "points-assists-rebounds"
+    }
+   ]
+  },
+  {
+   "id": "wnba/props/points-rebounds",
+   "sport": "WNBA",
+   "family": "props",
+   "market": "points-rebounds",
+   "market_id": 395,
+   "status": "CORE",
+   "date_start": "2025-05-01",
+   "date_end": "2026-10-31",
+   "files": 368,
+   "rows": 77613,
+   "zero_row_files": 126,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_wnba",
+     "folder": "points-rebounds"
+    }
+   ]
+  },
+  {
+   "id": "wnba/props/rebounds",
+   "sport": "WNBA",
+   "family": "props",
+   "market": "rebounds",
+   "market_id": 397,
+   "status": "CORE",
+   "date_start": "2025-05-01",
+   "date_end": "2026-10-31",
+   "files": 368,
+   "rows": 119176,
+   "zero_row_files": 125,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_wnba",
+     "folder": "rebounds"
+    }
+   ]
+  },
+  {
+   "id": "wnba/props/rebounds-assists",
+   "sport": "WNBA",
+   "family": "props",
+   "market": "rebounds-assists",
+   "market_id": 398,
+   "status": "CORE",
+   "date_start": "2025-05-01",
+   "date_end": "2026-10-31",
+   "files": 368,
+   "rows": 46610,
+   "zero_row_files": 126,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_wnba",
+     "folder": "rebounds-assists"
+    }
+   ]
+  },
+  {
+   "id": "wnba/props/steals",
+   "sport": "WNBA",
+   "family": "props",
+   "market": "steals",
+   "market_id": 399,
+   "status": "CORE",
+   "date_start": "2025-05-01",
+   "date_end": "2026-10-31",
+   "files": 368,
+   "rows": 3619,
+   "zero_row_files": 192,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_wnba",
+     "folder": "steals"
+    }
+   ]
+  },
+  {
+   "id": "wnba/props/steals-blocks",
+   "sport": "WNBA",
+   "family": "props",
+   "market": "steals-blocks",
+   "market_id": 400,
+   "status": "CORE",
+   "date_start": "2025-05-01",
+   "date_end": "2026-10-31",
+   "files": 368,
+   "rows": 2202,
+   "zero_row_files": 225,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_wnba",
+     "folder": "steals-blocks"
+    }
+   ]
+  },
+  {
+   "id": "wnba/props/threes",
+   "sport": "WNBA",
+   "family": "props",
+   "market": "threes",
+   "market_id": 390,
+   "status": "CORE",
+   "date_start": "2025-05-01",
+   "date_end": "2026-10-31",
+   "files": 368,
+   "rows": 80896,
+   "zero_row_files": 124,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_wnba",
+     "folder": "threes"
+    }
+   ]
+  },
+  {
+   "id": "wnba/props/turnovers",
+   "sport": "WNBA",
+   "family": "props",
+   "market": "turnovers",
+   "market_id": 401,
+   "status": "CORE",
+   "date_start": "2025-05-01",
+   "date_end": "2026-10-31",
+   "files": 368,
+   "rows": 8575,
+   "zero_row_files": 174,
+   "sources": [
+    {
+     "prefix": "Odds/bettingpros_wnba",
+     "folder": "turnovers"
+    }
+   ]
+  }
+ ]
+}

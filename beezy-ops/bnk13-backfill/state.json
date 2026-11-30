@@ -1,0 +1,27 @@
+{
+ "config": {
+  "cron_interval": "30m",
+  "estimated_requests_upper": 498535,
+  "max_requests_per_chunk": 150,
+  "max_seconds_per_chunk": 600,
+  "max_units_per_chunk": 80,
+  "pace_seconds_between_requests": 0.85,
+  "plan_end_date": "2026-11-18"
+ },
+ "requests_total": 191607,
+ "started": "2026-11-19T07:35:00Z",
+ "status": "complete",
+ "units_done": 140310,
+ "units_total": 140310,
+ "updated": "2026-11-28T02:29:04.679231+00:00",
+ "last_chunk": {
+  "units": 74,
+  "rows": 922,
+  "markers": 64,
+  "preexisting": 0,
+  "errors": 0,
+  "requests": 25,
+  "seconds": 44.5,
+  "stop_reason": "plan position reached"
+ }
+}

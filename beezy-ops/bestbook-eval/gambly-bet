@@ -1,0 +1,8 @@
+#!/bin/bash
+# gambly-bet — bet-time best-price routing lookup (RUL-20261129 Rank 1).
+# Wraps gambly_bet.py: best fee-adjusted price vs Luc's default book,
+# one exact row appended to ~/workspace/beezy/gambly-routing-log.jsonl.
+# Tape-only (no REST), so no API key is needed. Kill switch:
+# GAMBLY_ROUTING=off. No orders are ever placed by this tool.
+cd "$(dirname "$0")"
+exec "$HOME/.build1-venv/bin/python" gambly_bet.py "$@"

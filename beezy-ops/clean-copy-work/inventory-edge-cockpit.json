@@ -1,0 +1,1010 @@
+[
+ {
+  "f": "app/edge/cockpit.tsx",
+  "l": 38,
+  "kind": "jsx-text",
+  "s": "p.slug).filter((s): s is Exclude",
+  "ctx": "export const COCKPIT_SPORTS: CockpitSport[] = ['all', ...LIVE_SPORTS.map(p => p.slug).filter((s): s is Exclude<CockpitSport, 'all'> => s !== 'soccer')]"
+ },
+ {
+  "f": "app/edge/cockpit.tsx",
+  "l": 54,
+  "kind": "jsx-text",
+  "s": "line, Under: val",
+  "ctx": "/** Did the player clear the flagged side of the line in this game? (Over: val > line, Under: val < line.) */"
+ },
+ {
+  "f": "app/edge/cockpit.tsx",
+  "l": 109,
+  "kind": "jsx-text",
+  "s": "new Map",
+  "ctx": "const [ids] = useState(() => new Map<string, number | string>())"
+ },
+ {
+  "f": "app/edge/cockpit.tsx",
+  "l": 157,
+  "kind": "title",
+  "s": "No credible edge: fewer than 3 books price this line",
+  "ctx": "return <span className=\"mono rounded-[6px] border border-separator-border px-1.5 whitespace-nowrap inline-block text-text-secondary\" style={{ fontSize: size ==="
+ },
+ {
+  "f": "app/edge/cockpit.tsx",
+  "l": 334,
+  "kind": "jsx-text",
+  "s": "No book quotes were captured for this line.",
+  "ctx": "if (!quotes.length) return <NoData>No book quotes were captured for this line.</NoData>"
+ },
+ {
+  "f": "app/edge/cockpit.tsx",
+  "l": 389,
+  "kind": "jsx-text",
+  "s": "No game log is available for this player and stat yet. The line and price above are still live.",
+  "ctx": "{form && form.games.length ? <FormSparkline form={form} under={under} /> : <NoData>No game log is available for this player and stat yet. The line and price abo"
+ },
+ {
+  "f": "app/edge/cockpit.tsx",
+  "l": 391,
+  "kind": "title",
+  "s": "OPPORTUNITY AND VOLUME TREND",
+  "ctx": "{r.sport === 'nba' && (form && form.games.length ? <Panel title=\"OPPORTUNITY AND VOLUME TREND\" sub={form.usage_label ?? undefined}><UsageSparkline form={form} /"
+ },
+ {
+  "f": "app/edge/cockpit.tsx",
+  "l": 407,
+  "kind": "aria-label",
+  "s": "Close inspector",
+  "ctx": "<button onClick={onClose} className=\"btn btn-ghost cockpit-close self-start px-3 py-1.5 text-xs\" aria-label=\"Close inspector\">Close</button>"
+ },
+ {
+  "f": "app/edge/cockpit.tsx",
+  "l": 414,
+  "kind": "jsx-text",
+  "s": "Consensus Fair",
+  "ctx": "{fair && <> vs <b className=\"mono text-text-primary\">{fair}</b> Consensus Fair</>}"
+ },
+ {
+  "f": "app/edge/cockpit.tsx",
+  "l": 425,
+  "kind": "aria-label",
+  "s": "NBA research views",
+  "ctx": "<AriaTabList aria-label=\"NBA research views\" className=\"inline-flex gap-0.5 justify-self-start rounded-lg border border-separator-border bg-background-secondary"
+ },
+ {
+  "f": "app/edge/cockpit.tsx",
+  "l": 434,
+  "kind": "title",
+  "s": "TRENDS",
+  "ctx": "<Panel title=\"TRENDS\" sub={`${propStatLabel(r.stat)} \\u00b7 ${under ? 'Under' : 'Over'} ${r.line ?? ''}`}>"
+ },
+ {
+  "f": "app/edge/cockpit.tsx",
+  "l": 439,
+  "kind": "title",
+  "s": "SHOT CHART",
+  "ctx": "<Panel title=\"SHOT CHART\" sub=\"vs league\">"
+ },
+ {
+  "f": "app/edge/cockpit.tsx",
+  "l": 444,
+  "kind": "title",
+  "s": "MULTI-BOOK ODDS MATRIX",
+  "ctx": "<Panel title=\"MULTI-BOOK ODDS MATRIX\" sub={r.all_books ? `${onshoreQuotes(r.all_books).length} books` : undefined}>"
+ },
+ {
+  "f": "app/edge/cockpit.tsx",
+  "l": 454,
+  "kind": "jsx-text",
+  "s": "Statcast batted-ball charts are not built for this player today.",
+  "ctx": "? (mlbExtras ?? <NoData>Statcast batted-ball charts are not built for this player today.</NoData>)"
+ },
+ {
+  "f": "app/edge/cockpit.tsx",
+  "l": 455,
+  "kind": "jsx-text",
+  "s": "No volume history for this player yet.",
+  "ctx": ": form && form.games.length ? <UsageSparkline form={form} /> : <NoData>No volume history for this player yet.</NoData>}"
+ },
+ {
+  "f": "app/edge/cockpit.tsx",
+  "l": 458,
+  "kind": "title",
+  "s": "MULTI-BOOK ODDS MATRIX",
+  "ctx": "<Panel title=\"MULTI-BOOK ODDS MATRIX\" sub={r.all_books ? `${onshoreQuotes(r.all_books).length} books` : undefined}>"
+ },
+ {
+  "f": "app/edge/cockpit.tsx",
+  "l": 484,
+  "kind": "title",
+  "s": "A book is hanging this line well off the market and it passed the credibility gates",
+  "ctx": "{r.flag && <span className=\"ui-heading shrink-0 text-signal\" title=\"A book is hanging this line well off the market and it passed the credibility gates\">Flagged"
+ },
+ {
+  "f": "app/edge/cockpit.tsx",
+  "l": 485,
+  "kind": "title",
+  "s": "NFL, NHL and NBA output has no tested edge against prices",
+  "ctx": "{r.sport !== 'mlb' && <span className=\"ui-heading shrink-0 text-gold\" title=\"NFL, NHL and NBA output has no tested edge against prices\">Unvalidated</span>}"
+ },
+ {
+  "f": "app/edge/cockpit.tsx",
+  "l": 611,
+  "kind": "jsx-text",
+  "s": "Prop research is temporarily unavailable",
+  "ctx": "<div className=\"mb-1.5 text-body-semibold text-text-primary\">Prop research is temporarily unavailable</div>"
+ },
+ {
+  "f": "app/edge/cockpit.tsx",
+  "l": 621,
+  "kind": "aria-label",
+  "s": "Cockpit filters",
+  "ctx": "<section aria-label=\"Cockpit filters\" className=\"mb-3.5 grid gap-2.5\">"
+ },
+ {
+  "f": "app/edge/cockpit.tsx",
+  "l": 633,
+  "kind": "placeholder",
+  "s": "Search player or team",
+  "ctx": "<input type=\"search\" value={query} onChange={e => setQuery(e.target.value)} placeholder=\"Search player or team\" aria-label=\"Search player or team\""
+ },
+ {
+  "f": "app/edge/cockpit.tsx",
+  "l": 648,
+  "kind": "jsx-text",
+  "s": "No props match right now",
+  "ctx": "<div className=\"mb-1.5 text-body-semibold text-text-primary\">No props match right now</div>"
+ },
+ {
+  "f": "app/edge/cockpit.tsx",
+  "l": 655,
+  "kind": "aria-label",
+  "s": "Prop candidates",
+  "ctx": "<div role=\"list\" aria-label=\"Prop candidates\" onKeyDown={onListKeyDown} className=\"grid min-w-0 gap-2\">"
+ },
+ {
+  "f": "app/edge/cockpit.tsx",
+  "l": 662,
+  "kind": "aria-label",
+  "s": "Prop inspector",
+  "ctx": "<aside ref={detailRef} className={`cockpit-detail${drawer ? ' is-open' : ''}`} aria-label=\"Prop inspector\">"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 189,
+  "kind": "jsx-text",
+  "s": "Probable pitchers",
+  "ctx": "<div className=\"edge-ctx-k\">Probable pitchers</div>"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 215,
+  "kind": "jsx-text",
+  "s": "f3 + 0.3 ? 'trending up' : l3",
+  "ctx": "const trend = l3 > f3 + 0.3 ? 'trending up' : l3 < f3 - 0.3 ? 'cooling off' : 'holding steady'"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 222,
+  "kind": "jsx-text",
+  "s": "Cleared the",
+  "ctx": "? <>Cleared the <b>{rf.line}</b> line in <b>{overCount} of {games.length}</b>{' '}"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 222,
+  "kind": "jsx-text",
+  "s": "line in",
+  "ctx": "? <>Cleared the <b>{rf.line}</b> line in <b>{overCount} of {games.length}</b>{' '}"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 275,
+  "kind": "jsx-text",
+  "s": "Where the ball goes",
+  "ctx": "<div className=\"edge-ctx-k\">Where the ball goes</div>"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 324,
+  "kind": "jsx-text",
+  "s": "Quality of contact",
+  "ctx": "<div className=\"edge-ctx-k\">Quality of contact</div>"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 325,
+  "kind": "jsx-text",
+  "s": "off the bat,",
+  "ctx": "<Take><b>{verdict}</b> &mdash; averaging <span className=\"mono\">{avg.toFixed(1)} mph</span> off the bat, <b>{hardPct}%</b> hit hard.</Take>"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 325,
+  "kind": "jsx-text",
+  "s": "hit hard.",
+  "ctx": "<Take><b>{verdict}</b> &mdash; averaging <span className=\"mono\">{avg.toFixed(1)} mph</span> off the bat, <b>{hardPct}%</b> hit hard.</Take>"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 326,
+  "kind": "aria-label",
+  "s": "exit velocity versus launch angle",
+  "ctx": "<svg className=\"edge-viz\" viewBox={`0 0 ${W} ${H}`} role=\"img\" aria-label=\"exit velocity versus launch angle\">"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 349,
+  "kind": "jsx-text",
+  "s": "Exit velo (mph)",
+  "ctx": "transform={`rotate(-90 8 ${(y0 + y1) / 2})`} fill=\"#9a9aa3\">Exit velo (mph)</text>"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 350,
+  "kind": "jsx-text",
+  "s": "Launch angle &rarr;",
+  "ctx": "<text className=\"edge-axl\" x={(x0 + x1) / 2} y={H - 3} textAnchor=\"middle\" fill=\"#9a9aa3\">Launch angle &rarr;</text>"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 368,
+  "kind": "jsx-text",
+  "s": "Pitch arsenal &amp; velocity",
+  "ctx": "<div className=\"edge-ctx-k\">Pitch arsenal &amp; velocity</div>"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 369,
+  "kind": "jsx-text",
+  "s": "Leads with the",
+  "ctx": "<Take>Leads with the <b>{PITCH_NAME[top.pitch] ?? top.pitch}</b> at <span className=\"mono\">{top.mph.toFixed(1)} mph</span> &mdash; {tier}. {velo.length} pitches"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 402,
+  "kind": "jsx-text",
+  "s": "Release point",
+  "ctx": "<div className=\"edge-ctx-k\">Release point <span className=\"edge-ctx-dim\">(catcher&apos;s view)</span></div>"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 403,
+  "kind": "jsx-text",
+  "s": "Lets go at",
+  "ctx": "<Take>Lets go at <span className=\"mono\">{mz.toFixed(1)} ft</span> high, from the {side} &mdash; a repeatable slot.</Take>"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 435,
+  "kind": "jsx-text",
+  "s": "Pitch location",
+  "ctx": "<div className=\"edge-ctx-k\">Pitch location <span className=\"edge-ctx-dim\">(catcher&apos;s view)</span></div>"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 456,
+  "kind": "jsx-text",
+  "s": "more pitches",
+  "ctx": "<span>more pitches</span>"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 500,
+  "kind": "aria-label",
+  "s": "Matchup filter",
+  "ctx": "aria-label=\"Matchup filter\""
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 509,
+  "kind": "jsx-text",
+  "s": "All games",
+  "ctx": ": <span>All games</span>}"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 518,
+  "kind": "jsx-text",
+  "s": "All games",
+  "ctx": ">All games</AriaListBoxItem>"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 676,
+  "kind": "jsx-text",
+  "s": "model edge at this line",
+  "ctx": "<div className=\"edge-hero-label\">model edge at this line</div>"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 682,
+  "kind": "jsx-text",
+  "s": "Our model",
+  "ctx": "<span className=\"edge-read-k\">Our model</span>"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 687,
+  "kind": "jsx-text",
+  "s": "Live line",
+  "ctx": "<span className=\"edge-read-k\">Live line</span>"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 693,
+  "kind": "aria-label",
+  "s": "Live odds (American)",
+  "ctx": "aria-label=\"Live odds (American)\""
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 702,
+  "kind": "jsx-text",
+  "s": "Kelly stake",
+  "ctx": "<span className=\"edge-meta-k\">Kelly stake</span>"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 710,
+  "kind": "jsx-text",
+  "s": "Fair vs offered",
+  "ctx": "<span className=\"edge-meta-k\">Fair vs offered</span>"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 748,
+  "kind": "jsx-text",
+  "s": "Why we like it",
+  "ctx": "<div className=\"edge-why-h\">Why we like it</div>"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 948,
+  "kind": "jsx-text",
+  "s": "Prop Research",
+  "ctx": "<h1 className=\"edge-title\" title={showCockpit ? 'Price, recent form and volume for every flagged prop line, across sports.' : 'Our model probability vs the mark"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 950,
+  "kind": "jsx-text",
+  "s": "Updated hourly",
+  "ctx": "<span className=\"edge-live-dot\" /> Updated hourly <span className=\"edge-updated-time\">{updated}</span>"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 956,
+  "kind": "aria-label",
+  "s": "Sport",
+  "ctx": "<AriaTabList aria-label=\"Sport\" className=\"inline-flex max-w-full gap-0.5 overflow-x-auto rounded-lg border border-separator-border bg-background-secondary-defa"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 971,
+  "kind": "aria-label",
+  "s": "MLB view",
+  "ctx": "<div role=\"group\" aria-label=\"MLB view\" className=\"inline-flex gap-0.5 rounded-lg border border-separator-border bg-background-secondary-default p-[3px]\">"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 995,
+  "kind": "aria-label",
+  "s": "Today's slate summary",
+  "ctx": "<div className=\"edge-hud\" role=\"status\" aria-label=\"Today's slate summary\">"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 1002,
+  "kind": "jsx-text",
+  "s": "players scored",
+  "ctx": "<span className=\"edge-hud-k\">players scored</span>"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 1010,
+  "kind": "jsx-text",
+  "s": "edge &ge; 5%",
+  "ctx": "<span className=\"edge-hud-k\">edge &ge; 5%</span>"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 1015,
+  "kind": "jsx-text",
+  "s": "first pitch",
+  "ctx": "<span className=\"edge-hud-k\">first pitch</span>"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 1021,
+  "kind": "jsx-text",
+  "s": "line alerts",
+  "ctx": "<span className=\"edge-hud-k\">line alerts</span>"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 1025,
+  "kind": "title",
+  "s": "Jump to the top pick",
+  "ctx": "title=\"Jump to the top pick\">"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 1026,
+  "kind": "jsx-text",
+  "s": "top play",
+  "ctx": "<span className=\"edge-hud-k\">top play</span>"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 1037,
+  "kind": "aria-label",
+  "s": "Player or game props",
+  "ctx": "<AriaTabList aria-label=\"Player or game props\" className=\"edge-mode\">"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 1053,
+  "kind": "aria-label",
+  "s": "Position",
+  "ctx": "<select value={position} onChange={e => setPosition(e.target.value)} aria-label=\"Position\">"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 1061,
+  "kind": "aria-label",
+  "s": "Sort picks",
+  "ctx": "<select value={sortBy} onChange={e => setSortBy(e.target.value as SortKey)} aria-label=\"Sort picks\">"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 1063,
+  "kind": "jsx-text",
+  "s": "Start time",
+  "ctx": "<option value=\"time\">Start time</option>"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 1064,
+  "kind": "jsx-text",
+  "s": "Longest odds",
+  "ctx": "<option value=\"odds\">Longest odds</option>"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 1068,
+  "kind": "jsx-text",
+  "s": "Min edge",
+  "ctx": "<span>Min edge <strong>{minEdge}%</strong></span>"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 1070,
+  "kind": "aria-label",
+  "s": "Minimum edge",
+  "ctx": "onChange={e => setMinEdge(Number(e.target.value))} aria-label=\"Minimum edge\" />"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 1073,
+  "kind": "jsx-text",
+  "s": "Bankroll $",
+  "ctx": "<span className=\"edge-select-k\">Bankroll $</span>"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 1075,
+  "kind": "aria-label",
+  "s": "Bankroll",
+  "ctx": "onChange={e => setBankroll(Math.max(0, Number(e.target.value) || 0))} aria-label=\"Bankroll\" />"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 1077,
+  "kind": "placeholder",
+  "s": "Search player / team\\u2026",
+  "ctx": "<input className=\"edge-search\" type=\"search\" placeholder={'Search player / team\\u2026'}"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 1078,
+  "kind": "aria-label",
+  "s": "Search",
+  "ctx": "value={query} onChange={e => setQuery(e.target.value)} aria-label=\"Search\" />"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 1081,
+  "kind": "title",
+  "s": "On: only Kelly-qualified picks. Off: every player the model scored today.",
+  "ctx": "title=\"On: only Kelly-qualified picks. Off: every player the model scored today.\">Qualified</button>"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 1083,
+  "kind": "jsx-text",
+  "s": "Active only",
+  "ctx": "aria-pressed={hideInactive}>Active only</button>"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 1085,
+  "kind": "jsx-text",
+  "s": "Top 10",
+  "ctx": "aria-pressed={topOnly}>Top 10</button>"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 1111,
+  "kind": "jsx-text",
+  "s": "No model picks scored yet today.",
+  "ctx": "<p className=\"edge-empty-h\">No model picks scored yet today.</p>"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 1112,
+  "kind": "jsx-text",
+  "s": "The model card publishes after the ~11:00 AM CT run. Live +EV alerts are in the",
+  "ctx": "<p className=\"edge-empty-s\">The model card publishes after the ~11:00 AM CT run. Live +EV alerts are in the <a href=\"/ev\" className=\"edge-link\">Odds Terminal</a"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 1112,
+  "kind": "jsx-text",
+  "s": "Odds Terminal",
+  "ctx": "<p className=\"edge-empty-s\">The model card publishes after the ~11:00 AM CT run. Live +EV alerts are in the <a href=\"/ev\" className=\"edge-link\">Odds Terminal</a"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 1116,
+  "kind": "jsx-text",
+  "s": "No picks match these filters.",
+  "ctx": "<p className=\"edge-empty-h\">No picks match these filters.</p>"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 1117,
+  "kind": "jsx-text",
+  "s": "Loosen a filter, or see",
+  "ctx": "<p className=\"edge-empty-s\">Loosen a filter, or see <a href=\"/results\" className=\"edge-link\">recent results</a>.</p>"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 1117,
+  "kind": "jsx-text",
+  "s": "recent results",
+  "ctx": "<p className=\"edge-empty-s\">Loosen a filter, or see <a href=\"/results\" className=\"edge-link\">recent results</a>.</p>"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 1185,
+  "kind": "aria-label",
+  "s": "Bet slip",
+  "ctx": "<div className=\"edge-slip-wrap\" role=\"region\" aria-label=\"Bet slip\">"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 1193,
+  "kind": "title",
+  "s": "Open this pick",
+  "ctx": "title=\"Open this pick\">"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 1204,
+  "kind": "aria-label",
+  "s": "Remove from slip",
+  "ctx": "aria-label=\"Remove from slip\">&#10005;</button>"
+ },
+ {
+  "f": "app/edge/edge-client.tsx",
+  "l": 1222,
+  "kind": "jsx-text",
+  "s": "Clear all",
+  "ctx": "<button className=\"edge-slip-clear\" onClick={() => { setSlip({}); setSlipOpen(false) }}>Clear all</button>"
+ },
+ {
+  "f": "app/edge/loading.tsx",
+  "l": 6,
+  "kind": "aria-label",
+  "s": "Loading prop cockpit",
+  "ctx": "<div className=\"max-w-page mx-auto p-4\" aria-busy=\"true\" aria-label=\"Loading prop cockpit\">"
+ },
+ {
+  "f": "app/edge/shot-chart.tsx",
+  "l": 49,
+  "kind": "aria-label",
+  "s": "Field goals by zone against the league",
+  "ctx": "<table className=\"w-full border-collapse\" aria-label=\"Field goals by zone against the league\">"
+ },
+ {
+  "f": "app/edge/shot-chart.tsx",
+  "l": 70,
+  "kind": "aria-label",
+  "s": "Field goals by shot type against the league",
+  "ctx": "<table className=\"w-full border-collapse\" aria-label=\"Field goals by shot type against the league\">"
+ },
+ {
+  "f": "app/edge/shot-chart.tsx",
+  "l": 71,
+  "kind": "jsx-text",
+  "s": "Shot type",
+  "ctx": "<thead><tr><th className={TH}>Shot type</th><th className={TH}>FGA</th><th className={TH}>Share</th><th className={TH}>FG%</th><th className={TH}>Lg</th><th cla"
+ },
+ {
+  "f": "app/edge/shot-chart.tsx",
+  "l": 99,
+  "kind": "jsx-text",
+  "s": "points of FG% against the league average.",
+  "ctx": "{shift != null && <> Weighted by where {data.player.split(' ').slice(-1)[0]} shoots, its zones are worth <b style={{ color: diffColor(shift) }}>{signed1(shift)}"
+ },
+ {
+  "f": "app/edge/shot-chart.tsx",
+  "l": 102,
+  "kind": "jsx-text",
+  "s": "His share",
+  "ctx": "<thead><tr><th className={TH}>Zone</th><th className={TH}>His share</th><th className={TH}>{opp.team} allows</th><th className={TH}>Lg</th><th className={TH}>Di"
+ },
+ {
+  "f": "app/edge/shot-chart.tsx",
+  "l": 127,
+  "kind": "aria-label",
+  "s": "Shooting at home and away",
+  "ctx": "<table className=\"w-full border-collapse\" aria-label=\"Shooting at home and away\">"
+ },
+ {
+  "f": "app/edge/shot-chart.tsx",
+  "l": 171,
+  "kind": "aria-label",
+  "s": "Shooting by quarter",
+  "ctx": "<table className=\"mt-1 w-full border-collapse\" aria-label=\"Shooting by quarter\">"
+ },
+ {
+  "f": "app/edge/shot-chart.tsx",
+  "l": 204,
+  "kind": "aria-label",
+  "s": "Who scored the baskets he set up",
+  "ctx": "<table className=\"w-full border-collapse\" aria-label=\"Who scored the baskets he set up\">"
+ },
+ {
+  "f": "app/edge/shot-chart.tsx",
+  "l": 212,
+  "kind": "aria-label",
+  "s": "Share of his makes that were assisted, by zone",
+  "ctx": "<table className=\"w-full border-collapse\" aria-label=\"Share of his makes that were assisted, by zone\">"
+ },
+ {
+  "f": "app/edge/shot-chart.tsx",
+  "l": 296,
+  "kind": "jsx-text",
+  "s": "p &&",
+  "ctx": "{player.map(p => p && <circle key={p.i} cx={cx(p.i)} cy={y(p.v)} r=\"2.8\" fill={MAKE} />)}"
+ },
+ {
+  "f": "app/edge/shot-chart.tsx",
+  "l": 301,
+  "kind": "jsx-text",
+  "s": "League FG%",
+  "ctx": "<span><i style={{ display: 'inline-block', width: 12, height: 0, borderTop: '2px dashed #9ca3af', marginRight: 5, verticalAlign: 'middle' }} />League FG%</span>"
+ },
+ {
+  "f": "app/edge/shot-chart.tsx",
+  "l": 302,
+  "kind": "jsx-text",
+  "s": "Share of his attempts",
+  "ctx": "<span><i style={{ display: 'inline-block', width: 9, height: 9, background: '#2a3042', marginRight: 5 }} />Share of his attempts</span>"
+ },
+ {
+  "f": "app/edge/shot-chart.tsx",
+  "l": 303,
+  "kind": "jsx-text",
+  "s": "Axis: feet from the hoop, in 3-ft bins; points need 8+ attempts",
+  "ctx": "<span>Axis: feet from the hoop, in 3-ft bins; points need 8+ attempts</span>"
+ },
+ {
+  "f": "app/edge/shot-chart.tsx",
+  "l": 338,
+  "kind": "aria-label",
+  "s": "Season shooting summary",
+  "ctx": "<div className=\"mono flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-lg border border-separator-border bg-background-secondary-default px-3 py-2 text-body"
+ },
+ {
+  "f": "app/edge/shot-chart.tsx",
+  "l": 341,
+  "kind": "title",
+  "s": "Expected FG% prices each attempt at the league's FG% from that spot; shot-making is actual minus expected, in points",
+  "ctx": "<span title=\"Expected FG% prices each attempt at the league's FG% from that spot; shot-making is actual minus expected, in points\">"
+ },
+ {
+  "f": "app/edge/shot-chart.tsx",
+  "l": 365,
+  "kind": "aria-label",
+  "s": "Shot chart filters",
+  "ctx": "<div className=\"grid gap-1.5\" role=\"group\" aria-label=\"Shot chart filters\">"
+ },
+ {
+  "f": "app/edge/shot-chart.tsx",
+  "l": 368,
+  "kind": "jsx-text",
+  "s": "Last 10",
+  "ctx": "<Chip on={filters.last === 10} onClick={() => set({ last: filters.last === 10 ? null : 10 })}>Last 10</Chip>"
+ },
+ {
+  "f": "app/edge/shot-chart.tsx",
+  "l": 416,
+  "kind": "aria-label",
+  "s": "Shot chart view",
+  "ctx": "<div role=\"group\" aria-label=\"Shot chart view\" className=\"inline-flex flex-wrap gap-0.5 rounded-lg border border-separator-border bg-background-secondary-defaul"
+ },
+ {
+  "f": "app/edge/shot-chart.tsx",
+  "l": 425,
+  "kind": "aria-label",
+  "s": "Season",
+  "ctx": "<select aria-label=\"Season\" value={data.season} onChange={e => onSeason(Number(e.target.value))}"
+ },
+ {
+  "f": "app/edge/shot-chart.tsx",
+  "l": 457,
+  "kind": "aria-label",
+  "s": "Colour the hexes by",
+  "ctx": "<select aria-label=\"Colour the hexes by\" value={metric} onChange={e => setMetric(e.target.value as HexMetric)}"
+ },
+ {
+  "f": "app/edge/shot-chart.tsx",
+  "l": 485,
+  "kind": "title",
+  "s": "Baskets he set up",
+  "ctx": "{shown === 'assists' && data.assists && <Section title=\"Baskets he set up\"><AssistTables data={data} /></Section>}"
+ },
+ {
+  "f": "app/edge/shot-chart.tsx",
+  "l": 486,
+  "kind": "title",
+  "s": "By distance",
+  "ctx": "<Section title=\"By distance\"><DistanceChart data={data} /></Section>"
+ },
+ {
+  "f": "app/edge/shot-chart.tsx",
+  "l": 487,
+  "kind": "title",
+  "s": "By quarter",
+  "ctx": "<Section title=\"By quarter\" sub=\"field-goal points only\"><QuarterTable data={data} /></Section>"
+ },
+ {
+  "f": "app/edge/shot-chart.tsx",
+  "l": 488,
+  "kind": "title",
+  "s": "Zones",
+  "ctx": "<Section title=\"Zones\" sub={`${data.label} \\u00b7 league = all players`}><ZoneTable data={data} /></Section>"
+ },
+ {
+  "f": "app/edge/shot-chart.tsx",
+  "l": 489,
+  "kind": "title",
+  "s": "Shot types",
+  "ctx": "<Section title=\"Shot types\"><GroupTable data={data} /></Section>"
+ },
+ {
+  "f": "app/edge/shot-chart.tsx",
+  "l": 490,
+  "kind": "title",
+  "s": "Opponent defence",
+  "ctx": "{data.opponent && <Section title=\"Opponent defence\"><OpponentTable data={data} /></Section>}"
+ },
+ {
+  "f": "app/edge/shot-chart.tsx",
+  "l": 491,
+  "kind": "title",
+  "s": "Home and away",
+  "ctx": "<Section title=\"Home and away\"><VenueTable data={data} /></Section>"
+ },
+ {
+  "f": "app/edge/shot-chart.tsx",
+  "l": 520,
+  "kind": "jsx-text",
+  "s": "Loading shot chart...",
+  "ctx": "if (res == null) return <div className=\"py-1.5 text-body-2-regular text-text-secondary\" role=\"status\">Loading shot chart...</div>"
+ },
+ {
+  "f": "app/edge/shot-chart.tsx",
+  "l": 521,
+  "kind": "jsx-text",
+  "s": "The shot chart could not be loaded. The line and price above are still live.",
+  "ctx": "if (res === 'error') return <div className=\"py-1.5 text-body-2-regular text-text-secondary\">The shot chart could not be loaded. The line and price above are sti"
+ },
+ {
+  "f": "app/edge/shot-chart.tsx",
+  "l": 522,
+  "kind": "jsx-text",
+  "s": "Shot charts are part of full NBA prop research.",
+  "ctx": "if (res.status === 'locked') return <div className=\"py-1.5 text-body-2-regular text-text-secondary\">Shot charts are part of full NBA prop research.</div>"
+ },
+ {
+  "f": "app/edge/shot-views.tsx",
+  "l": 151,
+  "kind": "aria-label",
+  "s": "Colour scale, share of attempts",
+  "ctx": "<span className=\"inline-flex items-center gap-[3px]\" aria-label=\"Colour scale, share of attempts\">"
+ },
+ {
+  "f": "app/edge/shot-views.tsx",
+  "l": 152,
+  "kind": "jsx-text",
+  "s": "Fewer shots",
+  "ctx": "<span className=\"mr-1\">Fewer shots</span>"
+ },
+ {
+  "f": "app/edge/shot-views.tsx",
+  "l": 162,
+  "kind": "aria-label",
+  "s": "Cell size shows how often the player shoots from there",
+  "ctx": "<span className=\"inline-flex items-center gap-1\" aria-label=\"Cell size shows how often the player shoots from there\">"
+ },
+ {
+  "f": "app/edge/trends.tsx",
+  "l": 89,
+  "kind": "jsx-text",
+  "s": "Not enough games in this window.",
+  "ctx": "if (shown.length < 2) return <div className=\"py-1.5 text-body-2-regular text-text-secondary\">Not enough games in this window.</div>"
+ },
+ {
+  "f": "app/edge/trends.tsx",
+  "l": 144,
+  "kind": "jsx-text",
+  "s": "L5 avg",
+  "ctx": "{rolling && <span><i style={{ display: 'inline-block', width: 12, height: 2, background: SKY, marginRight: 5, verticalAlign: 'middle' }} />L5 avg</span>}"
+ },
+ {
+  "f": "app/edge/trends.tsx",
+  "l": 145,
+  "kind": "jsx-text",
+  "s": "L10 avg",
+  "ctx": "{rolling && <span><i style={{ display: 'inline-block', width: 12, height: 2, background: AMBER, marginRight: 5, verticalAlign: 'middle' }} />L10 avg</span>}"
+ },
+ {
+  "f": "app/edge/trends.tsx",
+  "l": 156,
+  "kind": "jsx-text",
+  "s": "Needs at least 8 games in the window.",
+  "ctx": "if (!h || vals.length < 8) return <div className=\"py-1.5 text-body-2-regular text-text-secondary\">Needs at least 8 games in the window.</div>"
+ },
+ {
+  "f": "app/edge/trends.tsx",
+  "l": 195,
+  "kind": "jsx-text",
+  "s": "Needs at least 8 games in the window.",
+  "ctx": "if (pts.length < 8) return <div className=\"py-1.5 text-body-2-regular text-text-secondary\">Needs at least 8 games in the window.</div>"
+ },
+ {
+  "f": "app/edge/trends.tsx",
+  "l": 211,
+  "kind": "jsx-text",
+  "s": "line ? GOOD : line != null && (g.val as number)",
+  "ctx": "{pts.map((g, i) => <circle key={i} cx={sx(g.min as number)} cy={sy(g.val as number)} r=\"3\" fill={line != null && (g.val as number) > line ? GOOD : line != null "
+ },
+ {
+  "f": "app/edge/trends.tsx",
+  "l": 215,
+  "kind": "jsx-text",
+  "s": "Each extra minute is worth about",
+  "ctx": "? <>Each extra minute is worth about <b>{fit.slope.toFixed(2)}</b> {label.toLowerCase()} here (correlation {fit.r.toFixed(2)}, {fit.n} games); minutes explain {"
+ },
+ {
+  "f": "app/edge/trends.tsx",
+  "l": 227,
+  "kind": "aria-label",
+  "s": "Splits for the market",
+  "ctx": "<table className=\"w-full border-collapse\" aria-label=\"Splits for the market\">"
+ },
+ {
+  "f": "app/edge/trends.tsx",
+  "l": 249,
+  "kind": "jsx-text",
+  "s": "No rotation teammate has missed enough of his games to compare.",
+  "ctx": "if (!rows.length) return <div className=\"py-1.5 text-body-2-regular text-text-secondary\">No rotation teammate has missed enough of his games to compare.</div>"
+ },
+ {
+  "f": "app/edge/trends.tsx",
+  "l": 252,
+  "kind": "aria-label",
+  "s": "His numbers when a teammate sat out",
+  "ctx": "<table className=\"w-full border-collapse\" aria-label=\"His numbers when a teammate sat out\">"
+ },
+ {
+  "f": "app/edge/trends.tsx",
+  "l": 253,
+  "kind": "jsx-text",
+  "s": "Teammate out",
+  "ctx": "<thead><tr><th className={TH}>Teammate out</th><th className={TH}>G out</th><th className={TH}>With</th><th className={TH}>Without</th><th className={TH}>Min</t"
+ },
+ {
+  "f": "app/edge/trends.tsx",
+  "l": 253,
+  "kind": "jsx-text",
+  "s": "G out",
+  "ctx": "<thead><tr><th className={TH}>Teammate out</th><th className={TH}>G out</th><th className={TH}>With</th><th className={TH}>Without</th><th className={TH}>Min</t"
+ },
+ {
+  "f": "app/edge/trends.tsx",
+  "l": 284,
+  "kind": "aria-label",
+  "s": "What the stat tracks game to game",
+  "ctx": "<table className=\"w-full border-collapse\" aria-label=\"What the stat tracks game to game\">"
+ },
+ {
+  "f": "app/edge/trends.tsx",
+  "l": 285,
+  "kind": "jsx-text",
+  "s": "Last 5",
+  "ctx": "<thead><tr><th className={TH}>Driver</th><th className={TH}>Corr</th><th className={TH}>Last 5</th><th className={TH}>Season</th><th className={TH}>z</th></tr><"
+ },
+ {
+  "f": "app/edge/trends.tsx",
+  "l": 325,
+  "kind": "aria-label",
+  "s": "Sample summary",
+  "ctx": "<div className=\"mono flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-lg border border-separator-border bg-background-secondary-default px-3 py-2 text-body"
+ },
+ {
+  "f": "app/edge/trends.tsx",
+  "l": 331,
+  "kind": "aria-label",
+  "s": "Sample window",
+  "ctx": "<div role=\"group\" aria-label=\"Sample window\" className=\"flex flex-wrap items-center gap-1.5\">"
+ },
+ {
+  "f": "app/edge/trends.tsx",
+  "l": 336,
+  "kind": "title",
+  "s": "Game log vs line",
+  "ctx": "<Section title=\"Game log vs line\" sub={`${data.n_loaded} games loaded since ${first ?? ''}`}>"
+ },
+ {
+  "f": "app/edge/trends.tsx",
+  "l": 339,
+  "kind": "title",
+  "s": "Against the line",
+  "ctx": "<Section title=\"Against the line\"><SummaryStrip data={data} under={under} /></Section>"
+ },
+ {
+  "f": "app/edge/trends.tsx",
+  "l": 340,
+  "kind": "title",
+  "s": "Distribution",
+  "ctx": "<Section title=\"Distribution\" sub={`${sample.n} games`}><Distribution games={gs} line={data.line} under={under} label={data.label} /></Section>"
+ },
+ {
+  "f": "app/edge/trends.tsx",
+  "l": 341,
+  "kind": "title",
+  "s": "Splits",
+  "ctx": "<Section title=\"Splits\" sub={`${data.scope === 'two_seasons' ? 'both seasons loaded' : data.scope}`}><SplitsTable data={data} under={under} /></Section>"
+ },
+ {
+  "f": "app/edge/trends.tsx",
+  "l": 342,
+  "kind": "title",
+  "s": "Minutes and production",
+  "ctx": "<Section title=\"Minutes and production\" sub={`${gs.filter(g => g.min != null).length} games`}><MinutesScatter games={gs} line={data.line} label={data.label} l5M"
+ },
+ {
+  "f": "app/edge/trends.tsx",
+  "l": 343,
+  "kind": "title",
+  "s": "When a teammate sits",
+  "ctx": "<Section title=\"When a teammate sits\"><TeammateTable data={data} /></Section>"
+ },
+ {
+  "f": "app/edge/trends.tsx",
+  "l": 344,
+  "kind": "title",
+  "s": "What drives the variance",
+  "ctx": "<Section title=\"What drives the variance\"><DriversTable data={data} /></Section>"
+ },
+ {
+  "f": "app/edge/trends.tsx",
+  "l": 376,
+  "kind": "jsx-text",
+  "s": "Loading trends...",
+  "ctx": "if (res == null) return <div className=\"py-1.5 text-body-2-regular text-text-secondary\" role=\"status\">Loading trends...</div>"
+ }
+]

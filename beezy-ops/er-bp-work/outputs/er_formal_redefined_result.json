@@ -1,0 +1,201 @@
+{
+ "amendment": "gate-set redefinition, Nov 19, 2026 (see memo)",
+ "panels": {
+  "bettingpros": {
+   "gate_set": [
+    "DraftKings",
+    "BetMGM",
+    "Caesars",
+    "Hard Rock Bet",
+    "Fanatics"
+   ],
+   "gate_encoding": {
+    "DraftKings": 68,
+    "BetMGM": 75,
+    "Caesars": 123,
+    "Hard Rock Bet": 71,
+    "Fanatics": 49
+   },
+   "depth_amended_set_per_pitcher_game": {
+    "0": 6,
+    "1": 98,
+    "2": 1854,
+    "3": 4479,
+    "4": 2117,
+    "5": 3484
+   },
+   "pitcher_games": 12038,
+   "min_books_1_accounting": {
+    "min_books": 1,
+    "panel_counts": {
+     "rows_in": 122058,
+     "not_main_or_side": 0,
+     "not_real_book": 35460,
+     "book_not_two_sided": 0,
+     "rows_pre_gate": 12032,
+     "below_min_books": 0
+    },
+    "panel_rows": 12032,
+    "settle_counts": {
+     "unresolved": 265,
+     "ambiguous": 0,
+     "team_mismatch": 377,
+     "push": 0,
+     "settled": 11390,
+     "void_dnp": 0
+    },
+    "settled_rows": 11390,
+    "settled_by_season": {
+     "2024": 4305,
+     "2025": 4615,
+     "2026": 2470
+    },
+    "panel_by_season": {
+     "2024": 4568,
+     "2025": 4852,
+     "2026": 2612
+    },
+    "line_distribution": {
+     "0.5": 112,
+     "1.5": 2592,
+     "2.5": 8095,
+     "3.5": 578,
+     "4.5": 13
+    },
+    "over_rate": 0.46707638279192276,
+    "mean_actual_er": 2.452326602282704
+   },
+   "formal_min_books_4": {
+    "min_books": 4,
+    "panel_counts": {
+     "rows_in": 122058,
+     "not_main_or_side": 0,
+     "not_real_book": 35460,
+     "book_not_two_sided": 0,
+     "rows_pre_gate": 12032,
+     "below_min_books": 6430
+    },
+    "panel_rows": 5602,
+    "settle_counts": {
+     "unresolved": 58,
+     "ambiguous": 0,
+     "team_mismatch": 172,
+     "push": 0,
+     "settled": 5372,
+     "void_dnp": 0
+    },
+    "settled_rows": 5372,
+    "settled_by_season": {
+     "2025": 2975,
+     "2026": 2397
+    },
+    "panel_by_season": {
+     "2025": 3094,
+     "2026": 2508
+    },
+    "n_oos_pre_floor": 2947,
+    "metrics": {
+     "n_oos": 2947,
+     "n_dates": 146,
+     "c": 0.3057315920202556,
+     "t_c": 1.0366621326399215,
+     "d_ll_blend": 0.001265547393769495,
+     "d_ll_model": 0.0012609370770430006,
+     "ece_blend": 0.0338909247482638,
+     "med_roi": 0.0014005157596301936,
+     "n_gated": 86,
+     "model_best_roi": 0.08704823828154526,
+     "model_best_n": 290,
+     "control_best_roi": 0.27417240099867823,
+     "control_best_n": 302,
+     "ctrl_sub_roi": -0.18712416271713297
+    },
+    "verdict": "insufficient_data",
+    "verdict_reasons": [
+     "n_oos=2947 (floor 1000), dates=146 (floor 40), gated=86 (floor 250)"
+    ],
+    "line_distribution": {
+     "0.5": 73,
+     "1.5": 1311,
+     "2.5": 3724,
+     "3.5": 256,
+     "4.5": 8
+    },
+    "over_rate": 0.46686522710349965,
+    "mean_actual_er": 2.462025316455696
+   }
+  },
+  "actionnetwork": {
+   "gate_set": [
+    "DraftKings (68)",
+    "BetMGM (75)",
+    "bet365 (79)",
+    "Caesars (123)"
+   ],
+   "raw_book_ids_in_feed": [
+    15,
+    30,
+    68,
+    75,
+    79,
+    123
+   ],
+   "note": "Amended AN set's ids are all native members of the screen's REAL_BOOKS; ids 15/30 are the consensus/opening series (not books) and 69/71/49 contribute zero rows, so this unmodified-screen run is the amended-gate run.",
+   "formal_min_books_4": {
+    "min_books": 4,
+    "panel_counts": {
+     "rows_in": 48375,
+     "not_main_or_side": 0,
+     "not_real_book": 27058,
+     "book_not_two_sided": 117,
+     "rows_pre_gate": 7026,
+     "below_min_books": 6994
+    },
+    "panel_rows": 32,
+    "settle_counts": {
+     "unresolved": 0,
+     "ambiguous": 0,
+     "team_mismatch": 1,
+     "push": 0,
+     "settled": 31,
+     "void_dnp": 0
+    },
+    "settled_rows": 31,
+    "settled_by_season": {
+     "2025": 31
+    },
+    "panel_by_season": {
+     "2025": 32
+    },
+    "n_oos_pre_floor": 0,
+    "metrics": {
+     "n_oos": 0,
+     "n_dates": 0,
+     "c": null,
+     "t_c": null,
+     "d_ll_blend": null,
+     "d_ll_model": null,
+     "ece_blend": null,
+     "med_roi": null,
+     "n_gated": 0,
+     "model_best_roi": null,
+     "model_best_n": 0,
+     "control_best_roi": null,
+     "control_best_n": 0,
+     "ctrl_sub_roi": null
+    },
+    "verdict": "insufficient_data",
+    "verdict_reasons": [
+     "n_oos=0 (floor 1000), dates=0 (floor 40), gated=0 (floor 250)"
+    ],
+    "line_distribution": {
+     "1.5": 5,
+     "2.5": 25,
+     "3.5": 1
+    },
+    "over_rate": 0.4838709677419355,
+    "mean_actual_er": 2.903225806451613
+   }
+  }
+ }
+}

@@ -1,0 +1,203 @@
+{
+ "enumerated": {
+  "open_mve_total_first_pages": 400,
+  "open_sports_combos": 202,
+  "open_sports_combos_with_volume": 0,
+  "settled_sports_combos_3d_with_volume": 0
+ },
+ "results": {
+  "open": [
+   {
+    "ticker": "KXMVECROSSCATEGORY-S2026DWXJVPD6AXLN7VR3-LK7RK4Z44",
+    "http": 200,
+    "readable": true,
+    "yes_levels": 0,
+    "yes_contracts": 0.0,
+    "best_yes_bid": null,
+    "no_levels": 0,
+    "no_contracts": 0.0,
+    "best_no_bid": null,
+    "raw_keys": [
+     "no_dollars",
+     "yes_dollars"
+    ],
+    "volume_fp": "0.00",
+    "open_interest_fp": "0.00",
+    "n_legs": 11,
+    "status": "active"
+   },
+   {
+    "ticker": "KXMVECROSSCATEGORY-S2026ZHCJKVVEPJT557WO-TF5MUFXZV",
+    "http": 200,
+    "readable": true,
+    "yes_levels": 0,
+    "yes_contracts": 0.0,
+    "best_yes_bid": null,
+    "no_levels": 0,
+    "no_contracts": 0.0,
+    "best_no_bid": null,
+    "raw_keys": [
+     "no_dollars",
+     "yes_dollars"
+    ],
+    "volume_fp": "0.00",
+    "open_interest_fp": "0.00",
+    "n_legs": 4,
+    "status": "active"
+   },
+   {
+    "ticker": "KXMVECROSSCATEGORY-S2026XZCQ5EZAC72COA44-EPUVFAW42",
+    "http": 200,
+    "readable": true,
+    "yes_levels": 0,
+    "yes_contracts": 0.0,
+    "best_yes_bid": null,
+    "no_levels": 0,
+    "no_contracts": 0.0,
+    "best_no_bid": null,
+    "raw_keys": [
+     "no_dollars",
+     "yes_dollars"
+    ],
+    "volume_fp": "0.00",
+    "open_interest_fp": "0.00",
+    "n_legs": 3,
+    "status": "active"
+   },
+   {
+    "ticker": "KXMVECROSSCATEGORY0-S20262RLZUSKQP5LVJ5NM-QYW6MLZCP",
+    "http": 200,
+    "readable": true,
+    "yes_levels": 0,
+    "yes_contracts": 0.0,
+    "best_yes_bid": null,
+    "no_levels": 0,
+    "no_contracts": 0.0,
+    "best_no_bid": null,
+    "raw_keys": [
+     "no_dollars",
+     "yes_dollars"
+    ],
+    "volume_fp": "0.00",
+    "open_interest_fp": "0.00",
+    "n_legs": 5,
+    "status": "active"
+   },
+   {
+    "ticker": "KXMVECROSSCATEGORY-S2026LHYDB5PWO6AROYIR-CIQC4GZSM",
+    "http": 200,
+    "readable": true,
+    "yes_levels": 0,
+    "yes_contracts": 0.0,
+    "best_yes_bid": null,
+    "no_levels": 0,
+    "no_contracts": 0.0,
+    "best_no_bid": null,
+    "raw_keys": [
+     "no_dollars",
+     "yes_dollars"
+    ],
+    "volume_fp": "0.00",
+    "open_interest_fp": "0.00",
+    "n_legs": 5,
+    "status": "active"
+   },
+   {
+    "ticker": "KXMVECROSSCATEGORY-S2026JEX2SMRUOZWQ7M4F-N647QFM7Q",
+    "http": 200,
+    "readable": true,
+    "yes_levels": 0,
+    "yes_contracts": 0.0,
+    "best_yes_bid": null,
+    "no_levels": 0,
+    "no_contracts": 0.0,
+    "best_no_bid": null,
+    "raw_keys": [
+     "no_dollars",
+     "yes_dollars"
+    ],
+    "volume_fp": "0.00",
+    "open_interest_fp": "0.00",
+    "n_legs": 4,
+    "status": "active"
+   },
+   {
+    "ticker": "KXMVECROSSCATEGORY-S2026EA4YMEPKYVFGZLJO-MN6XG7KCE",
+    "http": 200,
+    "readable": true,
+    "yes_levels": 0,
+    "yes_contracts": 0.0,
+    "best_yes_bid": null,
+    "no_levels": 0,
+    "no_contracts": 0.0,
+    "best_no_bid": null,
+    "raw_keys": [
+     "no_dollars",
+     "yes_dollars"
+    ],
+    "volume_fp": "0.00",
+    "open_interest_fp": "0.00",
+    "n_legs": 10,
+    "status": "active"
+   },
+   {
+    "ticker": "KXMVECROSSCATEGORY-S2026T5ZFSVRSKP4VT262-DFHVKFZML",
+    "http": 200,
+    "readable": true,
+    "yes_levels": 0,
+    "yes_contracts": 0.0,
+    "best_yes_bid": null,
+    "no_levels": 0,
+    "no_contracts": 0.0,
+    "best_no_bid": null,
+    "raw_keys": [
+     "no_dollars",
+     "yes_dollars"
+    ],
+    "volume_fp": "0.00",
+    "open_interest_fp": "0.00",
+    "n_legs": 4,
+    "status": "active"
+   },
+   {
+    "ticker": "KXMVECROSSCATEGORY-S2026BFPJZSA6WSLD6MFS-7WJN52JE4",
+    "http": 200,
+    "readable": true,
+    "yes_levels": 0,
+    "yes_contracts": 0.0,
+    "best_yes_bid": null,
+    "no_levels": 0,
+    "no_contracts": 0.0,
+    "best_no_bid": null,
+    "raw_keys": [
+     "no_dollars",
+     "yes_dollars"
+    ],
+    "volume_fp": "0.00",
+    "open_interest_fp": "0.00",
+    "n_legs": 12,
+    "status": "active"
+   },
+   {
+    "ticker": "KXMVECROSSCATEGORY-S2026K2WLOSG5NT6QHJ6Z-BP3ODTNBM",
+    "http": 200,
+    "readable": true,
+    "yes_levels": 0,
+    "yes_contracts": 0.0,
+    "best_yes_bid": null,
+    "no_levels": 0,
+    "no_contracts": 0.0,
+    "best_no_bid": null,
+    "raw_keys": [
+     "no_dollars",
+     "yes_dollars"
+    ],
+    "volume_fp": "0.00",
+    "open_interest_fp": "0.00",
+    "n_legs": 9,
+    "status": "active"
+   }
+  ],
+  "settled": []
+ }
+}
