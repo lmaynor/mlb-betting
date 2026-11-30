@@ -23,9 +23,13 @@ From this baseline forward, changes land as branches and pull requests in
 `lmaynor/mlb-betting` (see GIT-WORKFLOW.md).
 
 What is deliberately NOT in git (see .gitignore): banked data tapes and bulk
-data (~17 GB of the working tree), logs, runtime state, caches, the two
-embedded repos (sog-work/repo, recorder-watchdog — each governed by its own
-git history), and any file carrying credential material. One file,
+data (~17 GB of the working tree), logs, runtime state, caches, the embedded
+third-party clone (sog-work/repo, governed by its own git history), and any
+file carrying credential material. The recorder-watchdog was absorbed into
+this tree as plain files on 2026-11-30 per the owner's decision; it had been
+a standalone repo with no remote and no commits, so nothing of its history
+was lost in the absorption (its runtime state.json and __pycache__ stay out,
+per the same boundary). One file,
 `mlb_schedulers_fresh_2026-11-16.json`, was withheld at baseline because a
 scheduler snapshot inside it embeds a literal API-key header value; it stays
 on disk in the working copy, untouched, and is named in .gitignore.
