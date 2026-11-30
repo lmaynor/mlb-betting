@@ -1,0 +1,53 @@
+files26=4276 files27=966
+seg1: n=2216 unique=2216 min=1 max=2216 missing=[] missing_count=0 dup=0
+seg2: n=3026 unique=3026 min=1 max=3026 missing=[] missing_count=0 dup=0
+parse_errors 0
+run_headers [(1795665531.643106, '7a00c81', '035906_00001.jsonl'), (1795704652.230187, 'dc41919', '145107_00001.jsonl')]
+kinds_all_window {'run': 2, 'rfq': 95801, 'followup': 95740} total_window 191543
+outside_window {'rfq': 1781, 'followup': 1793}
+--- SEG1 ---
+ kinds {'run': 1, 'rfq': 33584, 'followup': 39599}
+ ts range 1795665531.643106 1795702542.6476774 2026-11-26T03:58:51.643106+00:00 2026-11-26T14:15:42.647677+00:00
+ rfq_total 33584 in_denom {'True': 20973, 'False': 12611} preview {'False': 21865, 'True': 11719}
+ primary_class {} primary_present 0 leg_quotes_present 0
+ excluded_series_class {'none': 32066, 'KXNCAAFGAME': 1491, 'KXNBA1Q': 27}
+ disposition {}
+ creator_flagged {'False': 33584}
+ flag_names top []
+ fires 2544 nan 0 auth_ev 5667 exchange_inactive 0
+ chunk count in window-ish 2049 top gaps (sec, prevfile, nextfile):
+   1229.1s  085524_01079.jsonl -> 091554_01080.jsonl
+   257.3s  082635_00987.jsonl -> 083050_00988.jsonl
+   94.8s  135433_02137.jsonl -> 135626_02144.jsonl
+   79.5s  125434_01908.jsonl -> 125610_01914.jsonl
+   77.6s  134859_02116.jsonl -> 135031_02122.jsonl
+   64.1s  134330_02095.jsonl -> 134448_02100.jsonl
+   64.0s  133352_02058.jsonl -> 133509_02063.jsonl
+   63.9s  135656_02146.jsonl -> 135814_02151.jsonl
+   62.1s  135152_02127.jsonl -> 135310_02132.jsonl
+   61.9s  132201_02013.jsonl -> 132319_02018.jsonl
+--- SEG2 ---
+ kinds {'rfq': 62217, 'run': 1, 'followup': 56141}
+ ts range 1795696911.6573005 1795752051.5397696 2026-11-26T12:41:51.657300+00:00 2026-11-27T04:00:51.539770+00:00
+ rfq_total 62217 in_denom {'False': 21807, 'True': 40410} preview {'False': 42492, 'True': 19725}
+ primary_class {'DENOMINATOR': 36944, 'EX_PREVIEW_10': 16284, 'EX_EXCLUDED_SERIES': 2940} primary_present 56168 leg_quotes_present 56168
+ excluded_series_class {'KXNCAAFGAME': 3229, 'none': 58976, 'both': 1, 'KXNBA1Q': 11}
+ disposition {'DENOM_NOT_FIRED': 32762, 'EX_PREVIEW_10': 16284, 'EX_EXCLUDED_SERIES': 2940, 'ADMITTED_FIRE': 2906, 'FIRE_BOUNDED_OVER_CAP': 1276}
+ creator_flagged {'False': 62217}
+ flag_names top [('UNMAPPED_ANY', 44760), ('SHADOW_ELIGIBLE', 43004), ('UNMAPPED_ALL', 33872), ('PREVIEW_10', 17304), ('MICRO_COST', 9481), ('SGP_CORRELATED', 6626), ('EXCLUDED_SERIES', 2940), ('NON_SPORTS', 1889), ('DUP_COMBO', 1630), ('EMPTY_HASH_CREATOR', 1218), ('BATCH_EXEMPT', 1218), ('NON_COMBO', 1191)]
+ fires 7262 nan 0 auth_ev 15288 exchange_inactive 0
+ chunk count in window-ish 3105 top gaps (sec, prevfile, nextfile):
+   2108.5s  141543_02216.jsonl -> 145107_00001.jsonl
+   171.4s  130332_01942.jsonl -> 130638_01954.jsonl
+   104.3s  125711_01918.jsonl -> 125909_01925.jsonl
+   99.0s  132303_02017.jsonl -> 132454_02024.jsonl
+   79.2s  131458_01986.jsonl -> 131631_01992.jsonl
+   79.1s  130709_01956.jsonl -> 130843_01962.jsonl
+   68.8s  135325_02133.jsonl -> 135448_02138.jsonl
+   67.3s  141147_02201.jsonl -> 141310_02206.jsonl
+   66.1s  124738_01882.jsonl -> 124858_01887.jsonl
+   65.7s  135759_02150.jsonl -> 135921_02155.jsonl
+followup keys [('kind', 95740), ('market_ticker', 95740), ('rfq_id', 95740), ('since_ts', 95740), ('tape_schema', 95740), ('trades', 95740), ('ts', 95740)]
+fire_records sample count 9806
+fire keys sample ['ask_no', 'book_build_id', 'bounded', 'collection_ticker', 'combo_id', 'contracts_fp_num', 'created_ts', 'creator_count_10m', 'creator_flag_since_ts', 'creator_flagged', 'creator_id', 'day_et', 'day_utc', 'earliest_commence_ts', 'ev_per_contract', 'excluded_series_class', 'family', 'in_denominator', 'is_combo', 'is_fire', 'kind', 'legs', 'mins_to_tip_min', 'n_legs', 'no_bid', 'notes', 'p_yes_cons', 'p_yes_true', 'plan', 'preview_10', 'reason', 'rfq', 'rfq_id', 'roi', 'taker_fee_per_contract', 'tape_schema', 'target_cost_dollars_num', 'tier', 'timing_approx', 'ts', 'w2_day', 'yes_bid']
+fire settlement-ish keys Counter()

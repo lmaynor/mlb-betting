@@ -1,0 +1,3078 @@
+[
+ {
+  "player": "Aaron Nesmith",
+  "athlete_id": 4396909,
+  "team": "IND",
+  "season": 2025,
+  "return_date": "2025-01-16",
+  "spell_start": "2024-11-04",
+  "spell_end": "2025-01-14",
+  "missed": 18,
+  "baseline_minutes": 25.62,
+  "return_minutes": 9.0,
+  "reasons": [
+   "LEFT ANKLE SPRAIN",
+   "SPRAINED LEFT ANKLE"
+  ]
+ },
+ {
+  "player": "Aaron Nesmith",
+  "athlete_id": 4396909,
+  "team": "IND",
+  "season": 2026,
+  "return_date": "2026-03-04",
+  "spell_start": "2026-02-20",
+  "spell_end": "2026-02-26",
+  "missed": 4,
+  "baseline_minutes": 29.0,
+  "return_minutes": 20.0,
+  "reasons": [
+   "RIGHT ANKLE INJURY",
+   "SPRAINED RIGHT ANKLE"
+  ]
+ },
+ {
+  "player": "Alec Burks",
+  "athlete_id": 6429,
+  "team": "MIA",
+  "season": 2025,
+  "return_date": "2025-03-19",
+  "spell_start": "2025-03-07",
+  "spell_end": "2025-03-14",
+  "missed": 5,
+  "baseline_minutes": 20.38,
+  "return_minutes": 14.0,
+  "reasons": [
+   "LOWER BACK INJURY",
+   "LOWER BACK PAIN",
+   "STRAINED LOWER BACK"
+  ]
+ },
+ {
+  "player": "Amen Thompson",
+  "athlete_id": 4684740,
+  "team": "HOU",
+  "season": 2025,
+  "return_date": "2025-03-21",
+  "spell_start": "2025-03-10",
+  "spell_end": "2025-03-19",
+  "missed": 6,
+  "baseline_minutes": 36.75,
+  "return_minutes": 35.0,
+  "reasons": [
+   "LEFT ANKLE SPRAIN",
+   "SPRAINED LEFT ANKLE"
+  ]
+ },
+ {
+  "player": "Andre Drummond",
+  "athlete_id": 6585,
+  "team": "PHI",
+  "season": 2026,
+  "return_date": "2025-10-22",
+  "spell_start": "2025-03-14",
+  "spell_end": "2025-04-09",
+  "missed": 5,
+  "baseline_minutes": 21.5,
+  "return_minutes": 3.0,
+  "reasons": [
+   "LEFT TOE",
+   "SPRAINED LEFT TOE",
+   "SPRAINED TOE"
+  ]
+ },
+ {
+  "player": "Andre Iguodala",
+  "athlete_id": 2386,
+  "team": "GS",
+  "season": 2022,
+  "return_date": "2021-12-11",
+  "spell_start": "2021-11-19",
+  "spell_end": "2021-12-04",
+  "missed": 4,
+  "baseline_minutes": 19.75,
+  "return_minutes": 11.0,
+  "reasons": [
+   "RIGHT KNEE SORENESS",
+   "SORE RIGHT KNEE"
+  ]
+ },
+ {
+  "player": "Andrew Nembhard",
+  "athlete_id": 4395712,
+  "team": "IND",
+  "season": 2023,
+  "return_date": "2022-11-28",
+  "spell_start": "2022-11-21",
+  "spell_end": "2022-11-27",
+  "missed": 4,
+  "baseline_minutes": 22.62,
+  "return_minutes": 29.0,
+  "reasons": [
+   "LEFT KNEE"
+  ]
+ },
+ {
+  "player": "Andrew Nembhard",
+  "athlete_id": 4395712,
+  "team": "IND",
+  "season": 2025,
+  "return_date": "2024-12-01",
+  "spell_start": "2024-11-08",
+  "spell_end": "2024-11-29",
+  "missed": 8,
+  "baseline_minutes": 28.12,
+  "return_minutes": 15.0,
+  "reasons": [
+   "LEFT KNEE",
+   "LEFT KNEE INFLAMMATION",
+   "LEFT KNEE SORENESS"
+  ]
+ },
+ {
+  "player": "Andrew Wiggins",
+  "athlete_id": 3059319,
+  "team": "MIA",
+  "season": 2025,
+  "return_date": "2025-03-08",
+  "spell_start": "2025-02-28",
+  "spell_end": "2025-03-07",
+  "missed": 4,
+  "baseline_minutes": 34.62,
+  "return_minutes": 28.0,
+  "reasons": [
+   "RIGHT ANKLE SPRAIN"
+  ]
+ },
+ {
+  "player": "Andrew Wiggins",
+  "athlete_id": 3059319,
+  "team": "MIA",
+  "season": 2025,
+  "return_date": "2025-04-09",
+  "spell_start": "2025-03-29",
+  "spell_end": "2025-04-07",
+  "missed": 4,
+  "baseline_minutes": 31.88,
+  "return_minutes": 27.0,
+  "reasons": [
+   "RIGHT HAMSTRING"
+  ]
+ },
+ {
+  "player": "Andrew Wiggins",
+  "athlete_id": 3059319,
+  "team": "MIA",
+  "season": 2026,
+  "return_date": "2026-03-23",
+  "spell_start": "2026-03-06",
+  "spell_end": "2026-03-21",
+  "missed": 4,
+  "baseline_minutes": 29.62,
+  "return_minutes": 20.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "LEFT TOE",
+   "NOT WITH TEAM",
+   "TOE INJURY"
+  ]
+ },
+ {
+  "player": "Anfernee Simons",
+  "athlete_id": 4351851,
+  "team": "POR",
+  "season": 2025,
+  "return_date": "2024-10-23",
+  "spell_start": "2024-03-29",
+  "spell_end": "2024-04-14",
+  "missed": 4,
+  "baseline_minutes": 34.75,
+  "return_minutes": 33.0,
+  "reasons": [
+   "LEFT KNEE TENDINITIS",
+   "RIGHT KNEE TENDINITIS"
+  ]
+ },
+ {
+  "player": "Anfernee Simons",
+  "athlete_id": 4351851,
+  "team": "POR",
+  "season": 2026,
+  "return_date": "2025-10-22",
+  "spell_start": "2025-04-01",
+  "spell_end": "2025-04-13",
+  "missed": 7,
+  "baseline_minutes": 31.88,
+  "return_minutes": 32.0,
+  "reasons": [
+   "RIGHT FOREARM INJURY"
+  ]
+ },
+ {
+  "player": "Austin Reaves",
+  "athlete_id": 4066457,
+  "team": "LAL",
+  "season": 2022,
+  "return_date": "2021-11-28",
+  "spell_start": "2021-11-10",
+  "spell_end": "2021-11-26",
+  "missed": 10,
+  "baseline_minutes": 23.0,
+  "return_minutes": 6.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "LEFT HAMSTRING",
+   "LEFT HAMSTRING STRAIN",
+   "STRAINED LEFT HAMSTRING"
+  ]
+ },
+ {
+  "player": "Ben Sheppard",
+  "athlete_id": 4433076,
+  "team": "IND",
+  "season": 2025,
+  "return_date": "2024-12-19",
+  "spell_start": "2024-11-18",
+  "spell_end": "2024-12-15",
+  "missed": 8,
+  "baseline_minutes": 24.5,
+  "return_minutes": 16.0,
+  "reasons": [
+   "DID NOT DRESS - INJURY/ILLNESS",
+   "LEFT OBLIQUE",
+   "STRAINED OBLIQUE"
+  ]
+ },
+ {
+  "player": "Blake Wesley",
+  "athlete_id": 4683935,
+  "team": "POR",
+  "season": 2026,
+  "return_date": "2026-02-01",
+  "spell_start": "2025-12-05",
+  "spell_end": "2026-01-30",
+  "missed": 11,
+  "baseline_minutes": 18.62,
+  "return_minutes": 19.0,
+  "reasons": [
+   "FRACTURED RIGHT FOOT",
+   "INJURY/ILLNESS",
+   "RIGHT FOOT"
+  ]
+ },
+ {
+  "player": "Bobby Portis",
+  "athlete_id": 3064482,
+  "team": "MIL",
+  "season": 2025,
+  "return_date": "2025-04-08",
+  "spell_start": "2025-02-20",
+  "spell_end": "2025-03-01",
+  "missed": 6,
+  "baseline_minutes": 26.62,
+  "return_minutes": 29.0,
+  "reasons": [
+   "SUSPENDED BY LEAGUE"
+  ]
+ },
+ {
+  "player": "Bogdan Bogdanovic",
+  "athlete_id": 3037789,
+  "team": "ATL",
+  "season": 2025,
+  "return_date": "2025-01-03",
+  "spell_start": "2024-12-23",
+  "spell_end": "2025-01-01",
+  "missed": 4,
+  "baseline_minutes": 26.0,
+  "return_minutes": 23.0,
+  "reasons": [
+   "LEFT LEG INJURY"
+  ]
+ },
+ {
+  "player": "Brandon Ingram",
+  "athlete_id": 3913176,
+  "team": "TOR",
+  "season": 2026,
+  "return_date": "2025-10-22",
+  "spell_start": "2025-02-26",
+  "spell_end": "2025-03-14",
+  "missed": 6,
+  "baseline_minutes": 33.75,
+  "return_minutes": 27.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "LEFT ANKLE SPRAIN",
+   "SPRAINED LEFT ANKLE"
+  ]
+ },
+ {
+  "player": "Cade Cunningham",
+  "athlete_id": 4432166,
+  "team": "DET",
+  "season": 2022,
+  "return_date": "2022-02-11",
+  "spell_start": "2022-02-03",
+  "spell_end": "2022-02-10",
+  "missed": 5,
+  "baseline_minutes": 31.75,
+  "return_minutes": 22.0,
+  "reasons": [
+   "HIP POINTER",
+   "RIGHT HIP"
+  ]
+ },
+ {
+  "player": "Cade Cunningham",
+  "athlete_id": 4432166,
+  "team": "DET",
+  "season": 2025,
+  "return_date": "2024-10-23",
+  "spell_start": "2024-04-03",
+  "spell_end": "2024-04-14",
+  "missed": 7,
+  "baseline_minutes": 31.12,
+  "return_minutes": 37.0,
+  "reasons": [
+   "LEFT KNEE",
+   "LEFT KNEE INJURY MANAGEMENT",
+   "LEFT KNEE SORENESS"
+  ]
+ },
+ {
+  "player": "Caleb Martin",
+  "athlete_id": 3138160,
+  "team": "PHI",
+  "season": 2025,
+  "return_date": "2025-03-07",
+  "spell_start": "2025-01-12",
+  "spell_end": "2025-03-05",
+  "missed": 7,
+  "baseline_minutes": 33.5,
+  "return_minutes": 14.0,
+  "reasons": [
+   "RIGHT GROIN",
+   "RIGHT GROIN STRAIN",
+   "RIGHT HIP",
+   "STRAINED RIGHT HIP"
+  ]
+ },
+ {
+  "player": "Caleb Martin",
+  "athlete_id": 3138160,
+  "team": "DAL",
+  "season": 2025,
+  "return_date": "2025-03-27",
+  "spell_start": "2025-03-16",
+  "spell_end": "2025-03-25",
+  "missed": 5,
+  "baseline_minutes": 25.5,
+  "return_minutes": 17.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "RIGHT HIP"
+  ]
+ },
+ {
+  "player": "Cam Reddish",
+  "athlete_id": 4395627,
+  "team": "POR",
+  "season": 2024,
+  "return_date": "2023-10-24",
+  "spell_start": "2023-03-29",
+  "spell_end": "2023-04-09",
+  "missed": 7,
+  "baseline_minutes": 22.62,
+  "return_minutes": 18.0,
+  "reasons": [
+   "BACK",
+   "COACH'S DECISION",
+   "INJURY/ILLNESS",
+   "SORE BACK",
+   "SORENESS"
+  ]
+ },
+ {
+  "player": "Cam Thomas",
+  "athlete_id": 4432174,
+  "team": "BKN",
+  "season": 2024,
+  "return_date": "2024-03-09",
+  "spell_start": "2024-02-29",
+  "spell_end": "2024-03-07",
+  "missed": 5,
+  "baseline_minutes": 32.0,
+  "return_minutes": 30.0,
+  "reasons": [
+   "INJURY/ILLNESS",
+   "RIGHT ANKLE INJURY",
+   "RIGHT FOOT",
+   "SPRAINED RIGHT ANKLE"
+  ]
+ },
+ {
+  "player": "Cam Thomas",
+  "athlete_id": 4432174,
+  "team": "BKN",
+  "season": 2025,
+  "return_date": "2025-02-28",
+  "spell_start": "2025-01-29",
+  "spell_end": "2025-02-26",
+  "missed": 7,
+  "baseline_minutes": 29.5,
+  "return_minutes": 21.0,
+  "reasons": [
+   "LEFT HAMSTRING STRAIN",
+   "STRAINED LEFT HAMSTRING"
+  ]
+ },
+ {
+  "player": "Cam Thomas",
+  "athlete_id": 4432174,
+  "team": "BKN",
+  "season": 2026,
+  "return_date": "2025-10-22",
+  "spell_start": "2025-03-15",
+  "spell_end": "2025-03-26",
+  "missed": 7,
+  "baseline_minutes": 26.88,
+  "return_minutes": 24.0,
+  "reasons": [
+   "LEFT HAMSTRING STRAIN",
+   "STRAINED LEFT HAMSTRING"
+  ]
+ },
+ {
+  "player": "Cedric Coward",
+  "athlete_id": 4903027,
+  "team": "MEM",
+  "season": 2026,
+  "return_date": "2026-03-03",
+  "spell_start": "2026-02-21",
+  "spell_end": "2026-03-01",
+  "missed": 5,
+  "baseline_minutes": 24.88,
+  "return_minutes": 21.0,
+  "reasons": [
+   "HYPEREXTENDED RIGHT KNEE",
+   "RIGHT KNEE",
+   "RIGHT KNEE INJURY",
+   "RIGHT KNEE SPRAIN"
+  ]
+ },
+ {
+  "player": "Chris Paul",
+  "athlete_id": 2779,
+  "team": "PHX",
+  "season": 2023,
+  "return_date": "2022-12-07",
+  "spell_start": "2022-11-09",
+  "spell_end": "2022-11-25",
+  "missed": 8,
+  "baseline_minutes": 29.5,
+  "return_minutes": 24.0,
+  "reasons": [
+   "INJURY/ILLNESS",
+   "RIGHT HEEL"
+  ]
+ },
+ {
+  "player": "Chris Paul",
+  "athlete_id": 2779,
+  "team": "PHX",
+  "season": 2024,
+  "return_date": "2023-10-24",
+  "spell_start": "2023-05-05",
+  "spell_end": "2023-05-11",
+  "missed": 4,
+  "baseline_minutes": 35.88,
+  "return_minutes": 34.0,
+  "reasons": [
+   "LEFT GROIN STRAIN",
+   "STRAINED LEFT GROIN"
+  ]
+ },
+ {
+  "player": "Cody Martin",
+  "athlete_id": 3138161,
+  "team": "CHA",
+  "season": 2024,
+  "return_date": "2023-12-23",
+  "spell_start": "2023-01-18",
+  "spell_end": "2023-12-18",
+  "missed": 13,
+  "baseline_minutes": 19.62,
+  "return_minutes": 17.0,
+  "reasons": [
+   "KNEE INJURY",
+   "LEFT KNEE REHAB",
+   "LEFT KNEE SORENESS",
+   "SORE LEFT KNEE",
+   "SPRAINED LEFT KNEE"
+  ]
+ },
+ {
+  "player": "Cory Joseph",
+  "athlete_id": 6446,
+  "team": "DET",
+  "season": 2023,
+  "return_date": "2022-10-19",
+  "spell_start": "2022-04-01",
+  "spell_end": "2022-04-08",
+  "missed": 4,
+  "baseline_minutes": 22.88,
+  "return_minutes": 15.0,
+  "reasons": [
+   "BACK INJURY",
+   "INJURY/ILLNESS",
+   "SPRAINED BACK",
+   "STRAINED BACK"
+  ]
+ },
+ {
+  "player": "Damian Lillard",
+  "athlete_id": 6606,
+  "team": "POR",
+  "season": 2023,
+  "return_date": "2022-12-04",
+  "spell_start": "2022-11-21",
+  "spell_end": "2022-12-03",
+  "missed": 7,
+  "baseline_minutes": 34.38,
+  "return_minutes": 32.0,
+  "reasons": [
+   "RIGHT CALF",
+   "RIGHT CALF STRAIN",
+   "RIGHT SOLEUS STRAIN",
+   "STRAINED RIGHT CALF"
+  ]
+ },
+ {
+  "player": "Daniel Gafford",
+  "athlete_id": 4278049,
+  "team": "DAL",
+  "season": 2025,
+  "return_date": "2025-03-31",
+  "spell_start": "2025-03-10",
+  "spell_end": "2025-03-29",
+  "missed": 8,
+  "baseline_minutes": 28.38,
+  "return_minutes": 19.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "RIGHT KNEE INJURY",
+   "RIGHT KNEE SPRAIN"
+  ]
+ },
+ {
+  "player": "Darius Garland",
+  "athlete_id": 4396907,
+  "team": "CLE",
+  "season": 2025,
+  "return_date": "2025-05-09",
+  "spell_start": "2025-04-26",
+  "spell_end": "2025-05-06",
+  "missed": 4,
+  "baseline_minutes": 31.88,
+  "return_minutes": 25.0,
+  "reasons": [
+   "LEFT GREAT TOE HYPEREXTENSION",
+   "LEFT TOE",
+   "SPRAINED TOE",
+   "TOE INJURY"
+  ]
+ },
+ {
+  "player": "Davion Mitchell",
+  "athlete_id": 4278053,
+  "team": "MIA",
+  "season": 2026,
+  "return_date": "2026-02-01",
+  "spell_start": "2026-01-22",
+  "spell_end": "2026-01-31",
+  "missed": 5,
+  "baseline_minutes": 25.5,
+  "return_minutes": 21.0,
+  "reasons": [
+   "LEFT SHOULDER",
+   "LEFT SHOULDER SPRAIN",
+   "SPRAINED LEFT SHOULDER"
+  ]
+ },
+ {
+  "player": "De'Aaron Fox",
+  "athlete_id": 4066259,
+  "team": "SAC",
+  "season": 2022,
+  "return_date": "2022-02-08",
+  "spell_start": "2022-01-22",
+  "spell_end": "2022-02-05",
+  "missed": 5,
+  "baseline_minutes": 34.62,
+  "return_minutes": 35.0,
+  "reasons": [
+   "LEFT ANKLE",
+   "SORE LEFT ANKLE"
+  ]
+ },
+ {
+  "player": "Deandre Ayton",
+  "athlete_id": 4278129,
+  "team": "PHX",
+  "season": 2022,
+  "return_date": "2022-02-01",
+  "spell_start": "2022-01-17",
+  "spell_end": "2022-01-30",
+  "missed": 5,
+  "baseline_minutes": 26.62,
+  "return_minutes": 28.0,
+  "reasons": [
+   "RIGHT ANKLE SPRAIN",
+   "SPRAINED RIGHT ANKLE"
+  ]
+ },
+ {
+  "player": "Deandre Ayton",
+  "athlete_id": 4278129,
+  "team": "POR",
+  "season": 2025,
+  "return_date": "2024-11-27",
+  "spell_start": "2024-11-12",
+  "spell_end": "2024-11-25",
+  "missed": 6,
+  "baseline_minutes": 28.5,
+  "return_minutes": 34.0,
+  "reasons": [
+   "DID NOT DRESS - INJURY/ILLNESS",
+   "FINGER INJURY",
+   "RIGHT FINGER",
+   "SPRAINED RIGHT FINGER"
+  ]
+ },
+ {
+  "player": "Deandre Ayton",
+  "athlete_id": 4278129,
+  "team": "POR",
+  "season": 2026,
+  "return_date": "2025-10-21",
+  "spell_start": "2025-02-20",
+  "spell_end": "2025-04-04",
+  "missed": 15,
+  "baseline_minutes": 31.0,
+  "return_minutes": 34.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "DID NOT DRESS",
+   "LEFT CALF STRAIN",
+   "STRAINED LEFT CALF"
+  ]
+ },
+ {
+  "player": "Deni Avdija",
+  "athlete_id": 4683021,
+  "team": "POR",
+  "season": 2026,
+  "return_date": "2025-10-22",
+  "spell_start": "2025-04-06",
+  "spell_end": "2025-04-13",
+  "missed": 4,
+  "baseline_minutes": 36.75,
+  "return_minutes": 33.0,
+  "reasons": [
+   "RIGHT THUMB INJURY",
+   "SPRAINED RIGHT THUMB"
+  ]
+ },
+ {
+  "player": "Deni Avdija",
+  "athlete_id": 4683021,
+  "team": "POR",
+  "season": 2026,
+  "return_date": "2026-02-09",
+  "spell_start": "2026-02-01",
+  "spell_end": "2026-02-07",
+  "missed": 4,
+  "baseline_minutes": 31.38,
+  "return_minutes": 27.0,
+  "reasons": [
+   "LOW BACK STRAIN",
+   "LOWER BACK INJURY",
+   "LOWER BACK SPRAIN",
+   "STRAINED LOWER BACK"
+  ]
+ },
+ {
+  "player": "Deni Avdija",
+  "athlete_id": 4683021,
+  "team": "POR",
+  "season": 2026,
+  "return_date": "2026-03-08",
+  "spell_start": "2026-02-24",
+  "spell_end": "2026-03-06",
+  "missed": 6,
+  "baseline_minutes": 19.88,
+  "return_minutes": 25.0,
+  "reasons": [
+   "BACK",
+   "COACH'S DECISION",
+   "LOWER BACK INJURY",
+   "LOWER BACK INJURY MANAGEMENT"
+  ]
+ },
+ {
+  "player": "Dennis Smith Jr.",
+  "athlete_id": 4065697,
+  "team": "POR",
+  "season": 2022,
+  "return_date": "2021-12-31",
+  "spell_start": "2021-12-14",
+  "spell_end": "2021-12-21",
+  "missed": 4,
+  "baseline_minutes": 22.75,
+  "return_minutes": 24.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "RIGHT KNEE INJURY"
+  ]
+ },
+ {
+  "player": "Dennis Smith Jr.",
+  "athlete_id": 4065697,
+  "team": "BKN",
+  "season": 2024,
+  "return_date": "2023-12-22",
+  "spell_start": "2023-12-08",
+  "spell_end": "2023-12-20",
+  "missed": 4,
+  "baseline_minutes": 20.0,
+  "return_minutes": 19.0,
+  "reasons": [
+   "BACK",
+   "BACK INJURY",
+   "COACH'S DECISION",
+   "INJURY/ILLNESS"
+  ]
+ },
+ {
+  "player": "Dereck Lively II",
+  "athlete_id": 4683688,
+  "team": "DAL",
+  "season": 2025,
+  "return_date": "2025-04-02",
+  "spell_start": "2025-03-16",
+  "spell_end": "2025-03-31",
+  "missed": 7,
+  "baseline_minutes": 24.38,
+  "return_minutes": 16.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "RIGHT ANKLE INJURY",
+   "STRESS FRACTURE",
+   "STRESS FRACTURE, RIGHT ANKLE"
+  ]
+ },
+ {
+  "player": "Devin Booker",
+  "athlete_id": 3136193,
+  "team": "PHX",
+  "season": 2022,
+  "return_date": "2021-12-19",
+  "spell_start": "2021-12-02",
+  "spell_end": "2021-12-16",
+  "missed": 7,
+  "baseline_minutes": 31.12,
+  "return_minutes": 26.0,
+  "reasons": [
+   "LEFT HAMSTRING STRAIN",
+   "STRAINED LEFT HAMSTRING"
+  ]
+ },
+ {
+  "player": "Devin Carter",
+  "athlete_id": 4433188,
+  "team": "SAC",
+  "season": 2026,
+  "return_date": "2026-03-22",
+  "spell_start": "2026-03-11",
+  "spell_end": "2026-03-19",
+  "missed": 5,
+  "baseline_minutes": 18.5,
+  "return_minutes": 27.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "RIGHT CALF",
+   "RIGHT CALF CONTUSION"
+  ]
+ },
+ {
+  "player": "Devonte' Graham",
+  "athlete_id": 3133601,
+  "team": "SA",
+  "season": 2024,
+  "return_date": "2023-11-06",
+  "spell_start": "2023-10-25",
+  "spell_end": "2023-11-05",
+  "missed": 6,
+  "baseline_minutes": 24.12,
+  "return_minutes": 12.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "SUSPENDED BY LEAGUE"
+  ]
+ },
+ {
+  "player": "Donovan Clingan",
+  "athlete_id": 5105565,
+  "team": "POR",
+  "season": 2025,
+  "return_date": "2024-12-13",
+  "spell_start": "2024-11-25",
+  "spell_end": "2024-12-08",
+  "missed": 7,
+  "baseline_minutes": 21.5,
+  "return_minutes": 15.0,
+  "reasons": [
+   "LEFT KNEE SPRAIN",
+   "SPRAINED LEFT KNEE"
+  ]
+ },
+ {
+  "player": "Dorian Finney-Smith",
+  "athlete_id": 2578185,
+  "team": "BKN",
+  "season": 2024,
+  "return_date": "2024-02-10",
+  "spell_start": "2024-01-31",
+  "spell_end": "2024-02-08",
+  "missed": 4,
+  "baseline_minutes": 29.12,
+  "return_minutes": 20.0,
+  "reasons": [
+   "INJURY/ILLNESS",
+   "LEFT ANKLE SPRAIN"
+  ]
+ },
+ {
+  "player": "Draymond Green",
+  "athlete_id": 6589,
+  "team": "GS",
+  "season": 2024,
+  "return_date": "2023-11-28",
+  "spell_start": "2023-11-16",
+  "spell_end": "2023-11-24",
+  "missed": 5,
+  "baseline_minutes": 22.5,
+  "return_minutes": 33.0,
+  "reasons": [
+   "SUSPENDED BY LEAGUE"
+  ]
+ },
+ {
+  "player": "Draymond Green",
+  "athlete_id": 6589,
+  "team": "GS",
+  "season": 2024,
+  "return_date": "2024-01-15",
+  "spell_start": "2023-12-14",
+  "spell_end": "2024-01-13",
+  "missed": 15,
+  "baseline_minutes": 25.38,
+  "return_minutes": 24.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "RETURN TO COMPETITION RECONDITIONING",
+   "SUSPENDED BY LEAGUE"
+  ]
+ },
+ {
+  "player": "Dylan Cardwell",
+  "athlete_id": 4433174,
+  "team": "SAC",
+  "season": 2026,
+  "return_date": "2026-03-14",
+  "spell_start": "2026-02-19",
+  "spell_end": "2026-03-11",
+  "missed": 7,
+  "baseline_minutes": 25.38,
+  "return_minutes": 13.0,
+  "reasons": [
+   "LEFT ANKLE SPRAIN",
+   "SPRAINED LEFT ANKLE"
+  ]
+ },
+ {
+  "player": "Frank Jackson",
+  "athlete_id": 4065651,
+  "team": "DET",
+  "season": 2022,
+  "return_date": "2022-03-01",
+  "spell_start": "2022-02-14",
+  "spell_end": "2022-02-27",
+  "missed": 5,
+  "baseline_minutes": 23.0,
+  "return_minutes": 14.0,
+  "reasons": [
+   "BACK INJURY",
+   "BACK SPASMS",
+   "COACH'S DECISION"
+  ]
+ },
+ {
+  "player": "Frank Jackson",
+  "athlete_id": 4065651,
+  "team": "DET",
+  "season": 2022,
+  "return_date": "2022-03-25",
+  "spell_start": "2022-03-03",
+  "spell_end": "2022-03-23",
+  "missed": 5,
+  "baseline_minutes": 21.62,
+  "return_minutes": 15.0,
+  "reasons": [
+   "BACK INJURY",
+   "BACK SPASMS",
+   "COACH'S DECISION",
+   "LOW BACK MUSCLE SPASMS"
+  ]
+ },
+ {
+  "player": "Fred VanVleet",
+  "athlete_id": 2991230,
+  "team": "HOU",
+  "season": 2025,
+  "return_date": "2025-03-01",
+  "spell_start": "2025-02-03",
+  "spell_end": "2025-02-26",
+  "missed": 11,
+  "baseline_minutes": 34.75,
+  "return_minutes": 35.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "RIGHT ANKLE INJURY",
+   "SPRAINED RIGHT ANKLE"
+  ]
+ },
+ {
+  "player": "Fred VanVleet",
+  "athlete_id": 2991230,
+  "team": "HOU",
+  "season": 2025,
+  "return_date": "2025-03-12",
+  "spell_start": "2025-03-04",
+  "spell_end": "2025-03-10",
+  "missed": 4,
+  "baseline_minutes": 34.62,
+  "return_minutes": 28.0,
+  "reasons": [
+   "RIGHT ANKLE INJURY",
+   "RIGHT ANKLE SPRAIN"
+  ]
+ },
+ {
+  "player": "Gabe Vincent",
+  "athlete_id": 3137259,
+  "team": "LAL",
+  "season": 2025,
+  "return_date": "2025-01-07",
+  "spell_start": "2024-12-31",
+  "spell_end": "2025-01-05",
+  "missed": 4,
+  "baseline_minutes": 19.62,
+  "return_minutes": 24.0,
+  "reasons": [
+   "LEFT HIP INJURY",
+   "LEFT OBLIQUE",
+   "STRAINED OBLIQUE"
+  ]
+ },
+ {
+  "player": "Gabe Vincent",
+  "athlete_id": 3137259,
+  "team": "LAL",
+  "season": 2026,
+  "return_date": "2026-01-07",
+  "spell_start": "2025-12-18",
+  "spell_end": "2026-01-06",
+  "missed": 4,
+  "baseline_minutes": 21.88,
+  "return_minutes": 18.0,
+  "reasons": [
+   "BACK INJURY",
+   "LOWER BACK TIGHTNESS",
+   "SORE LOWER BACK",
+   "STRAINED BACK"
+  ]
+ },
+ {
+  "player": "Garrett Temple",
+  "athlete_id": 4023,
+  "team": "TOR",
+  "season": 2025,
+  "return_date": "2024-11-12",
+  "spell_start": "2024-10-26",
+  "spell_end": "2024-11-10",
+  "missed": 9,
+  "baseline_minutes": 18.62,
+  "return_minutes": 2.0,
+  "reasons": [
+   "BACK SPASMS",
+   "COACH'S DECISION"
+  ]
+ },
+ {
+  "player": "Gary Payton II",
+  "athlete_id": 3134903,
+  "team": "POR",
+  "season": 2023,
+  "return_date": "2023-01-02",
+  "spell_start": "2022-12-12",
+  "spell_end": "2022-12-30",
+  "missed": 7,
+  "baseline_minutes": 18.0,
+  "return_minutes": 13.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "RETURN TO COMPETITION RECONDITIONING"
+  ]
+ },
+ {
+  "player": "Grant Williams",
+  "athlete_id": 4066218,
+  "team": "CHA",
+  "season": 2026,
+  "return_date": "2026-01-10",
+  "spell_start": "2024-12-20",
+  "spell_end": "2025-12-18",
+  "missed": 38,
+  "baseline_minutes": 33.75,
+  "return_minutes": 14.0,
+  "reasons": [
+   "ACL",
+   "RIGHT ACL",
+   "RIGHT ACL SURGERY",
+   "RIGHT KNEE",
+   "RIGHT KNEE SURGERY",
+   "TORN RIGHT ACL"
+  ]
+ },
+ {
+  "player": "Hamidou Diallo",
+  "athlete_id": 4080610,
+  "team": "DET",
+  "season": 2024,
+  "return_date": "2024-01-13",
+  "spell_start": "2023-03-09",
+  "spell_end": "2024-01-10",
+  "missed": 6,
+  "baseline_minutes": 24.12,
+  "return_minutes": 4.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "RIGHT ANKLE INJURY",
+   "RIGHT ANKLE SPRAIN",
+   "SPRAINED RIGHT ANKLE"
+  ]
+ },
+ {
+  "player": "Herbert Jones",
+  "athlete_id": 4277813,
+  "team": "NO",
+  "season": 2026,
+  "return_date": "2025-10-22",
+  "spell_start": "2025-01-17",
+  "spell_end": "2025-02-25",
+  "missed": 7,
+  "baseline_minutes": 31.5,
+  "return_minutes": 36.0,
+  "reasons": [
+   "RIGHT ROTATOR CUFF TEAR",
+   "RIGHT SHOULDER",
+   "ROTATOR CUFF"
+  ]
+ },
+ {
+  "player": "Immanuel Quickley",
+  "athlete_id": 4395724,
+  "team": "TOR",
+  "season": 2025,
+  "return_date": "2025-01-01",
+  "spell_start": "2024-11-12",
+  "spell_end": "2024-11-18",
+  "missed": 4,
+  "baseline_minutes": 29.0,
+  "return_minutes": 32.0,
+  "reasons": [
+   "LEFT ELBOW",
+   "NOT WITH TEAM",
+   "TORN ULNAR COLLATERAL LIGAMENT"
+  ]
+ },
+ {
+  "player": "Isaac Okoro",
+  "athlete_id": 4432822,
+  "team": "CHI",
+  "season": 2026,
+  "return_date": "2026-03-25",
+  "spell_start": "2026-03-10",
+  "spell_end": "2026-03-23",
+  "missed": 6,
+  "baseline_minutes": 31.88,
+  "return_minutes": 23.0,
+  "reasons": [
+   "KNEE INJURY",
+   "RIGHT KNEE"
+  ]
+ },
+ {
+  "player": "Isaiah Collier",
+  "athlete_id": 4683766,
+  "team": "UTAH",
+  "season": 2026,
+  "return_date": "2025-11-07",
+  "spell_start": "2025-04-09",
+  "spell_end": "2025-11-05",
+  "missed": 5,
+  "baseline_minutes": 31.12,
+  "return_minutes": 26.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "RIGHT HAMSTRING",
+   "SORE RIGHT HAMSTRING"
+  ]
+ },
+ {
+  "player": "Isaiah Livers",
+  "athlete_id": 4277957,
+  "team": "DET",
+  "season": 2023,
+  "return_date": "2023-03-24",
+  "spell_start": "2023-03-14",
+  "spell_end": "2023-03-21",
+  "missed": 4,
+  "baseline_minutes": 28.38,
+  "return_minutes": 30.0,
+  "reasons": [
+   "RIGHT HIP",
+   "SORE RIGHT HIP"
+  ]
+ },
+ {
+  "player": "Isaiah Livers",
+  "athlete_id": 4277957,
+  "team": "DET",
+  "season": 2024,
+  "return_date": "2023-11-20",
+  "spell_start": "2023-04-05",
+  "spell_end": "2023-11-19",
+  "missed": 6,
+  "baseline_minutes": 28.5,
+  "return_minutes": 23.0,
+  "reasons": [
+   "LEFT ANKLE SPRAIN",
+   "RIGHT ANKLE SPRAIN",
+   "SPRAINED LEFT ANKLE",
+   "SPRAINED RIGHT ANKLE"
+  ]
+ },
+ {
+  "player": "Isaiah Livers",
+  "athlete_id": 4277957,
+  "team": "WSH",
+  "season": 2026,
+  "return_date": "2025-10-25",
+  "spell_start": "2024-01-18",
+  "spell_end": "2025-10-22",
+  "missed": 5,
+  "baseline_minutes": 20.88,
+  "return_minutes": 5.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "RIGHT HIP"
+  ]
+ },
+ {
+  "player": "Isaiah Stewart",
+  "athlete_id": 4432810,
+  "team": "DET",
+  "season": 2024,
+  "return_date": "2024-02-27",
+  "spell_start": "2024-02-08",
+  "spell_end": "2024-02-26",
+  "missed": 5,
+  "baseline_minutes": 30.88,
+  "return_minutes": 34.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "SUSPENDED BY LEAGUE"
+  ]
+ },
+ {
+  "player": "Isaiah Stewart",
+  "athlete_id": 4432810,
+  "team": "DET",
+  "season": 2026,
+  "return_date": "2025-10-22",
+  "spell_start": "2025-04-21",
+  "spell_end": "2025-05-01",
+  "missed": 5,
+  "baseline_minutes": 21.25,
+  "return_minutes": 25.0,
+  "reasons": [
+   "RIGHT KNEE INFLAMMATION"
+  ]
+ },
+ {
+  "player": "Isaiah Stewart",
+  "athlete_id": 4432810,
+  "team": "DET",
+  "season": 2026,
+  "return_date": "2026-03-03",
+  "spell_start": "2026-02-11",
+  "spell_end": "2026-03-01",
+  "missed": 7,
+  "baseline_minutes": 21.62,
+  "return_minutes": 22.0,
+  "reasons": [
+   "SUSPENDED BY LEAGUE"
+  ]
+ },
+ {
+  "player": "Ja Morant",
+  "athlete_id": 4279888,
+  "team": "MEM",
+  "season": 2024,
+  "return_date": "2023-12-19",
+  "spell_start": "2023-10-25",
+  "spell_end": "2023-11-01",
+  "missed": 5,
+  "baseline_minutes": 35.12,
+  "return_minutes": 35.0,
+  "reasons": [
+   "SUSPENDED BY LEAGUE"
+  ]
+ },
+ {
+  "player": "Jabari Smith Jr.",
+  "athlete_id": 4432639,
+  "team": "HOU",
+  "season": 2025,
+  "return_date": "2025-02-21",
+  "spell_start": "2025-01-03",
+  "spell_end": "2025-02-09",
+  "missed": 19,
+  "baseline_minutes": 33.0,
+  "return_minutes": 38.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "FRACTURED LEFT HAND",
+   "HAND",
+   "LEFT FOOT",
+   "LEFT HAND"
+  ]
+ },
+ {
+  "player": "Jaden Ivey",
+  "athlete_id": 4433218,
+  "team": "DET",
+  "season": 2024,
+  "return_date": "2023-11-12",
+  "spell_start": "2023-11-05",
+  "spell_end": "2023-11-10",
+  "missed": 4,
+  "baseline_minutes": 25.5,
+  "return_minutes": 11.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "ILLNESS",
+   "NOT WITH TEAM"
+  ]
+ },
+ {
+  "player": "Jae Crowder",
+  "athlete_id": 6581,
+  "team": "PHX",
+  "season": 2022,
+  "return_date": "2022-02-01",
+  "spell_start": "2022-01-24",
+  "spell_end": "2022-01-30",
+  "missed": 4,
+  "baseline_minutes": 28.75,
+  "return_minutes": 25.0,
+  "reasons": [
+   "LEFT WRIST INJURY"
+  ]
+ },
+ {
+  "player": "Jalen Duren",
+  "athlete_id": 4433621,
+  "team": "DET",
+  "season": 2023,
+  "return_date": "2023-01-19",
+  "spell_start": "2023-01-08",
+  "spell_end": "2023-01-15",
+  "missed": 4,
+  "baseline_minutes": 28.38,
+  "return_minutes": 18.0,
+  "reasons": [
+   "RIGHT ANKLE INJURY",
+   "RIGHT ANKLE SORENESS",
+   "SORE RIGHT ANKLE"
+  ]
+ },
+ {
+  "player": "Jalen Duren",
+  "athlete_id": 4433621,
+  "team": "DET",
+  "season": 2024,
+  "return_date": "2023-11-24",
+  "spell_start": "2023-11-12",
+  "spell_end": "2023-11-20",
+  "missed": 5,
+  "baseline_minutes": 28.75,
+  "return_minutes": 29.0,
+  "reasons": [
+   "RIGHT ANKLE INJURY",
+   "RIGHT ANKLE SORENESS"
+  ]
+ },
+ {
+  "player": "Jalen Johnson",
+  "athlete_id": 4701230,
+  "team": "ATL",
+  "season": 2024,
+  "return_date": "2024-04-01",
+  "spell_start": "2024-03-23",
+  "spell_end": "2024-03-30",
+  "missed": 5,
+  "baseline_minutes": 32.88,
+  "return_minutes": 25.0,
+  "reasons": [
+   "INJURY/ILLNESS",
+   "SPRAINED ANKLE",
+   "SPRAINED RIGHT ANKLE"
+  ]
+ },
+ {
+  "player": "Jalen Johnson",
+  "athlete_id": 4701230,
+  "team": "ATL",
+  "season": 2026,
+  "return_date": "2025-10-22",
+  "spell_start": "2025-02-07",
+  "spell_end": "2025-04-18",
+  "missed": 13,
+  "baseline_minutes": 32.75,
+  "return_minutes": 35.0,
+  "reasons": [
+   "LEFT SHOULDER",
+   "LEFT SHOULDER SURGERY"
+  ]
+ },
+ {
+  "player": "Jarred Vanderbilt",
+  "athlete_id": 4278077,
+  "team": "LAL",
+  "season": 2025,
+  "return_date": "2025-01-25",
+  "spell_start": "2024-02-03",
+  "spell_end": "2025-01-15",
+  "missed": 8,
+  "baseline_minutes": 22.75,
+  "return_minutes": 12.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "RIGHT FOOT",
+   "RIGHT FOOT SURGERY",
+   "RIGHT MID FOOT SPRAIN",
+   "SPRAINED RIGHT FOOT"
+  ]
+ },
+ {
+  "player": "Jarrett Allen",
+  "athlete_id": 4066328,
+  "team": "CLE",
+  "season": 2025,
+  "return_date": "2024-10-23",
+  "spell_start": "2024-04-30",
+  "spell_end": "2024-05-15",
+  "missed": 8,
+  "baseline_minutes": 32.12,
+  "return_minutes": 26.0,
+  "reasons": [
+   "RIB CONTUSION",
+   "RIGHT RIB CONTUSION"
+  ]
+ },
+ {
+  "player": "Jerami Grant",
+  "athlete_id": 2991070,
+  "team": "POR",
+  "season": 2025,
+  "return_date": "2025-01-18",
+  "spell_start": "2025-01-02",
+  "spell_end": "2025-01-14",
+  "missed": 6,
+  "baseline_minutes": 33.12,
+  "return_minutes": 25.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "FACE",
+   "FACIAL INJURY"
+  ]
+ },
+ {
+  "player": "Jerami Grant",
+  "athlete_id": 2991070,
+  "team": "POR",
+  "season": 2025,
+  "return_date": "2025-03-07",
+  "spell_start": "2025-02-28",
+  "spell_end": "2025-03-05",
+  "missed": 4,
+  "baseline_minutes": 35.25,
+  "return_minutes": 24.0,
+  "reasons": [
+   "RIGHT KNEE SORENESS",
+   "RIGHT KNEE TENDINITIS"
+  ]
+ },
+ {
+  "player": "Jerami Grant",
+  "athlete_id": 2991070,
+  "team": "POR",
+  "season": 2026,
+  "return_date": "2025-10-22",
+  "spell_start": "2025-03-10",
+  "spell_end": "2025-04-13",
+  "missed": 17,
+  "baseline_minutes": 33.62,
+  "return_minutes": 28.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "DID NOT DRESS",
+   "NOT WITH TEAM",
+   "RIGHT KNEE INFLAMMATION",
+   "RIGHT KNEE TENDINITIS"
+  ]
+ },
+ {
+  "player": "Jerami Grant",
+  "athlete_id": 2991070,
+  "team": "POR",
+  "season": 2026,
+  "return_date": "2026-01-15",
+  "spell_start": "2025-12-20",
+  "spell_end": "2026-01-13",
+  "missed": 14,
+  "baseline_minutes": 34.0,
+  "return_minutes": 23.0,
+  "reasons": [
+   "INJURY/ILLNESS",
+   "LEFT ACHILLES TENDINITIS",
+   "LEFT ACHILLES TENDON",
+   "SORE LEFT ACHILLES TENDON"
+  ]
+ },
+ {
+  "player": "Jimmy Butler III",
+  "athlete_id": 6430,
+  "team": "MIA",
+  "season": 2025,
+  "return_date": "2024-10-23",
+  "spell_start": "2024-04-19",
+  "spell_end": "2024-05-01",
+  "missed": 6,
+  "baseline_minutes": 35.12,
+  "return_minutes": 26.0,
+  "reasons": [
+   "INJURY/ILLNESS",
+   "MCL",
+   "RIGHT KNEE INJURY",
+   "RIGHT MCL SPRAIN",
+   "SPRAINED RIGHT MCL"
+  ]
+ },
+ {
+  "player": "Jimmy Butler III",
+  "athlete_id": 6430,
+  "team": "MIA",
+  "season": 2025,
+  "return_date": "2024-11-18",
+  "spell_start": "2024-11-10",
+  "spell_end": "2024-11-17",
+  "missed": 4,
+  "baseline_minutes": 30.62,
+  "return_minutes": 34.0,
+  "reasons": [
+   "RIGHT ANKLE SPRAIN",
+   "SPRAINED RIGHT ANKLE"
+  ]
+ },
+ {
+  "player": "Jimmy Butler III",
+  "athlete_id": 6430,
+  "team": "MIA",
+  "season": 2025,
+  "return_date": "2025-01-01",
+  "spell_start": "2024-12-21",
+  "spell_end": "2024-12-29",
+  "missed": 5,
+  "baseline_minutes": 30.75,
+  "return_minutes": 25.0,
+  "reasons": [
+   "NOT WITH TEAM",
+   "RETURN TO COMPETITION RECONDITIONING",
+   "STOMACH ILLNESS"
+  ]
+ },
+ {
+  "player": "Jimmy Butler III",
+  "athlete_id": 6430,
+  "team": "MIA",
+  "season": 2025,
+  "return_date": "2025-01-17",
+  "spell_start": "2025-01-04",
+  "spell_end": "2025-01-15",
+  "missed": 7,
+  "baseline_minutes": 28.75,
+  "return_minutes": 33.0,
+  "reasons": [
+   "SUSPENDED BY TEAM"
+  ]
+ },
+ {
+  "player": "Jock Landale",
+  "athlete_id": 3146557,
+  "team": "HOU",
+  "season": 2025,
+  "return_date": "2025-04-30",
+  "spell_start": "2025-04-20",
+  "spell_end": "2025-04-28",
+  "missed": 4,
+  "baseline_minutes": 18.38,
+  "return_minutes": 5.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "RIGHT KNEE CONTUSION"
+  ]
+ },
+ {
+  "player": "Johnny Juzang",
+  "athlete_id": 4432817,
+  "team": "UTAH",
+  "season": 2025,
+  "return_date": "2025-02-05",
+  "spell_start": "2025-01-17",
+  "spell_end": "2025-02-03",
+  "missed": 5,
+  "baseline_minutes": 21.25,
+  "return_minutes": 11.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "FRACTURED RIGHT HAND",
+   "RIGHT HAND"
+  ]
+ },
+ {
+  "player": "Jonathan Kuminga",
+  "athlete_id": 4433247,
+  "team": "GS",
+  "season": 2026,
+  "return_date": "2025-11-29",
+  "spell_start": "2025-11-14",
+  "spell_end": "2025-11-19",
+  "missed": 4,
+  "baseline_minutes": 26.25,
+  "return_minutes": 19.0,
+  "reasons": [
+   "KNEE INJURY",
+   "LEG INJURY",
+   "TENDINITIS"
+  ]
+ },
+ {
+  "player": "Jose Alvarado",
+  "athlete_id": 4277869,
+  "team": "NO",
+  "season": 2025,
+  "return_date": "2025-01-03",
+  "spell_start": "2024-11-16",
+  "spell_end": "2024-12-30",
+  "missed": 6,
+  "baseline_minutes": 30.0,
+  "return_minutes": 20.0,
+  "reasons": [
+   "LEFT HAMSTRING",
+   "LEFT HAMSTRING STRAIN",
+   "STRAINED LEFT HAMSTRING"
+  ]
+ },
+ {
+  "player": "Josh Richardson",
+  "athlete_id": 2581190,
+  "team": "MIA",
+  "season": 2025,
+  "return_date": "2024-11-02",
+  "spell_start": "2024-04-17",
+  "spell_end": "2024-10-30",
+  "missed": 11,
+  "baseline_minutes": 24.12,
+  "return_minutes": 16.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "INJURY/ILLNESS",
+   "LEFT CALF STRAIN",
+   "LEFT HEEL",
+   "NOT WITH TEAM",
+   "RIGHT SHOULDER SURGERY"
+  ]
+ },
+ {
+  "player": "Jrue Holiday",
+  "athlete_id": 3995,
+  "team": "BOS",
+  "season": 2025,
+  "return_date": "2025-02-20",
+  "spell_start": "2025-02-06",
+  "spell_end": "2025-02-12",
+  "missed": 4,
+  "baseline_minutes": 28.25,
+  "return_minutes": 20.0,
+  "reasons": [
+   "RIGHT SHOULDER"
+  ]
+ },
+ {
+  "player": "Jrue Holiday",
+  "athlete_id": 3995,
+  "team": "POR",
+  "season": 2026,
+  "return_date": "2026-01-11",
+  "spell_start": "2025-11-16",
+  "spell_end": "2026-01-09",
+  "missed": 17,
+  "baseline_minutes": 34.38,
+  "return_minutes": 16.0,
+  "reasons": [
+   "RIGHT CALF",
+   "RIGHT CALF STRAIN",
+   "STRAINED RIGHT CALF"
+  ]
+ },
+ {
+  "player": "Julius Randle",
+  "athlete_id": 3064514,
+  "team": "NY",
+  "season": 2025,
+  "return_date": "2024-10-22",
+  "spell_start": "2024-02-08",
+  "spell_end": "2024-03-03",
+  "missed": 4,
+  "baseline_minutes": 34.75,
+  "return_minutes": 34.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "DISLOCATED RIGHT SHOULDER",
+   "INJURY/ILLNESS"
+  ]
+ },
+ {
+  "player": "Justin Edwards",
+  "athlete_id": 4711297,
+  "team": "PHI",
+  "season": 2026,
+  "return_date": "2025-10-22",
+  "spell_start": "2025-04-07",
+  "spell_end": "2025-04-13",
+  "missed": 4,
+  "baseline_minutes": 30.88,
+  "return_minutes": 0.0,
+  "reasons": [
+   "RIB CONTUSION"
+  ]
+ },
+ {
+  "player": "Justise Winslow",
+  "athlete_id": 3135047,
+  "team": "POR",
+  "season": 2022,
+  "return_date": "2022-03-16",
+  "spell_start": "2022-03-05",
+  "spell_end": "2022-03-14",
+  "missed": 4,
+  "baseline_minutes": 28.25,
+  "return_minutes": 19.0,
+  "reasons": [
+   "RIGHT ACHILLES SORENESS",
+   "RIGHT ACHILLES TENDINITIS",
+   "SORE RIGHT ACHILLES TENDON"
+  ]
+ },
+ {
+  "player": "Justise Winslow",
+  "athlete_id": 3135047,
+  "team": "POR",
+  "season": 2023,
+  "return_date": "2022-10-19",
+  "spell_start": "2022-03-25",
+  "spell_end": "2022-04-10",
+  "missed": 9,
+  "baseline_minutes": 26.0,
+  "return_minutes": 26.0,
+  "reasons": [
+   "LEFT CALF"
+  ]
+ },
+ {
+  "player": "Kelly Olynyk",
+  "athlete_id": 2489663,
+  "team": "DET",
+  "season": 2022,
+  "return_date": "2022-01-19",
+  "spell_start": "2021-12-23",
+  "spell_end": "2022-01-18",
+  "missed": 5,
+  "baseline_minutes": 23.5,
+  "return_minutes": 22.0,
+  "reasons": [
+   "LEFT KNEE SPRAIN",
+   "RETURN TO COMPETITION RECONDITIONING",
+   "SPRAINED LEFT KNEE"
+  ]
+ },
+ {
+  "player": "Kelly Oubre Jr.",
+  "athlete_id": 3133603,
+  "team": "CHA",
+  "season": 2023,
+  "return_date": "2023-02-24",
+  "spell_start": "2023-01-31",
+  "spell_end": "2023-02-15",
+  "missed": 5,
+  "baseline_minutes": 31.25,
+  "return_minutes": 23.0,
+  "reasons": [
+   "LEFT HAND SURGERY"
+  ]
+ },
+ {
+  "player": "Kelly Oubre Jr.",
+  "athlete_id": 3133603,
+  "team": "PHI",
+  "season": 2026,
+  "return_date": "2025-10-22",
+  "spell_start": "2025-03-14",
+  "spell_end": "2025-04-13",
+  "missed": 14,
+  "baseline_minutes": 34.38,
+  "return_minutes": 34.0,
+  "reasons": [
+   "RIGHT KNEE SPRAIN",
+   "SPRAINED RIGHT KNEE"
+  ]
+ },
+ {
+  "player": "Kenrich Williams",
+  "athlete_id": 3133626,
+  "team": "OKC",
+  "season": 2023,
+  "return_date": "2022-10-19",
+  "spell_start": "2022-03-13",
+  "spell_end": "2022-04-05",
+  "missed": 13,
+  "baseline_minutes": 26.12,
+  "return_minutes": 22.0,
+  "reasons": [
+   "LEFT KNEE SPRAIN",
+   "SPRAINED LEFT KNEE"
+  ]
+ },
+ {
+  "player": "Keon Johnson",
+  "athlete_id": 4432192,
+  "team": "POR",
+  "season": 2023,
+  "return_date": "2022-12-08",
+  "spell_start": "2022-11-07",
+  "spell_end": "2022-12-04",
+  "missed": 7,
+  "baseline_minutes": 21.5,
+  "return_minutes": 0.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "HIP POINTER",
+   "LEFT HIP INJURY"
+  ]
+ },
+ {
+  "player": "Killian Hayes",
+  "athlete_id": 4683024,
+  "team": "DET",
+  "season": 2024,
+  "return_date": "2023-12-28",
+  "spell_start": "2023-12-18",
+  "spell_end": "2023-12-26",
+  "missed": 4,
+  "baseline_minutes": 26.25,
+  "return_minutes": 10.0,
+  "reasons": [
+   "ILLNESS",
+   "INJURY/ILLNESS"
+  ]
+ },
+ {
+  "player": "Kris Murray",
+  "athlete_id": 4594326,
+  "team": "POR",
+  "season": 2026,
+  "return_date": "2026-02-20",
+  "spell_start": "2026-01-07",
+  "spell_end": "2026-02-11",
+  "missed": 16,
+  "baseline_minutes": 27.75,
+  "return_minutes": 9.0,
+  "reasons": [
+   "BACK",
+   "BACK INJURY",
+   "BACK MUSCLE STRAIN",
+   "LOW BACK SORENESS",
+   "SORE LOWER BACK",
+   "STRAINED BACK"
+  ]
+ },
+ {
+  "player": "Kristaps Porzingis",
+  "athlete_id": 3102531,
+  "team": "ATL",
+  "season": 2026,
+  "return_date": "2025-12-31",
+  "spell_start": "2025-12-06",
+  "spell_end": "2025-12-27",
+  "missed": 8,
+  "baseline_minutes": 26.12,
+  "return_minutes": 17.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "ILLNESS",
+   "INJURY/ILLNESS",
+   "RETURN TO COMPETITION RECONDITIONING"
+  ]
+ },
+ {
+  "player": "Kristaps Porzingis",
+  "athlete_id": 3102531,
+  "team": "GS",
+  "season": 2026,
+  "return_date": "2026-03-07",
+  "spell_start": "2026-02-22",
+  "spell_end": "2026-03-05",
+  "missed": 6,
+  "baseline_minutes": 21.0,
+  "return_minutes": 23.0,
+  "reasons": [
+   "GENERAL ILLNESS",
+   "ILLNESS"
+  ]
+ },
+ {
+  "player": "Kyshawn George",
+  "athlete_id": 5174563,
+  "team": "WSH",
+  "season": 2025,
+  "return_date": "2025-04-08",
+  "spell_start": "2025-03-26",
+  "spell_end": "2025-04-06",
+  "missed": 6,
+  "baseline_minutes": 25.75,
+  "return_minutes": 23.0,
+  "reasons": [
+   "LEFT ANKLE SPRAIN",
+   "NOT WITH TEAM",
+   "SPRAINED LEFT ANKLE"
+  ]
+ },
+ {
+  "player": "Lamar Stevens",
+  "athlete_id": 4066405,
+  "team": "MEM",
+  "season": 2024,
+  "return_date": "2024-03-25",
+  "spell_start": "2024-03-12",
+  "spell_end": "2024-03-22",
+  "missed": 6,
+  "baseline_minutes": 21.25,
+  "return_minutes": 23.0,
+  "reasons": [
+   "LEFT ABDUCTOR",
+   "LEFT ADDUCTOR SORENESS",
+   "LEFT ADDUCTOR STRAIN"
+  ]
+ },
+ {
+  "player": "Lance Stephenson",
+  "athlete_id": 4244,
+  "team": "IND",
+  "season": 2022,
+  "return_date": "2022-03-15",
+  "spell_start": "2022-03-06",
+  "spell_end": "2022-03-13",
+  "missed": 4,
+  "baseline_minutes": 22.75,
+  "return_minutes": 16.0,
+  "reasons": [
+   "LEFT ANKLE SPRAIN",
+   "SPRAINED LEFT ANKLE"
+  ]
+ },
+ {
+  "player": "Larry Nance Jr.",
+  "athlete_id": 2580365,
+  "team": "ATL",
+  "season": 2025,
+  "return_date": "2025-01-25",
+  "spell_start": "2025-01-14",
+  "spell_end": "2025-01-23",
+  "missed": 4,
+  "baseline_minutes": 21.75,
+  "return_minutes": 20.0,
+  "reasons": [
+   "RIGHT HAND SURGERY"
+  ]
+ },
+ {
+  "player": "Lonnie Walker IV",
+  "athlete_id": 4277890,
+  "team": "LAL",
+  "season": 2023,
+  "return_date": "2023-01-28",
+  "spell_start": "2022-12-30",
+  "spell_end": "2023-01-22",
+  "missed": 5,
+  "baseline_minutes": 27.75,
+  "return_minutes": 18.0,
+  "reasons": [
+   "LEFT KNEE SORENESS",
+   "LEFT KNEE TENDINITIS",
+   "TAILBONE CONTUSION"
+  ]
+ },
+ {
+  "player": "Lonnie Walker IV",
+  "athlete_id": 4277890,
+  "team": "BKN",
+  "season": 2024,
+  "return_date": "2024-01-05",
+  "spell_start": "2023-12-02",
+  "spell_end": "2023-12-31",
+  "missed": 5,
+  "baseline_minutes": 21.25,
+  "return_minutes": 6.0,
+  "reasons": [
+   "INJURY/ILLNESS",
+   "LEFT HAMSTRING STRAIN"
+  ]
+ },
+ {
+  "player": "Luguentz Dort",
+  "athlete_id": 4397020,
+  "team": "OKC",
+  "season": 2026,
+  "return_date": "2025-11-15",
+  "spell_start": "2025-11-05",
+  "spell_end": "2025-11-11",
+  "missed": 4,
+  "baseline_minutes": 32.25,
+  "return_minutes": 22.0,
+  "reasons": [
+   "DID NOT DRESS",
+   "RIGHT SHOULDER",
+   "STIFF NECK",
+   "STRAINED RIGHT UPPER TRAP"
+  ]
+ },
+ {
+  "player": "Luke Kennard",
+  "athlete_id": 3913174,
+  "team": "MEM",
+  "season": 2025,
+  "return_date": "2024-11-06",
+  "spell_start": "2024-04-05",
+  "spell_end": "2024-04-14",
+  "missed": 6,
+  "baseline_minutes": 28.38,
+  "return_minutes": 18.0,
+  "reasons": [
+   "LEFT KNEE",
+   "LEFT KNEE INJURY",
+   "LEFT KNEE REHAB",
+   "LEFT KNEE SORENESS",
+   "RECOVERY",
+   "SORE LEFT KNEE"
+  ]
+ },
+ {
+  "player": "Malcolm Brogdon",
+  "athlete_id": 2566769,
+  "team": "IND",
+  "season": 2023,
+  "return_date": "2022-10-18",
+  "spell_start": "2022-03-23",
+  "spell_end": "2022-04-10",
+  "missed": 7,
+  "baseline_minutes": 34.0,
+  "return_minutes": 24.0,
+  "reasons": [
+   "REST",
+   "RETURN TO COMPETITION RECONDITIONING",
+   "SORE LOWER BACK"
+  ]
+ },
+ {
+  "player": "Mark Williams",
+  "athlete_id": 4701232,
+  "team": "CHA",
+  "season": 2023,
+  "return_date": "2023-03-24",
+  "spell_start": "2023-03-11",
+  "spell_end": "2023-03-23",
+  "missed": 6,
+  "baseline_minutes": 24.38,
+  "return_minutes": 21.0,
+  "reasons": [
+   "RIGHT THUMB INJURY",
+   "SPRAINED RIGHT THUMB",
+   "THUMB INJURY"
+  ]
+ },
+ {
+  "player": "Matisse Thybulle",
+  "athlete_id": 3907498,
+  "team": "POR",
+  "season": 2024,
+  "return_date": "2024-03-29",
+  "spell_start": "2024-03-22",
+  "spell_end": "2024-03-27",
+  "missed": 4,
+  "baseline_minutes": 22.0,
+  "return_minutes": 7.0,
+  "reasons": [
+   "RIGHT ANKLE INJURY",
+   "SORE RIGHT ANKLE"
+  ]
+ },
+ {
+  "player": "Matisse Thybulle",
+  "athlete_id": 3907498,
+  "team": "POR",
+  "season": 2025,
+  "return_date": "2025-03-16",
+  "spell_start": "2024-04-01",
+  "spell_end": "2025-03-12",
+  "missed": 61,
+  "baseline_minutes": 20.5,
+  "return_minutes": 6.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "DID NOT DRESS - INJURY/ILLNESS",
+   "RIGHT ANKLE INJURY",
+   "RIGHT ANKLE SPRAIN",
+   "RIGHT KNEE INFLAMMATION",
+   "RIGHT KNEE INJURY",
+   "RIGHT KNEE REHAB",
+   "SPRAINED RIGHT ANKLE"
+  ]
+ },
+ {
+  "player": "Matisse Thybulle",
+  "athlete_id": 3907498,
+  "team": "POR",
+  "season": 2026,
+  "return_date": "2026-02-20",
+  "spell_start": "2025-10-31",
+  "spell_end": "2026-02-11",
+  "missed": 43,
+  "baseline_minutes": 19.88,
+  "return_minutes": 13.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "INJURY/ILLNESS",
+   "LEFT THUMB",
+   "NOT WITH TEAM",
+   "RIGHT KNEE",
+   "RIGHT KNEE INJURY",
+   "RIGHT KNEE TENDINITIS"
+  ]
+ },
+ {
+  "player": "Miles Bridges",
+  "athlete_id": 4066383,
+  "team": "CHA",
+  "season": 2024,
+  "return_date": "2023-11-17",
+  "spell_start": "2023-10-27",
+  "spell_end": "2023-11-04",
+  "missed": 4,
+  "baseline_minutes": 30.75,
+  "return_minutes": 33.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "SUSPENDED BY LEAGUE"
+  ]
+ },
+ {
+  "player": "Miles Bridges",
+  "athlete_id": 4066383,
+  "team": "CHA",
+  "season": 2026,
+  "return_date": "2026-02-24",
+  "spell_start": "2026-02-11",
+  "spell_end": "2026-02-22",
+  "missed": 4,
+  "baseline_minutes": 29.12,
+  "return_minutes": 22.0,
+  "reasons": [
+   "SUSPENDED BY LEAGUE"
+  ]
+ },
+ {
+  "player": "Miles McBride",
+  "athlete_id": 4431823,
+  "team": "NY",
+  "season": 2025,
+  "return_date": "2025-01-10",
+  "spell_start": "2025-01-01",
+  "spell_end": "2025-01-08",
+  "missed": 5,
+  "baseline_minutes": 22.5,
+  "return_minutes": 20.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "LEFT HAMSTRING",
+   "STRAINED LEFT HAMSTRING"
+  ]
+ },
+ {
+  "player": "Moses Moody",
+  "athlete_id": 4432171,
+  "team": "GS",
+  "season": 2026,
+  "return_date": "2026-03-23",
+  "spell_start": "2026-03-05",
+  "spell_end": "2026-03-21",
+  "missed": 7,
+  "baseline_minutes": 29.75,
+  "return_minutes": 34.0,
+  "reasons": [
+   "RIGHT WRIST SPRAIN",
+   "SPRAINED RIGHT WRIST"
+  ]
+ },
+ {
+  "player": "Moussa Diabate",
+  "athlete_id": 4433249,
+  "team": "CHA",
+  "season": 2026,
+  "return_date": "2026-02-24",
+  "spell_start": "2026-02-11",
+  "spell_end": "2026-02-22",
+  "missed": 4,
+  "baseline_minutes": 28.25,
+  "return_minutes": 31.0,
+  "reasons": [
+   "SUSPENDED BY LEAGUE"
+  ]
+ },
+ {
+  "player": "Myles Turner",
+  "athlete_id": 3133628,
+  "team": "IND",
+  "season": 2023,
+  "return_date": "2022-10-26",
+  "spell_start": "2022-10-19",
+  "spell_end": "2022-10-24",
+  "missed": 4,
+  "baseline_minutes": 27.75,
+  "return_minutes": 24.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "LEFT ANKLE SPRAIN",
+   "SPRAINED LEFT ANKLE"
+  ]
+ },
+ {
+  "player": "Naji Marshall",
+  "athlete_id": 4278594,
+  "team": "DAL",
+  "season": 2025,
+  "return_date": "2025-01-06",
+  "spell_start": "2024-12-28",
+  "spell_end": "2025-01-03",
+  "missed": 4,
+  "baseline_minutes": 20.75,
+  "return_minutes": 33.0,
+  "reasons": [
+   "NOT WITH TEAM",
+   "SUSPENDED BY LEAGUE"
+  ]
+ },
+ {
+  "player": "Nic Claxton",
+  "athlete_id": 4278067,
+  "team": "BKN",
+  "season": 2022,
+  "return_date": "2022-02-24",
+  "spell_start": "2022-02-06",
+  "spell_end": "2022-02-17",
+  "missed": 7,
+  "baseline_minutes": 19.75,
+  "return_minutes": 11.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "LEFT HAMSTRING",
+   "TIGHTNESS LEFT HAMSTRING"
+  ]
+ },
+ {
+  "player": "Nicolas Batum",
+  "athlete_id": 3416,
+  "team": "PHI",
+  "season": 2024,
+  "return_date": "2024-02-22",
+  "spell_start": "2024-02-03",
+  "spell_end": "2024-02-14",
+  "missed": 4,
+  "baseline_minutes": 27.12,
+  "return_minutes": 18.0,
+  "reasons": [
+   "INJURY/ILLNESS",
+   "LEFT HAMSTRING STRAIN"
+  ]
+ },
+ {
+  "player": "Nikola Jovic",
+  "athlete_id": 4997528,
+  "team": "MIA",
+  "season": 2025,
+  "return_date": "2025-04-20",
+  "spell_start": "2025-02-24",
+  "spell_end": "2025-04-18",
+  "missed": 12,
+  "baseline_minutes": 29.5,
+  "return_minutes": 1.0,
+  "reasons": [
+   "BROKEN HAND",
+   "BROKEN RIGHT HAND",
+   "COACH'S DECISION",
+   "RIGHT HAND"
+  ]
+ },
+ {
+  "player": "Noah Clowney",
+  "athlete_id": 4712896,
+  "team": "BKN",
+  "season": 2025,
+  "return_date": "2025-03-08",
+  "spell_start": "2025-01-29",
+  "spell_end": "2025-02-10",
+  "missed": 6,
+  "baseline_minutes": 27.0,
+  "return_minutes": 18.0,
+  "reasons": [
+   "LEFT ANKLE SPRAIN",
+   "SPRAINED LEFT ANKLE"
+  ]
+ },
+ {
+  "player": "Norman Powell",
+  "athlete_id": 2595516,
+  "team": "MIA",
+  "season": 2026,
+  "return_date": "2026-03-14",
+  "spell_start": "2026-03-03",
+  "spell_end": "2026-03-12",
+  "missed": 6,
+  "baseline_minutes": 20.75,
+  "return_minutes": 31.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "RIGHT GROIN STRAIN",
+   "STRAINED RIGHT GROIN"
+  ]
+ },
+ {
+  "player": "OG Anunoby",
+  "athlete_id": 3934719,
+  "team": "NY",
+  "season": 2024,
+  "return_date": "2024-03-12",
+  "spell_start": "2024-01-29",
+  "spell_end": "2024-03-10",
+  "missed": 4,
+  "baseline_minutes": 36.88,
+  "return_minutes": 29.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "INJURY/ILLNESS",
+   "RIGHT ELBOW",
+   "RIGHT ELBOW SURGERY"
+  ]
+ },
+ {
+  "player": "OG Anunoby",
+  "athlete_id": 3934719,
+  "team": "NY",
+  "season": 2024,
+  "return_date": "2024-05-19",
+  "spell_start": "2024-05-10",
+  "spell_end": "2024-05-17",
+  "missed": 4,
+  "baseline_minutes": 39.88,
+  "return_minutes": 5.0,
+  "reasons": [
+   "LEFT HAMSTRING STRAIN"
+  ]
+ },
+ {
+  "player": "Obi Toppin",
+  "athlete_id": 4278355,
+  "team": "IND",
+  "season": 2026,
+  "return_date": "2026-02-26",
+  "spell_start": "2025-10-29",
+  "spell_end": "2026-02-10",
+  "missed": 4,
+  "baseline_minutes": 25.75,
+  "return_minutes": 8.0,
+  "reasons": [
+   "RIGHT FOOT",
+   "STRESS FRACTURE RIGHT FOOT",
+   "STRESS REACTION, RIGHT FOOT"
+  ]
+ },
+ {
+  "player": "Onyeka Okongwu",
+  "athlete_id": 4431680,
+  "team": "ATL",
+  "season": 2024,
+  "return_date": "2024-03-18",
+  "spell_start": "2024-02-14",
+  "spell_end": "2024-03-17",
+  "missed": 9,
+  "baseline_minutes": 32.25,
+  "return_minutes": 19.0,
+  "reasons": [
+   "INJURY/ILLNESS",
+   "LEFT TOE",
+   "SPRAINED LEFT BIG TOE",
+   "SPRAINED LEFT TOE",
+   "TOE INJURY"
+  ]
+ },
+ {
+  "player": "Otto Porter Jr.",
+  "athlete_id": 2594922,
+  "team": "TOR",
+  "season": 2024,
+  "return_date": "2023-11-01",
+  "spell_start": "2022-11-19",
+  "spell_end": "2023-10-30",
+  "missed": 5,
+  "baseline_minutes": 18.38,
+  "return_minutes": 16.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "LEFT FOOT"
+  ]
+ },
+ {
+  "player": "P.J. Washington",
+  "athlete_id": 4278078,
+  "team": "DAL",
+  "season": 2025,
+  "return_date": "2025-03-16",
+  "spell_start": "2025-03-05",
+  "spell_end": "2025-03-14",
+  "missed": 6,
+  "baseline_minutes": 28.75,
+  "return_minutes": 32.0,
+  "reasons": [
+   "RIGHT ANKLE SPRAIN",
+   "SPRAINED RIGHT ANKLE"
+  ]
+ },
+ {
+  "player": "Patrick Williams",
+  "athlete_id": 4431687,
+  "team": "CHI",
+  "season": 2025,
+  "return_date": "2024-10-23",
+  "spell_start": "2024-01-28",
+  "spell_end": "2024-04-19",
+  "missed": 5,
+  "baseline_minutes": 26.75,
+  "return_minutes": 24.0,
+  "reasons": [
+   "INJURY/ILLNESS",
+   "LEFT FOOT",
+   "LEFT FOOT SURGERY"
+  ]
+ },
+ {
+  "player": "Paul George",
+  "athlete_id": 4251,
+  "team": "PHI",
+  "season": 2026,
+  "return_date": "2026-03-25",
+  "spell_start": "2026-01-31",
+  "spell_end": "2026-02-07",
+  "missed": 5,
+  "baseline_minutes": 32.5,
+  "return_minutes": 26.0,
+  "reasons": [
+   "SUSPENDED BY LEAGUE"
+  ]
+ },
+ {
+  "player": "Pelle Larsson",
+  "athlete_id": 4601025,
+  "team": "MIA",
+  "season": 2025,
+  "return_date": "2024-12-21",
+  "spell_start": "2024-12-07",
+  "spell_end": "2024-12-20",
+  "missed": 5,
+  "baseline_minutes": 18.62,
+  "return_minutes": 24.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "DID NOT DRESS - INJURY/ILLNESS",
+   "NOT WITH TEAM",
+   "RIGHT ANKLE SPRAIN"
+  ]
+ },
+ {
+  "player": "Pelle Larsson",
+  "athlete_id": 4601025,
+  "team": "MIA",
+  "season": 2025,
+  "return_date": "2025-04-20",
+  "spell_start": "2025-04-09",
+  "spell_end": "2025-04-18",
+  "missed": 5,
+  "baseline_minutes": 23.62,
+  "return_minutes": 1.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "RIGHT ANKLE SPRAIN"
+  ]
+ },
+ {
+  "player": "Richaun Holmes",
+  "athlete_id": 2993370,
+  "team": "WSH",
+  "season": 2025,
+  "return_date": "2024-11-02",
+  "spell_start": "2024-03-31",
+  "spell_end": "2024-10-30",
+  "missed": 11,
+  "baseline_minutes": 25.88,
+  "return_minutes": 3.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "INJURY/ILLNESS",
+   "LEFT TOE",
+   "TOE INJURY"
+  ]
+ },
+ {
+  "player": "Richaun Holmes",
+  "athlete_id": 2993370,
+  "team": "WSH",
+  "season": 2025,
+  "return_date": "2024-12-23",
+  "spell_start": "2024-12-05",
+  "spell_end": "2024-12-21",
+  "missed": 7,
+  "baseline_minutes": 18.38,
+  "return_minutes": 3.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "NON-COVID ILLNESS"
+  ]
+ },
+ {
+  "player": "Robert Williams III",
+  "athlete_id": 4066211,
+  "team": "POR",
+  "season": 2025,
+  "return_date": "2024-11-08",
+  "spell_start": "2024-10-23",
+  "spell_end": "2024-11-07",
+  "missed": 9,
+  "baseline_minutes": 18.75,
+  "return_minutes": 17.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "LEFT HAMSTRING",
+   "LEFT HAMSTRING STRAIN",
+   "STRAINED LEFT HAMSTRING"
+  ]
+ },
+ {
+  "player": "Robert Williams III",
+  "athlete_id": 4066211,
+  "team": "POR",
+  "season": 2026,
+  "return_date": "2025-10-31",
+  "spell_start": "2025-02-22",
+  "spell_end": "2025-10-26",
+  "missed": 11,
+  "baseline_minutes": 19.25,
+  "return_minutes": 11.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "LEFT HIP INJURY",
+   "LEFT KNEE SORENESS",
+   "LEFT KNEE SPRAIN",
+   "RETURN TO COMPETITION RECONDITIONING"
+  ]
+ },
+ {
+  "player": "Santi Aldama",
+  "athlete_id": 4593125,
+  "team": "MEM",
+  "season": 2025,
+  "return_date": "2024-10-23",
+  "spell_start": "2024-04-03",
+  "spell_end": "2024-04-14",
+  "missed": 7,
+  "baseline_minutes": 32.12,
+  "return_minutes": 31.0,
+  "reasons": [
+   "RIGHT FOOT",
+   "SORE RIGHT FOOT"
+  ]
+ },
+ {
+  "player": "Scoot Henderson",
+  "athlete_id": 4683678,
+  "team": "POR",
+  "season": 2025,
+  "return_date": "2024-12-08",
+  "spell_start": "2024-11-29",
+  "spell_end": "2024-12-06",
+  "missed": 4,
+  "baseline_minutes": 27.25,
+  "return_minutes": 21.0,
+  "reasons": [
+   "LEFT QUAD CONTUSION"
+  ]
+ },
+ {
+  "player": "Scoot Henderson",
+  "athlete_id": 4683678,
+  "team": "POR",
+  "season": 2026,
+  "return_date": "2026-02-06",
+  "spell_start": "2025-03-30",
+  "spell_end": "2026-02-01",
+  "missed": 33,
+  "baseline_minutes": 26.88,
+  "return_minutes": 21.0,
+  "reasons": [
+   "CONCUSSION PROTOCOL",
+   "LEFT HAMSTRING",
+   "LEFT HAMSTRING TEAR",
+   "NOT WITH TEAM",
+   "RIGHT HAMSTRING"
+  ]
+ },
+ {
+  "player": "Scotty Pippen Jr.",
+  "athlete_id": 4431785,
+  "team": "MEM",
+  "season": 2026,
+  "return_date": "2026-02-06",
+  "spell_start": "2026-01-15",
+  "spell_end": "2026-02-04",
+  "missed": 9,
+  "baseline_minutes": 31.88,
+  "return_minutes": 22.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "INJURY/ILLNESS",
+   "LEFT TOE",
+   "LEFT TOE SURGERY",
+   "SURGERY REHAB",
+   "TOE SURGERY"
+  ]
+ },
+ {
+  "player": "Seth Curry",
+  "athlete_id": 2326307,
+  "team": "GS",
+  "season": 2026,
+  "return_date": "2026-03-09",
+  "spell_start": "2025-12-07",
+  "spell_end": "2026-02-22",
+  "missed": 5,
+  "baseline_minutes": 20.88,
+  "return_minutes": 12.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "LEFT GLUTE INJURY",
+   "SCIATIC NERVE IRRITATION"
+  ]
+ },
+ {
+  "player": "Shaedon Sharpe",
+  "athlete_id": 4914336,
+  "team": "POR",
+  "season": 2025,
+  "return_date": "2024-11-07",
+  "spell_start": "2024-01-31",
+  "spell_end": "2024-11-04",
+  "missed": 27,
+  "baseline_minutes": 22.75,
+  "return_minutes": 20.0,
+  "reasons": [
+   "ABDOMINAL SURGERY",
+   "LABRUM TEAR",
+   "LEFT SHOULDER",
+   "LOWER ABDOMINAL SORENESS",
+   "LOWER ABDOMINAL STRAIN",
+   "SURGERY REHAB"
+  ]
+ },
+ {
+  "player": "Shaedon Sharpe",
+  "athlete_id": 4914336,
+  "team": "POR",
+  "season": 2026,
+  "return_date": "2025-11-26",
+  "spell_start": "2025-11-19",
+  "spell_end": "2025-11-24",
+  "missed": 4,
+  "baseline_minutes": 29.75,
+  "return_minutes": 22.0,
+  "reasons": [
+   "RIGHT CALF",
+   "RIGHT CALF STRAIN"
+  ]
+ },
+ {
+  "player": "Shaedon Sharpe",
+  "athlete_id": 4914336,
+  "team": "POR",
+  "season": 2026,
+  "return_date": "2026-04-10",
+  "spell_start": "2026-02-07",
+  "spell_end": "2026-04-08",
+  "missed": 21,
+  "baseline_minutes": 30.0,
+  "return_minutes": 15.0,
+  "reasons": [
+   "DID NOT DRESS",
+   "FRACTURED LEFT FIBULA",
+   "LEFT CALF",
+   "LEFT CALF STRAIN",
+   "LEFT FIBULA STRESS REACTION",
+   "LEFT LEG INJURY",
+   "SORE LEFT CALF",
+   "STRAINED LEFT CALF"
+  ]
+ },
+ {
+  "player": "Stephen Curry",
+  "athlete_id": 3975,
+  "team": "GS",
+  "season": 2026,
+  "return_date": "2025-10-21",
+  "spell_start": "2025-05-08",
+  "spell_end": "2025-05-14",
+  "missed": 4,
+  "baseline_minutes": 35.12,
+  "return_minutes": 32.0,
+  "reasons": [
+   "LEFT HAMSTRING STRAIN"
+  ]
+ },
+ {
+  "player": "Tari Eason",
+  "athlete_id": 4433192,
+  "team": "HOU",
+  "season": 2025,
+  "return_date": "2025-01-16",
+  "spell_start": "2024-12-26",
+  "spell_end": "2025-01-15",
+  "missed": 10,
+  "baseline_minutes": 22.0,
+  "return_minutes": 24.0,
+  "reasons": [
+   "LEFT LEG INJURY",
+   "LOWER LEG"
+  ]
+ },
+ {
+  "player": "Tari Eason",
+  "athlete_id": 4433192,
+  "team": "HOU",
+  "season": 2026,
+  "return_date": "2025-12-21",
+  "spell_start": "2025-11-24",
+  "spell_end": "2025-12-18",
+  "missed": 4,
+  "baseline_minutes": 22.62,
+  "return_minutes": 16.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "LEFT LEG INJURY",
+   "OBLIQUE MUSCLE",
+   "STRAINED OBLIQUE"
+  ]
+ },
+ {
+  "player": "Terry Rozier",
+  "athlete_id": 3074752,
+  "team": "MIA",
+  "season": 2025,
+  "return_date": "2024-10-23",
+  "spell_start": "2024-04-17",
+  "spell_end": "2024-05-01",
+  "missed": 7,
+  "baseline_minutes": 30.12,
+  "return_minutes": 32.0,
+  "reasons": [
+   "INJURY/ILLNESS",
+   "NECK SPASMS",
+   "NOT WITH TEAM"
+  ]
+ },
+ {
+  "player": "Torrey Craig",
+  "athlete_id": 2528693,
+  "team": "CHI",
+  "season": 2024,
+  "return_date": "2024-02-03",
+  "spell_start": "2023-12-18",
+  "spell_end": "2024-01-28",
+  "missed": 19,
+  "baseline_minutes": 21.38,
+  "return_minutes": 14.0,
+  "reasons": [
+   "INJURY/ILLNESS",
+   "PLANTAR FASCIITIS",
+   "RIGHT FOOT",
+   "RIGHT HEEL",
+   "RIGHT KNEE SORENESS",
+   "RIGHT PLANTAR FASCIA INJURY",
+   "RIGHT PLANTAR FASCIA STRAIN",
+   "SPRAINED RIGHT FOOT"
+  ]
+ },
+ {
+  "player": "Torrey Craig",
+  "athlete_id": 2528693,
+  "team": "CHI",
+  "season": 2024,
+  "return_date": "2024-03-07",
+  "spell_start": "2024-02-22",
+  "spell_end": "2024-03-06",
+  "missed": 5,
+  "baseline_minutes": 19.88,
+  "return_minutes": 14.0,
+  "reasons": [
+   "NOT WITH TEAM",
+   "RIGHT KNEE SPRAIN"
+  ]
+ },
+ {
+  "player": "Trae Young",
+  "athlete_id": 4277905,
+  "team": "ATL",
+  "season": 2024,
+  "return_date": "2024-04-10",
+  "spell_start": "2024-03-17",
+  "spell_end": "2024-03-30",
+  "missed": 8,
+  "baseline_minutes": 33.25,
+  "return_minutes": 21.0,
+  "reasons": [
+   "FINGER INJURY",
+   "INJURY/ILLNESS",
+   "LEFT FINGER"
+  ]
+ },
+ {
+  "player": "Trae Young",
+  "athlete_id": 4277905,
+  "team": "ATL",
+  "season": 2026,
+  "return_date": "2025-12-18",
+  "spell_start": "2025-12-05",
+  "spell_end": "2025-12-14",
+  "missed": 4,
+  "baseline_minutes": 32.38,
+  "return_minutes": 20.0,
+  "reasons": [
+   "RIGHT KNEE",
+   "RIGHT KNEE SPRAIN",
+   "RIGHT MCL SPRAIN"
+  ]
+ },
+ {
+  "player": "Tre Jones",
+  "athlete_id": 4395626,
+  "team": "CHI",
+  "season": 2026,
+  "return_date": "2026-02-19",
+  "spell_start": "2026-02-01",
+  "spell_end": "2026-02-11",
+  "missed": 6,
+  "baseline_minutes": 27.25,
+  "return_minutes": 22.0,
+  "reasons": [
+   "LEFT HAMSTRING STRAIN",
+   "STRAINED LEFT HAMSTRING"
+  ]
+ },
+ {
+  "player": "Tre Mann",
+  "athlete_id": 4432819,
+  "team": "OKC",
+  "season": 2023,
+  "return_date": "2022-10-19",
+  "spell_start": "2022-03-28",
+  "spell_end": "2022-04-03",
+  "missed": 4,
+  "baseline_minutes": 31.62,
+  "return_minutes": 23.0,
+  "reasons": [
+   "RIGHT HAMSTRING STRAIN"
+  ]
+ },
+ {
+  "player": "Tyler Herro",
+  "athlete_id": 4395725,
+  "team": "MIA",
+  "season": 2026,
+  "return_date": "2026-01-06",
+  "spell_start": "2025-12-15",
+  "spell_end": "2026-01-04",
+  "missed": 10,
+  "baseline_minutes": 32.12,
+  "return_minutes": 29.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "RIGHT TOE",
+   "TOE INJURY"
+  ]
+ },
+ {
+  "player": "Tyrese Maxey",
+  "athlete_id": 4431678,
+  "team": "PHI",
+  "season": 2026,
+  "return_date": "2025-10-22",
+  "spell_start": "2025-03-06",
+  "spell_end": "2025-04-09",
+  "missed": 14,
+  "baseline_minutes": 35.88,
+  "return_minutes": 41.0,
+  "reasons": [
+   "LOW BACK STRAIN",
+   "LOWER BACK INJURY",
+   "LOWER BACK SPRAIN",
+   "RIGHT FINGER",
+   "SPRAINED RIGHT FINGER"
+  ]
+ },
+ {
+  "player": "Tyus Jones",
+  "athlete_id": 3135046,
+  "team": "WSH",
+  "season": 2025,
+  "return_date": "2024-10-23",
+  "spell_start": "2024-03-19",
+  "spell_end": "2024-04-12",
+  "missed": 5,
+  "baseline_minutes": 30.25,
+  "return_minutes": 35.0,
+  "reasons": [
+   "BACK",
+   "BACK INJURY"
+  ]
+ },
+ {
+  "player": "Vince Williams Jr.",
+  "athlete_id": 4397227,
+  "team": "MEM",
+  "season": 2025,
+  "return_date": "2024-11-15",
+  "spell_start": "2024-03-10",
+  "spell_end": "2024-03-30",
+  "missed": 10,
+  "baseline_minutes": 33.38,
+  "return_minutes": 24.0,
+  "reasons": [
+   "LEFT KNEE",
+   "LEFT KNEE INJURY",
+   "LEFT KNEE TENDINITIS",
+   "LEFT PATELLAR TENDON STRAIN",
+   "SORE LEFT KNEE"
+  ]
+ },
+ {
+  "player": "Vince Williams Jr.",
+  "athlete_id": 4397227,
+  "team": "MEM",
+  "season": 2026,
+  "return_date": "2026-01-06",
+  "spell_start": "2025-12-20",
+  "spell_end": "2026-01-04",
+  "missed": 7,
+  "baseline_minutes": 21.25,
+  "return_minutes": 22.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "LEFT KNEE SORENESS",
+   "LEFT KNEE TENDINITIS",
+   "LEFT LEG INJURY",
+   "SORE LEFT KNEE"
+  ]
+ },
+ {
+  "player": "Vit Krejci",
+  "athlete_id": 4578893,
+  "team": "ATL",
+  "season": 2025,
+  "return_date": "2024-11-17",
+  "spell_start": "2024-10-30",
+  "spell_end": "2024-11-12",
+  "missed": 4,
+  "baseline_minutes": 18.88,
+  "return_minutes": 21.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "RIGHT ADDUCTOR STRAIN"
+  ]
+ },
+ {
+  "player": "Vit Krejci",
+  "athlete_id": 4578893,
+  "team": "POR",
+  "season": 2026,
+  "return_date": "2026-04-12",
+  "spell_start": "2026-03-16",
+  "spell_end": "2026-04-10",
+  "missed": 12,
+  "baseline_minutes": 19.88,
+  "return_minutes": 5.0,
+  "reasons": [
+   "DID NOT DRESS",
+   "LEFT CALF CONTUSION"
+  ]
+ },
+ {
+  "player": "Wendell Carter Jr.",
+  "athlete_id": 4277847,
+  "team": "ORL",
+  "season": 2024,
+  "return_date": "2024-01-15",
+  "spell_start": "2024-01-05",
+  "spell_end": "2024-01-13",
+  "missed": 4,
+  "baseline_minutes": 21.0,
+  "return_minutes": 19.0,
+  "reasons": [
+   "INJURY/ILLNESS",
+   "RIGHT KNEE TENDINITIS"
+  ]
+ },
+ {
+  "player": "Will Richard",
+  "athlete_id": 4897262,
+  "team": "GS",
+  "season": 2026,
+  "return_date": "2026-03-10",
+  "spell_start": "2026-03-02",
+  "spell_end": "2026-03-09",
+  "missed": 4,
+  "baseline_minutes": 19.75,
+  "return_minutes": 32.0,
+  "reasons": [
+   "RIGHT ANKLE SPRAIN",
+   "SPRAINED RIGHT ANKLE"
+  ]
+ },
+ {
+  "player": "Zaccharie Risacher",
+  "athlete_id": 5211175,
+  "team": "ATL",
+  "season": 2026,
+  "return_date": "2026-01-31",
+  "spell_start": "2026-01-09",
+  "spell_end": "2026-01-29",
+  "missed": 8,
+  "baseline_minutes": 24.75,
+  "return_minutes": 22.0,
+  "reasons": [
+   "LEFT KNEE CONTUSION",
+   "LEFT KNEE INFLAMMATION"
+  ]
+ },
+ {
+  "player": "Ziaire Williams",
+  "athlete_id": 4433137,
+  "team": "MEM",
+  "season": 2024,
+  "return_date": "2024-02-14",
+  "spell_start": "2024-01-29",
+  "spell_end": "2024-02-12",
+  "missed": 4,
+  "baseline_minutes": 18.62,
+  "return_minutes": 22.0,
+  "reasons": [
+   "INJURY/ILLNESS",
+   "LEFT HAND"
+  ]
+ },
+ {
+  "player": "Ziaire Williams",
+  "athlete_id": 4433137,
+  "team": "MEM",
+  "season": 2025,
+  "return_date": "2024-10-23",
+  "spell_start": "2024-03-04",
+  "spell_end": "2024-04-14",
+  "missed": 20,
+  "baseline_minutes": 27.88,
+  "return_minutes": 16.0,
+  "reasons": [
+   "HIP FLEXOR INJURY",
+   "HIP STRAIN",
+   "INJURY/ILLNESS",
+   "LOWER BACK INJURY",
+   "LOWER BACK SPRAIN",
+   "RIGHT HIP FLEXOR"
+  ]
+ },
+ {
+  "player": "Ziaire Williams",
+  "athlete_id": 4433137,
+  "team": "BKN",
+  "season": 2025,
+  "return_date": "2025-01-02",
+  "spell_start": "2024-12-13",
+  "spell_end": "2024-12-29",
+  "missed": 5,
+  "baseline_minutes": 22.12,
+  "return_minutes": 19.0,
+  "reasons": [
+   "COACH'S DECISION",
+   "LEFT KNEE SPRAIN",
+   "SPRAINED LEFT KNEE"
+  ]
+ }
+]
