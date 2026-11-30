@@ -1,0 +1,752 @@
+{
+ "league": "wnba",
+ "probed_at": "2026-11-16T08:00:29.258648+00:00",
+ "probe_date": "20260718",
+ "markets": [
+  "points",
+  "rebounds",
+  "assists",
+  "threes",
+  "pra",
+  "pr",
+  "pa",
+  "points_milestone_5plus",
+  "points_milestone_10plus",
+  "points_milestone_15plus",
+  "points_milestone_20plus",
+  "points_milestone_25plus",
+  "points_milestone_30plus",
+  "points_milestone_35plus",
+  "points_milestone_40plus",
+  "points_milestone_45plus",
+  "points_milestone_50plus",
+  "rebounds_milestone_2plus",
+  "rebounds_milestone_3plus",
+  "rebounds_milestone_4plus",
+  "rebounds_milestone_5plus",
+  "rebounds_milestone_6plus",
+  "rebounds_milestone_7plus",
+  "rebounds_milestone_8plus",
+  "rebounds_milestone_10plus",
+  "rebounds_milestone_12plus",
+  "rebounds_milestone_13plus",
+  "rebounds_milestone_14plus",
+  "rebounds_milestone_15plus",
+  "rebounds_milestone_16plus",
+  "rebounds_milestone_17plus",
+  "rebounds_milestone_20plus",
+  "assists_milestone_2plus",
+  "assists_milestone_3plus",
+  "assists_milestone_4plus",
+  "assists_milestone_5plus",
+  "assists_milestone_6plus",
+  "assists_milestone_7plus",
+  "assists_milestone_8plus",
+  "assists_milestone_10plus",
+  "assists_milestone_12plus",
+  "assists_milestone_13plus",
+  "assists_milestone_14plus",
+  "assists_milestone_15plus",
+  "threes_milestone_1plus",
+  "threes_milestone_2plus",
+  "threes_milestone_3plus",
+  "threes_milestone_4plus",
+  "threes_milestone_5plus",
+  "threes_milestone_6plus",
+  "threes_milestone_7plus",
+  "threes_milestone_8plus",
+  "threes_milestone_9plus",
+  "first_fg_scorer",
+  "gamelines"
+ ],
+ "results": {
+  "points": {
+   "http": 200,
+   "rows": 340,
+   "books": {
+    "15": 64,
+    "30": 64,
+    "68": 62,
+    "69": 58,
+    "79": 52,
+    "123": 40
+   }
+  },
+  "rebounds": {
+   "http": 200,
+   "rows": 307,
+   "books": {
+    "15": 58,
+    "30": 58,
+    "68": 52,
+    "69": 54,
+    "79": 48,
+    "123": 37
+   }
+  },
+  "assists": {
+   "http": 200,
+   "rows": 214,
+   "books": {
+    "15": 46,
+    "30": 46,
+    "68": 38,
+    "69": 24,
+    "79": 40,
+    "123": 20
+   }
+  },
+  "threes": {
+   "http": 200,
+   "rows": 217,
+   "books": {
+    "15": 42,
+    "30": 42,
+    "68": 38,
+    "69": 36,
+    "79": 34,
+    "123": 25
+   }
+  },
+  "pra": {
+   "http": 200,
+   "rows": 252,
+   "books": {
+    "15": 46,
+    "30": 46,
+    "68": 44,
+    "69": 46,
+    "79": 38,
+    "123": 32
+   }
+  },
+  "pr": {
+   "http": 200,
+   "rows": 288,
+   "books": {
+    "15": 56,
+    "30": 56,
+    "68": 52,
+    "69": 48,
+    "79": 48,
+    "123": 28
+   }
+  },
+  "pa": {
+   "http": 200,
+   "rows": 222,
+   "books": {
+    "15": 44,
+    "30": 44,
+    "68": 40,
+    "69": 32,
+    "79": 40,
+    "123": 22
+   }
+  },
+  "points_milestone_5plus": {
+   "http": 200,
+   "rows": 128,
+   "books": {
+    "15": 34,
+    "30": 34,
+    "68": 3,
+    "69": 32,
+    "79": 17,
+    "123": 8
+   }
+  },
+  "points_milestone_10plus": {
+   "http": 200,
+   "rows": 197,
+   "books": {
+    "15": 40,
+    "30": 41,
+    "68": 36,
+    "69": 38,
+    "79": 25,
+    "123": 17
+   }
+  },
+  "points_milestone_15plus": {
+   "http": 200,
+   "rows": 177,
+   "books": {
+    "15": 34,
+    "30": 34,
+    "68": 33,
+    "69": 30,
+    "79": 26,
+    "123": 20
+   }
+  },
+  "points_milestone_20plus": {
+   "http": 200,
+   "rows": 141,
+   "books": {
+    "15": 29,
+    "30": 29,
+    "68": 23,
+    "69": 22,
+    "79": 26,
+    "123": 12
+   }
+  },
+  "points_milestone_25plus": {
+   "http": 200,
+   "rows": 117,
+   "books": {
+    "15": 25,
+    "30": 25,
+    "68": 16,
+    "69": 17,
+    "79": 25,
+    "123": 9
+   }
+  },
+  "points_milestone_30plus": {
+   "http": 200,
+   "rows": 76,
+   "books": {
+    "15": 18,
+    "30": 19,
+    "68": 8,
+    "69": 11,
+    "79": 18,
+    "123": 2
+   }
+  },
+  "points_milestone_35plus": {
+   "http": 200,
+   "rows": 48,
+   "books": {
+    "15": 14,
+    "30": 15,
+    "68": 2,
+    "69": 3,
+    "79": 14
+   }
+  },
+  "points_milestone_40plus": {
+   "http": 200,
+   "rows": 20,
+   "books": {
+    "15": 5,
+    "30": 8,
+    "68": 1,
+    "69": 1,
+    "79": 5
+   }
+  },
+  "points_milestone_45plus": {
+   "http": 200,
+   "rows": 6,
+   "books": {
+    "15": 2,
+    "30": 2,
+    "79": 2
+   }
+  },
+  "points_milestone_50plus": {
+   "http": 200,
+   "rows": 3,
+   "books": {
+    "15": 1,
+    "30": 1,
+    "79": 1
+   }
+  },
+  "rebounds_milestone_2plus": {
+   "http": 200,
+   "rows": 47,
+   "books": {
+    "15": 15,
+    "30": 19,
+    "68": 2,
+    "123": 11
+   }
+  },
+  "rebounds_milestone_3plus": {
+   "http": 200,
+   "rows": 117,
+   "books": {
+    "15": 28,
+    "30": 28,
+    "68": 27,
+    "79": 19,
+    "123": 15
+   }
+  },
+  "rebounds_milestone_4plus": {
+   "http": 200,
+   "rows": 142,
+   "books": {
+    "15": 32,
+    "30": 32,
+    "68": 29,
+    "69": 29,
+    "123": 20
+   }
+  },
+  "rebounds_milestone_5plus": {
+   "http": 200,
+   "rows": 143,
+   "books": {
+    "15": 33,
+    "30": 33,
+    "68": 33,
+    "79": 24,
+    "123": 20
+   }
+  },
+  "rebounds_milestone_6plus": {
+   "http": 200,
+   "rows": 150,
+   "books": {
+    "15": 34,
+    "30": 34,
+    "68": 32,
+    "69": 30,
+    "123": 20
+   }
+  },
+  "rebounds_milestone_7plus": {
+   "http": 200,
+   "rows": 129,
+   "books": {
+    "15": 30,
+    "30": 30,
+    "68": 28,
+    "79": 24,
+    "123": 17
+   }
+  },
+  "rebounds_milestone_8plus": {
+   "http": 200,
+   "rows": 105,
+   "books": {
+    "15": 24,
+    "30": 24,
+    "68": 22,
+    "69": 22,
+    "123": 13
+   }
+  },
+  "rebounds_milestone_10plus": {
+   "http": 200,
+   "rows": 115,
+   "books": {
+    "15": 27,
+    "30": 27,
+    "68": 14,
+    "69": 17,
+    "79": 22,
+    "123": 8
+   }
+  },
+  "rebounds_milestone_12plus": {
+   "http": 200,
+   "rows": 37,
+   "books": {
+    "15": 8,
+    "30": 8,
+    "68": 8,
+    "69": 8,
+    "123": 5
+   }
+  },
+  "rebounds_milestone_13plus": {
+   "http": 200,
+   "rows": 48,
+   "books": {
+    "15": 12,
+    "30": 14,
+    "68": 6,
+    "79": 12,
+    "123": 4
+   }
+  },
+  "rebounds_milestone_14plus": {
+   "http": 200,
+   "rows": 26,
+   "books": {
+    "15": 6,
+    "30": 6,
+    "68": 6,
+    "69": 6,
+    "123": 2
+   }
+  },
+  "rebounds_milestone_15plus": {
+   "http": 200,
+   "rows": 27,
+   "books": {
+    "15": 7,
+    "30": 7,
+    "68": 4,
+    "79": 7,
+    "123": 2
+   }
+  },
+  "rebounds_milestone_16plus": {
+   "http": 200,
+   "rows": 14,
+   "books": {
+    "15": 3,
+    "30": 4,
+    "68": 3,
+    "69": 3,
+    "123": 1
+   }
+  },
+  "rebounds_milestone_17plus": {
+   "http": 200,
+   "rows": 18,
+   "books": {
+    "15": 6,
+    "30": 6,
+    "79": 6
+   }
+  },
+  "rebounds_milestone_18plus": {
+   "http": 200,
+   "rows": 0,
+   "books": {}
+  },
+  "rebounds_milestone_20plus": {
+   "http": 200,
+   "rows": 10,
+   "books": {
+    "15": 3,
+    "30": 4,
+    "79": 3
+   }
+  },
+  "assists_milestone_2plus": {
+   "http": 200,
+   "rows": 77,
+   "books": {
+    "15": 20,
+    "30": 21,
+    "68": 7,
+    "69": 20,
+    "123": 9
+   }
+  },
+  "assists_milestone_3plus": {
+   "http": 200,
+   "rows": 99,
+   "books": {
+    "15": 23,
+    "30": 23,
+    "68": 23,
+    "79": 19,
+    "123": 11
+   }
+  },
+  "assists_milestone_4plus": {
+   "http": 200,
+   "rows": 110,
+   "books": {
+    "15": 25,
+    "30": 25,
+    "68": 23,
+    "69": 24,
+    "123": 13
+   }
+  },
+  "assists_milestone_5plus": {
+   "http": 200,
+   "rows": 102,
+   "books": {
+    "15": 23,
+    "30": 23,
+    "68": 23,
+    "79": 20,
+    "123": 13
+   }
+  },
+  "assists_milestone_6plus": {
+   "http": 200,
+   "rows": 84,
+   "books": {
+    "15": 21,
+    "30": 21,
+    "68": 21,
+    "69": 13,
+    "123": 8
+   }
+  },
+  "assists_milestone_7plus": {
+   "http": 200,
+   "rows": 80,
+   "books": {
+    "15": 21,
+    "30": 21,
+    "68": 13,
+    "79": 20,
+    "123": 5
+   }
+  },
+  "assists_milestone_8plus": {
+   "http": 200,
+   "rows": 32,
+   "books": {
+    "15": 7,
+    "30": 7,
+    "68": 7,
+    "69": 6,
+    "123": 5
+   }
+  },
+  "assists_milestone_10plus": {
+   "http": 200,
+   "rows": 47,
+   "books": {
+    "15": 11,
+    "30": 12,
+    "68": 6,
+    "69": 5,
+    "79": 11,
+    "123": 2
+   }
+  },
+  "assists_milestone_12plus": {
+   "http": 200,
+   "rows": 8,
+   "books": {
+    "15": 2,
+    "30": 2,
+    "68": 1,
+    "69": 2,
+    "123": 1
+   }
+  },
+  "assists_milestone_13plus": {
+   "http": 200,
+   "rows": 18,
+   "books": {
+    "15": 5,
+    "30": 6,
+    "68": 1,
+    "79": 5,
+    "123": 1
+   }
+  },
+  "assists_milestone_14plus": {
+   "http": 200,
+   "rows": 4,
+   "books": {
+    "15": 1,
+    "30": 1,
+    "68": 1,
+    "69": 1
+   }
+  },
+  "assists_milestone_15plus": {
+   "http": 200,
+   "rows": 6,
+   "books": {
+    "15": 2,
+    "30": 2,
+    "79": 2
+   }
+  },
+  "assists_milestone_16plus": {
+   "http": 200,
+   "rows": 0,
+   "books": {}
+  },
+  "threes_milestone_1plus": {
+   "http": 200,
+   "rows": 115,
+   "books": {
+    "15": 23,
+    "30": 23,
+    "68": 22,
+    "69": 22,
+    "79": 17,
+    "123": 8
+   }
+  },
+  "threes_milestone_2plus": {
+   "http": 200,
+   "rows": 120,
+   "books": {
+    "15": 23,
+    "30": 23,
+    "68": 22,
+    "69": 22,
+    "79": 17,
+    "123": 13
+   }
+  },
+  "threes_milestone_3plus": {
+   "http": 200,
+   "rows": 119,
+   "books": {
+    "15": 23,
+    "30": 23,
+    "68": 22,
+    "69": 21,
+    "79": 17,
+    "123": 13
+   }
+  },
+  "threes_milestone_4plus": {
+   "http": 200,
+   "rows": 112,
+   "books": {
+    "15": 23,
+    "30": 23,
+    "68": 22,
+    "69": 19,
+    "79": 17,
+    "123": 8
+   }
+  },
+  "threes_milestone_5plus": {
+   "http": 200,
+   "rows": 86,
+   "books": {
+    "15": 19,
+    "30": 20,
+    "68": 17,
+    "69": 8,
+    "79": 17,
+    "123": 5
+   }
+  },
+  "threes_milestone_6plus": {
+   "http": 200,
+   "rows": 63,
+   "books": {
+    "15": 16,
+    "30": 17,
+    "68": 8,
+    "69": 6,
+    "79": 14,
+    "123": 2
+   }
+  },
+  "threes_milestone_7plus": {
+   "http": 200,
+   "rows": 25,
+   "books": {
+    "15": 6,
+    "30": 7,
+    "68": 5,
+    "69": 1,
+    "79": 6
+   }
+  },
+  "threes_milestone_8plus": {
+   "http": 200,
+   "rows": 21,
+   "books": {
+    "15": 6,
+    "30": 7,
+    "68": 2,
+    "79": 6
+   }
+  },
+  "threes_milestone_9plus": {
+   "http": 200,
+   "rows": 2,
+   "books": {
+    "30": 2
+   }
+  },
+  "threes_milestone_10plus": {
+   "http": 200,
+   "rows": 0,
+   "books": {}
+  },
+  "first_basket_scorer": {
+   "http": 200,
+   "rows": 0,
+   "books": {}
+  },
+  "double_double": {
+   "http": 200,
+   "rows": 0,
+   "books": {}
+  },
+  "triple_double": {
+   "http": 200,
+   "rows": 0,
+   "books": {}
+  },
+  "first_fg_scorer": {
+   "http": 200,
+   "rows": 68,
+   "books": {
+    "15": 17,
+    "30": 31,
+    "75": 20
+   }
+  },
+  "gamelines": {
+   "http": 200,
+   "games": 3,
+   "rows": 186,
+   "books": {
+    "15": 30,
+    "30": 30,
+    "49": 20,
+    "68": 30,
+    "69": 30,
+    "71": 30,
+    "75": 16
+   }
+  }
+ },
+ "ladder_type": "points",
+ "ladder": {
+  "20260718": {
+   "http": 200,
+   "rows": 340,
+   "books": {
+    "15": 64,
+    "30": 64,
+    "68": 62,
+    "69": 58,
+    "79": 52,
+    "123": 40
+   },
+   "real_books": [
+    "123",
+    "68",
+    "69",
+    "79"
+   ]
+  },
+  "20250928": {
+   "http": 200,
+   "rows": 229,
+   "books": {
+    "15": 42,
+    "30": 42,
+    "68": 32,
+    "69": 20,
+    "75": 16,
+    "79": 39,
+    "123": 38
+   },
+   "real_books": [
+    "123",
+    "68",
+    "69",
+    "75",
+    "79"
+   ]
+  },
+  "20240918": {
+   "http": 200,
+   "rows": 0,
+   "books": {},
+   "real_books": []
+  }
+ },
+ "adjustments": []
+}

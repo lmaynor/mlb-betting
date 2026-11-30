@@ -1,0 +1,48 @@
+[
+ {
+  "name": "api_rebounds_20261115",
+  "status": 200,
+  "bytes": 562192,
+  "games": 9,
+  "rows": 1108,
+  "types": [
+   "core_bet_type_23_rebounds"
+  ],
+  "alt_flag_rows": 0
+ },
+ {
+  "name": "api_rebounds_20250115",
+  "status": 200,
+  "bytes": 570728,
+  "games": 11,
+  "rows": 1300,
+  "types": [
+   "core_bet_type_23_rebounds"
+  ],
+  "alt_flag_rows": 0
+ },
+ {
+  "name": "api_alltypes_20261115",
+  "status": 400,
+  "bytes": 113,
+  "body_head": "{\"message\":\"Invalid data submitted as payload\",\"statusCode\":400,\"error\":\"Bad Request\",\"errorCode\":\"INVALID_DATA\"}"
+ },
+ {
+  "name": "api_mixed_reb_ms10_20261115",
+  "status": 400,
+  "bytes": 113,
+  "body_head": "{\"message\":\"Invalid data submitted as payload\",\"statusCode\":400,\"error\":\"Bad Request\",\"errorCode\":\"INVALID_DATA\"}"
+ },
+ {
+  "name": "api_rebounds_game295432_20261114",
+  "status": 400,
+  "bytes": 113,
+  "body_head": "{\"message\":\"Invalid data submitted as payload\",\"statusCode\":400,\"error\":\"Bad Request\",\"errorCode\":\"INVALID_DATA\"}"
+ },
+ {
+  "name": "gamepage_295432",
+  "status": 200,
+  "bytes": 804546,
+  "note": "non-markets JSON or HTML"
+ }
+]
