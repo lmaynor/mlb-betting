@@ -1,0 +1,470 @@
+{
+ "coverage": {
+  "consensus_rows": 25068,
+  "matched_identity": 7846,
+  "low_books": 0,
+  "postgame_quote": 13351,
+  "unresolved": 3865,
+  "ambiguous": 6,
+  "duplicate": 0
+ },
+ "stats": {
+  "interceptions": {
+   "n": 315,
+   "n_games": 216,
+   "over_rate": 0.44126984126984126,
+   "logloss_hier": 0.7286959850130649,
+   "logloss_market": 0.6804525555589133,
+   "ll_gain_vs_market": -0.03362384156212605,
+   "ll_gain_se": 0.032054391408469995,
+   "ll_gain_z": -1.0489620948860487,
+   "brier_hier": 0.2485061561979595,
+   "brier_market": 0.24369071840031134,
+   "blend_c": -0.0988214277183515,
+   "blend_se_c": 0.1091208446028035,
+   "blend_t_c": -0.9056145787549432,
+   "harness": {
+    "n": 315,
+    "logloss_base": 0.7133271168797041,
+    "logloss_hier": 0.7140763971210392,
+    "logloss_market": 0.6804525555589133,
+    "blend_c_base": 0.13330816573335916,
+    "blend_t_base": 0.810084426578799,
+    "blend_c_hier": -0.09427250176603973,
+    "blend_t_hier": -0.6209848744714609,
+    "d_logloss": 0.0007492802413350647,
+    "z_logloss": -0.03385360186882143
+   },
+   "roi5_median_book": {
+    "n_bets": 211,
+    "roi": 0.04473004292464044,
+    "profit_units": 9.438039057099132
+   },
+   "roi5_best_price": {
+    "n_bets": 211,
+    "roi": 0.07272826415595991,
+    "profit_units": 15.345663736907541
+   },
+   "roi5_median_book_by_season": {
+    "2024": {
+     "n_bets": 211,
+     "roi": 0.04473004292464044,
+     "profit_units": 9.438039057099132
+    }
+   },
+   "n_with_median_price": 315,
+   "per_season_n": {
+    "2024": 315
+   }
+  },
+  "pass_attempts": {
+   "n": 322,
+   "n_games": 222,
+   "over_rate": 0.4720496894409938,
+   "logloss_hier": 0.7925651467766835,
+   "logloss_market": 0.6905980914075863,
+   "ll_gain_vs_market": -0.09520772621308059,
+   "ll_gain_se": 0.035209704161427866,
+   "ll_gain_z": -2.7040194878257564,
+   "brier_hier": 0.2750820711411849,
+   "brier_market": 0.2487258798352465,
+   "blend_c": -0.3352193217599614,
+   "blend_se_c": 0.18811547711339185,
+   "blend_t_c": -1.781986931133256,
+   "harness": {
+    "n": 322,
+    "logloss_base": 0.7882372508395685,
+    "logloss_hier": 0.7858058176206669,
+    "logloss_market": 0.6905980914075863,
+    "blend_c_base": -0.26125548856041814,
+    "blend_t_base": -1.6474492220113137,
+    "blend_c_hier": -0.34139205044974613,
+    "blend_t_hier": -1.8440139035323024,
+    "d_logloss": -0.002431433218901576,
+    "z_logloss": 0.24857878747464873
+   },
+   "roi5_median_book": {
+    "n_bets": 219,
+    "roi": -0.03383953822674715,
+    "profit_units": -7.410858871657626
+   },
+   "roi5_best_price": {
+    "n_bets": 219,
+    "roi": -0.013210365712436688,
+    "profit_units": -2.8930700910236347
+   },
+   "roi5_median_book_by_season": {
+    "2024": {
+     "n_bets": 219,
+     "roi": -0.03383953822674715,
+     "profit_units": -7.410858871657626
+    }
+   },
+   "n_with_median_price": 322,
+   "per_season_n": {
+    "2024": 322
+   }
+  },
+  "pass_completions": {
+   "n": 323,
+   "n_games": 223,
+   "over_rate": 0.4953560371517028,
+   "logloss_hier": 0.7594196293753085,
+   "logloss_market": 0.690801394458876,
+   "ll_gain_vs_market": -0.06861823491643254,
+   "ll_gain_se": 0.028388449686409564,
+   "ll_gain_z": -2.4171180770495626,
+   "brier_hier": 0.26925003732187786,
+   "brier_market": 0.24882757610777434,
+   "blend_c": -0.15994427968404135,
+   "blend_se_c": 0.15933021195406005,
+   "blend_t_c": -1.0038540570708483,
+   "harness": {
+    "n": 323,
+    "logloss_base": 0.7851793581568991,
+    "logloss_hier": 0.7594196293753085,
+    "logloss_market": 0.690801394458876,
+    "blend_c_base": -0.13311990406123916,
+    "blend_t_base": -1.1220644910375166,
+    "blend_c_hier": -0.15994427968404135,
+    "blend_t_hier": -1.0038540570708483,
+    "d_logloss": -0.025759728781590503,
+    "z_logloss": 1.8216719269102153
+   },
+   "roi5_median_book": {
+    "n_bets": 211,
+    "roi": -0.056882210119556395,
+    "profit_units": -12.0021463352264
+   },
+   "roi5_best_price": {
+    "n_bets": 211,
+    "roi": -0.025169678847134294,
+    "profit_units": -5.310802236745336
+   },
+   "roi5_median_book_by_season": {
+    "2024": {
+     "n_bets": 211,
+     "roi": -0.056882210119556395,
+     "profit_units": -12.0021463352264
+    }
+   },
+   "n_with_median_price": 323,
+   "per_season_n": {
+    "2024": 323
+   }
+  },
+  "pass_tds": {
+   "n": 329,
+   "n_games": 225,
+   "over_rate": 0.5501519756838906,
+   "logloss_hier": 0.6848756415756614,
+   "logloss_market": 0.6783145283144514,
+   "ll_gain_vs_market": -0.006561113261210132,
+   "ll_gain_se": 0.011777250649138413,
+   "ll_gain_z": -0.5571005879619385,
+   "brier_hier": 0.24550578621420943,
+   "brier_market": 0.24278121883748774,
+   "blend_c": 0.35020947598515306,
+   "blend_se_c": 0.310275532312226,
+   "blend_t_c": 1.1287047785409714,
+   "harness": {
+    "n": 329,
+    "logloss_base": 0.7139595336097267,
+    "logloss_hier": 0.6848756415756614,
+    "logloss_market": 0.6783145283144514,
+    "blend_c_base": 0.22747414396285556,
+    "blend_t_base": 1.245346316615978,
+    "blend_c_hier": 0.35020947598515306,
+    "blend_t_hier": 1.1287047785409714,
+    "d_logloss": -0.02908389203406521,
+    "z_logloss": 2.8981926300626024
+   },
+   "roi5_median_book": {
+    "n_bets": 183,
+    "roi": 0.008862323260544156,
+    "profit_units": 1.6218051566795806
+   },
+   "roi5_best_price": {
+    "n_bets": 183,
+    "roi": 0.05426642126944137,
+    "profit_units": 9.93075509230777
+   },
+   "roi5_median_book_by_season": {
+    "2024": {
+     "n_bets": 183,
+     "roi": 0.008862323260544156,
+     "profit_units": 1.6218051566795806
+    }
+   },
+   "n_with_median_price": 329,
+   "per_season_n": {
+    "2024": 329
+   }
+  },
+  "pass_yds": {
+   "n": 194,
+   "n_games": 158,
+   "over_rate": 0.5,
+   "logloss_hier": 0.7064610775658257,
+   "logloss_market": 0.693326579669835,
+   "ll_gain_vs_market": -0.013134497895990718,
+   "ll_gain_se": 0.01980118014726909,
+   "ll_gain_z": -0.6633189435328773,
+   "brier_hier": 0.25623590319219947,
+   "brier_market": 0.25008969573150286,
+   "blend_c": 0.41424672958125575,
+   "blend_se_c": 0.2826769249579755,
+   "blend_t_c": 1.4654423230436664,
+   "harness": {
+    "n": 194,
+    "logloss_base": 0.6908066397210683,
+    "logloss_hier": 0.7064610775658257,
+    "logloss_market": 0.693326579669835,
+    "blend_c_base": 0.4870513642186657,
+    "blend_t_base": 1.941899223939526,
+    "blend_c_hier": 0.41424672958125575,
+    "blend_t_hier": 1.4654423230436664,
+    "d_logloss": 0.015654437844757535,
+    "z_logloss": -1.0979703295978829
+   },
+   "roi5_median_book": {
+    "n_bets": 134,
+    "roi": -0.03319430139885288,
+    "profit_units": -4.448036387446286
+   },
+   "roi5_best_price": {
+    "n_bets": 134,
+    "roi": -0.024301968173220015,
+    "profit_units": -3.256463735211482
+   },
+   "roi5_median_book_by_season": {
+    "2024": {
+     "n_bets": 130,
+     "roi": -0.017827704652596844,
+     "profit_units": -2.3176016048375896
+    },
+    "2025": {
+     "n_bets": 4,
+     "roi": -0.532608695652174,
+     "profit_units": -2.130434782608696
+    }
+   },
+   "n_with_median_price": 194,
+   "per_season_n": {
+    "2024": 189,
+    "2025": 5
+   }
+  },
+  "rec_yds": {
+   "n": 1740,
+   "n_games": 279,
+   "over_rate": 0.5086206896551724,
+   "logloss_hier": 0.737507553421861,
+   "logloss_market": 0.6927621477218684,
+   "ll_gain_vs_market": -0.04474546259941794,
+   "ll_gain_se": 0.007880626236579324,
+   "ll_gain_z": -5.677906965276939,
+   "brier_hier": 0.2694170118235369,
+   "brier_market": 0.2498070964848993,
+   "blend_c": 0.0011335140777406162,
+   "blend_se_c": 0.07776705800386324,
+   "blend_t_c": 0.014575761342087887,
+   "harness": {
+    "n": 1740,
+    "logloss_base": 0.7690799999014545,
+    "logloss_hier": 0.7375076103212862,
+    "logloss_market": 0.6927621477218684,
+    "blend_c_base": 0.024885440000117637,
+    "blend_t_base": 0.4958495530261437,
+    "blend_c_hier": -0.013365028628007387,
+    "blend_t_hier": -0.1581633993721319,
+    "d_logloss": -0.031572389580168225,
+    "z_logloss": 3.6968439621192295
+   },
+   "roi5_median_book": {
+    "n_bets": 1181,
+    "roi": -0.07708883496159312,
+    "profit_units": -91.04191408964147
+   },
+   "roi5_best_price": {
+    "n_bets": 1181,
+    "roi": -0.06339181789876888,
+    "profit_units": -74.86573693844605
+   },
+   "roi5_median_book_by_season": {
+    "2024": {
+     "n_bets": 1175,
+     "roi": -0.07553952079502248,
+     "profit_units": -88.75893693415141
+    },
+    "2025": {
+     "n_bets": 6,
+     "roi": -0.3804961925816753,
+     "profit_units": -2.2829771554900518
+    }
+   },
+   "n_with_median_price": 1740,
+   "per_season_n": {
+    "2024": 1731,
+    "2025": 9
+   }
+  },
+  "receptions": {
+   "n": 1892,
+   "n_games": 272,
+   "over_rate": 0.4809725158562368,
+   "logloss_hier": 0.723694813913241,
+   "logloss_market": 0.6829554004307452,
+   "ll_gain_vs_market": -0.04073946581071981,
+   "ll_gain_se": 0.00824614274945662,
+   "ll_gain_z": -4.940426942451893,
+   "brier_hier": 0.2625755641877697,
+   "brier_market": 0.24495099562489536,
+   "blend_c": 0.09783218434305553,
+   "blend_se_c": 0.06894322098323868,
+   "blend_t_c": 1.4190254378576288,
+   "harness": {
+    "n": 1892,
+    "logloss_base": 0.7201361187638381,
+    "logloss_hier": 0.7236948662414651,
+    "logloss_market": 0.6829554004307452,
+    "blend_c_base": 0.13957603545139033,
+    "blend_t_base": 1.9584446054079752,
+    "blend_c_hier": 0.0973743912284812,
+    "blend_t_hier": 1.3595817448990133,
+    "d_logloss": 0.0035587474776269247,
+    "z_logloss": -1.3615277122138338
+   },
+   "roi5_median_book": {
+    "n_bets": 1375,
+    "roi": -0.06448461170966682,
+    "profit_units": -88.66634110079188
+   },
+   "roi5_best_price": {
+    "n_bets": 1375,
+    "roi": -0.027756957425135096,
+    "profit_units": -38.16581645956076
+   },
+   "roi5_median_book_by_season": {
+    "2024": {
+     "n_bets": 1375,
+     "roi": -0.06448461170966682,
+     "profit_units": -88.66634110079188
+    }
+   },
+   "n_with_median_price": 1892,
+   "per_season_n": {
+    "2024": 1892
+   }
+  },
+  "rush_attempts": {
+   "n": 804,
+   "n_games": 267,
+   "over_rate": 0.4614427860696517,
+   "logloss_hier": 0.742429753561841,
+   "logloss_market": 0.690241483077288,
+   "ll_gain_vs_market": -0.052188393625100235,
+   "ll_gain_se": 0.01907868439444958,
+   "ll_gain_z": -2.7354293695577363,
+   "brier_hier": 0.2589997658607135,
+   "brier_market": 0.2485554330347588,
+   "blend_c": 0.12586062852851052,
+   "blend_se_c": 0.0680743160990848,
+   "blend_t_c": 1.8488709948303483,
+   "harness": {
+    "n": 804,
+    "logloss_base": 0.7810707861521299,
+    "logloss_hier": 0.7424298767023881,
+    "logloss_market": 0.690241483077288,
+    "blend_c_base": 0.08069883021995328,
+    "blend_t_base": 1.5217944783441553,
+    "blend_c_hier": 0.12646671907861393,
+    "blend_t_hier": 1.7799555954852724,
+    "d_logloss": -0.03864090944974176,
+    "z_logloss": 2.8991909041082042
+   },
+   "roi5_median_book": {
+    "n_bets": 552,
+    "roi": 0.005938624692955593,
+    "profit_units": 3.2781208305114875
+   },
+   "roi5_best_price": {
+    "n_bets": 552,
+    "roi": 0.03872132497719632,
+    "profit_units": 21.374171387412368
+   },
+   "roi5_median_book_by_season": {
+    "2024": {
+     "n_bets": 551,
+     "roi": 0.004449500089872508,
+     "profit_units": 2.451674549519752
+    },
+    "2025": {
+     "n_bets": 1,
+     "roi": 0.8264462809917354,
+     "profit_units": 0.8264462809917354
+    }
+   },
+   "n_with_median_price": 804,
+   "per_season_n": {
+    "2024": 803,
+    "2025": 1
+   }
+  },
+  "rush_yds": {
+   "n": 898,
+   "n_games": 271,
+   "over_rate": 0.4766146993318486,
+   "logloss_hier": 0.7134549379493014,
+   "logloss_market": 0.682659497381586,
+   "ll_gain_vs_market": -0.03079643282272487,
+   "ll_gain_se": 0.013607607948032988,
+   "ll_gain_z": -2.263177550406761,
+   "brier_hier": 0.25408829281421397,
+   "brier_market": 0.2452722038655458,
+   "blend_c": 0.24003741660847894,
+   "blend_se_c": 0.08444681425187209,
+   "blend_t_c": 2.8424685849313445,
+   "harness": {
+    "n": 898,
+    "logloss_base": 0.8089799682848489,
+    "logloss_hier": 0.7134559302043109,
+    "logloss_market": 0.682659497381586,
+    "blend_c_base": 0.08600521126104095,
+    "blend_t_base": 1.982963650058796,
+    "blend_c_hier": 0.2475911219110264,
+    "blend_t_hier": 2.8825370979219023,
+    "d_logloss": -0.09552403808053804,
+    "z_logloss": 4.330522717176903
+   },
+   "roi5_median_book": {
+    "n_bets": 624,
+    "roi": -0.017409556242551145,
+    "profit_units": -10.863563095351916
+   },
+   "roi5_best_price": {
+    "n_bets": 624,
+    "roi": -0.0018543915049582583,
+    "profit_units": -1.1571402990939532
+   },
+   "roi5_median_book_by_season": {
+    "2024": {
+     "n_bets": 622,
+     "roi": -0.017255833300230262,
+     "profit_units": -10.733128312743222
+    },
+    "2025": {
+     "n_bets": 2,
+     "roi": -0.0652173913043479,
+     "profit_units": -0.1304347826086958
+    }
+   },
+   "n_with_median_price": 898,
+   "per_season_n": {
+    "2024": 894,
+    "2025": 4
+   }
+  }
+ },
+ "elapsed_s": 222.86812353134155
+}

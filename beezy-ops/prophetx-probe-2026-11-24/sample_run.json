@@ -1,0 +1,51 @@
+{
+ "ts_utc": "2026-11-25T03:27:23.064243+00:00",
+ "summary": {
+  "NBA": {
+   "n_events": 6,
+   "live": 2,
+   "not_started": 4,
+   "events_sampled": 6,
+   "markets_sampled": 562
+  },
+  "NHL": {
+   "n_events": 1,
+   "live": 1,
+   "not_started": 0,
+   "events_sampled": 1,
+   "markets_sampled": 74
+  },
+  "NFL": {
+   "n_events": 16,
+   "live": 0,
+   "not_started": 16,
+   "events_sampled": 8,
+   "markets_sampled": 1869
+  },
+  "NBA_PROPS": "events error: 404 Client Error: Not Found for url: https://cash.api.prophetx.co/partner/mm/get_sport_events?tournament_id=1600000102",
+  "NHL_PROPS": "events error: 404 Client Error: Not Found for url: https://cash.api.prophetx.co/partner/mm/get_sport_events?tournament_id=1600000124",
+  "NFL_PROPS": "events error: 404 Client Error: Not Found for url: https://cash.api.prophetx.co/partner/mm/get_sport_events?tournament_id=1600000175",
+  "NCAAB": {
+   "n_events": 12,
+   "live": 9,
+   "not_started": 3,
+   "events_sampled": 12,
+   "markets_sampled": 174
+  },
+  "NCAAF": {
+   "n_events": 76,
+   "live": 1,
+   "not_started": 75,
+   "events_sampled": 9,
+   "markets_sampled": 392
+  }
+ },
+ "log": [
+  "events error: 404 Client Error: Not Found for url: https://cash.api.prophetx.co/partner/mm/get_sport_events?tournament_id=1600000102",
+  "429 on /mm/get_sport_events, sleep 3",
+  "events error: 404 Client Error: Not Found for url: https://cash.api.prophetx.co/partner/mm/get_sport_events?tournament_id=1600000124",
+  "429 on /mm/get_sport_events, sleep 3",
+  "events error: 404 Client Error: Not Found for url: https://cash.api.prophetx.co/partner/mm/get_sport_events?tournament_id=1600000175",
+  "429 on /mm/get_sport_events, sleep 3"
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "fills_total": 4,
+ "per_market": {
+  "spread": {
+   "fills": 3,
+   "mean_as60_c": 3.5,
+   "mean_mark_close_c": -23.0,
+   "pnl_c_per_settled_contract": 29.633,
+   "pnl_c_total": 88.9,
+   "settled_fills": 3
+  },
+  "total": {
+   "fills": 1,
+   "mean_as60_c": -2.0,
+   "mean_mark_close_c": 36.0,
+   "pnl_c_per_settled_contract": 36.592,
+   "pnl_c_total": 36.59,
+   "settled_fills": 1
+  }
+ },
+ "stats": {
+  "dark_pulls": 2,
+  "fills": 4,
+  "markets_seen": 1694,
+  "posts": 5594,
+  "pulls": {
+   "anti_steam_breadth": 172,
+   "anti_steam_single": 467,
+   "dark_feed": 31,
+   "degrade_ttl_expired": 38,
+   "fair_crossed": 34,
+   "fair_invalid:dispersion_too_wide": 2415,
+   "fair_invalid:insufficient_fresh_books": 1324,
+   "panel_books_below_2": 246,
+   "toxic_edge": 863
+  },
+  "reprices": 746,
+  "unresolvable_lines": 1568,
+  "widens": 104
+ },
+ "window": {
+  "from": "2026-11-30T03:39:27.638592+00:00",
+  "kalshi_tape_rows": 59439,
+  "records": 10659,
+  "to": "2026-11-30T05:10:00+00:00"
+ }
+}

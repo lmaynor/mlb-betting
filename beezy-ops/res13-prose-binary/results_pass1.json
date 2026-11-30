@@ -1,0 +1,100 @@
+{
+  "metadata": {
+    "evaluation_ts": "2026-11-19T03:22:21.288912+00:00",
+    "n_primary_cases": 8441,
+    "n_abstentions": 3,
+    "abstention_rate": 0.0004,
+    "is_excess_abstentions": false,
+    "n_classified": 8438
+  },
+  "verdicts": {
+    "claim_a_binary_accuracy": "PASS",
+    "claim_b_lead_time": "PASS",
+    "claim_c_absorber_effect": "FAIL",
+    "claim_b_market_move": "UNMEASURABLE (not attempted; see memo)",
+    "claim_c_price_capture": "UNMEASURABLE (not attempted; see memo)"
+  },
+  "claim_a": {
+    "n_classified": 8438,
+    "realized_sits_total": 3336,
+    "climatology_rate": 0.3954,
+    "climatology_log_loss": 0.6711,
+    "model_log_loss": 0.5507,
+    "calibration_gain_nats": 0.1203,
+    "cr1_one_sided_test": {
+      "mean_diff": 0.1203,
+      "se": 0.0159,
+      "t_stat": 7.5804,
+      "df": 836,
+      "p_value": 0.0
+    },
+    "operating_point_p50": {
+      "threshold": 0.5,
+      "n_calls": 3103,
+      "true_positives": 2595,
+      "precision": 0.8363,
+      "recall": 0.7779,
+      "precision_bar": 0.5454,
+      "precision_passed": true,
+      "recall_passed": true
+    },
+    "operating_point_p80_descriptive": {
+      "threshold": 0.8,
+      "n_calls": 2963,
+      "true_positives": 2500,
+      "precision": 0.8437,
+      "recall": 0.7494
+    },
+    "verdict": "PASS"
+  },
+  "claim_b": {
+    "n_true_positives": 2595,
+    "n_evaluated_with_official_out": 479,
+    "no_official_out_count": 2116,
+    "share_lead_ge_1_day": 0.5407,
+    "median_lead_days": 1.0,
+    "mean_lead_days": 0.6639,
+    "lead_days_distribution": {
+      "<=0": 220,
+      "1": 200,
+      "2": 59,
+      ">=3": 0
+    },
+    "verdict": "PASS"
+  },
+  "claim_c": {
+    "early_flagged": {
+      "n_absorber_observations": 750,
+      "minutes_delta_mean": 0.2812,
+      "minutes_delta_se": 0.4086,
+      "minutes_delta_95_ci": [
+        -0.5251,
+        1.0875
+      ],
+      "points_delta_mean": 0.7296,
+      "points_delta_se": 0.3485,
+      "points_delta_95_ci": [
+        0.0419,
+        1.4173
+      ],
+      "usage_delta_mean": 1.6232
+    },
+    "all_confirmed_sits_selection_check": {
+      "n_absorber_observations": 20142,
+      "minutes_delta_mean": -0.2726,
+      "minutes_delta_se": 0.0941,
+      "minutes_delta_95_ci": [
+        -0.4574,
+        -0.0878
+      ],
+      "points_delta_mean": 0.294,
+      "points_delta_se": 0.0916,
+      "points_delta_95_ci": [
+        0.1141,
+        0.4739
+      ],
+      "usage_delta_mean": 0.6421
+    },
+    "verdict": "FAIL"
+  }
+}

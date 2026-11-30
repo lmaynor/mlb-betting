@@ -1,0 +1,15 @@
+{
+  "files_read": 15313,
+  "rows_kept": 494369,
+  "date_range": {
+    "min": "2021-10-19",
+    "max": "2026-11-19"
+  },
+  "statuses_distribution": {
+    "Out": 338375,
+    "Questionable": 72553,
+    "Available": 46535,
+    "Probable": 27316,
+    "Doubtful": 9590
+  }
+}

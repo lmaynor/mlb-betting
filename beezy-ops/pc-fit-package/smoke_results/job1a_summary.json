@@ -1,0 +1,48 @@
+{
+  "screen": {
+    "rows_used": 2911,
+    "cells_fitted": 7
+  },
+  "board": {
+    "rows_used": 22679,
+    "cells_fitted": 20,
+    "nhl_subread": {
+      "sog": {
+        "all": {
+          "fitted_c": 0.2,
+          "n": 2613,
+          "n_dates_used": 18,
+          "mean_daily_gain": 0.0004929421678720396,
+          "t_stat": 0.5557228316363142,
+          "floor_test_pass": false
+        },
+        "non-trained": {
+          "fitted_c": 0.2,
+          "n": 2613,
+          "n_dates_used": 18,
+          "mean_daily_gain": 0.0004929421678720396,
+          "t_stat": 0.5557228316363142,
+          "floor_test_pass": false
+        }
+      },
+      "saves": {
+        "all": {
+          "fitted_c": 0.05,
+          "n": 214,
+          "n_dates_used": 8,
+          "mean_daily_gain": 0.0007915364280178666,
+          "t_stat": 0.6431991621554102,
+          "floor_test_pass": false
+        },
+        "non-trained": {
+          "fitted_c": 0.05,
+          "n": 214,
+          "n_dates_used": 8,
+          "mean_daily_gain": 0.0007915364280178666,
+          "t_stat": 0.6431991621554102,
+          "floor_test_pass": false
+        }
+      }
+    }
+  }
+}

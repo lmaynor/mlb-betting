@@ -1,0 +1,12 @@
+{
+  "rows": {
+    "skater_game": 137637,
+    "goalie_game": 9552,
+    "team_game": 9034
+  },
+  "xg_src_counts": {
+    "warmup": 240638,
+    "": 192021,
+    "oos": 145284
+  }
+}

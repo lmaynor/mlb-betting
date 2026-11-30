@@ -1,0 +1,24 @@
+[
+ {
+  "league": "nhl",
+  "stat": "shots_on_goal",
+  "status": "CONSENSUS_OUTLIER_ONLY",
+  "c_stat": 0.567,
+  "effective_c_stat": 0.0,
+  "t_stat": 0.4,
+  "delta_ll": 0.00195,
+  "ece": 0.1186,
+  "delta_roi": 0.837,
+  "p4_roi": 0.09,
+  "n_rows": 1261,
+  "n_dates": 86,
+  "n_devigged": 1261,
+  "n_devig_missing": 0,
+  "n_mask_excluded": 112,
+  "n_after_mask": 1149,
+  "mask_routing_counts": {
+   "OVER_ELIGIBLE": 1149,
+   "ROUTE_TO_NO_TAKER": 112
+  }
+ }
+]
