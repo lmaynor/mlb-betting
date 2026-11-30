@@ -1,0 +1,352 @@
+[
+ {
+  "player": "Brandin Podziemski",
+  "nbc_id": "169522",
+  "slug": "brandin-podziemski"
+ },
+ {
+  "player": "Bryce McGowens",
+  "nbc_id": "11265",
+  "slug": "bryce-mcgowens"
+ },
+ {
+  "player": "Cam Reddish",
+  "nbc_id": "00000188-9cf1-da6b-abd8-fcfd6bf9017e",
+  "slug": "cam-reddish"
+ },
+ {
+  "player": "Caris LeVert",
+  "nbc_id": "00000188-9cf0-da6b-abd8-fcfdc91d0127",
+  "slug": "caris-levert"
+ },
+ {
+  "player": "Chris Duarte",
+  "nbc_id": "11129",
+  "slug": "chris-duarte"
+ },
+ {
+  "player": "Clint Capela",
+  "nbc_id": "10202",
+  "slug": "clint-capela"
+ },
+ {
+  "player": "Collin Murray-Boyles",
+  "nbc_id": "207389",
+  "slug": "collin-murray-boyles"
+ },
+ {
+  "player": "D'Angelo Russell",
+  "nbc_id": "00000188-9cf0-da6b-abd8-fcfdc91d008a",
+  "slug": "dangelo-russell"
+ },
+ {
+  "player": "Damion Lee",
+  "nbc_id": "00000188-9cf0-da6b-abd8-fcfdc91d0179",
+  "slug": "damion-lee"
+ },
+ {
+  "player": "Darius Bazley",
+  "nbc_id": "00000188-9cf1-da6b-abd8-fcfd832c020b",
+  "slug": "darius-bazley"
+ },
+ {
+  "player": "De'Andre Hunter",
+  "nbc_id": "10905",
+  "slug": "deandre-hunter"
+ },
+ {
+  "player": "Deni Avdija",
+  "nbc_id": "10994",
+  "slug": "deni-avdija"
+ },
+ {
+  "player": "Derrick Rose",
+  "nbc_id": "00000188-9cf0-da6b-abd8-fcfdc2a30161",
+  "slug": "derrick-rose"
+ },
+ {
+  "player": "Devin Vassell",
+  "nbc_id": "11032",
+  "slug": "devin-vassell"
+ },
+ {
+  "player": "Donovan Clingan",
+  "nbc_id": "205384",
+  "slug": "donovan-clingan"
+ },
+ {
+  "player": "Drake Powell",
+  "nbc_id": "256584",
+  "slug": "drake-powell"
+ },
+ {
+  "player": "Eric Gordon",
+  "nbc_id": "9653",
+  "slug": "eric-gordon"
+ },
+ {
+  "player": "Garrett Temple",
+  "nbc_id": "9788",
+  "slug": "garrett-temple"
+ },
+ {
+  "player": "George Hill",
+  "nbc_id": "00000188-9cf0-da6b-abd8-fcfdc2a3017a",
+  "slug": "george-hill"
+ },
+ {
+  "player": "Gordon Hayward",
+  "nbc_id": "9589",
+  "slug": "gordon-hayward"
+ },
+ {
+  "player": "Haywood Highsmith",
+  "nbc_id": "10720",
+  "slug": "haywood-highsmith"
+ },
+ {
+  "player": "Isaiah Hartenstein",
+  "nbc_id": "10735",
+  "slug": "isaiah-hartenstein"
+ },
+ {
+  "player": "Ivica Zubac",
+  "nbc_id": "10453",
+  "slug": "ivica-zubac"
+ },
+ {
+  "player": "Jaden Ivey",
+  "nbc_id": "11286",
+  "slug": "jaden-ivey"
+ },
+ {
+  "player": "Jaime Jaquez Jr.",
+  "nbc_id": "169532",
+  "slug": "jaime-jaquez-jr"
+ },
+ {
+  "player": "Jalen Green",
+  "nbc_id": "11107",
+  "slug": "jalen-green"
+ },
+ {
+  "player": "Jalen Williams",
+  "nbc_id": "11298",
+  "slug": "jalen-williams"
+ },
+ {
+  "player": "Jarace Walker",
+  "nbc_id": "169502",
+  "slug": "jarace-walker"
+ },
+ {
+  "player": "Javonte Green",
+  "nbc_id": "00000188-9cf1-da6b-abd8-fcfd8ec503d6",
+  "slug": "javonte-green"
+ },
+ {
+  "player": "Jaylin Williams",
+  "nbc_id": "11287",
+  "slug": "jaylin-williams"
+ },
+ {
+  "player": "Jeremiah Robinson-Earl",
+  "nbc_id": "11137",
+  "slug": "jeremiah-robinson-earl"
+ },
+ {
+  "player": "John Collins",
+  "nbc_id": "10611",
+  "slug": "john-collins"
+ },
+ {
+  "player": "Jordan Goodwin",
+  "nbc_id": "11172",
+  "slug": "jordan-goodwin"
+ },
+ {
+  "player": "Josh Green",
+  "nbc_id": "10999",
+  "slug": "josh-green"
+ },
+ {
+  "player": "Julian Strawther",
+  "nbc_id": "169523",
+  "slug": "julian-strawther"
+ },
+ {
+  "player": "Jusuf Nurkic",
+  "nbc_id": "10205",
+  "slug": "jusuf-nurkic"
+ },
+ {
+  "player": "Kawhi Leonard",
+  "nbc_id": "9568",
+  "slug": "kawhi-leonard"
+ },
+ {
+  "player": "Keldon Johnson",
+  "nbc_id": "10869",
+  "slug": "keldon-johnson"
+ },
+ {
+  "player": "Kevin Durant",
+  "nbc_id": "9726",
+  "slug": "kevin-durant"
+ },
+ {
+  "player": "Khem Birch",
+  "nbc_id": "10286",
+  "slug": "khem-birch"
+ },
+ {
+  "player": "Kristaps Porzingis",
+  "nbc_id": "10318",
+  "slug": "kristaps-porzingis"
+ },
+ {
+  "player": "Kyrie Irving",
+  "nbc_id": "00000188-9cf0-da6b-abd8-fcfdc2a30296",
+  "slug": "kyrie-irving"
+ },
+ {
+  "player": "Larry Nance Jr.",
+  "nbc_id": "10364",
+  "slug": "larry-nance-jr"
+ },
+ {
+  "player": "Lonzo Ball",
+  "nbc_id": "10588",
+  "slug": "lonzo-ball"
+ },
+ {
+  "player": "Malcolm Brogdon",
+  "nbc_id": "10528",
+  "slug": "malcolm-brogdon"
+ },
+ {
+  "player": "Mark Williams",
+  "nbc_id": "11290",
+  "slug": "mark-williams"
+ },
+ {
+  "player": "Matisse Thybulle",
+  "nbc_id": "00000188-9cf1-da6b-abd8-fcfd8ec50090",
+  "slug": "matisse-thybulle"
+ },
+ {
+  "player": "Miles Bridges",
+  "nbc_id": "00000188-9cf0-da6b-abd8-fcfdc91e0084",
+  "slug": "miles-bridges"
+ },
+ {
+  "player": "Montrezl Harrell",
+  "nbc_id": "00000188-9cf0-da6b-abd8-fcfdc91d00a8",
+  "slug": "montrezl-harrell"
+ },
+ {
+  "player": "Naji Marshall",
+  "nbc_id": "00000188-9cf1-da6b-abd8-fcfdb177020b",
+  "slug": "naji-marshall"
+ },
+ {
+  "player": "Nicolas Batum",
+  "nbc_id": "9636",
+  "slug": "nicolas-batum"
+ },
+ {
+  "player": "Norman Powell",
+  "nbc_id": "10359",
+  "slug": "norman-powell"
+ },
+ {
+  "player": "Otto Porter Jr.",
+  "nbc_id": "10083",
+  "slug": "otto-porter-jr"
+ },
+ {
+  "player": "Pat Connaughton",
+  "nbc_id": "10365",
+  "slug": "pat-connaughton"
+ },
+ {
+  "player": "Peyton Watson",
+  "nbc_id": "11259",
+  "slug": "peyton-watson"
+ },
+ {
+  "player": "Raul Neto",
+  "nbc_id": "00000188-9cf0-da6b-abd8-fcfdc2a4001f",
+  "slug": "raul-neto"
+ },
+ {
+  "player": "Robin Lopez",
+  "nbc_id": "00000188-9cf0-da6b-abd8-fcfdc2a3016f",
+  "slug": "robin-lopez"
+ },
+ {
+  "player": "Rui Hachimura",
+  "nbc_id": "00000188-9cf1-da6b-abd8-fcfd6bf90180",
+  "slug": "rui-hachimura"
+ },
+ {
+  "player": "Sam Merrill",
+  "nbc_id": "11050",
+  "slug": "sam-merrill"
+ },
+ {
+  "player": "Seth Curry",
+  "nbc_id": "00000188-9cf0-da6b-abd8-fcfdc2a4003b",
+  "slug": "seth-curry"
+ },
+ {
+  "player": "Spencer Dinwiddie",
+  "nbc_id": "10243",
+  "slug": "spencer-dinwiddie"
+ },
+ {
+  "player": "Tari Eason",
+  "nbc_id": "11278",
+  "slug": "tari-eason"
+ },
+ {
+  "player": "Terrence Ross",
+  "nbc_id": "00000188-9cf0-da6b-abd8-fcfdc2a30314",
+  "slug": "terrence-ross"
+ },
+ {
+  "player": "Torrey Craig",
+  "nbc_id": "00000188-9cf0-da6b-abd8-fcfdc91e0038",
+  "slug": "torrey-craig"
+ },
+ {
+  "player": "Tre Mann",
+  "nbc_id": "11140",
+  "slug": "tre-mann"
+ },
+ {
+  "player": "Ty Jerome",
+  "nbc_id": "00000188-9cf1-da6b-abd8-fcfd6bf901be",
+  "slug": "ty-jerome"
+ },
+ {
+  "player": "Victor Oladipo",
+  "nbc_id": "00000188-9cf0-da6b-abd8-fcfdc2a30383",
+  "slug": "victor-oladipo"
+ },
+ {
+  "player": "Wendell Carter Jr.",
+  "nbc_id": "10731",
+  "slug": "wendell-carter-jr"
+ },
+ {
+  "player": "Yves Missi",
+  "nbc_id": "208323",
+  "slug": "yves-missi"
+ },
+ {
+  "player": "Ziaire Williams",
+  "nbc_id": "11126",
+  "slug": "ziaire-williams"
+ }
+]

@@ -1,0 +1,102 @@
+[
+ {
+  "stat": "rebounds",
+  "band": "<0",
+  "status": "fitted",
+  "fit_n": 496,
+  "a": 0.4243780763039559,
+  "b": 0.5599418929998202,
+  "nll_fit": 322.2458979258286,
+  "nll_identity": 325.45270572004074
+ },
+ {
+  "stat": "rebounds",
+  "band": "[0,0.75)",
+  "status": "fitted",
+  "fit_n": 846,
+  "a": 1.3155726736008948,
+  "b": 1.1968132281232433,
+  "nll_fit": 470.27333564896475,
+  "nll_identity": 476.4171979581124
+ },
+ {
+  "stat": "rebounds",
+  "band": "[0.75,1.5)",
+  "status": "fitted",
+  "fit_n": 1278,
+  "a": 1.120942015206523,
+  "b": 1.0137549941184696,
+  "nll_fit": 419.97351786590224,
+  "nll_identity": 424.2945307246282
+ },
+ {
+  "stat": "rebounds",
+  "band": "[1.5,2.25)",
+  "status": "fitted",
+  "fit_n": 1640,
+  "a": 1.7719207733773865,
+  "b": 4.150636273259292,
+  "nll_fit": 264.03827109583756,
+  "nll_identity": 266.9541630565048
+ },
+ {
+  "stat": "rebounds",
+  "band": ">=2.25",
+  "status": "identity_registered",
+  "fit_n": 4246,
+  "a": null,
+  "b": null,
+  "nll_fit": null,
+  "nll_identity": null
+ },
+ {
+  "stat": "assists",
+  "band": "<0",
+  "status": "identity_registered",
+  "fit_n": 49,
+  "a": null,
+  "b": null,
+  "nll_fit": null,
+  "nll_identity": null
+ },
+ {
+  "stat": "assists",
+  "band": "[0,0.75)",
+  "status": "fitted",
+  "fit_n": 208,
+  "a": 0.6727940085385924,
+  "b": 0.38271145134642004,
+  "nll_fit": 108.92249973085023,
+  "nll_identity": 112.0865119865997
+ },
+ {
+  "stat": "assists",
+  "band": "[0.75,1.5)",
+  "status": "fitted",
+  "fit_n": 588,
+  "a": 0.8969216203889886,
+  "b": 0.4733429015702046,
+  "nll_fit": 164.60191365687038,
+  "nll_identity": 171.39808677234265
+ },
+ {
+  "stat": "assists",
+  "band": "[1.5,2.25)",
+  "status": "fitted",
+  "fit_n": 844,
+  "a": 0.8407139866768163,
+  "b": 0.549568781190958,
+  "nll_fit": 153.43208327318004,
+  "nll_identity": 153.5324944370804
+ },
+ {
+  "stat": "assists",
+  "band": ">=2.25",
+  "status": "identity_registered",
+  "fit_n": 6817,
+  "a": null,
+  "b": null,
+  "nll_fit": null,
+  "nll_identity": null
+ }
+]

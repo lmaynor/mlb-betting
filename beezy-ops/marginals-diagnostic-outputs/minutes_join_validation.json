@@ -1,0 +1,16 @@
+{
+ "points": {
+  "master_match_rate_among_matched": 0.9989077859260415,
+  "master_missing": 0
+ },
+ "rebounds": {
+  "master_match_rate_among_matched": 0.9988297706350445,
+  "master_missing": 0
+ },
+ "assists": {
+  "master_match_rate_among_matched": 0.9991418317990326,
+  "master_missing": 0
+ },
+ "minutes_missing": 0,
+ "minutes_zero_rows": 5
+}

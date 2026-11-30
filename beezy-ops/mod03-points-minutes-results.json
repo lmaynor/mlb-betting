@@ -1,0 +1,112 @@
+{
+  "candidate": "mod03_points_mu_v1",
+  "note": "Pre-registered holdout Nov 16-25; graded Nov 16-24 because Nov 25 games are unplayed.",
+  "replication": {
+    "n_h2h": 1937,
+    "audit_n_h2h": 1937,
+    "diff_n_h2h": 0,
+    "model_logloss": 0.7440215735615848,
+    "audit_model_logloss": 0.7440215735615847,
+    "diff_model_logloss": 1.1102230246251565e-16,
+    "market_logloss": 0.6914808199123234,
+    "audit_market_logloss": 0.6914808199123234,
+    "diff_market_logloss": 0.0,
+    "blend_logloss": 0.6918286212125464,
+    "audit_blend_logloss": 0.6918286212125464,
+    "diff_blend_logloss": 0.0,
+    "model_slope": -0.06564703030236115,
+    "audit_model_slope": -0.06564703030236103,
+    "diff_model_slope": -1.1102230246251565e-16,
+    "model_ece": 0.0925677336086732,
+    "audit_model_ece": 0.0925677336086732,
+    "diff_model_ece": 0.0
+  },
+  "league_fallback_per_min_rate": 0.4709276237860364,
+  "fit": {
+    "n": 1222,
+    "graded_n": 1228,
+    "h2h_n": 1222
+  },
+  "holdout": {
+    "n": 715,
+    "graded_n": 725,
+    "h2h_n": 715,
+    "candidate": {
+      "n": 715,
+      "brier": 0.2719812238234653,
+      "logloss": 0.7440083952416775,
+      "ece": 0.1339387662595633,
+      "bias_pp": 5.337458535745515,
+      "slope": 0.047142440103508904,
+      "slope_se": 0.10584437653666023,
+      "intercept": -0.2484005840012644
+    },
+    "served_model_raw": {
+      "n": 715,
+      "brier": 0.260722114041958,
+      "logloss": 0.7204392121766117,
+      "ece": 0.08871636363636368,
+      "bias_pp": 0.7353286713286722,
+      "slope": -0.12080829462178455,
+      "slope_se": 0.1520130548887331,
+      "intercept": -0.2790140634819442
+    },
+    "market": {
+      "n": 715,
+      "brier": 0.2491174421958042,
+      "logloss": 0.691358864632207,
+      "ece": 0.06308181818181822,
+      "bias_pp": 5.9382237762237775,
+      "slope": 1.041734106822134,
+      "slope_se": 0.8385547635892118,
+      "intercept": -0.23889308915238838
+    },
+    "paired_ll_diff_candidate_vs_market": {
+      "mean": 0.05264953060947054,
+      "se": 0.013186982139765945,
+      "z": 3.992538251091088,
+      "bar_z_market_minus_candidate": -3.992538251091088
+    },
+    "paired_ll_diff_candidate_vs_served": {
+      "mean": 0.023569183065065797,
+      "se": 0.011193173192324645,
+      "z": 2.1056748305500714
+    },
+    "bar": {
+      "slope_ge_0_30": false,
+      "ll_vs_market_z_gt_minus_1_65": false,
+      "ll_beats_served_raw": false
+    },
+    "verdict": "FAIL"
+  },
+  "proposed_c": null,
+  "exclusions": {
+    "graded_total": 1953,
+    "missing_market_total": 16,
+    "missing_market_fit": 6,
+    "missing_market_holdout": 10,
+    "candidate_all_graded": {
+      "missing_usage_proj": 0,
+      "invalid_p10_p90_or_sd": 0,
+      "missing_rate": 0,
+      "invalid_line": 0,
+      "invalid_p_cand": 0
+    },
+    "candidate_fit_h2h": {
+      "missing_usage_proj": 0,
+      "invalid_p10_p90_or_sd": 0,
+      "missing_rate": 0,
+      "invalid_line": 0,
+      "invalid_p_cand": 0
+    },
+    "candidate_holdout_h2h": {
+      "missing_usage_proj": 0,
+      "invalid_p10_p90_or_sd": 0,
+      "missing_rate": 0,
+      "invalid_line": 0,
+      "invalid_p_cand": 0
+    },
+    "used_league_fallback_fit_eval": 10,
+    "used_league_fallback_holdout_eval": 1
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "date": "2026-11-30",
+  "run_utc": "2026-11-30T04:46:51.133845+00:00",
+  "verdict": "NOT_READY",
+  "reason": "validated-path build failed (daily panel not landed?): FileNotFoundError GCS blob Odds/bettingpros_nba/rebounds/2026-11-30.parquet not found"
+}
