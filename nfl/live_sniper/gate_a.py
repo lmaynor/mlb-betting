@@ -91,10 +91,39 @@ def _book_depth_dollars(books: list, tk: str, t_ref: float, side: str,
     return round(sum(s * limit for _, s in touch), 2) if touch else 0.0
 
 
+def _dedup_events(events: list) -> tuple[list, int]:
+    """Drop poller-restart re-emissions. The measurement poller keeps
+    its event-diff state in memory; every restart (three VM reboots on
+    Nov 29) re-emitted already-printed plays and injury blobs in a
+    burst. An event is a duplicate when an earlier event in the same
+    game has the same kind and the same payload (scoring text, or the
+    canonical injury blob). Legitimate repeats of an identical scoring
+    text (e.g. two 41-yard FGs by one kicker) would also be dropped;
+    the burst timestamps make the restart origin of the repeats
+    verifiable, and the count dropped is reported."""
+    seen = set()
+    kept, dropped = [], 0
+    for e in sorted(events, key=lambda x: x["t"]):
+        if e.get("kind") == "injury_blob_change":
+            payload = json.dumps(e.get("injuries"), sort_keys=True,
+                                 default=str)
+        else:
+            payload = e.get("text") or ""
+        key = (e.get("code"), e.get("kind"), e.get("scoring_type"),
+               payload)
+        if key in seen:
+            dropped += 1
+            continue
+        seen.add(key)
+        kept.append(e)
+    return kept, dropped
+
+
 def score_gate_a(meas_dir: str = MEAS_DIR,
                  w0: float = WINDOW_START, w1: float = WINDOW_END) -> dict:
     snaps = pd.DataFrame(_load("kalshi_snapshots.jsonl"))
-    events = _load("espn_events.jsonl")
+    events_raw = _load("espn_events.jsonl")
+    events, n_dup_dropped = _dedup_events(events_raw)
     try:
         books = _load("kalshi_books.jsonl")
     except FileNotFoundError:
@@ -316,6 +345,8 @@ def score_gate_a(meas_dir: str = MEAS_DIR,
         None if med_depth is None else bool(med_depth < 25.0 or gross_ev < 50.0))
     out = {
         "window_utc": ["2026-11-29T18:00:00Z", "2026-11-30T00:00:00Z"],
+        "events_raw": len(events_raw),
+        "duplicate_events_dropped": n_dup_dropped,
         "major_events_seen": len(majors), "gradeable": n,
         "ungradeable": len(recs) - n, "injury_blob_events": injury_events,
         "median_repricing_lag_s": None if med_lag is None else round(med_lag, 2),
