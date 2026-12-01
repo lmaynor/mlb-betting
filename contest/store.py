@@ -115,10 +115,14 @@ def write_quotes(engine, game_id: int, quotes: Mapping[tuple, Quote], fetched_at
     with engine.begin() as c:
         for (market, side), q in quotes.items():
             p = {"g": game_id, "m": market, "s": side, "l": q.line, "p": q.price, "t": iso(fetched_at), "src": source}
-            if c.execute(text("SELECT 1 FROM contest_quote WHERE game_id = :g AND market = :m AND side = :s"), p).first():
-                c.execute(text("UPDATE contest_quote SET line = :l, price = :p, fetched_at = :t, source = :src WHERE game_id = :g AND market = :m AND side = :s"), p)
-            else:
-                c.execute(text("INSERT INTO contest_quote (game_id, market, side, line, price, fetched_at, source) VALUES (:g, :m, :s, :l, :p, :t, :src)"), p)
+            # One upsert per quote on the (game_id, market, side) PK (was a SELECT + INSERT/UPDATE pair).
+            # ON CONFLICT ... excluded works identically on Postgres and SQLite, and the DO UPDATE sets
+            # exactly the four fields the old UPDATE set; every other column is part of the key.
+            c.execute(text("""INSERT INTO contest_quote (game_id, market, side, line, price, fetched_at, source)
+                              VALUES (:g, :m, :s, :l, :p, :t, :src)
+                              ON CONFLICT (game_id, market, side)
+                              DO UPDATE SET line = excluded.line, price = excluded.price,
+                                            fetched_at = excluded.fetched_at, source = excluded.source"""), p)
 
 
 def load_board(engine, contest_id: int) -> dict[tuple, Quote]:
@@ -310,9 +314,19 @@ def _grade_open_legs(c, game_id: int, home: int | None, away: int | None, now: d
     rows = c.execute(text("""SELECT l.id, l.market, l.side, l.line, l.price, b.teaser_points
                              FROM contest_leg l JOIN contest_bet b ON b.id = l.bet_id
                              WHERE l.game_id = :g AND l.result IS NULL"""), {"g": game_id}).all()
-    for lid, market, side, line, price, tp in rows:
+    if not rows:
+        return
+    # Grading itself is unchanged (grade_leg per leg, in Python); the writes are batched into ONE
+    # UPDATE with a CASE per leg instead of one UPDATE per leg. graded_at is the same `now` for all.
+    params: dict = {"t": iso(now)}
+    whens = []
+    for i, (lid, market, side, line, price, tp) in enumerate(rows):
         result = "void" if home is None else grade_leg(Leg(game_id, market, side, line, int(price), float(tp or 0)), home, away)
-        c.execute(text("UPDATE contest_leg SET result = :r, graded_at = :t WHERE id = :i"), {"r": result, "t": iso(now), "i": lid})
+        params[f"r{i}"], params[f"i{i}"] = result, lid
+        whens.append(f"WHEN :i{i} THEN :r{i}")
+    in_list = ", ".join(f":i{i}" for i in range(len(rows)))
+    c.execute(text(f"UPDATE contest_leg SET result = CASE id {' '.join(whens)} END, graded_at = :t "
+                   f"WHERE id IN ({in_list})"), params)
 
 
 def _settle_ready(c, contest_id: int, now: datetime) -> list[int]:
