@@ -207,11 +207,50 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_bets_dedup_v4
 """
 _IDX_SPORT_SQL = "CREATE INDEX IF NOT EXISTS idx_bets_sport_date ON bets(sport, game_date)"
 
+# Public API indexes (2026-12-01 audit, API-INDEX-AUDIT-2026-12-01.md). The summary index is covering for
+# get_summary_stats: both of its queries filter one sport's settled non-void rows and aggregate only
+# profit / stake / model_prob / market_prob grouped by system, so it can be answered from the index alone.
+_IDX_API_SUMMARY_SQL = """
+CREATE INDEX IF NOT EXISTS idx_bets_api_summary
+  ON bets(sport, system, result)
+  INCLUDE (profit, stake, model_prob, market_prob)
+"""
+# SQLite has no INCLUDE on every build; the same covering shape as plain key columns.
+_IDX_API_SUMMARY_SQLITE_SQL = """
+CREATE INDEX IF NOT EXISTS idx_bets_api_summary
+  ON bets(sport, system, result, profit, stake, model_prob, market_prob)
+"""
+
 # Partial index for pending-bet queries (Postgres only -- SQLite ignores WHERE clause).
 _IDX_PENDING_SQL = """
 CREATE INDEX IF NOT EXISTS idx_bets_pending
   ON bets(result, game_date)
   WHERE result IS NULL
+"""
+
+# Postgres-only partial indexes for the public API's exact settled / pending predicates. Keeping the
+# predicates in the index means the much larger population of unscored / unsettled rows never enters them.
+_IDX_API_SETTLED_SQL = """
+CREATE INDEX IF NOT EXISTS idx_bets_api_settled
+  ON bets(sport, game_date DESC, created_at DESC, id DESC)
+  WHERE kelly_triggered = true AND result IS NOT NULL AND stake > 0
+"""
+_IDX_API_PENDING_RECENT_SQL = """
+CREATE INDEX IF NOT EXISTS idx_bets_api_pending_recent
+  ON bets(sport, game_date DESC, created_at DESC, id DESC)
+  WHERE kelly_triggered = true AND result IS NULL
+"""
+_IDX_API_CLV_SQL = """
+CREATE INDEX IF NOT EXISTS idx_bets_api_clv
+  ON bets(sport, game_date DESC)
+  INCLUDE (system, bet_type, player, away_team, home_team, edge, result, odds, closing_odds, clv_pct)
+  WHERE kelly_triggered = true AND result IS NOT NULL AND result <> 'void'
+    AND closing_odds IS NOT NULL AND clv_pct IS NOT NULL
+"""
+_IDX_API_ANALYTICS_SQL = """
+CREATE INDEX IF NOT EXISTS idx_bets_api_analytics
+  ON bets(sport, system, game_date, id)
+  WHERE kelly_triggered = true AND stake > 0 AND result IN ('win', 'loss', 'push')
 """
 
 
@@ -373,19 +412,26 @@ class BetTracker:
             logger.warning(f"bet_tracker: dropping the superseded dedup indexes failed -- {e}")
         # v4 dedup index (sport-aware) + sport/date lookup index. Failure here is NOT silent: log_bet()'s
         # ON CONFLICT targets v4's columns, so without it every insert would error -- surface it loudly.
-        for idx_sql, label in ((_IDX_DEDUP_V4_SQL, "idx_bets_dedup_v4"), (_IDX_SPORT_SQL, "idx_bets_sport_date")):
+        _summary_idx_sql = _IDX_API_SUMMARY_SQLITE_SQL if self.engine.dialect.name == "sqlite" else _IDX_API_SUMMARY_SQL
+        for idx_sql, label in ((_IDX_DEDUP_V4_SQL, "idx_bets_dedup_v4"), (_IDX_SPORT_SQL, "idx_bets_sport_date"),
+                               (_summary_idx_sql, "idx_bets_api_summary")):
             try:
                 with self.engine.begin() as conn:
                     conn.execute(text(idx_sql))
             except Exception as e:
                 logger.error(f"bet_tracker: {label} creation FAILED -- {e}")
-        # Partial index for pending queries (Postgres only).
+        # Partial indexes for pending / public-API queries (Postgres only).
         if self.engine.dialect.name != "sqlite":
-            try:
-                with self.engine.begin() as conn:
-                    conn.execute(text(_IDX_PENDING_SQL))
-            except Exception:
-                pass
+            for idx_sql, label in ((_IDX_PENDING_SQL, "idx_bets_pending"),
+                                   (_IDX_API_SETTLED_SQL, "idx_bets_api_settled"),
+                                   (_IDX_API_PENDING_RECENT_SQL, "idx_bets_api_pending_recent"),
+                                   (_IDX_API_CLV_SQL, "idx_bets_api_clv"),
+                                   (_IDX_API_ANALYTICS_SQL, "idx_bets_api_analytics")):
+                try:
+                    with self.engine.begin() as conn:
+                        conn.execute(text(idx_sql))
+                except Exception as e:
+                    logger.warning(f"bet_tracker: {label} creation failed -- {e}")
 
 
     def is_duplicate(self, game_date: str, game_pk: int, bet_type: str,
