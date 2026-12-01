@@ -778,18 +778,23 @@ def dashboard():
     bt = BetTracker(_require_db_url(), "HR")
 
     systems = ["HR", "1IOU", "F5", "K", "OUTS", "BATTER_HITS", "BATTER_TB", "SB", "GAME", "1I"]
+    # One GROUP BY query for every system (was one aggregate SELECT per system). A system with
+    # no rows in the window is absent from the result; it falls back to the same (0, NULL, NULL, 0)
+    # tuple its per-system query returned, so the rendered rows are unchanged.
+    with bt.engine.connect() as conn:
+        grouped = {r[0]: r[1:] for r in conn.execute(text(
+            "SELECT system, "
+            "COUNT(*) FILTER (WHERE result IS NOT NULL AND kelly_triggered=true) as settled, "
+            "SUM(profit) FILTER (WHERE result IS NOT NULL AND kelly_triggered=true) as pnl, "
+            "AVG(edge) FILTER (WHERE kelly_triggered=true) as avg_edge, "
+            "COUNT(*) FILTER (WHERE result IS NULL AND kelly_triggered=true) as pending "
+            "FROM bets WHERE sport='mlb' "
+            "AND game_date >= TO_CHAR(NOW() - INTERVAL '30 days', 'YYYY-MM-DD') "
+            "GROUP BY system"
+        )).fetchall()}
     summary_rows = ""
     for sys in systems:
-        with bt.engine.connect() as conn:
-            r = conn.execute(text(
-                "SELECT "
-                "COUNT(*) FILTER (WHERE result IS NOT NULL AND kelly_triggered=true) as settled, "
-                "SUM(profit) FILTER (WHERE result IS NOT NULL AND kelly_triggered=true) as pnl, "
-                "AVG(edge) FILTER (WHERE kelly_triggered=true) as avg_edge, "
-                "COUNT(*) FILTER (WHERE result IS NULL AND kelly_triggered=true) as pending "
-                "FROM bets WHERE system=:s AND sport='mlb' "
-                "AND game_date >= TO_CHAR(NOW() - INTERVAL '30 days', 'YYYY-MM-DD')"
-            ), {"s": sys}).fetchone()
+        r = grouped.get(sys, (0, None, None, 0))
         settled  = r[0] or 0
         pnl      = round(r[1] or 0, 2)
         avg_edge = f"{r[2]*100:.1f}%" if r[2] else "-"
@@ -1550,6 +1555,10 @@ def public_waitlist():
         return jsonify({"error": "waitlist signup failed"}), 500
 
 
+_MODEL_HEALTH_CACHE: dict = {}
+_MODEL_HEALTH_CACHE_TTL = 60  # seconds; see model_health_handler for why this is a cache, not SQL
+
+
 @app.route("/model-health", methods=["GET", "POST"])
 def model_health_handler():
     """
@@ -1564,6 +1573,7 @@ def model_health_handler():
       - Data master freshness
     """
     import math
+    import time as _time
     from sqlalchemy import text as _text
 
     def _auc(probs, outcomes):
@@ -1735,23 +1745,34 @@ def model_health_handler():
         if since:
             _mh_since_sql = "AND game_date >= :since "
             _mh_params["since"] = since
-        with engine.connect() as conn:
-            rows = [dict(r._mapping) for r in conn.execute(_text(
-                "SELECT system, result, stake, profit, model_prob, market_prob, "
-                "edge, clv_pct, game_date FROM bets "
-                "WHERE game_date LIKE :y AND sport = 'mlb' AND kelly_triggered = TRUE "
-                f"{_mh_since_sql}"
-                "ORDER BY game_date ASC"
-            ), _mh_params)]
+        # The per-system stats are cached for _MODEL_HEALTH_CACHE_TTL seconds, keyed by
+        # (season, since): the AUC is a pairwise rank statistic over the season's full
+        # probability distribution, so unlike /edge-analysis this handler cannot aggregate
+        # in SQL; the cache is what keeps repeat polls from re-reading the whole season.
+        # Only the stats are cached -- the data-master freshness block below runs every call.
+        _cache_key = (season, since or "")
+        _hit = _MODEL_HEALTH_CACHE.get(_cache_key)
+        if _hit and _time.monotonic() - _hit[0] < _MODEL_HEALTH_CACHE_TTL:
+            results = _hit[1]
+        else:
+            with engine.connect() as conn:
+                rows = [dict(r._mapping) for r in conn.execute(_text(
+                    "SELECT system, result, stake, profit, model_prob, market_prob, "
+                    "edge, clv_pct, game_date FROM bets "
+                    "WHERE game_date LIKE :y AND sport = 'mlb' AND kelly_triggered = TRUE "
+                    f"{_mh_since_sql}"
+                    "ORDER BY game_date ASC"
+                ), _mh_params)]
 
-        systems = {}
-        for r in rows:
-            s = r["system"]
-            systems.setdefault(s, []).append(r)
+            systems = {}
+            for r in rows:
+                s = r["system"]
+                systems.setdefault(s, []).append(r)
 
-        results = {}
-        for sys_name, sys_rows in sorted(systems.items()):
-            results[sys_name] = _system_stats(sys_rows)
+            results = {}
+            for sys_name, sys_rows in sorted(systems.items()):
+                results[sys_name] = _system_stats(sys_rows)
+            _MODEL_HEALTH_CACHE[_cache_key] = (_time.monotonic(), results)
 
         # Data master freshness
         from mlb_core.storage import exists
@@ -1825,30 +1846,28 @@ def edge_analysis_handler():
         (">=20%",   0.20, 1.0),
     ]
 
-    def _clv_tstat(clvs):
-        n = len(clvs)
-        if n < 2:
-            return None, None
-        mu  = sum(clvs) / n
-        var = sum((x - mu) ** 2 for x in clvs) / (n - 1)
-        se  = math.sqrt(var / n)
-        return round(mu, 4), (round(mu / se, 3) if se > 1e-9 else 0.0)
+    def _bucket_stats_agg(r):
+        """The old _bucket_stats, fed by one SQL aggregate row instead of the bucket's raw rows.
 
-    def _bucket_stats(rows):
-        n = len(rows)
-        if n == 0:
-            return None
-        outcomes  = [1 if r["result"] == "win" else 0 for r in rows]
-        hit_rate  = sum(outcomes) / n
-        staked    = sum(float(r.get("stake")  or 0) for r in rows)
-        profit    = sum(float(r.get("profit") or 0) for r in rows)
+        Every figure is the same sum / count / average the Python version computed; the CLV t-stat
+        is rebuilt from SUM / SUMSQ / COUNT (variance floored at 0 against float cancellation).
+        Note the preserved quirk: with exactly one CLV value the old _clv_tstat returned
+        (None, None), so mean_clv is None whenever clv_n < 2."""
+        n = int(r["n"])
+        hit_rate = int(r["wins"]) / n
+        staked    = float(r["staked"])
+        profit    = float(r["profit"])
         roi       = round(profit / staked * 100, 2) if staked > 0 else None
-        edges     = [float(r["edge"]) for r in rows if r.get("edge") is not None]
-        mean_edge = round(sum(edges) / len(edges) * 100, 2) if edges else None
-        mprobs    = [float(r["model_prob"]) for r in rows if r.get("model_prob") is not None]
-        avg_mp    = sum(mprobs) / len(mprobs) if mprobs else None
-        clvs      = [float(r["clv_pct"]) for r in rows if r.get("clv_pct") is not None]
-        mean_clv, clv_t = _clv_tstat(clvs) if clvs else (None, None)
+        mean_edge = round(r["edge_sum"] / r["edge_n"] * 100, 2) if r["edge_n"] else None
+        avg_mp    = r["mp_sum"] / r["mp_n"] if r["mp_n"] else None
+        clv_n     = int(r["clv_n"])
+        if clv_n >= 2:
+            mu  = r["clv_sum"] / clv_n
+            var = max((r["clv_sumsq"] - clv_n * mu * mu) / (clv_n - 1), 0.0)
+            se  = math.sqrt(var / clv_n)
+            mean_clv, clv_t = round(mu, 4), (round(mu / se, 3) if se > 1e-9 else 0.0)
+        else:
+            mean_clv, clv_t = None, None
         return {
             "n":            n,
             "mean_edge_pct": mean_edge,
@@ -1858,19 +1877,8 @@ def edge_analysis_handler():
             "roi":          roi,
             "mean_clv":     mean_clv,
             "clv_tstat":    clv_t,
-            "clv_n":        len(clvs),
+            "clv_n":        clv_n,
         }
-
-    def _system_buckets(rows):
-        scorable = [r for r in rows if r.get("result") in ("win", "loss")]
-        out = {}
-        for label, lo, hi in BINS:
-            bucket = [r for r in scorable
-                      if r.get("edge") is not None and lo <= float(r["edge"]) < hi]
-            stats = _bucket_stats(bucket)
-            if stats is not None:
-                out[label] = stats
-        return out
 
     try:
         engine = _get_engine()
@@ -1883,22 +1891,67 @@ def edge_analysis_handler():
         if since:
             _ea_since_sql = "AND game_date >= :since "
             _ea_params["since"] = since
+        # Aggregated in SQL (was: fetch the whole season's rows and bucket them in Python).
+        # The bin CASE is generated from BINS; membership is on the RAW edge (lo <= edge < hi)
+        # over scorable (win/loss) rows, exactly the old filter. Float columns are CAST to
+        # DOUBLE PRECISION inside the aggregates so Postgres (REAL / float4 columns) accumulates
+        # in float8, matching the Python sums this replaced.
+        _bin_params = {}
+        _bin_whens = []
+        for i, (label, lo, hi) in enumerate(BINS):
+            _bin_params[f"bin_label_{i}"] = label
+            _bin_params[f"bin_lo_{i}"] = lo
+            _bin_params[f"bin_hi_{i}"] = hi
+            _bin_whens.append(f"WHEN edge >= :bin_lo_{i} AND edge < :bin_hi_{i} THEN :bin_label_{i}")
+        _agg_cols = (
+            "COUNT(*) AS n, "
+            "SUM(CASE WHEN result = 'win' THEN 1 ELSE 0 END) AS wins, "
+            "SUM(CAST(COALESCE(stake, 0) AS DOUBLE PRECISION)) AS staked, "
+            "SUM(CAST(COALESCE(profit, 0) AS DOUBLE PRECISION)) AS profit, "
+            "SUM(CAST(edge AS DOUBLE PRECISION)) AS edge_sum, COUNT(edge) AS edge_n, "
+            "SUM(CAST(model_prob AS DOUBLE PRECISION)) AS mp_sum, COUNT(model_prob) AS mp_n, "
+            "SUM(CAST(clv_pct AS DOUBLE PRECISION)) AS clv_sum, "
+            "SUM(CAST(clv_pct AS DOUBLE PRECISION) * CAST(clv_pct AS DOUBLE PRECISION)) AS clv_sumsq, "
+            "COUNT(clv_pct) AS clv_n")
+        _scoped = (
+            "SELECT system, result, stake, profit, model_prob, edge, clv_pct, "
+            f"CASE {' '.join(_bin_whens)} END AS bin FROM bets "
+            "WHERE game_date LIKE :y AND sport = 'mlb' AND kelly_triggered = TRUE "
+            f"{_ea_since_sql}"
+            "AND result IN ('win', 'loss') AND edge IS NOT NULL")
+        _agg_params = {**_ea_params, **_bin_params}
         with engine.connect() as conn:
-            rows = [dict(r._mapping) for r in conn.execute(_text(
-                "SELECT system, result, stake, profit, model_prob, market_prob, "
-                "edge, clv_pct, game_date FROM bets "
+            # Every system in the season population (a system whose rows are all unscorable or
+            # edge-less still appears in the response, with no buckets -- as before).
+            all_systems = [r[0] for r in conn.execute(_text(
+                "SELECT DISTINCT system FROM bets "
                 "WHERE game_date LIKE :y AND sport = 'mlb' AND kelly_triggered = TRUE "
                 f"{_ea_since_sql}"
-                "ORDER BY game_date ASC"
             ), _ea_params)]
+            per_system = conn.execute(_text(
+                f"SELECT system, bin, {_agg_cols} FROM ({_scoped}) AS s "
+                "WHERE bin IS NOT NULL GROUP BY system, bin"
+            ), _agg_params).mappings().all()
+            all_rows = conn.execute(_text(
+                f"SELECT bin, {_agg_cols} FROM ({_scoped}) AS s "
+                "WHERE bin IS NOT NULL GROUP BY bin"
+            ), _agg_params).mappings().all()
 
-        by_system = {}
-        for r in rows:
-            by_system.setdefault(r["system"], []).append(r)
+        def _assemble(agg_rows):
+            by_bin = {r["bin"]: r for r in agg_rows}
+            out = {}
+            for label, lo, hi in BINS:
+                if label in by_bin:
+                    out[label] = _bucket_stats_agg(by_bin[label])
+            return out
 
-        results = {"ALL": _system_buckets(rows)}
-        for sys_name, sys_rows in sorted(by_system.items()):
-            results[sys_name] = _system_buckets(sys_rows)
+        per_sys_rows = {}
+        for r in per_system:
+            per_sys_rows.setdefault(r["system"], []).append(r)
+
+        results = {"ALL": _assemble(all_rows)}
+        for sys_name in sorted(all_systems):
+            results[sys_name] = _assemble(per_sys_rows.get(sys_name, []))
 
         return jsonify({
             "status":   "ok",
@@ -2202,19 +2255,24 @@ def backfill_notes_handler():
 
         updated = 0
         with engine.begin() as conn:
+            # The same updates in the same order (a later CSV row still overwrites an earlier
+            # one for the same bet, and `updated` counts executions, not distinct bets), but
+            # collected and issued as ONE executemany round trip instead of one execute per bet.
+            pending_updates = []
             for _, row in df.iterrows():
                 gp     = int(row.get("game_pk", 0))
                 player = str(row.get("player", "") or "").strip().lower()
 
                 for system_key in [sys_name, sys_name.replace("OUTS", "K")]:
                     ids = bet_index.get((system_key, gp, player), [])
-                    for bet_id in ids:
-                        notes = build_rationale(row.to_dict(), system_key)
-                        if notes:
-                            conn.execute(text(
-                                "UPDATE bets SET notes = :n WHERE id = :id"
-                            ), {"n": notes, "id": bet_id})
-                            updated += 1
+                    if not ids:
+                        continue
+                    notes = build_rationale(row.to_dict(), system_key)
+                    if notes:
+                        pending_updates.extend({"n": notes, "id": bet_id} for bet_id in ids)
+            if pending_updates:
+                conn.execute(text("UPDATE bets SET notes = :n WHERE id = :id"), pending_updates)
+            updated = len(pending_updates)
 
         results_out[sys_name] = updated
         updated_total += updated

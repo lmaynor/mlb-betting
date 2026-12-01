@@ -156,6 +156,10 @@ INDEXES = [
     "CREATE INDEX IF NOT EXISTS idx_contest_ledger_entry ON contest_ledger (entry_id)",
     "CREATE UNIQUE INDEX IF NOT EXISTS idx_contest_blackjack_one_open ON contest_blackjack (entry_id) WHERE status = 'open'",
     "CREATE INDEX IF NOT EXISTS idx_contest_game_contest ON contest_game (contest_id, commence_time)",
+    # API audit 2026-12-01: these three reads had no index on their filter column at all (full scans).
+    "CREATE INDEX IF NOT EXISTS idx_contest_invite_contest ON contest_invite (contest_id, created_at, code)",
+    "CREATE INDEX IF NOT EXISTS idx_contest_admin_log_contest ON contest_admin_log (contest_id, id DESC)",
+    "CREATE INDEX IF NOT EXISTS idx_contest_bet_entry_settled ON contest_bet (entry_id, settled_at, id)",
 ]
 
 

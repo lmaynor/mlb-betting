@@ -356,8 +356,20 @@ def get_today_slate(engine):
     }
 
 
+_SUMMARY_CACHE: dict = {}
+_SUMMARY_CACHE_TTL = 60  # seconds; a rolled-up table would change freshness semantics, so the
+# summary is cached in-process instead (same pattern as _GAME_ODDS_CACHE below). The OG card
+# routes fetch this endpoint uncached, so repeat calls inside the window are the common case.
+
+
 def get_summary_stats(engine, sport="mlb"):
+    import time as _time
     sport = _sport(sport)
+    hit = _SUMMARY_CACHE.get(sport)
+    if hit and _time.monotonic() - hit[0] < _SUMMARY_CACHE_TTL:
+        cached = hit[1]
+        return {"overall": dict(cached["overall"]),
+                "bySystem": [dict(r) for r in cached["bySystem"]]}
     with engine.connect() as conn:
         by_system = conn.execute(text(
             "SELECT system, "
@@ -383,10 +395,13 @@ def get_summary_stats(engine, sport="mlb"):
             "FROM bets WHERE sport = :_sport AND result IS NOT NULL AND result != 'void'"
         ), {"_sport": sport}).mappings().first()
 
-    return {
+    result = {
         "overall":  dict(overall) if overall else {},
         "bySystem": [dict(r) for r in by_system],
     }
+    _SUMMARY_CACHE[sport] = (_time.monotonic(), result)
+    return {"overall": dict(result["overall"]),
+            "bySystem": [dict(r) for r in result["bySystem"]]}
 
 
 def get_window_stats(engine, days: int, sport: str = "mlb") -> dict:
@@ -1190,7 +1205,14 @@ def get_analytics_deep_dive(engine, system=None, bankroll=1000.0, kelly_mult=1.0
     always compare system='EV' (flat vs Kelly) against the MLB model systems. Voids are excluded from
     every ROI denominator (the stake is refunded). Kelly is the non-compounding rescale used by
     mlb.analysis.ev_kelly_bankroll: stake = clip(kelly_pct * kelly_mult, 0, cap) * bankroll, return =
-    the REAL profit/stake ratio of the graded bet."""
+    the REAL profit/stake ratio of the graded bet.
+
+    Edge buckets and the book leaderboard are aggregated IN SQL (they are plain sums / counts /
+    averages over the scoped rows); only the EV rows are still read per-row, because the bankroll
+    curve is sequential per-row math and the headline counts distinct (date, game, player, market)
+    tuples after Python-side book-suffix stripping. The float columns are CAST to DOUBLE PRECISION
+    inside the aggregates so Postgres (where they are REAL / float4) accumulates in float8, matching
+    the Python sums this replaced."""
     bankroll = float(bankroll)
     kelly_mult = max(0.0, float(kelly_mult))
     cap = max(0.0, float(cap))
@@ -1200,9 +1222,54 @@ def get_analytics_deep_dive(engine, system=None, bankroll=1000.0, kelly_mult=1.0
     if system and str(system).strip():
         cond += " AND system = :system"
         params["system"] = str(system).strip().upper()
-    sql = ("SELECT id, system, game_date, game_pk, bet_type, player, odds, stake, model_prob, "
-           "market_prob, edge, kelly_pct, result, profit, book, clv_pct FROM bets "
-           f"WHERE {cond} ORDER BY game_date, id")
+
+    # _edge_frac as a SQL expression: edge is stored as a fraction on most rows, already-percent on a few.
+    ef_sql = ("CASE WHEN edge IS NULL THEN NULL "
+              "WHEN ABS(edge) >= 2 THEN CAST(edge AS DOUBLE PRECISION) / 100.0 "
+              "ELSE CAST(edge AS DOUBLE PRECISION) END")
+    # The band CASE is generated from _EV_BANDS so the bands keep exactly one home.
+    band_params = {}
+    band_whens = []
+    for i, (label, lo, hi) in enumerate(_EV_BANDS):
+        band_params[f"band_label_{i}"] = label
+        band_params[f"band_lo_{i}"] = lo
+        if hi is None:
+            band_whens.append(f"WHEN ef >= :band_lo_{i} THEN :band_label_{i}")
+        else:
+            band_params[f"band_hi_{i}"] = hi
+            band_whens.append(f"WHEN ef >= :band_lo_{i} AND ef < :band_hi_{i} THEN :band_label_{i}")
+    bucket_sql = (
+        f"WITH scoped AS (SELECT result, stake, profit, model_prob, market_prob, clv_pct, {ef_sql} AS ef "
+        f"FROM bets WHERE {cond}) "
+        "SELECT band, COUNT(*) AS n, "
+        "SUM(CASE WHEN result = 'win' THEN 1 ELSE 0 END) AS wins, "
+        "SUM(CASE WHEN result = 'loss' THEN 1 ELSE 0 END) AS losses, "
+        "SUM(CAST(stake AS DOUBLE PRECISION)) AS stake_sum, "
+        "SUM(CAST(COALESCE(profit, 0) AS DOUBLE PRECISION)) AS profit_sum, "
+        "SUM(CAST(model_prob AS DOUBLE PRECISION)) AS mp_sum, COUNT(model_prob) AS mp_n, "
+        "SUM(CAST(market_prob AS DOUBLE PRECISION)) AS kp_sum, COUNT(market_prob) AS kp_n, "
+        "SUM(CAST(clv_pct AS DOUBLE PRECISION)) AS clv_sum, COUNT(clv_pct) AS clv_n "
+        f"FROM (SELECT *, CASE {' '.join(band_whens)} END AS band FROM scoped) AS banded "
+        "WHERE band IS NOT NULL GROUP BY band")
+    leaderboard_sql = (
+        f"WITH scoped AS (SELECT game_date, id, result, stake, profit, clv_pct, "
+        f"LOWER(COALESCE(NULLIF(book, ''), 'unknown')) AS book_key, {ef_sql} AS ef "
+        f"FROM bets WHERE {cond}), "
+        "agg AS (SELECT book_key, COUNT(*) AS n, "
+        "SUM(CASE WHEN result = 'win' THEN 1 ELSE 0 END) AS wins, "
+        "SUM(CASE WHEN result = 'loss' THEN 1 ELSE 0 END) AS losses, "
+        "SUM(CAST(stake AS DOUBLE PRECISION)) AS stake_sum, "
+        "SUM(CAST(COALESCE(profit, 0) AS DOUBLE PRECISION)) AS profit_sum, "
+        "SUM(CAST(COALESCE(profit, 0) AS DOUBLE PRECISION) / CAST(stake AS DOUBLE PRECISION)) AS units_sum, "
+        "SUM(CAST(clv_pct AS DOUBLE PRECISION)) AS clv_sum, COUNT(clv_pct) AS clv_n, "
+        "SUM(ef) AS ef_sum, COUNT(ef) AS ef_n, MIN(game_date) AS first_date "
+        "FROM scoped GROUP BY book_key), "
+        "firsts AS (SELECT a.book_key AS book_key, MIN(s.id) AS first_id FROM agg a "
+        "JOIN scoped s ON s.book_key = a.book_key AND s.game_date = a.first_date GROUP BY a.book_key) "
+        "SELECT a.book_key, a.n, a.wins, a.losses, a.stake_sum, a.profit_sum, a.units_sum, "
+        "a.clv_sum, a.clv_n, a.ef_sum, a.ef_n "
+        "FROM agg a JOIN firsts f ON f.book_key = a.book_key "
+        "ORDER BY a.n DESC, a.first_date, f.first_id")
     ev_sql = ("SELECT id, system, game_date, game_pk, bet_type, player, odds, stake, model_prob, "
               "market_prob, edge, kelly_pct, result, profit, book, clv_pct FROM bets "
               "WHERE system IN ('EV') AND sport = :_sport AND stake > 0 AND result IN ('win','loss','push') "
@@ -1219,7 +1286,8 @@ def get_analytics_deep_dive(engine, system=None, bankroll=1000.0, kelly_mult=1.0
                   "MIN(game_date) AS first_date, MAX(game_date) AS last_date "
                   "FROM bets WHERE system = 'EV' AND sport = :_sport")
     with engine.connect() as conn:
-        rows = [dict(r) for r in conn.execute(text(sql), params).mappings().all()]
+        band_rows = {r["band"]: r for r in conn.execute(text(bucket_sql), {**params, **band_params}).mappings().all()}
+        lb_rows = conn.execute(text(leaderboard_sql), params).mappings().all()
         sp = {"_sport": sport}
         ev_rows = [dict(r) for r in conn.execute(text(ev_sql), sp).mappings().all()]
         model_days = [dict(r) for r in conn.execute(text(model_sql), sp).mappings().all()]
@@ -1228,45 +1296,36 @@ def get_analytics_deep_dive(engine, system=None, bankroll=1000.0, kelly_mult=1.0
     # a) edge buckets ---------------------------------------------------------
     buckets = []
     for label, lo, hi in _EV_BANDS:
-        grp = [r for r in rows
-               if (e := _edge_frac(r.get("edge"))) is not None and e >= lo and (hi is None or e < hi)]
-        wins = sum(1 for r in grp if r["result"] == "win")
-        losses = sum(1 for r in grp if r["result"] == "loss")
-        stake = sum(float(r["stake"]) for r in grp)
-        profit = sum(float(r["profit"] or 0) for r in grp)
-        mp = [float(r["model_prob"]) for r in grp if r.get("model_prob") is not None]
-        kp = [float(r["market_prob"]) for r in grp if r.get("market_prob") is not None]
-        clv = [float(r["clv_pct"]) for r in grp if r.get("clv_pct") is not None]
+        r = band_rows.get(label)
+        if r is None:
+            buckets.append({"bucket": label, "n": 0, "wins": 0, "losses": 0, "hit_rate": None,
+                            "avg_model_prob": None, "avg_market_prob": None, "roi_pct": None,
+                            "mean_clv": None})
+            continue
+        wins, losses = int(r["wins"]), int(r["losses"])
         buckets.append({
-            "bucket": label, "n": len(grp), "wins": wins, "losses": losses,
+            "bucket": label, "n": int(r["n"]), "wins": wins, "losses": losses,
             "hit_rate": round(wins / (wins + losses) * 100, 1) if wins + losses else None,
-            "avg_model_prob": round(sum(mp) / len(mp) * 100, 1) if mp else None,
-            "avg_market_prob": round(sum(kp) / len(kp) * 100, 1) if kp else None,
-            "roi_pct": _roi(profit, stake),
-            "mean_clv": round(sum(clv) / len(clv), 2) if clv else None,
+            "avg_model_prob": round(r["mp_sum"] / r["mp_n"] * 100, 1) if r["mp_n"] else None,
+            "avg_market_prob": round(r["kp_sum"] / r["kp_n"] * 100, 1) if r["kp_n"] else None,
+            "roi_pct": _roi(r["profit_sum"], r["stake_sum"]),
+            "mean_clv": round(r["clv_sum"] / r["clv_n"], 2) if r["clv_n"] else None,
         })
 
     # b) book leaderboard -------------------------------------------------------
-    by_book = {}
-    for r in rows:
-        by_book.setdefault((r.get("book") or "unknown").lower(), []).append(r)
+    # The query returns the books in the old Python order: count DESC, ties by first appearance
+    # in (game_date, id) order.
     leaderboard = []
-    for book, grp in by_book.items():
-        wins = sum(1 for r in grp if r["result"] == "win")
-        losses = sum(1 for r in grp if r["result"] == "loss")
-        stake = sum(float(r["stake"]) for r in grp)
-        profit = sum(float(r["profit"] or 0) for r in grp)
-        units = sum(float(r["profit"] or 0) / float(r["stake"]) for r in grp)
-        clv = [float(r["clv_pct"]) for r in grp if r.get("clv_pct") is not None]
-        edges = [e for e in (_edge_frac(r.get("edge")) for r in grp) if e is not None]
+    for r in lb_rows:
+        wins, losses = int(r["wins"]), int(r["losses"])
         leaderboard.append({
-            "book": book, "n": len(grp), "wins": wins,
+            "book": r["book_key"], "n": int(r["n"]), "wins": wins,
             "hit_rate": round(wins / (wins + losses) * 100, 1) if wins + losses else None,
-            "roi_pct": _roi(profit, stake), "profit_units": round(units, 2),
-            "mean_clv": round(sum(clv) / len(clv), 2) if clv else None,
-            "avg_edge": round(sum(edges) / len(edges) * 100, 2) if edges else None,
+            "roi_pct": _roi(r["profit_sum"], r["stake_sum"]),
+            "profit_units": round(r["units_sum"], 2),
+            "mean_clv": round(r["clv_sum"] / r["clv_n"], 2) if r["clv_n"] else None,
+            "avg_edge": round(r["ef_sum"] / r["ef_n"] * 100, 2) if r["ef_n"] else None,
         })
-    leaderboard.sort(key=lambda b: -b["n"])
 
     # c) bankroll curve (EV flat vs EV Kelly vs MLB model systems) -----------------
     days_map = {}

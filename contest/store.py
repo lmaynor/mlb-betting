@@ -115,10 +115,14 @@ def write_quotes(engine, game_id: int, quotes: Mapping[tuple, Quote], fetched_at
     with engine.begin() as c:
         for (market, side), q in quotes.items():
             p = {"g": game_id, "m": market, "s": side, "l": q.line, "p": q.price, "t": iso(fetched_at), "src": source}
-            if c.execute(text("SELECT 1 FROM contest_quote WHERE game_id = :g AND market = :m AND side = :s"), p).first():
-                c.execute(text("UPDATE contest_quote SET line = :l, price = :p, fetched_at = :t, source = :src WHERE game_id = :g AND market = :m AND side = :s"), p)
-            else:
-                c.execute(text("INSERT INTO contest_quote (game_id, market, side, line, price, fetched_at, source) VALUES (:g, :m, :s, :l, :p, :t, :src)"), p)
+            # One upsert per quote on the (game_id, market, side) PK (was a SELECT + INSERT/UPDATE pair).
+            # ON CONFLICT ... excluded works identically on Postgres and SQLite, and the DO UPDATE sets
+            # exactly the four fields the old UPDATE set; every other column is part of the key.
+            c.execute(text("""INSERT INTO contest_quote (game_id, market, side, line, price, fetched_at, source)
+                              VALUES (:g, :m, :s, :l, :p, :t, :src)
+                              ON CONFLICT (game_id, market, side)
+                              DO UPDATE SET line = excluded.line, price = excluded.price,
+                                            fetched_at = excluded.fetched_at, source = excluded.source"""), p)
 
 
 def load_board(engine, contest_id: int) -> dict[tuple, Quote]:
@@ -202,6 +206,25 @@ def _bet_dict(c, bet_id: int) -> dict:
     return {**dict(b), "legs": [dict(x) for x in legs]}
 
 
+def _bet_dicts(c, bet_ids: Sequence[int]) -> list[dict]:
+    """`_bet_dict` for many bets in TWO queries total (bets, then every leg grouped in Python), in the order
+    `bet_ids` names them. The feed used to pay one bet query plus one leg query per bet (API audit 2026-12-01)."""
+    ids = [int(i) for i in bet_ids]
+    if not ids:
+        return []
+    bet_stmt = text("""SELECT id, entry_id, kind, stake_cents, payout_cents, status, teaser_points, idempotency_key, phase,
+                          group_id, ticket_price, placed_at, settled_at FROM contest_bet WHERE id IN :ids""").bindparams(
+        sa.bindparam("ids", expanding=True))
+    by_id = {int(b["id"]): {**dict(b), "legs": []} for b in c.execute(bet_stmt, {"ids": ids}).mappings().all()}
+    leg_stmt = text("""SELECT bet_id, game_id, market, side, line, price, result FROM contest_leg
+                       WHERE bet_id IN :ids ORDER BY bet_id, id""").bindparams(sa.bindparam("ids", expanding=True))
+    for leg in c.execute(leg_stmt, {"ids": ids}).mappings().all():
+        bet = by_id.get(int(leg["bet_id"]))
+        if bet is not None:
+            bet["legs"].append({k: leg[k] for k in ("game_id", "market", "side", "line", "price", "result")})
+    return [by_id[i] for i in ids if i in by_id]
+
+
 def _open_entry(c, contest_id: int, user_id: str):
     """Common preamble of every placement: contest open, entry locked (Postgres) and found. -> (rules, entry_id, balance, status)."""
     rules = _rules(c, contest_id)
@@ -216,7 +239,12 @@ def _open_entry(c, contest_id: int, user_id: str):
 
 def _games_for(c, contest_id: int, legs) -> dict[int, GameInfo]:
     games: dict[int, GameInfo] = {}
+    # A parlay names the same game on several legs; look each distinct game up once, not once per leg.
+    seen: set[int] = set()
     for leg in legs:
+        if leg.game_id in seen:
+            continue
+        seen.add(leg.game_id)
         g = c.execute(text("SELECT commence_time, status FROM contest_game WHERE id = :g AND contest_id = :c"),
                       {"g": leg.game_id, "c": contest_id}).first()
         if g:
@@ -271,13 +299,13 @@ def place_round_robin(engine, contest_id: int, user_id: str, picks: Sequence[Leg
         rules, entry_id, balance, status = _open_entry(c, contest_id, user_id)
         dup = c.execute(text("SELECT id FROM contest_bet WHERE entry_id = :e AND group_id = :g ORDER BY id"), {"e": entry_id, "g": key}).all()
         if dup:
-            return [_bet_dict(c, int(r[0])) for r in dup]
+            return _bet_dicts(c, [int(r[0]) for r in dup])
         if status != "active":
             raise ContestError("ELIMINATED", "this entry is out of the contest")
         slips = validate_round_robin(picks, sizes, unit_cents, rules, balance, _open_risk(c, entry_id), now,
                                      _games_for(c, contest_id, picks), board)
-        return [_bet_dict(c, _insert_bet(c, entry_id, Slip("parlay", sl.legs, sl.stake_cents, f"{key}#{n}"), now, phase, board, key))
-                for n, sl in enumerate(slips)]
+        return _bet_dicts(c, [_insert_bet(c, entry_id, Slip("parlay", sl.legs, sl.stake_cents, f"{key}#{n}"), now, phase, board, key)
+                              for n, sl in enumerate(slips)])
 
 
 # ------------------------------------------------------------------------------------------------------------ settling
@@ -286,9 +314,19 @@ def _grade_open_legs(c, game_id: int, home: int | None, away: int | None, now: d
     rows = c.execute(text("""SELECT l.id, l.market, l.side, l.line, l.price, b.teaser_points
                              FROM contest_leg l JOIN contest_bet b ON b.id = l.bet_id
                              WHERE l.game_id = :g AND l.result IS NULL"""), {"g": game_id}).all()
-    for lid, market, side, line, price, tp in rows:
+    if not rows:
+        return
+    # Grading itself is unchanged (grade_leg per leg, in Python); the writes are batched into ONE
+    # UPDATE with a CASE per leg instead of one UPDATE per leg. graded_at is the same `now` for all.
+    params: dict = {"t": iso(now)}
+    whens = []
+    for i, (lid, market, side, line, price, tp) in enumerate(rows):
         result = "void" if home is None else grade_leg(Leg(game_id, market, side, line, int(price), float(tp or 0)), home, away)
-        c.execute(text("UPDATE contest_leg SET result = :r, graded_at = :t WHERE id = :i"), {"r": result, "t": iso(now), "i": lid})
+        params[f"r{i}"], params[f"i{i}"] = result, lid
+        whens.append(f"WHEN :i{i} THEN :r{i}")
+    in_list = ", ".join(f":i{i}" for i in range(len(rows)))
+    c.execute(text(f"UPDATE contest_leg SET result = CASE id {' '.join(whens)} END, graded_at = :t "
+                   f"WHERE id IN ({in_list})"), params)
 
 
 def _settle_ready(c, contest_id: int, now: datetime) -> list[int]:
@@ -298,10 +336,15 @@ def _settle_ready(c, contest_id: int, now: datetime) -> list[int]:
                              JOIN contest_entry e ON e.id = b.entry_id
                              WHERE e.contest_id = :c AND b.status = 'pending' ORDER BY b.id"""), {"c": contest_id}).all()
     settled, touched = [], set()
+    # Every pending bet's legs in ONE query, grouped in Python -- this ran one leg query per pending bet.
+    legs_by_bet: dict[int, list] = {}
+    if bets:
+        leg_stmt = text("""SELECT bet_id, game_id, market, side, line, price, result FROM contest_leg
+                           WHERE bet_id IN :ids ORDER BY bet_id, id""").bindparams(sa.bindparam("ids", expanding=True))
+        for row in c.execute(leg_stmt, {"ids": [int(b[0]) for b in bets]}).all():
+            legs_by_bet.setdefault(int(row[0]), []).append(row[1:])
     for bet_id, entry_id, kind, stake, tp, ticket in bets:
-        legs = c.execute(text("SELECT game_id, market, side, line, price, result FROM contest_leg WHERE bet_id = :b ORDER BY id"),
-                         {"b": bet_id}).all()
-        graded = [(Leg(g, m, s, ln, int(p), float(tp or 0)), r) for g, m, s, ln, p, r in legs]
+        graded = [(Leg(g, m, s, ln, int(p), float(tp or 0)), r) for g, m, s, ln, p, r in legs_by_bet.get(int(bet_id), [])]
         out = settle_bet(kind, int(stake), graded, rules, int(ticket) if ticket is not None else None)
         if out is None:
             continue
@@ -374,16 +417,26 @@ def adjust(engine, entry_id: int, amount_cents: int, note: str, now: datetime) -
 
 def _open_bets_for_cashout(c, entry_id: int, bet_ids: list[int]) -> list[tuple[int, str, int, list[Leg]]]:
     """-> [(bet id, kind, stake, legs)] for the entry's PENDING bets among `bet_ids`; anything else refuses."""
+    if not bet_ids:
+        return []
+    # Bets and legs are fetched batched (two queries); the checks below still run in the caller's order, so
+    # which refusal fires first is unchanged.
+    bet_stmt = text("SELECT id, kind, stake_cents, status, teaser_points FROM contest_bet WHERE id IN :ids AND entry_id = :e").bindparams(
+        sa.bindparam("ids", expanding=True))
+    bets_by_id = {int(r[0]): r[1:] for r in c.execute(bet_stmt, {"ids": [int(b) for b in bet_ids], "e": entry_id}).all()}
+    leg_stmt = text("SELECT bet_id, game_id, market, side, line, price FROM contest_leg WHERE bet_id IN :ids ORDER BY bet_id, id").bindparams(
+        sa.bindparam("ids", expanding=True))
+    legs_by_id: dict[int, list] = {}
+    for row in c.execute(leg_stmt, {"ids": [int(b) for b in bet_ids]}).all():
+        legs_by_id.setdefault(int(row[0]), []).append(row[1:])
     out = []
     for bid in bet_ids:
-        b = c.execute(text("SELECT kind, stake_cents, status, teaser_points FROM contest_bet WHERE id = :b AND entry_id = :e"),
-                      {"b": bid, "e": entry_id}).first()
+        b = bets_by_id.get(int(bid))
         if b is None:
             raise ContestError("NO_BET", f"bet {bid} not found")
         if b[2] != "pending":
             raise ContestError("NOT_PENDING", f"bet {bid} is already {b[2]}")
-        legs = [Leg(g, m, sd, ln, int(pr), float(b[3] or 0)) for g, m, sd, ln, pr in c.execute(
-            text("SELECT game_id, market, side, line, price FROM contest_leg WHERE bet_id = :b ORDER BY id"), {"b": bid}).all()]
+        legs = [Leg(g, m, sd, ln, int(pr), float(b[3] or 0)) for g, m, sd, ln, pr in legs_by_id.get(int(bid), [])]
         out.append((int(bid), b[0], int(b[1]), legs))
     return out
 
@@ -424,7 +477,7 @@ def cash_out(engine, contest_id: int, user_id: str, bet_ids: list[int], expected
             c.execute(text("UPDATE contest_leg SET result = 'void', graded_at = :t WHERE bet_id = :b AND result IS NULL"), {"t": iso(now), "b": bid})
             if o.cents > 0:
                 _ledger(c, entry_id, now, "CASHOUT", o.cents, bid, note="cash out")
-        return [_bet_dict(c, bid) for bid, _ in offers]
+        return _bet_dicts(c, [bid for bid, _ in offers])
 
 
 # ------------------------------------------------------------------------------------------------------------ reading
@@ -544,7 +597,7 @@ def bets_of(engine, contest_id: int, user_id: str) -> list[dict]:
     with engine.connect() as c:
         ids = [int(r[0]) for r in c.execute(text("""SELECT b.id FROM contest_bet b JOIN contest_entry e ON e.id = b.entry_id
                                                   WHERE e.contest_id = :c AND e.user_id = :u ORDER BY b.id DESC"""), {"c": contest_id, "u": user_id}).all()]
-        return [_bet_dict(c, i) for i in ids]
+        return _bet_dicts(c, ids)
 
 
 def contest_by_slug(engine, slug: str) -> dict | None:
@@ -575,12 +628,18 @@ def visible_bets(engine, contest_id: int, viewer_user_id: str, now: datetime) ->
         bets = c.execute(text("""SELECT b.id, e.user_id, e.display_name, b.kind, b.stake_cents, b.payout_cents, b.status, b.placed_at, b.group_id, b.phase
                                  FROM contest_bet b JOIN contest_entry e ON e.id = b.entry_id
                                  WHERE e.contest_id = :c ORDER BY b.id"""), {"c": contest_id}).all()
+        # Every leg of every bet in ONE query (this was one leg query per bet -- the feed's worst N+1).
+        legs_by_bet: dict[int, list] = {}
+        if bets:
+            leg_stmt = text("""SELECT l.bet_id, l.game_id, l.market, l.side, l.line, l.price, l.result, g.commence_time, g.status
+                               FROM contest_leg l JOIN contest_game g ON g.id = l.game_id
+                               WHERE l.bet_id IN :ids ORDER BY l.bet_id, l.id""").bindparams(sa.bindparam("ids", expanding=True))
+            for row in c.execute(leg_stmt, {"ids": [int(b[0]) for b in bets]}).all():
+                legs_by_bet.setdefault(int(row[0]), []).append(row[1:])
         out = []
         for bet_id, user_id, name, kind, stake, payout, status, placed, group_id, phase in bets:
             mine = user_id == viewer_user_id
-            legs = c.execute(text("""SELECT l.game_id, l.market, l.side, l.line, l.price, l.result, g.commence_time, g.status
-                                     FROM contest_leg l JOIN contest_game g ON g.id = l.game_id WHERE l.bet_id = :b ORDER BY l.id"""),
-                             {"b": bet_id}).all()
+            legs = legs_by_bet.get(int(bet_id), [])
             shown, all_visible = [], True
             for gid, market, side, line, price, result, commence, gstatus in legs:
                 # a halftime bet stays hidden until its window has closed (or the game is over), so nobody can copy a pick made at the break

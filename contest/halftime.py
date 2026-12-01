@@ -25,7 +25,7 @@ import re
 from datetime import datetime, timedelta
 from typing import Callable, Mapping
 
-from sqlalchemy import text
+from sqlalchemy import bindparam, text
 
 from contest import store
 from contest.altlines import prob_to_american
@@ -237,6 +237,11 @@ def halftime_pass(engine, contest_id: int, events: list[dict], kalshi: Mapping[s
     if not rules.halftime_enabled:
         return states
     by_espn = {g["espn_event_id"]: g for g in store.games_of(engine, contest_id)}
+    # Phase 1: price every at-halftime game and write its fresh quotes. Games with no fresh quote
+    # need their newest stored quote time; those lookups are collected and answered with ONE batched
+    # query in phase 2 (this was one MAX(fetched_at) query per game). Windows are independent per
+    # game, so advancing them all in phase 3, in the original event order, changes nothing.
+    plan = []            # (game, in_half, score, quote_at or None, needs_stored_quote)
     for ev in events:
         g = by_espn.get(ev["espn_id"])
         if g is None or g["status"] != "scheduled":
@@ -249,10 +254,21 @@ def halftime_pass(engine, contest_id: int, events: list[dict], kalshi: Mapping[s
             if qs:
                 store.write_quotes(engine, g["id"], qs, now, source="kalshi-halftime")
                 quote_at = now
-        if in_half and quote_at is None:                       # no fresh quote this poll: the newest stored one decides
-            with engine.connect() as cn:
-                r = cn.execute(text("SELECT MAX(fetched_at) FROM contest_quote WHERE game_id = :g AND source = 'kalshi-halftime'"), {"g": g["id"]}).scalar()
-            quote_at = store.parse_ts(r) if r else None
         score = (ev["home_score"], ev["away_score"]) if "home_score" in ev else None
+        plan.append((g, in_half, score, quote_at, in_half and quote_at is None))
+    # Phase 2: the newest stored halftime quote per game that needs it, in one query.
+    stored_at: dict[int, object] = {}
+    need = [g["id"] for g, _h, _s, _q, wants in plan if wants]
+    if need:
+        stmt = text("""SELECT game_id, MAX(fetched_at) FROM contest_quote
+                       WHERE game_id IN :ids AND source = 'kalshi-halftime' GROUP BY game_id"""
+                    ).bindparams(bindparam("ids", expanding=True))
+        with engine.connect() as cn:
+            stored_at = {int(gid): ts for gid, ts in cn.execute(stmt, {"ids": need}).all()}
+    # Phase 3: advance the windows in the original event order.
+    for g, in_half, score, quote_at, wants in plan:
+        if wants:                        # no fresh quote this poll: the newest stored one decides
+            r = stored_at.get(g["id"])
+            quote_at = store.parse_ts(r) if r else None
         states[g["id"]] = advance_window(engine, g["id"], in_half, score, quote_at, now, rules)
     return states
