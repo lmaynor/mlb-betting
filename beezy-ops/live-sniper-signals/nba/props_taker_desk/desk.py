@@ -44,12 +44,18 @@ sys.path.insert(0, str(DESK_DIR))
 sys.path.insert(0, "/home/hatch/workspace/mlb-betting-modeling")
 
 import desk_core  # noqa: E402
+import espn_discovery  # noqa: E402
+import closing_snapshot as CS  # noqa: E402
+import verification as V  # noqa: E402
 import witness as W  # noqa: E402
+import canary_sizing  # noqa: E402  (order_path, via verification's path setup)
 from mlb_core.data.player_names import norm_name  # noqa: E402
 from modeling.build1 import rebounds_shadow as RS  # noqa: E402
 
 BOOKS_PATH = DESK_DIR / "props_taker_books.jsonl"
 DECISIONS_PATH = DESK_DIR / "shadow_decisions.jsonl"
+CLOSING_PATH = DESK_DIR / "closing_snapshots.jsonl"
+CLOSING_STATE_PATH = DESK_DIR / "state" / "closing_tracker.json"
 LOG_PATH = DESK_DIR / "props_taker_desk.log"
 STATE_PATH = DESK_DIR / "state" / "desk_state.json"
 DONE_PATH = DESK_DIR / "props_taker_desk.done"
@@ -78,9 +84,13 @@ def log(msg: str) -> None:
 def espn_pregame_games(days_ahead: int = 2) -> dict[str, dict]:
     """{game_code: {state, start_ts, date}} for ESPN games not yet tipped."""
     out: dict[str, dict] = {}
-    today = datetime.now(timezone.utc).date()
-    for off in range(0, days_ahead + 1):
-        d = today + timedelta(days=off)
+    # ESPN keys scoreboards to US/Eastern dates, not UTC dates: a game
+    # tipping after 00:00Z sits on the prior ET date's board. Anchoring
+    # the query window to the ET date (espn_discovery.query_dates)
+    # keeps late games in discovery until their actual tips; a UTC
+    # window dropped them at UTC rollover, hours before tip.
+    for d in espn_discovery.query_dates(datetime.now(timezone.utc),
+                                        days_ahead):
         try:
             r = requests.get(
                 "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard",
@@ -123,6 +133,15 @@ def fetch_orderbook(sess: requests.Session, ticker: str) -> dict | None:
     return None
 
 
+def kalshi_player_name(sub_title: str | None) -> str:
+    """Kalshi yes_sub_title is 'Player Name: 4+' — the player is the
+    part before the colon. (Without this split the desk's player
+    matching can never hit: norm_name('Coby White: 4+') carries the
+    strike digits. Latent until same-day bridge probabilities made
+    the live loop evaluable for the first time, Nov 30, 2026.)"""
+    return (sub_title or "").split(":")[0].strip()
+
+
 def book_touch(ob: dict) -> tuple[float, float, float, float]:
     """(yes_bid, yes_ask, depth_at_yes_ask, depth_at_no_ask) from
     orderbook_fp resting bids (stage0_audit semantics)."""
@@ -144,8 +163,21 @@ class Desk:
         self.markets_cache: dict[str, tuple[float, list[dict]]] = {}
         self.last_book: dict[str, dict] = {}
         self.probs: dict[str, list[dict]] = {}
+        self.prob_source: dict[str, str] = {}
+        self.bridge_mtime: dict[str, float] = {}
         self.prob_attempt: dict[str, float] = {}
         self.state = self._load_state()
+        # Closing-snapshot capture (measurement only; see
+        # closing_snapshot.py). Defensive: a tracker failure must
+        # never take the desk down, so construction is wrapped and
+        # every later call is guarded on self.closing being None.
+        self._cycle_eval: dict[str, dict] = {}
+        try:
+            self.closing: CS.ClosingTracker | None = CS.ClosingTracker(
+                CLOSING_PATH, CLOSING_STATE_PATH)
+        except Exception as exc:
+            self.closing = None
+            log(f"closing snapshot tracker disabled: {type(exc).__name__} {exc}")
 
     def _load_state(self) -> dict:
         if STATE_PATH.exists():
@@ -162,13 +194,63 @@ class Desk:
         tmp.replace(STATE_PATH)
 
     # -- probabilities ------------------------------------------------------
+    def _load_bridge_probs(self, day: str) -> bool:
+        """Same-day probabilities from the bridge's banked rows
+        (bridge/banked/bridge_probabilities_<day>.jsonl). Per
+        player-game, the LAST computation strictly before that
+        game's tip — the admission test's consumption rule. Paper
+        only: the bridge is an unadmitted input path until the
+        Dec 1/2 verdicts, and every decision row is stamped
+        prob_source='bridge' so the eras never blur."""
+        bpath = DESK_DIR / "bridge" / "banked" / f"bridge_probabilities_{day}.jsonl"
+        if not bpath.exists():
+            return False
+        try:
+            mtime = bpath.stat().st_mtime
+        except Exception:
+            return False
+        if self.prob_source.get(day) == "bridge" and \
+                self.bridge_mtime.get(day) == mtime:
+            return True
+        best: dict[tuple, dict] = {}
+        try:
+            rows = [json.loads(l) for l in open(bpath)]
+        except Exception:
+            return False
+        for r in rows:
+            try:
+                tip = datetime.fromisoformat(
+                    str(r["tip_utc"]).replace("Z", "+00:00")).timestamp()
+                comp = datetime.fromisoformat(
+                    str(r["computed_utc"]).replace("Z", "+00:00")).timestamp()
+            except Exception:
+                continue
+            if comp >= tip:
+                continue  # never consume a post-tip computation
+            key = (r.get("kalshi_event"), r.get("native_id"))
+            cur = best.get(key)
+            if cur is None or comp > cur[0]:
+                best[key] = (comp, r)
+        picked = [v[1] for v in best.values()]
+        if not picked:
+            return False
+        self.probs[day] = picked
+        self.prob_source[day] = "bridge"
+        self.bridge_mtime[day] = mtime
+        log(f"probabilities {day}: loaded {len(picked)} bridge rows "
+            f"(same-day, unadmitted path; paper only)")
+        return True
+
     def maybe_build_probs(self, slate_dates: set[str]) -> None:
         now = time.time()
         for day in sorted(slate_dates):
             path = DESK_DIR / "probs" / f"probabilities_{day}.jsonl"
             if path.exists():
-                if day not in self.probs:
+                if self.prob_source.get(day) != "validated":
                     self.probs[day] = [json.loads(l) for l in open(path)]
+                    self.prob_source[day] = "validated"
+                continue
+            if self._load_bridge_probs(day):
                 continue
             if now - self.prob_attempt.get(day, 0) < PROB_ATTEMPT_GAP_S:
                 continue
@@ -215,8 +297,8 @@ class Desk:
                 yb, ya, d_yes, d_no = book_touch(ob)
                 touch = {"yes_bid": yb, "yes_ask": ya, "d_yes": d_yes, "d_no": d_no,
                          "t": now, "floor_strike": float(m.get("floor_strike") or 0),
-                         "player": m.get("yes_sub_title") or "", "game": game,
-                         "event": ev_tk}
+                         "player": kalshi_player_name(m.get("yes_sub_title")), "game": game,
+                         "event": ev_tk, "status": m.get("status")}
                 touches[tk] = touch
                 prev = self.last_book.get(tk)
                 changed = (prev is None or prev["yes_bid"] != yb or prev["yes_ask"] != ya
@@ -235,8 +317,97 @@ class Desk:
         return touches
 
     # -- evaluation -----------------------------------------------------------
+    def _verify_fire(self, d: dict, tk: str, touch: dict,
+                     games: dict[str, dict], vctx: dict) -> tuple[str, dict]:
+        """Verification Layer entry (RUL-20261130). The panel
+        snapshots + feed health are built ONCE per cycle, lazily on
+        the first candidate fire (fireless cycles pay nothing), and
+        every verification appends its snapshot to the immutable
+        audit log before the outcome is returned."""
+        if not vctx:
+            now_v = time.time()
+            games_in_probs = set()
+            for rows in self.probs.values():
+                for r in rows:
+                    games_in_probs.add(r["away"] + r["home"])
+            market = desk_core.FAMILIES["KXNBAREB"]["market_bestbook"]
+            raw_now, raw_prev, _meta = V.build_panel_snapshots(
+                games_in_probs, market, now_v)
+            vctx.update(raw_now=raw_now, raw_prev=raw_prev,
+                        health=V.feed_health(now_v),
+                        bankroll=canary_sizing.frozen_bankroll())
+        game = d["game"]
+        key = (game, norm_name(d["player"]))
+        ginfo = games.get(game) or {}
+
+        def fetch_book(ticker: str):
+            ob = fetch_orderbook(self.sess, ticker)
+            if ob is None:
+                return None
+            return book_touch(ob)
+
+        outcome, snap = V.verify_candidate(
+            decision=d, ticker=tk, touch=touch, fetch_book=fetch_book,
+            market_status=touch.get("status"),
+            tip_ts=ginfo.get("start_ts"),
+            panel_now_entry=vctx["raw_now"].get(key),
+            panel_prev_entry=vctx["raw_prev"].get(key),
+            phi_table=PHI_TABLE,
+            book_weights=desk_core.family_blend("KXNBAREB")["book_weights"],
+            health=vctx["health"], bankroll=vctx["bankroll"])
+        V.append_audit(snap)
+        return outcome, snap
+
+    # -- closing-snapshot noting (measurement only; no logic reads
+    #    these back — they feed closing_snapshot.ClosingTracker) -------
+    def _note_evaluated(self, tk: str, game: str, event: str,
+                        tip_ts, player: str, strike) -> None:
+        m = self._cycle_eval.setdefault(tk, {
+            "game": game, "event": event, "tip_ts": tip_ts,
+            "player": player, "strike": strike,
+            "audit_ids": [], "decision_refs": []})
+        if tip_ts and not m.get("tip_ts"):
+            m["tip_ts"] = tip_ts
+
+    def _note_audit(self, tk: str, audit_id) -> None:
+        m = self._cycle_eval.get(tk)
+        if m is not None and audit_id and audit_id not in m["audit_ids"]:
+            m["audit_ids"].append(audit_id)
+
+    def _note_decision(self, tk: str, d: dict) -> None:
+        m = self._cycle_eval.get(tk)
+        if m is not None:
+            m["decision_refs"].append({
+                "ts": d.get("ts"), "side": d.get("side"),
+                "reason": d.get("reason")})
+
+    def _closing_hook(self, games: dict[str, dict],
+                      touches: dict[str, dict]) -> None:
+        """End-of-cycle closing-snapshot step. Emits snapshots for
+        games that left the pregame set, then records this cycle's
+        evaluated tickers with their poll touches. Pure logging:
+        nothing here feeds evaluation, sizing, or the order path."""
+        if self.closing is None:
+            return
+        now = time.time()
+        states = {c: g.get("state") for c, g in games.items()}
+        emitted = self.closing.emit_for_departed(states, now)
+        if emitted:
+            n_close = sum(1 for r in emitted if r["flag"] == CS.FLAG_CLOSING)
+            log(f"closing snapshots: emitted {len(emitted)} rows "
+                f"({n_close} CLOSING, {len(emitted) - n_close} excluded)")
+        for tk, m in self._cycle_eval.items():
+            self.closing.note_evaluated(
+                game=m["game"], event=m["event"], tip_ts=m.get("tip_ts"),
+                ticker=tk, player=m.get("player"), strike=m.get("strike"),
+                audit_ids=m["audit_ids"], decision_refs=m["decision_refs"],
+                touch=touches.get(tk), now=now)
+        self.closing.save_state()
+
     def evaluate(self, touches: dict[str, dict], games: dict[str, dict]) -> dict:
         counts: dict[str, int] = {}
+        vctx: dict = {}
+        self._cycle_eval = {}
         if not self.probs:
             return counts
         by_event_player: dict[tuple, list] = {}
@@ -268,6 +439,10 @@ class Desk:
                 # not just near the sportsbook line.
                 fb = desk_core.family_blend("KXNBAREB")
                 for strike, tk, t in by_event_player.get((ev_tk, norm_name(prow["player"])), []):
+                    self._note_evaluated(
+                        tk, game, ev_tk,
+                        (games.get(game) or {}).get("start_ts"),
+                        prow["player"], strike)
                     p_mkt, wit = W.witness_at_strike(entry, strike, PHI_TABLE,
                                                      book_weights=fb["book_weights"])
                     if p_mkt is None:
@@ -299,9 +474,40 @@ class Desk:
                                       "mode": "live_shadow", "date": day, "ticker": tk,
                                       "game": game, "player": prow["player"],
                                       "open_line": prow["open_line"], "p_glm": prow["p_glm"],
-                                      "stack_e_fired": prow.get("stack_e_fired")})
+                                      "stack_e_fired": prow.get("stack_e_fired"),
+                                      "prob_source": self.prob_source.get(day, "validated")})
                             if d["reason"] == "FIRE":
-                                d = self._apply_exposure(d, prow, day_key, exposure, tk, side)
+                                # Verification Layer (RUL-20261130):
+                                # no candidate fire is recorded as a
+                                # verified paper fire until the
+                                # point-in-time recheck passes.
+                                outcome, snap = self._verify_fire(
+                                    d, tk, t, games, vctx)
+                                self._note_audit(tk, snap.get("audit_id"))
+                                counts[outcome] = counts.get(outcome, 0) + 1
+                                d["verification"] = {
+                                    "outcome": outcome,
+                                    "audit_id": snap["audit_id"],
+                                    "p_panel_side": snap.get("p_panel_side"),
+                                    "verified_ask": (snap.get("verified_book") or {}).get("ask_side"),
+                                    "depth_side_usd": (snap.get("verified_book") or {}).get("depth_side_usd"),
+                                    "heartbeat_age_s": (snap.get("feed") or {}).get("heartbeat_age_s"),
+                                    "canary_refusal": (snap.get("canary") or {}).get("refusal"),
+                                    "canary_contracts": (snap.get("canary") or {}).get("contracts"),
+                                    "canary_cost_usd": (snap.get("canary") or {}).get("cost_usd"),
+                                }
+                                if outcome == "VERIFIED":
+                                    d["verified"] = True
+                                    d = self._apply_exposure(d, prow, day_key, exposure, tk, side)
+                                else:
+                                    d["verified"] = False
+                                    d["pre_verification_reason"] = "FIRE"
+                                    d["paper_size_contracts"] = d["size_contracts"]
+                                    d["paper_size_usd"] = d["size_usd"]
+                                    d["reason"] = outcome
+                                    d["size_contracts"] = 0
+                                    d["size_usd"] = 0.0
+                            self._note_decision(tk, d)
                             fires.append(d)
         if fires:
             with open(DECISIONS_PATH, "a", encoding="utf-8") as f:
@@ -369,6 +575,10 @@ class Desk:
         touches = self.poll_books(events)
         counts = self.evaluate(touches, games)
         self._save_state()
+        try:
+            self._closing_hook(games, touches)
+        except Exception as exc:
+            log(f"closing snapshot hook error: {type(exc).__name__} {exc}")
         log(f"cycle: pregame_games={len(pre)} tickers={len(touches)} "
             f"probs_slates={sorted(self.probs)} decisions={counts}")
 
