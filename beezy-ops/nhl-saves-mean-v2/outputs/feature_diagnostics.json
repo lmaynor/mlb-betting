@@ -1,0 +1,192 @@
+{
+  "era_volume_reg_season": {
+    "2023": {
+      "games": 1312,
+      "total_sog_per_game": 60.572408536585364
+    },
+    "2024": {
+      "games": 1312,
+      "total_sog_per_game": 56.548780487804876
+    },
+    "2025": {
+      "games": 1312,
+      "total_sog_per_game": 55.66463414634146
+    },
+    "2026": {
+      "games": 399,
+      "total_sog_per_game": 54.771929824561404
+    }
+  },
+  "ridge_months": [
+    {
+      "month": "2024-10",
+      "alpha": 0.3,
+      "fit_n": 2800,
+      "fit_max_date": "2024-06-24",
+      "smear": 1.023378120856153
+    },
+    {
+      "month": "2024-11",
+      "alpha": 0.3,
+      "fit_n": 2852,
+      "fit_max_date": "2024-10-31",
+      "smear": 1.023172912775478
+    },
+    {
+      "month": "2024-12",
+      "alpha": 3.0,
+      "fit_n": 2866,
+      "fit_max_date": "2024-11-30",
+      "smear": 1.0233479413032749
+    },
+    {
+      "month": "2025-01",
+      "alpha": 3.0,
+      "fit_n": 2856,
+      "fit_max_date": "2024-12-31",
+      "smear": 1.0241604966898978
+    },
+    {
+      "month": "2025-02",
+      "alpha": 10.0,
+      "fit_n": 2888,
+      "fit_max_date": "2025-01-31",
+      "smear": 1.0244738222940701
+    },
+    {
+      "month": "2025-03",
+      "alpha": 30.0,
+      "fit_n": 2788,
+      "fit_max_date": "2025-02-28",
+      "smear": 1.0249476730964744
+    },
+    {
+      "month": "2025-04",
+      "alpha": 1.0,
+      "fit_n": 2800,
+      "fit_max_date": "2025-03-31",
+      "smear": 1.02582960883294
+    },
+    {
+      "month": "2025-05",
+      "alpha": 0.3,
+      "fit_n": 2806,
+      "fit_max_date": "2025-04-30",
+      "smear": 1.0254582023766472
+    },
+    {
+      "month": "2025-06",
+      "alpha": 0.3,
+      "fit_n": 2802,
+      "fit_max_date": "2025-05-29",
+      "smear": 1.0253981181712015
+    },
+    {
+      "month": "2025-10",
+      "alpha": 0.3,
+      "fit_n": 2796,
+      "fit_max_date": "2025-06-17",
+      "smear": 1.0254042478526857
+    },
+    {
+      "month": "2025-11",
+      "alpha": 3.0,
+      "fit_n": 2824,
+      "fit_max_date": "2025-10-31",
+      "smear": 1.025831172052564
+    },
+    {
+      "month": "2025-12",
+      "alpha": 0.3,
+      "fit_n": 2834,
+      "fit_max_date": "2025-11-30",
+      "smear": 1.0259087778100322
+    },
+    {
+      "month": "2026-01",
+      "alpha": 0.3,
+      "fit_n": 2858,
+      "fit_max_date": "2025-12-31",
+      "smear": 1.0256753566606713
+    },
+    {
+      "month": "2026-02",
+      "alpha": 0.3,
+      "fit_n": 2890,
+      "fit_max_date": "2026-01-31",
+      "smear": 1.0257333020677604
+    },
+    {
+      "month": "2026-03",
+      "alpha": 1.0,
+      "fit_n": 2794,
+      "fit_max_date": "2026-02-28",
+      "smear": 1.0254438379871214
+    },
+    {
+      "month": "2026-04",
+      "alpha": 0.3,
+      "fit_n": 2810,
+      "fit_max_date": "2026-03-31",
+      "smear": 1.025148245093624
+    },
+    {
+      "month": "2026-05",
+      "alpha": 3.0,
+      "fit_n": 2798,
+      "fit_max_date": "2026-04-30",
+      "smear": 1.0253985050891747
+    },
+    {
+      "month": "2026-06",
+      "alpha": 3.0,
+      "fit_n": 2788,
+      "fit_max_date": "2026-05-29",
+      "smear": 1.0255073329819453
+    },
+    {
+      "month": "2026-09",
+      "alpha": 3.0,
+      "fit_n": 2788,
+      "fit_max_date": "2026-06-14",
+      "smear": 1.0253481005447909
+    },
+    {
+      "month": "2026-10",
+      "alpha": 3.0,
+      "fit_n": 2804,
+      "fit_max_date": "2026-09-30",
+      "smear": 1.0253580450253879
+    },
+    {
+      "month": "2026-11",
+      "alpha": 3.0,
+      "fit_n": 2880,
+      "fit_max_date": "2026-10-31",
+      "smear": 1.0252520770357867
+    }
+  ],
+  "features": [
+    "log_opp_sog_f60",
+    "log_opp_fen_f60",
+    "log_own_sog_a60",
+    "log_opp_5v5_sog_f60",
+    "log_own_5v5_sog_a60",
+    "log_pp_term",
+    "log_sh_term",
+    "log_rink",
+    "is_home_f",
+    "margin_prior",
+    "own_b2b",
+    "opp_b2b",
+    "own_3in4",
+    "road_trip_ge3"
+  ],
+  "prior_games": 10.0,
+  "sv_prior_shots": 1200.0,
+  "sv_bounds": [
+    0.895,
+    0.918
+  ],
+  "pbp_coverage_note": "PBP extract ends 2026-11-14; PBP trailing rates computed on covered games only and carried forward."
+}
