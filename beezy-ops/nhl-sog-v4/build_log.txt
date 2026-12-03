@@ -1,0 +1,5 @@
+== A0: LL 0.6831 bias -1.78pp ECE 0.0197 slope 0.895 paired_vs_v2 +0.00000 (se 0.00000)
+== A1: LL 0.6832 bias -1.81pp ECE 0.0202 slope 0.894 paired_vs_v2 -0.00007 (se 0.00004)
+== A2: LL 0.6832 bias -1.80pp ECE 0.0201 slope 0.890 paired_vs_v2 -0.00010 (se 0.00003)
+== A3: LL 0.6832 bias -1.80pp ECE 0.0207 slope 0.890 paired_vs_v2 -0.00009 (se 0.00004)
+DONE

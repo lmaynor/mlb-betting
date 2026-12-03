@@ -1,0 +1,551 @@
+{
+  "meta": {
+    "qualified_40gp_both": {
+      "all_skaters": 500,
+      "forwards": 338,
+      "defensemen": 162
+    },
+    "attempts_rebuild_mismatches_vs_res31": 0,
+    "danger_bands_ft": {
+      "high": "<=10",
+      "mid": "10-20",
+      "close_res31": "<=20"
+    },
+    "position_mapping": {
+      "F": [
+        "C",
+        "L",
+        "R"
+      ],
+      "D": [
+        "D"
+      ],
+      "group_from": "2024-25 listed position"
+    },
+    "small_cell_flag_below_n": 30
+  },
+  "populations": {
+    "all_skaters": {
+      "pts_pg": {
+        "predicts": 0.8665809093463125,
+        "repeats": 0.8665809093463125,
+        "n": 500,
+        "target": "pts_pg",
+        "population": "all_skaters",
+        "small_cell": false
+      },
+      "attempts_pg": {
+        "predicts": 0.8420437824470549,
+        "repeats": 0.9001760690369929,
+        "n": 500,
+        "target": "sog_pg",
+        "population": "all_skaters",
+        "small_cell": false
+      },
+      "ppp_pg": {
+        "predicts": 0.8138879812060876,
+        "repeats": 0.8425204091301753,
+        "n": 500,
+        "target": "pts_pg",
+        "population": "all_skaters",
+        "small_cell": false
+      },
+      "close_pg": {
+        "predicts": 0.7746934905173141,
+        "repeats": 0.9089846317275391,
+        "n": 500,
+        "target": "goals_pg",
+        "population": "all_skaters",
+        "small_cell": false
+      },
+      "sog_pg": {
+        "predicts": 0.7280348013944858,
+        "repeats": 0.8837224907534035,
+        "n": 500,
+        "target": "goals_pg",
+        "population": "all_skaters",
+        "small_cell": false
+      },
+      "pts_last5_pg": {
+        "predicts": 0.5832815116430594,
+        "repeats": 0.4230656444707954,
+        "n": 500,
+        "target": "pts_pg",
+        "population": "all_skaters",
+        "small_cell": false
+      },
+      "shoot_pct": {
+        "predicts": 0.5517440120943583,
+        "repeats": 0.6256832140554429,
+        "n": 441,
+        "target": "goals_pg",
+        "population": "all_skaters",
+        "small_cell": false
+      },
+      "toi_pg": {
+        "predicts": 0.4148874531983142,
+        "repeats": 0.8963665732566921,
+        "n": 500,
+        "target": "pts_pg",
+        "population": "all_skaters",
+        "small_cell": false
+      },
+      "home_road_split": {
+        "predicts": 0.21734186251411097,
+        "repeats": 0.12856349419026003,
+        "n": 500,
+        "target": "pts_pg",
+        "population": "all_skaters",
+        "small_cell": false
+      },
+      "pm_pg": {
+        "predicts": 0.09981663176767057,
+        "repeats": 0.34233547934300174,
+        "n": 500,
+        "target": "pts_pg",
+        "population": "all_skaters",
+        "small_cell": false
+      },
+      "fo_pct": {
+        "predicts": -0.1773790299135323,
+        "repeats": 0.6072958804189184,
+        "n": 176,
+        "target": "pts_pg",
+        "population": "all_skaters",
+        "small_cell": false
+      },
+      "hits_pg": {
+        "predicts": -0.35277932172951,
+        "repeats": 0.905376125978657,
+        "n": 500,
+        "target": "pts_pg",
+        "population": "all_skaters",
+        "small_cell": false
+      },
+      "unblocked_pg": {
+        "predicts": 0.729165004991376,
+        "repeats": 0.8959635898134948,
+        "n": 500,
+        "target": "goals_pg",
+        "population": "all_skaters",
+        "small_cell": false
+      },
+      "md_pg": {
+        "predicts": 0.7775210730129019,
+        "repeats": 0.871354169309387,
+        "n": 500,
+        "target": "goals_pg",
+        "population": "all_skaters",
+        "small_cell": false
+      },
+      "hd_pg": {
+        "predicts": 0.6696740272419318,
+        "repeats": 0.8831938792742821,
+        "n": 500,
+        "target": "goals_pg",
+        "population": "all_skaters",
+        "small_cell": false
+      },
+      "hd_share": {
+        "predicts": 0.3238724942767301,
+        "repeats": 0.8728646934886574,
+        "n": 500,
+        "target": "goals_pg",
+        "population": "all_skaters",
+        "small_cell": false
+      },
+      "pp_goals_pg": {
+        "predicts": 0.6965261398174855,
+        "repeats": 0.7247234649752666,
+        "n": 500,
+        "target": "goals_pg",
+        "population": "all_skaters",
+        "small_cell": false
+      },
+      "assists_pg": {
+        "predicts": 0.5879845553479591,
+        "repeats": 0.8243480573574788,
+        "n": 500,
+        "target": "goals_pg",
+        "population": "all_skaters",
+        "small_cell": false
+      },
+      "shots_per60": {
+        "predicts": 0.721047865445004,
+        "repeats": 0.8933864234957469,
+        "n": 500,
+        "target": "goals_pg",
+        "population": "all_skaters",
+        "small_cell": false
+      },
+      "goals_last5_pg": {
+        "predicts": 0.4798870317299197,
+        "repeats": 0.2500717867051577,
+        "n": 500,
+        "target": "goals_pg",
+        "population": "all_skaters",
+        "small_cell": false
+      },
+      "goals_final_game": {
+        "predicts": 0.24072376346117735,
+        "repeats": 0.08908897623111334,
+        "n": 500,
+        "target": "goals_pg",
+        "population": "all_skaters",
+        "small_cell": false
+      }
+    },
+    "forwards": {
+      "pts_pg": {
+        "predicts": 0.8621914886361013,
+        "repeats": 0.8621914886361013,
+        "n": 338,
+        "target": "pts_pg",
+        "population": "forwards",
+        "small_cell": false
+      },
+      "attempts_pg": {
+        "predicts": 0.8900789953160246,
+        "repeats": 0.9158060085242654,
+        "n": 338,
+        "target": "sog_pg",
+        "population": "forwards",
+        "small_cell": false
+      },
+      "ppp_pg": {
+        "predicts": 0.8070702092094154,
+        "repeats": 0.8354774378929903,
+        "n": 338,
+        "target": "pts_pg",
+        "population": "forwards",
+        "small_cell": false
+      },
+      "close_pg": {
+        "predicts": 0.6813784800870826,
+        "repeats": 0.8545430391360733,
+        "n": 338,
+        "target": "goals_pg",
+        "population": "forwards",
+        "small_cell": false
+      },
+      "sog_pg": {
+        "predicts": 0.7589172033789254,
+        "repeats": 0.8862373671483847,
+        "n": 338,
+        "target": "goals_pg",
+        "population": "forwards",
+        "small_cell": false
+      },
+      "pts_last5_pg": {
+        "predicts": 0.5699822601315239,
+        "repeats": 0.4150777498928177,
+        "n": 338,
+        "target": "pts_pg",
+        "population": "forwards",
+        "small_cell": false
+      },
+      "shoot_pct": {
+        "predicts": 0.31838865573118946,
+        "repeats": 0.3452664650162608,
+        "n": 314,
+        "target": "goals_pg",
+        "population": "forwards",
+        "small_cell": false
+      },
+      "toi_pg": {
+        "predicts": 0.7883925518860552,
+        "repeats": 0.871542047201193,
+        "n": 338,
+        "target": "pts_pg",
+        "population": "forwards",
+        "small_cell": false
+      },
+      "home_road_split": {
+        "predicts": 0.23867339221675646,
+        "repeats": 0.12584836743370015,
+        "n": 338,
+        "target": "pts_pg",
+        "population": "forwards",
+        "small_cell": false
+      },
+      "pm_pg": {
+        "predicts": 0.2272096117187053,
+        "repeats": 0.37926286639593065,
+        "n": 338,
+        "target": "pts_pg",
+        "population": "forwards",
+        "small_cell": false
+      },
+      "fo_pct": {
+        "predicts": -0.1773790299135323,
+        "repeats": 0.6072958804189184,
+        "n": 176,
+        "target": "pts_pg",
+        "population": "forwards",
+        "small_cell": false
+      },
+      "hits_pg": {
+        "predicts": -0.3946159188492031,
+        "repeats": 0.909683515574774,
+        "n": 338,
+        "target": "pts_pg",
+        "population": "forwards",
+        "small_cell": false
+      },
+      "unblocked_pg": {
+        "predicts": 0.7667120177940848,
+        "repeats": 0.9001519026628577,
+        "n": 338,
+        "target": "goals_pg",
+        "population": "forwards",
+        "small_cell": false
+      },
+      "md_pg": {
+        "predicts": 0.7241410690435863,
+        "repeats": 0.8370431241874455,
+        "n": 338,
+        "target": "goals_pg",
+        "population": "forwards",
+        "small_cell": false
+      },
+      "hd_pg": {
+        "predicts": 0.4998986125714902,
+        "repeats": 0.7868933004561619,
+        "n": 338,
+        "target": "goals_pg",
+        "population": "forwards",
+        "small_cell": false
+      },
+      "hd_share": {
+        "predicts": -0.1688852666011857,
+        "repeats": 0.6974717960735842,
+        "n": 338,
+        "target": "goals_pg",
+        "population": "forwards",
+        "small_cell": false
+      },
+      "pp_goals_pg": {
+        "predicts": 0.640210757546951,
+        "repeats": 0.6901472042671063,
+        "n": 338,
+        "target": "goals_pg",
+        "population": "forwards",
+        "small_cell": false
+      },
+      "assists_pg": {
+        "predicts": 0.6617413252288792,
+        "repeats": 0.8354828228852418,
+        "n": 338,
+        "target": "goals_pg",
+        "population": "forwards",
+        "small_cell": false
+      },
+      "shots_per60": {
+        "predicts": 0.6192001287442338,
+        "repeats": 0.8476654727227693,
+        "n": 338,
+        "target": "goals_pg",
+        "population": "forwards",
+        "small_cell": false
+      },
+      "goals_last5_pg": {
+        "predicts": 0.3661347623466253,
+        "repeats": 0.156924153795164,
+        "n": 338,
+        "target": "goals_pg",
+        "population": "forwards",
+        "small_cell": false
+      },
+      "goals_final_game": {
+        "predicts": 0.16504378531018848,
+        "repeats": 0.06739283579711333,
+        "n": 338,
+        "target": "goals_pg",
+        "population": "forwards",
+        "small_cell": false
+      }
+    },
+    "defensemen": {
+      "pts_pg": {
+        "predicts": 0.8199593483271423,
+        "repeats": 0.8199593483271423,
+        "n": 162,
+        "target": "pts_pg",
+        "population": "defensemen",
+        "small_cell": false
+      },
+      "attempts_pg": {
+        "predicts": 0.8490350434319203,
+        "repeats": 0.8721315110160466,
+        "n": 162,
+        "target": "sog_pg",
+        "population": "defensemen",
+        "small_cell": false
+      },
+      "ppp_pg": {
+        "predicts": 0.7952396797874792,
+        "repeats": 0.8315640520899966,
+        "n": 162,
+        "target": "pts_pg",
+        "population": "defensemen",
+        "small_cell": false
+      },
+      "close_pg": {
+        "predicts": 0.6109319653820372,
+        "repeats": 0.8094799173530024,
+        "n": 162,
+        "target": "goals_pg",
+        "population": "defensemen",
+        "small_cell": false
+      },
+      "sog_pg": {
+        "predicts": 0.6154564007832348,
+        "repeats": 0.8404008514782558,
+        "n": 162,
+        "target": "goals_pg",
+        "population": "defensemen",
+        "small_cell": false
+      },
+      "pts_last5_pg": {
+        "predicts": 0.4805833276719027,
+        "repeats": 0.31715679016740556,
+        "n": 162,
+        "target": "pts_pg",
+        "population": "defensemen",
+        "small_cell": false
+      },
+      "shoot_pct": {
+        "predicts": 0.2956876171914282,
+        "repeats": 0.24220756227660814,
+        "n": 127,
+        "target": "goals_pg",
+        "population": "defensemen",
+        "small_cell": false
+      },
+      "toi_pg": {
+        "predicts": 0.6108909534411008,
+        "repeats": 0.8133366649494586,
+        "n": 162,
+        "target": "pts_pg",
+        "population": "defensemen",
+        "small_cell": false
+      },
+      "home_road_split": {
+        "predicts": 0.09134487598768085,
+        "repeats": 0.12092013938250573,
+        "n": 162,
+        "target": "pts_pg",
+        "population": "defensemen",
+        "small_cell": false
+      },
+      "pm_pg": {
+        "predicts": -0.020946592769676177,
+        "repeats": 0.23087553181277146,
+        "n": 162,
+        "target": "pts_pg",
+        "population": "defensemen",
+        "small_cell": false
+      },
+      "fo_pct": {
+        "predicts": null,
+        "repeats": null,
+        "n": 0,
+        "target": "pts_pg",
+        "population": "defensemen",
+        "small_cell": true
+      },
+      "hits_pg": {
+        "predicts": -0.36280831256150686,
+        "repeats": 0.8936465973417195,
+        "n": 162,
+        "target": "pts_pg",
+        "population": "defensemen",
+        "small_cell": false
+      },
+      "unblocked_pg": {
+        "predicts": 0.6332509105167303,
+        "repeats": 0.8573609532645906,
+        "n": 162,
+        "target": "goals_pg",
+        "population": "defensemen",
+        "small_cell": false
+      },
+      "md_pg": {
+        "predicts": 0.5790050479505862,
+        "repeats": 0.7787290079233474,
+        "n": 162,
+        "target": "goals_pg",
+        "population": "defensemen",
+        "small_cell": false
+      },
+      "hd_pg": {
+        "predicts": 0.5553485963503487,
+        "repeats": 0.660819888076087,
+        "n": 162,
+        "target": "goals_pg",
+        "population": "defensemen",
+        "small_cell": false
+      },
+      "hd_share": {
+        "predicts": 0.1453488796854622,
+        "repeats": 0.428701000584674,
+        "n": 162,
+        "target": "goals_pg",
+        "population": "defensemen",
+        "small_cell": false
+      },
+      "pp_goals_pg": {
+        "predicts": 0.598531061426542,
+        "repeats": 0.6330747545090598,
+        "n": 162,
+        "target": "goals_pg",
+        "population": "defensemen",
+        "small_cell": false
+      },
+      "assists_pg": {
+        "predicts": 0.6226267982890957,
+        "repeats": 0.7933469143724545,
+        "n": 162,
+        "target": "goals_pg",
+        "population": "defensemen",
+        "small_cell": false
+      },
+      "shots_per60": {
+        "predicts": 0.553979641373463,
+        "repeats": 0.8039489221727191,
+        "n": 162,
+        "target": "goals_pg",
+        "population": "defensemen",
+        "small_cell": false
+      },
+      "goals_last5_pg": {
+        "predicts": 0.31248081857264504,
+        "repeats": 0.10597375730094474,
+        "n": 162,
+        "target": "goals_pg",
+        "population": "defensemen",
+        "small_cell": false
+      },
+      "goals_final_game": {
+        "predicts": 0.031652824163811315,
+        "repeats": -0.05882352941176465,
+        "n": 162,
+        "target": "goals_pg",
+        "population": "defensemen",
+        "small_cell": false
+      }
+    }
+  },
+  "not_computable": {
+    "pp_toi_pg": {
+      "target": "goals_pg",
+      "reason": "No bank carries strength-split time on ice at season scale. The box-score master records total toi_sec only. The only shift-level bank (beezy/nhl-shifts) covers 163 games, all in Nov 2026 (the OPS-20 saves bank set), in the wrong seasons and at the wrong scale, and its rows carry no strength state per shift.",
+      "needed_source": "Full-season shift data for 2024-25 and 2025-26: the NHL shiftcharts JSON for all ~1,312 regular-season games per season merged with penalty events to assign strength state, or the official NHL HTML TOI reports (TV/TH per game), which print per-player EV/PP/SH time directly."
+    },
+    "ev_toi_pg": {
+      "target": "goals_pg",
+      "reason": "Same gap as pp_toi_pg: no strength-split TOI banked at season scale; total toi_sec cannot be decomposed after the fact.",
+      "needed_source": "Same as pp_toi_pg: full-season NHL shiftcharts JSON with a penalty merge, or the official NHL HTML TOI reports for every game in both seasons."
+    }
+  }
+}

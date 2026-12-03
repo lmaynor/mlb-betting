@@ -1,0 +1,411 @@
+{
+  "qualified_players": 190,
+  "targets": {
+    "points_per_minute": {
+      "ppm": {
+        "predicts": 0.8458572926205381,
+        "repeats": 0.8458572926205381,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "ppg": {
+        "predicts": 0.833751900396302,
+        "repeats": 0.8539616247613602,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "poss_used_per_min": {
+        "predicts": 0.8244243728022315,
+        "repeats": 0.8525327546214229,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "fga_per_min": {
+        "predicts": 0.8069021040748767,
+        "repeats": 0.843516706490463,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "fta_per_min": {
+        "predicts": 0.7185304088007872,
+        "repeats": 0.859551925281763,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "pts_last5_ppg": {
+        "predicts": 0.7548647836333164,
+        "repeats": 0.6716459774283221,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "mpg": {
+        "predicts": 0.6098253043752456,
+        "repeats": 0.7051241115253206,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "ast_per_min": {
+        "predicts": 0.4488669616151452,
+        "repeats": 0.900375223092915,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "start_rate": {
+        "predicts": 0.46483391038039695,
+        "repeats": 0.5875648141357184,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "ft_pct": {
+        "predicts": 0.36939927386984517,
+        "repeats": 0.7768155170781713,
+        "n": 175,
+        "n_repeats": 172
+      },
+      "fga3_per_min": {
+        "predicts": 0.3127329889369652,
+        "repeats": 0.9009810061732405,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "ts_pct": {
+        "predicts": 0.11059013504967444,
+        "repeats": 0.655202932112667,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "fg3_pct": {
+        "predicts": 0.07528345058985352,
+        "repeats": 0.5101212090470147,
+        "n": 168,
+        "n_repeats": 166
+      },
+      "fg_pct": {
+        "predicts": 0.011355071954433476,
+        "repeats": 0.8434939267011125,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "fg3a_rate": {
+        "predicts": -0.12865749219461248,
+        "repeats": 0.9262104629985378,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "pts_final_game": {
+        "predicts": 0.5789596548708499,
+        "repeats": 0.3648501609082462,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "home_road_split": {
+        "predicts": -0.023421751312632903,
+        "repeats": 0.06329883638225382,
+        "n": 190,
+        "n_repeats": 190
+      }
+    },
+    "rebounds_per_minute": {
+      "ppm": {
+        "predicts": 0.06653072403686199,
+        "repeats": 0.8458572926205381,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "ppg": {
+        "predicts": 0.033904392195246436,
+        "repeats": 0.8539616247613602,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "poss_used_per_min": {
+        "predicts": 0.027139308000428637,
+        "repeats": 0.8525327546214229,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "fga_per_min": {
+        "predicts": -0.04537364710487625,
+        "repeats": 0.843516706490463,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "fta_per_min": {
+        "predicts": 0.22889097288214355,
+        "repeats": 0.859551925281763,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "pts_last5_ppg": {
+        "predicts": 0.07582861371051838,
+        "repeats": 0.6716459774283221,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "mpg": {
+        "predicts": -0.02726841330361259,
+        "repeats": 0.7051241115253206,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "ast_per_min": {
+        "predicts": -0.11789350402614585,
+        "repeats": 0.900375223092915,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "start_rate": {
+        "predicts": 0.13119681137082675,
+        "repeats": 0.5875648141357184,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "ft_pct": {
+        "predicts": -0.5190240846662825,
+        "repeats": 0.7768155170781713,
+        "n": 175,
+        "n_repeats": 172
+      },
+      "fga3_per_min": {
+        "predicts": -0.5710969278871714,
+        "repeats": 0.9009810061732405,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "ts_pct": {
+        "predicts": 0.25877341857456854,
+        "repeats": 0.655202932112667,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "fg3_pct": {
+        "predicts": -0.1716008955334291,
+        "repeats": 0.5101212090470147,
+        "n": 168,
+        "n_repeats": 166
+      },
+      "fg_pct": {
+        "predicts": 0.6073932936363857,
+        "repeats": 0.8434939267011125,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "fg3a_rate": {
+        "predicts": -0.6326730744790063,
+        "repeats": 0.9262104629985378,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "pts_final_game": {
+        "predicts": -0.008071276725922937,
+        "repeats": 0.3648501609082462,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "home_road_split": {
+        "predicts": 0.06362550996935339,
+        "repeats": 0.06329883638225382,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "reb_per_min": {
+        "predicts": 0.9470672346451885,
+        "repeats": 0.9470672346451885,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "reb_per_game": {
+        "predicts": 0.8376069423691428,
+        "repeats": 0.910710979635669,
+        "n": 190,
+        "n_repeats": 190
+      }
+    },
+    "assists_per_minute": {
+      "ppm": {
+        "predicts": 0.3720112019073428,
+        "repeats": 0.8458572926205381,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "ppg": {
+        "predicts": 0.41697321308476964,
+        "repeats": 0.8539616247613602,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "poss_used_per_min": {
+        "predicts": 0.49577771154597666,
+        "repeats": 0.8525327546214229,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "fga_per_min": {
+        "predicts": 0.40967187552726336,
+        "repeats": 0.843516706490463,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "fta_per_min": {
+        "predicts": 0.4003313355449379,
+        "repeats": 0.859551925281763,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "pts_last5_ppg": {
+        "predicts": 0.4089957545097886,
+        "repeats": 0.6716459774283221,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "mpg": {
+        "predicts": 0.367665349722918,
+        "repeats": 0.7051241115253206,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "ast_per_min": {
+        "predicts": 0.900375223092915,
+        "repeats": 0.900375223092915,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "start_rate": {
+        "predicts": 0.22802464005274958,
+        "repeats": 0.5875648141357184,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "ft_pct": {
+        "predicts": 0.08609805350061667,
+        "repeats": 0.7768155170781713,
+        "n": 175,
+        "n_repeats": 172
+      },
+      "fga3_per_min": {
+        "predicts": 0.10530186789314887,
+        "repeats": 0.9009810061732405,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "ts_pct": {
+        "predicts": -0.20040918537228572,
+        "repeats": 0.655202932112667,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "fg3_pct": {
+        "predicts": -0.20002459878281698,
+        "repeats": 0.5101212090470147,
+        "n": 168,
+        "n_repeats": 166
+      },
+      "fg_pct": {
+        "predicts": -0.14019383566134233,
+        "repeats": 0.8434939267011125,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "fg3a_rate": {
+        "predicts": -0.10563016407770053,
+        "repeats": 0.9262104629985378,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "pts_final_game": {
+        "predicts": 0.30756521427876643,
+        "repeats": 0.3648501609082462,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "home_road_split": {
+        "predicts": -0.0379610912803694,
+        "repeats": 0.06329883638225382,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "ast_per_game": {
+        "predicts": 0.8533081203218473,
+        "repeats": 0.8824985295872971,
+        "n": 190,
+        "n_repeats": 190
+      },
+      "ast_tov": {
+        "predicts": 0.37735208670174636,
+        "repeats": 0.7569842498218321,
+        "n": 190,
+        "n_repeats": 190
+      }
+    }
+  },
+  "spearman_primary_target": {
+    "ppm": {
+      "predicts_spearman": 0.8129722211287382,
+      "repeats_spearman": 0.8129722211287382
+    },
+    "ppg": {
+      "predicts_spearman": 0.7893952986285395,
+      "repeats_spearman": 0.821260315387288
+    },
+    "poss_used_per_min": {
+      "predicts_spearman": 0.8037239696098888,
+      "repeats_spearman": 0.8342627948580003
+    },
+    "fga_per_min": {
+      "predicts_spearman": 0.7833991610789628,
+      "repeats_spearman": 0.8234959125562598
+    },
+    "fta_per_min": {
+      "predicts_spearman": 0.6809318234504237,
+      "repeats_spearman": 0.84132932680742
+    },
+    "pts_last5_ppg": {
+      "predicts_spearman": 0.7094083784911468,
+      "repeats_spearman": 0.643632755367332
+    },
+    "mpg": {
+      "predicts_spearman": 0.6123799901149033,
+      "repeats_spearman": 0.7429804878688869
+    },
+    "ast_per_min": {
+      "predicts_spearman": 0.43559422115498175,
+      "repeats_spearman": 0.8778009596416871
+    },
+    "start_rate": {
+      "predicts_spearman": 0.5205390097967777,
+      "repeats_spearman": 0.6300531183849282
+    },
+    "ft_pct": {
+      "predicts_spearman": 0.3636680170628678,
+      "repeats_spearman": 0.7675799075989161
+    },
+    "fga3_per_min": {
+      "predicts_spearman": 0.3007742756096851,
+      "repeats_spearman": 0.8651903601136707
+    },
+    "ts_pct": {
+      "predicts_spearman": 0.08613768277587512,
+      "repeats_spearman": 0.6048060815214302
+    },
+    "fg3_pct": {
+      "predicts_spearman": 0.02080512453270268,
+      "repeats_spearman": 0.46064133441361826
+    },
+    "fg_pct": {
+      "predicts_spearman": 0.05376705288526727,
+      "repeats_spearman": 0.7159075699720505
+    },
+    "fg3a_rate": {
+      "predicts_spearman": -0.1750006342221825,
+      "repeats_spearman": 0.8991167179954995
+    },
+    "pts_final_game": {
+      "predicts_spearman": 0.5316580953921607,
+      "repeats_spearman": 0.328337640109108
+    },
+    "home_road_split": {
+      "predicts_spearman": -0.04061375078184117,
+      "repeats_spearman": 0.04533410314617259
+    }
+  }
+}
