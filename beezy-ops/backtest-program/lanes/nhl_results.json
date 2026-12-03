@@ -1,0 +1,943 @@
+{
+ "nhl_saves": {
+  "n": 4442,
+  "seasons": [
+   2024,
+   2025,
+   2026
+  ],
+  "ll_cons": 0.6922053601166216,
+  "ll_model": 0.6941449890672157,
+  "gain": -0.0019396289505940237,
+  "paired_SE": 0.0017520414166221827,
+  "ci": [
+   -0.005410369952348367,
+   0.0015077099484498118
+  ],
+  "ece_model": 0.032080839107834505,
+  "ece_cons": 0.009541816385327242,
+  "slope": 0.4461939300994232,
+  "bias_pp": 0.9473122125836064,
+  "blend": {
+   "best_w": 0.35,
+   "gain": 0.001051774655656937,
+   "ci_lo": -0.00016972855647942467,
+   "lb_above_zero": false
+  },
+  "roi": {
+   "n_fires": 1797,
+   "roi_best": 0.017494851876342705,
+   "ci": [
+    -0.0289168267874642,
+    0.060580181331115146
+   ],
+   "roi_med": 0.012280199737039286,
+   "ci_med": [
+    -0.044912582946093293,
+    0.06933831516850653
+   ],
+   "n_med": 960
+  },
+  "slope_cons_pooled_wf": 1.2216396484319025,
+  "bank_population": {
+   "n": 349,
+   "seasons": [
+    2026
+   ],
+   "ll_cons": 0.691409909163167,
+   "ll_model": 0.6876190073862151,
+   "gain": 0.003790901776951973,
+   "paired_SE": 0.010099892975331735,
+   "ci": [
+    -0.016069796489906488,
+    0.02291754566372982
+   ],
+   "ece_model": 0.06937204923380764,
+   "ece_cons": 0.0513796561604584,
+   "slope": 0.715153747270617,
+   "bias_pp": -0.6303232778683054,
+   "blend": {
+    "best_w": 0.4,
+    "gain": 0.004190266114613955,
+    "ci_lo": -0.003851910325931074,
+    "lb_above_zero": false
+   },
+   "roi": null,
+   "note": "Secondary population: OPS-20 priced bank, p_mix_guard vs p_market. p_market is a near-constant panel price (books move the line, not the price), so the bank paired grade is a level check, not a market test. No banked odds columns, ROI null."
+  },
+  "dec6_reading_rule": {
+   "prong1_bias": "PASS. WF bias +0.95pp within 1.25pp bar; bank guarded bias -0.63pp with build-reported 95% cluster CI [-6.49, +5.53]pp covering 0 and mean p minus close within the 1.50pp bar.",
+   "prong2a_relative_slope": "FAIL. WF model slope 0.446 vs floor 0.67 (0.85 x 0.79). Population pin: the ruling fixes consensus slope 0.79 on the strict-split population; on the pooled WF population the same consensus slopes 1.222 (frame reproduces 1.2216), which would raise the floor to 1.04. The mixture fails under either pin.",
+   "prong2b_linefree_count_slope": "PASS. OLS slope of realized box saves on model mu = 1.113, inside [0.85, 1.15] (frame reproduces the dec6_reading.json value exactly).",
+   "prong3_blend_gate": "PASS on the Dec 6 harness numbers in dec6_reading.json (probability-space blend): gains positive across w in [0.10, 0.25] (+0.00049 to +0.00094), w* = 0.35 with gain 0.00105 at or above the 0.0010 bar and at or above 1.5 x SE (0.00094), blend slope at w* 1.186 at or above the 0.79 consensus slope. Marginal: on this frame (logit-space blend) the best-w lower bound is -0.0002, just below zero.",
+   "overall": "FAIL on prong 2a."
+  },
+  "build_published": {
+   "wf_vs_incumbent": "mixture vs NegBin incumbent paired +0.00004 +/- 0.0009 (tie); WF LL 0.6941 both; bias -2.16 to +0.95pp; slope incumbent 0.497, mixture 0.446",
+   "bank": "mixture + guard LL 0.6876, bias -0.63pp, slope 0.72; as-served NegBin LL 0.6907, bias -5.33pp",
+   "saves_mean_v2": "Saves Mean v2 was killed by its own build; not graded as a separate family."
+  },
+  "reconciliation": "Frame slope 0.4462, bias +0.947pp, bank LL 0.6876, bank bias -0.63pp and bank slope 0.715 all reproduce the build report to rounding; no discrepancy. New on this frame: the paired grade against consensus (the build graded against the incumbent NegBin, not the market), and ROI under the uniform fire rule. WF odds: best_over/best_under are American in the source file (range -170 to +150), converted with american_to_decimal. Median-book ROI uses the build novig pair (American, present on 2,298 of 4,442 rows; 960 of the fires), the build representative book pair behind cons_fair.",
+  "verdict": "DEAD-ON-PRICE",
+  "clv": "Forward-only: no Kalshi entry/close columns in the rows."
+ },
+ "nhl_goals": {
+  "n": 2048,
+  "seasons": [
+   2026
+  ],
+  "ll_cons": 0.4689542055822563,
+  "ll_model": 0.47004681478316895,
+  "gain": -0.0010926092009126568,
+  "paired_SE": 0.0017379404719564864,
+  "ci": [
+   -0.00440996058885918,
+   0.002299611220922167
+  ],
+  "ece_model": 0.023266372070312496,
+  "ece_cons": 0.019928466796874992,
+  "slope": 0.8043113505306513,
+  "bias_pp": -0.5526791992187502,
+  "blend": {
+   "best_w": 0.3,
+   "gain": 0.00020576607081120493,
+   "ci_lo": -0.0007840811643588128,
+   "lb_above_zero": false
+  },
+  "roi": {
+   "n_fires": 264,
+   "roi_best": -0.024586595666418538,
+   "ci": [
+    -0.2664895769121361,
+    0.24568329210133888
+   ],
+   "roi_med": -0.024586595666418538,
+   "ci_med": [
+    -0.2664895769121361,
+    0.24568329210133888
+   ],
+   "n_med": 264
+  },
+  "slope_cons": 0.8890857170106439,
+  "book_snapshot_clv_fires": {
+   "n": 264,
+   "clv_c": -0.6280013075566283,
+   "ci_lo": -0.7602262360468872,
+   "ci_hi": -0.49822042217805945
+  },
+  "build_published": {
+   "n": 2048,
+   "ll_model": 0.47004681478316895,
+   "ll_market": 0.4689542055822563,
+   "blend_b_model": 0.3363118601733197,
+   "blend_c_market": 0.5329309759724895,
+   "bias_pp_model": -0.5526791992187502,
+   "source": "outputs/paper_track_goals_sample_grades.json and BUILD-REPORT.md (bundle 20261129T140554Z)"
+  },
+  "reconciliation": "Per-row as-served rows were found on disk (nhl-wave3/data/*.jsonl, 11 slates, Nov 2 to Dec 1 2026) and the frame reproduces the published grade exactly on the last snapshot: n 2,048, LL model 0.47005, LL market 0.46895, bias -0.55pp. The first snapshot gives market LL 0.4685, so the build graded the last (closing) snapshot; the frame follows it. p_model is identical in both snapshots (mu fixed pregame). ROI fires at the first snapshot quoted odds, the as-served decision-time price; it is a single quoted price, so best and med are the same number. Population caveat: these are as-served forward rows whose bundle versions trained into the scored season (bundle trained through Nov 28, 2026); each prediction was banked before its game, so there is no row-level look-ahead, but the strict per-season fit-window certification does not apply to this population.",
+  "verdict": "BLEND-ONLY",
+  "clv": "Kalshi CLV forward-only: the rows carry sportsbook first/last snapshots, not Kalshi touches. Book snapshot CLV on the 264 fires is -0.63c (CI -0.76 to -0.50), reported as a witness only."
+ },
+ "nhl_sog": {
+  "n": 15515,
+  "seasons": [
+   2025
+  ],
+  "ll_cons": 0.6814687051995942,
+  "ll_model": 0.6831149701673078,
+  "gain": -0.0016462649677136498,
+  "paired_SE": 0.0007045976958172654,
+  "ci": [
+   -0.003030270598797664,
+   -0.0002959103697796941
+  ],
+  "ece_model": 0.01973814124268304,
+  "ece_cons": 0.007506939381950104,
+  "slope": 0.8955025417712245,
+  "bias_pp": -1.7834884839526388,
+  "blend": {
+   "best_w": 0.3,
+   "gain": 0.0003738555837471694,
+   "ci_lo": -5.315445870087459e-05,
+   "lb_above_zero": false,
+   "lb_positive_weights": [
+    0.15,
+    0.2,
+    0.25
+   ],
+   "note": "Frame logit blend lower bound is above zero at w 0.15, 0.20, 0.25 (ci_lo +0.000066, +0.000046, +0.000008); the max-gain weight 0.30 has lower bound -0.000053. Matches the build probability-blend certification to w 0.25."
+  },
+  "roi": {
+   "n_fires": 5299,
+   "roi_best": 0.010409114009338319,
+   "ci": [
+    -0.017156093088174184,
+    0.03737607826945787
+   ],
+   "roi_med": -0.03565384608340435,
+   "ci_med": [
+    -0.06220204585048878,
+    -0.010308907802794738
+   ],
+   "n_med": 5299
+  },
+  "strike_buckets": [
+   {
+    "n": 8311,
+    "ll_cons": 0.6809897941005258,
+    "ll_model": 0.6820967379461966,
+    "gain": -0.0011069438456708797,
+    "paired_SE": 0.0008226914726134032,
+    "ci_lo": -0.0027547516934732833,
+    "ci_hi": 0.0005105669111919539,
+    "ece_model": 0.027176476957447637,
+    "ece_cons": 0.009989890461360191,
+    "strike": 1.5
+   },
+   {
+    "n": 6107,
+    "ll_cons": 0.682218227696582,
+    "ll_model": 0.6845901245191279,
+    "gain": -0.0023718968225457824,
+    "paired_SE": 0.0013474187487314275,
+    "ci_lo": -0.0051667005568220604,
+    "ci_hi": 0.00018863797449960248,
+    "ece_model": 0.024669816773602766,
+    "ece_cons": 0.01650634049934804,
+    "strike": 2.5
+   },
+   {
+    "n": 1062,
+    "ll_cons": 0.6814703426196604,
+    "ll_model": 0.6837289686697484,
+    "gain": -0.0022586260500879482,
+    "paired_SE": 0.0031601576980395223,
+    "ci_lo": -0.00872575360089561,
+    "ci_hi": 0.004011714415473591,
+    "ece_model": 0.04163763202948702,
+    "ece_cons": 0.03814923615201174,
+    "strike": 3.5
+   },
+   {
+    "n": 34,
+    "ll_cons": 0.6711026645831132,
+    "ll_model": 0.6559602519668888,
+    "gain": 0.01514241261622431,
+    "paired_SE": 0.014235365643877848,
+    "ci_lo": -0.012779585083018895,
+    "ci_hi": 0.043175437163035874,
+    "ece_model": 0.15885353660787113,
+    "ece_cons": 0.24723220799443846,
+    "strike": 4.5
+   }
+  ],
+  "build_published": {
+   "ll_model": 0.6831,
+   "ll_cons": 0.6815,
+   "ece": 0.0197,
+   "slope": 0.895,
+   "bias_pp": -1.78,
+   "paired_gain": -0.001646,
+   "paired_SE": 0.000704,
+   "blend": "probability blend gains +0.00028/+0.00033/+0.00036 at w 0.15/0.20/0.25, lower bound above zero at all three, crosses at 0.33",
+   "verdict_build": "PARTIAL PASS, board-only at reduced weight 0.20-0.25; bias concentrated in line 1.5 bucket (-2.57pp)"
+  },
+  "reconciliation": "Frame reproduces the build outside-set grade to rounding on every headline number (LL 0.683115 vs 0.6831, paired -0.001646 +/- 0.000705 with the same CI, slope 0.8955, bias -1.783pp, ECE 0.0197). The p_v2 column in the graded file is the public frozen model (LL 0.6818, matching the build public v2 row), not the shipped model; p_model is the shipped v2. Clustering is by date because the graded file carries no game id and the build paired test is day-clustered. The build kill row slope_before 0.55 came from its internal raw column, which is not saved in the graded file; the frame kill row therefore carries slope_before = slope_after. New on this frame: uniform-rule ROI (the build published no ROI; it is board-only because Kalshi lists no SOG series).",
+  "verdict": "DEAD-ON-PRICE",
+  "clv": "Forward-only: Kalshi lists no SOG series; no Kalshi touches exist for this family.",
+  "successor_note": "MOD-24 SOG-v5 is built and frozen with only an in-sample sanity pass (nhl-sog-v5/outputs/sanity_graded_rows.parquet); it is not graded here. Its forward grade is pre-registered for Dec to Feb. SOG-v2 remains the model of record and is the graded artifact."
+ },
+ "nhl_game_lines": {
+  "n": 1394,
+  "seasons": [
+   2025
+  ],
+  "ll_cons": 0.680779580648076,
+  "ll_model": 0.6971816278188009,
+  "gain": -0.016402047170724975,
+  "paired_SE": 0.004152502387447005,
+  "ci": [
+   -0.02476378115128913,
+   -0.008352270873391694
+  ],
+  "ece_model": 0.07503332992156024,
+  "ece_cons": 0.02978644189383072,
+  "slope": 0.42542194895440333,
+  "bias_pp": 1.5388827152505224,
+  "blend": {
+   "best_w": 0.15,
+   "gain": -0.0010839502674101133,
+   "ci_lo": -0.002294851776095916,
+   "lb_above_zero": false
+  },
+  "roi": {
+   "n_fires": 1006,
+   "roi_best": -0.016938701215693762,
+   "ci": [
+    -0.07923993135041697,
+    0.04149895337128281
+   ],
+   "roi_med": -0.016938701215693762,
+   "ci_med": [
+    -0.07923993135041697,
+    0.04149895337128281
+   ],
+   "basis": "consensus-close ROI: best = med = closing consensus fair odds from nhl-closing-odds (close_fair_home_odds / close_fair_away_odds, verified equal to 1 / mkt prob to 0.04 percent)."
+  },
+  "headline_basis": "Headline fields are the moneyline sub-frame of the full spec (xg_p_* columns). All three sub-frames are in subframes.",
+  "subframes": {
+   "full_spec_xg": {
+    "moneyline": {
+     "n": 1394,
+     "ll_cons": 0.680779580648076,
+     "ll_model": 0.6971816278188009,
+     "gain": -0.016402047170724975,
+     "paired_SE": 0.004152502387447005,
+     "ci": [
+      -0.02476378115128913,
+      -0.008352270873391694
+     ],
+     "ece_model": 0.07503332992156024,
+     "ece_cons": 0.02978644189383072,
+     "slope": 0.42542194895440333,
+     "bias_pp": 1.5388827152505224,
+     "blend": {
+      "best_w": 0.15,
+      "gain": -0.0010839502674101133,
+      "ci_lo": -0.002294851776095916,
+      "lb_above_zero": false
+     },
+     "roi_consensus_close": {
+      "n_fires": 1006,
+      "roi_best": -0.016938701215693762,
+      "ci": [
+       -0.07923993135041697,
+       0.04149895337128281
+      ],
+      "roi_med": -0.016938701215693762,
+      "note": "best = med = consensus close price (reciprocal of the consensus fair probability); the closing-odds file carries no book-level odds."
+     }
+    },
+    "totals": {
+     "n": 1317,
+     "ll_cons": 0.6894436381234005,
+     "ll_model": 0.7827554350561388,
+     "gain": -0.09331179693273821,
+     "paired_SE": 0.01212704172285209,
+     "ci": [
+      -0.11697322575895214,
+      -0.06908577962419163
+     ],
+     "ece_model": 0.15122008392335431,
+     "ece_cons": 0.04017205770690969,
+     "slope": -0.023109426392823734,
+     "bias_pp": 3.096201854530134,
+     "blend": {
+      "best_w": 0.15,
+      "gain": -0.003784860415364393,
+      "ci_lo": -0.007258809689136561,
+      "lb_above_zero": false
+     },
+     "roi_consensus_close": {
+      "n_fires": 1183,
+      "roi_best": -0.02652347380928158,
+      "ci": [
+       -0.0804371448826656,
+       0.02823823154028343
+      ],
+      "roi_med": -0.02652347380928158,
+      "note": "best = med = consensus close price (reciprocal of the consensus fair probability); the closing-odds file carries no book-level odds."
+     }
+    },
+    "cover_all_rows_as_built": {
+     "n": 1394,
+     "ll_cons": 0.7184320206988887,
+     "ll_model": 0.6112454586191355,
+     "gain": 0.10718656207975326,
+     "paired_SE": 0.014873882525444375,
+     "ci": [
+      0.07688752480005998,
+      0.13588565920144807
+     ],
+     "ece_model": 0.06423850413230107,
+     "ece_cons": 0.18261011477761835,
+     "slope": 0.45204816193160446,
+     "bias_pp": -0.931392914627327,
+     "blend": {
+      "best_w": 0.4,
+      "gain": 0.08659922089254303,
+      "ci_lo": 0.07365334565426998,
+      "lb_above_zero": true
+     },
+     "roi_consensus_close": {
+      "n_fires": 1256,
+      "roi_best": 0.4558470293783755,
+      "ci": [
+       0.3890012067658893,
+       0.5182166397846939
+      ],
+      "roi_med": 0.4558470293783755,
+      "note": "best = med = consensus close price (reciprocal of the consensus fair probability); the closing-odds file carries no book-level odds."
+     }
+    },
+    "cover_minus1p5_only": {
+     "n": 894,
+     "ll_cons": 0.6262636367795016,
+     "ll_model": 0.6400192832712928,
+     "gain": -0.013755646491791104,
+     "paired_SE": 0.0068593458126266615,
+     "ci": [
+      -0.027244400523993097,
+      -0.000626801378663347
+     ],
+     "ece_model": 0.07005424935562259,
+     "ece_cons": 0.06560380313199105,
+     "slope": 0.27191229013129,
+     "bias_pp": 1.050900788079523,
+     "blend": {
+      "best_w": 0.15,
+      "gain": 0.0005767968597134557,
+      "ci_lo": -0.001427926020127073,
+      "lb_above_zero": false
+     },
+     "roi_consensus_close": {
+      "n_fires": 757,
+      "roi_best": 0.011749848358996139,
+      "ci": [
+       -0.05005778109588953,
+       0.07436298533544314
+      ],
+      "roi_med": 0.011749848358996139,
+      "note": "best = med = consensus close price (reciprocal of the consensus fair probability); the closing-odds file carries no book-level odds."
+     }
+    }
+   },
+   "final_score_dc_final_p": {
+    "moneyline": {
+     "n": 1394,
+     "ll_cons": 0.680779580648076,
+     "ll_model": 0.6931242998160179,
+     "gain": -0.012344719167941984,
+     "paired_SE": 0.0033315719203364743,
+     "ci": [
+      -0.019053491006784114,
+      -0.005939450009389968
+     ],
+     "ece_model": 0.06099385999330719,
+     "ece_cons": 0.02978644189383072,
+     "slope": 0.4869133828944575,
+     "bias_pp": 1.399955078099624,
+     "blend": {
+      "best_w": 0.15,
+      "gain": -0.0009220432163500027,
+      "ci_lo": -0.0018964592602649412,
+      "lb_above_zero": false
+     },
+     "roi_consensus_close": {
+      "n_fires": 963,
+      "roi_best": -0.015597520504286196,
+      "ci": [
+       -0.08184937405845367,
+       0.04840159037288316
+      ],
+      "roi_med": -0.015597520504286196,
+      "note": "best = med = consensus close price (reciprocal of the consensus fair probability); the closing-odds file carries no book-level odds."
+     }
+    },
+    "totals": {
+     "n": 1317,
+     "ll_cons": 0.6894436381234005,
+     "ll_model": 0.7035481925338092,
+     "gain": -0.014104554410408745,
+     "paired_SE": 0.004116196038870449,
+     "ci": [
+      -0.021815567029447237,
+      -0.0057597847436350975
+     ],
+     "ece_model": 0.05301530895046638,
+     "ece_cons": 0.04017205770690969,
+     "slope": 0.009577804081677787,
+     "bias_pp": -1.2278170866563964,
+     "blend": {
+      "best_w": 0.15,
+      "gain": -0.000716615007771074,
+      "ci_lo": -0.0018968247066982599,
+      "lb_above_zero": false
+     },
+     "roi_consensus_close": {
+      "n_fires": 940,
+      "roi_best": -0.006922896970531003,
+      "ci": [
+       -0.07311714245905337,
+       0.05788566847821228
+      ],
+      "roi_med": -0.006922896970531003,
+      "note": "best = med = consensus close price (reciprocal of the consensus fair probability); the closing-odds file carries no book-level odds."
+     }
+    },
+    "cover_all_rows_as_built": {
+     "n": 1394,
+     "ll_cons": 0.7184320206988887,
+     "ll_model": 0.6019241382483693,
+     "gain": 0.11650788245051939,
+     "paired_SE": 0.013639934756365423,
+     "ci": [
+      0.08950818353062794,
+      0.1435621616557506
+     ],
+     "ece_model": 0.05894063549039594,
+     "ece_cons": 0.18261011477761835,
+     "slope": 0.6359527799651299,
+     "bias_pp": 0.5104479246269167,
+     "blend": {
+      "best_w": 0.4,
+      "gain": 0.08384183663519654,
+      "ci_lo": 0.07214676538638509,
+      "lb_above_zero": true
+     },
+     "roi_consensus_close": {
+      "n_fires": 1137,
+      "roi_best": 0.5357226633545517,
+      "ci": [
+       0.4675046783140828,
+       0.605245508543485
+      ],
+      "roi_med": 0.5357226633545517,
+      "note": "best = med = consensus close price (reciprocal of the consensus fair probability); the closing-odds file carries no book-level odds."
+     }
+    },
+    "cover_minus1p5_only": {
+     "n": 894,
+     "ll_cons": 0.6262636367795016,
+     "ll_model": 0.6287468564276626,
+     "gain": -0.002483219648160863,
+     "paired_SE": 0.004773167854967435,
+     "ci": [
+      -0.01218725799631284,
+      0.0069834327329884845
+     ],
+     "ece_model": 0.06174261156130074,
+     "ece_cons": 0.06560380313199105,
+     "slope": 0.52534474939962,
+     "bias_pp": 2.160580348397084,
+     "blend": {
+      "best_w": 0.35,
+      "gain": 0.001487747735849951,
+      "ci_lo": -0.0017922772874598666,
+      "lb_above_zero": false
+     },
+     "roi_consensus_close": {
+      "n_fires": 637,
+      "roi_best": 0.06587252615665716,
+      "ci": [
+       -0.00270952566926653,
+       0.13296795590010238
+      ],
+      "roi_med": 0.06587252615665716,
+      "note": "best = med = consensus close price (reciprocal of the consensus fair probability); the closing-odds file carries no book-level odds."
+     }
+    }
+   }
+  },
+  "engine_baseline_reconciliation": {
+   "moneyline_paired": {
+    "n": 1394,
+    "ll_cons": 0.680779580648076,
+    "ll_model": 0.6812166986036032,
+    "gain": -0.0004371179555273358,
+    "paired_SE": 0.002872335128505795,
+    "ci_lo": -0.006140513211883698,
+    "ci_hi": 0.0050236517112371495,
+    "ece_model": 0.022951342601788147,
+    "ece_cons": 0.02978644189383072
+   },
+   "totals_paired": {
+    "n": 1317,
+    "ll_cons": 0.6894436381234005,
+    "ll_model": 0.6929144079904214,
+    "gain": -0.0034707698670208512,
+    "paired_SE": 0.0036431148029008806,
+    "ci_lo": -0.010739676683914859,
+    "ci_hi": 0.0037991320820261625,
+    "ece_model": 0.03356239243067915,
+    "ece_cons": 0.04017205770690969
+   },
+   "note": "The goals-engine baseline (engine_p_*) ties the market: ML gain -0.00044 (CI -0.00614 to +0.00502), totals gain -0.00347 (CI -0.01074 to +0.00380). It is not the family model; reported per the lane brief."
+  },
+  "n_pushes_totals": 77,
+  "build_published": {
+   "kill_row": {
+    "baseline_LL": 0.680779580648076,
+    "treatment_LL": 0.6971816278188009,
+    "paired_SE": 0.00409938343103984,
+    "slope_before": 0.877,
+    "slope_after": 0.424,
+    "verdict": "KILL: fails every Tier-2 bar"
+   },
+   "ml_table": "market 0.6808; engine 0.6812 (paired -0.0004); weibull 0.6927; final-score DC 0.6931 (paired -0.0123); const 0.6940; full spec 0.6972 (paired -0.0164)",
+   "totals": "market 0.6894; engine 0.6929 (paired -0.0035, tie); full spec 0.7828 (paired -0.0933)"
+  },
+  "reconciliation": "Column identity, stated plainly: the build report table identifies final_p_* as the final-score DC (no tau) variant and xg_p_* as the full spec (Weibull plus M10 xG form), and the build kill ledger grades the full spec. The lane brief named final_p_* as the full spec; both column sets were graded on all three sub-frames and both are reported, with the full spec (xg_p_*) as the headline because it is the family model of record. Frame numbers reproduce the build on both: full-spec ML LL 0.697182, paired -0.016402, ECE 0.07503, slope 0.425, bias +1.54pp; final-score DC ML LL 0.693124, paired -0.012345 (build -0.0123). Cover caveat: the build code defines the cover outcome as regulation margin at least 2 for every row and the model column as P(regulation margin at least 2), while the market column is the closing fair for the actual spread (plus 1.5 on 491 rows, minus 2.5 on 9). On all rows the paired cover comparison is therefore definitional, not a market test (consensus ECE 0.183 against that outcome). On the 894 minus-1.5 rows, where both columns share the definition, the full spec loses paired -0.01376 (CI -0.02724 to -0.00063) and the final-score DC loses -0.00248 (CI crosses zero). ROI basis: the closing-odds file carries only consensus fair odds (close_fair_home_odds equals 1 / close_home_win_prob to rounding, verified); a row-level join on date plus prob plus total collides on 30 games, so ROI runs at the graded file own consensus columns, best = med = consensus close, labeled consensus-close ROI. Fit window: monthly checkpoints fit on games strictly before the prediction month (game-level walk-forward inside the 2025-26 season); the frame carries fit_max_season = scored season minus 1 as a mechanics pin.",
+  "verdict": "DEAD-ON-PRICE",
+  "clv": "Forward-only: no Kalshi entry/close columns in the rows."
+ },
+ "nhl_points": {
+  "n": 40890,
+  "seasons": [
+   2024,
+   2025,
+   2026
+  ],
+  "ll_cons": 0.6711152007453757,
+  "ll_model": 0.6809326060527428,
+  "gain": -0.009817405307367107,
+  "paired_SE": 0.00078174929973088,
+  "ci": [
+   -0.011325639169910027,
+   -0.008272084411912217
+  ],
+  "ece_model": 0.02251154888586434,
+  "ece_cons": 0.009566975139254228,
+  "slope": 0.7055296255943294,
+  "bias_pp": -0.983068161356776,
+  "blend": {
+   "best_w": 0.15,
+   "gain": -0.00012945065152518366,
+   "ci_lo": -0.0003508400010898307,
+   "lb_above_zero": false
+  },
+  "roi": {
+   "n_fires": 16432,
+   "roi_best": -0.06596669965848088,
+   "ci": [
+    -0.0828312869782434,
+    -0.049440772427425644
+   ],
+   "roi_med": -0.06596669965848088,
+   "ci_med": [
+    -0.0828312869782434,
+    -0.049440772427425644
+   ],
+   "basis": "Median-book only: the banked panel carries med_over_dec / med_under_dec and no best price, so best = med = median-book price."
+  },
+  "headline_basis": "Priced points slice pooled over lines 0.5 and 1.5 (the panel carries no 2.5 rung), shipped frailty variant. Strike 0.5 is the headline strike in strike_buckets.",
+  "strike_buckets": [
+   {
+    "n": 38698,
+    "ll_cons": 0.6719067817596703,
+    "ll_model": 0.681999816485555,
+    "gain": -0.010093034725884737,
+    "paired_SE": 0.0007876341421121504,
+    "ci_lo": -0.011582012283144844,
+    "ci_hi": -0.008545250181369977,
+    "ece_model": 0.02282287310314666,
+    "ece_cons": 0.009397622553490229,
+    "strike": 0.5
+   },
+   {
+    "n": 2192,
+    "ll_cons": 0.6571404735140014,
+    "ll_model": 0.6620918627457321,
+    "gain": -0.004951389231730638,
+    "paired_SE": 0.0037750984165577325,
+    "ci_lo": -0.012085476716842989,
+    "ci_hi": 0.0025971717739422654,
+    "ece_model": 0.057366269840272446,
+    "ece_cons": 0.02618867703225662,
+    "strike": 1.5
+   }
+  ],
+  "assists_subpanel": {
+   "n": 43346,
+   "seasons": [
+    2024,
+    2025,
+    2026
+   ],
+   "ll_cons": 0.6236834454596158,
+   "ll_model": 0.6297766360215324,
+   "gain": -0.006093190561916414,
+   "paired_SE": 0.0007362026633457928,
+   "ci": [
+    -0.007552713817692645,
+    -0.004666532197685651
+   ],
+   "ece_model": 0.022082319617612894,
+   "ece_cons": 0.013547013971310367,
+   "slope": 0.7397342083903515,
+   "bias_pp": -0.8008573920120277,
+   "blend": {
+    "best_w": 0.2,
+    "gain": 0.0004466749568995369,
+    "ci_lo": 0.00014963750680420604,
+    "lb_above_zero": true
+   },
+   "roi": {
+    "n_fires": 15109,
+    "roi_best": -0.03551333915801435,
+    "ci": [
+     -0.051971721968538706,
+     -0.018830995258056555
+    ],
+    "roi_med": -0.03551333915801435,
+    "ci_med": [
+     -0.051971721968538706,
+     -0.018830995258056555
+    ],
+    "basis": "Median-book only: the banked panel carries med_over_dec / med_under_dec and no best price, so best = med = median-book price."
+   }
+  },
+  "indep_variant": {
+   "points": {
+    "n": 40890,
+    "seasons": [
+     2024,
+     2025,
+     2026
+    ],
+    "ll_cons": 0.6711152007453757,
+    "ll_model": 0.6809282745782753,
+    "gain": -0.009813073832899531,
+    "paired_SE": 0.0007817266612072955,
+    "ci": [
+     -0.011326868753917498,
+     -0.00826688362673856
+    ],
+    "ece_model": 0.02248830832992584,
+    "ece_cons": 0.009566975139254228,
+    "slope": 0.7060895434507762,
+    "bias_pp": -1.0029036221133714,
+    "blend": {
+     "best_w": 0.15,
+     "gain": -0.00012991771454809946,
+     "ci_lo": -0.0003509795913436844,
+     "lb_above_zero": false
+    },
+    "roi": {
+     "n_fires": 16408,
+     "roi_best": -0.0659523527155988,
+     "ci": [
+      -0.08269483924422867,
+      -0.04966663339288473
+     ],
+     "roi_med": -0.0659523527155988,
+     "ci_med": [
+      -0.08269483924422867,
+      -0.04966663339288473
+     ],
+     "basis": "Median-book only: the banked panel carries med_over_dec / med_under_dec and no best price, so best = med = median-book price."
+    }
+   },
+   "assists": {
+    "n": 43346,
+    "seasons": [
+     2024,
+     2025,
+     2026
+    ],
+    "ll_cons": 0.6236834454596158,
+    "ll_model": 0.6297687733009473,
+    "gain": -0.006085327841331351,
+    "paired_SE": 0.0007370097257324334,
+    "ci": [
+     -0.007545622152806366,
+     -0.004655981043522265
+    ],
+    "ece_model": 0.021926757959818435,
+    "ece_cons": 0.013547013971310367,
+    "slope": 0.7410690236694131,
+    "bias_pp": -0.8267016914638381,
+    "blend": {
+     "best_w": 0.2,
+     "gain": 0.00044806101831226043,
+     "ci_lo": 0.00015125454643352703,
+     "lb_above_zero": true
+    },
+    "roi": {
+     "n_fires": 15094,
+     "roi_best": -0.03646812920307712,
+     "ci": [
+      -0.052921351179979495,
+      -0.019878925289249734
+     ],
+     "roi_med": -0.03646812920307712,
+     "ci_med": [
+      -0.052921351179979495,
+      -0.019878925289249734
+     ],
+     "basis": "Median-book only: the banked panel carries med_over_dec / med_under_dec and no best price, so best = med = median-book price."
+    }
+   },
+   "note": "The independence-calibrated columns named in the lane brief grade identically to the shipped frailty columns to 4e-6 of log loss; see reconciliation."
+  },
+  "power_devig_sensitivity": {
+   "n": 40890,
+   "ll_cons": 0.6710365398710154,
+   "ll_model": 0.6809326060527428,
+   "gain": -0.009896066181727333,
+   "paired_SE": 0.0007952633649457288,
+   "ci_lo": -0.011463586329141398,
+   "ci_hi": -0.008351705693194279,
+   "ece_model": 0.02251154888586434,
+   "ece_cons": 0.006669464801676406
+  },
+  "join": {
+   "points_n": 40890,
+   "points_lines": {
+    "0.5": 38698,
+    "1.5": 2192
+   },
+   "assists_n": 43346,
+   "method": "Rebuilt exactly per mod-nhl-pts-v1/code/build.py: BettingPros median panels (res07-work/out/nhl_median_points.parquet and nhl_median_assists.parquet) joined to graded_rows on accent-folded name plus date, holdout from 2024-10-01, duplicate (date, player, line) matches dropped. Consensus is the build proportional devig of the median-book pair; a POWER-devig sensitivity is in power_devig_sensitivity and changes nothing."
+  },
+  "build_published": {
+   "points_panel": {
+    "n": 40890,
+    "model_ll": 0.6809,
+    "cons_ll": 0.6711,
+    "slope": 0.706,
+    "ece": 0.0232,
+    "bias_pp": -0.98,
+    "blend": "probability blend c* = 0.04, P(c*>0) = 0.71 (B=300), LL at c* 0.67110 vs consensus 0.67112; witness bar FAIL"
+   },
+   "assists_panel": {
+    "n": 43346,
+    "model_ll": 0.62978,
+    "cons_ll": 0.62368,
+    "blend": "c* = 0.22, P = 1.000; LL at c* 0.62325; witness bar passes on its own"
+   },
+   "population": {
+    "n": 96591,
+    "pooled_ll": 0.3257,
+    "ece": 0.0042,
+    "slope": 0.989,
+    "bias_pp": 0.42
+   },
+   "kill_row_build": {
+    "baseline": "flat position prior on the priced points set",
+    "baseline_LL": 0.7018851948504065,
+    "treatment_LL": 0.6809326060527428,
+    "paired_SE": 0.0014545337887956567,
+    "slope_before": 0.5306712011991835,
+    "slope_after": 0.705518052922131
+   }
+  },
+  "reconciliation": "The rebuilt join lands on the build exact counts (points 40,890 = 38,698 at 0.5 plus 2,192 at 1.5; assists 43,346) and the frame reproduces the build priced grade: model LL 0.680933 (build 0.6809 and kill-row treatment 0.6809326), consensus LL 0.671115 (build 0.6711), slope 0.706, bias -0.98pp. Two stated differences. (1) ECE: frame 0.0225 vs build 0.0232 on the points slice; the frame ECE uses 10 equal-frequency bins (RES-07 convention) where the build grade function bins differently; no conclusion changes (both pass 0.030). (2) Shipped variant identity: the lane brief named the independence-calibrated columns as shipped, but the build report, metrics.json (shipped_variant frailty) and the graded_rows ship-note column all say the frailty variant shipped. Both variants were graded on both panels; they differ by 4e-6 of log loss on points and 8e-6 on assists, so the choice is immaterial and the headline uses the build shipped frailty columns. The build kill row is against a flat position-prior baseline (LL 0.70189); the frame kill row is against consensus per lane conventions; its slope_before is the frailty raw slope on the priced slice (0.806) where the build row slope_before (0.531) is the flat prior slope, because the two rows use different baselines. Population accuracy (build, unpriced): pooled LL 0.3257, ECE 0.0042, slope 0.989, bias +0.42pp on 96,591 holdout skater-games; the model is well calibrated on the full population and fails only on the priced slice.",
+  "verdict": "DEAD-ON-PRICE",
+  "clv": "Forward-only: no Kalshi entry/close columns in the rows."
+ },
+ "nhl_blocked_shots": {
+  "n": 4186,
+  "seasons": [
+   2025,
+   2026
+  ],
+  "ll_cons": 0.6894694183168657,
+  "ll_model": 0.690557508571969,
+  "gain": -0.0010880902551033025,
+  "paired_SE": 0.002627201634764805,
+  "ci": [
+   -0.006209375001134767,
+   0.00405557000973972
+  ],
+  "ece_model": 0.04053725978247238,
+  "ece_cons": 0.0323076116627869,
+  "slope": 0.5568892457112422,
+  "bias_pp": 1.7260705123046616,
+  "blend": {
+   "best_w": 0.4,
+   "gain": 0.0025189522939042365,
+   "ci_lo": 0.0004637484124471715,
+   "lb_above_zero": true
+  },
+  "roi": {
+   "n_fires": 2125,
+   "roi_best": 0.022888799461404808,
+   "ci": [
+    -0.02309777904540914,
+    0.06753057907766474
+   ],
+   "roi_med": -0.008712724313995572,
+   "ci_med": [
+    -0.053434503914732506,
+    0.03446213964614901
+   ],
+   "n_med": 2125,
+   "basis": "Best and median decimal odds per event plus player plus line across real books in nhl_prices_blocked_shots_books.parquet (American converted; the Consensus pseudo-book row excluded). All 4,186 frame rows matched odds."
+  },
+  "headline_basis": "Full joined priced frame (4,186 rows) per the lane brief; the build graded the K>=3 subset, reported as k3_subset and reconciled.",
+  "k3_subset": {
+   "n": 3439,
+   "seasons": [
+    2025,
+    2026
+   ],
+   "ll_cons": 0.6906341559820159,
+   "ll_model": 0.695114042740865,
+   "gain": -0.0044798867588490944,
+   "paired_SE": 0.002752411551177512,
+   "ci": [
+    -0.009799036956581634,
+    0.0009213145646774818
+   ],
+   "ece_model": 0.05219361537734516,
+   "ece_cons": 0.032224413248150015,
+   "slope": 0.43048819316634274,
+   "bias_pp": 1.3357300077275036,
+   "blend": {
+    "best_w": 0.3,
+    "gain": 0.0010549882903501634,
+    "ci_lo": -0.0005108872487313985,
+    "lb_above_zero": false
+   },
+   "roi": {
+    "n_fires": 1770,
+    "roi_best": 0.00702095158510101,
+    "ci": [
+     -0.043141911150288176,
+     0.05363996526563755
+    ],
+    "roi_med": -0.028924711586420224,
+    "ci_med": [
+     -0.0774079609824838,
+     0.016191092859306297
+    ],
+    "n_med": 1770,
+    "basis": "Best and median decimal odds per event plus player plus line across real books in nhl_prices_blocked_shots_books.parquet (American converted; the Consensus pseudo-book row excluded). All 4,186 frame rows matched odds."
+   }
+  },
+  "coverage": "Prices exist only for calendar 2026 (the BettingPros blocked-shots series has no usable pre-2026 content), so the priced population is a forward holdout: et_date 2026-01-01 to 2026-11-14, spanning the 2025 and 2026 seasons (2,810 and 1,376 rows by the file season_year). Every row postdates the fit window (date before 2025-10-01, fit_max_season 2024). Lines: 1.5 on 3,562 rows, 2.5 on 348, 0.5 on 271, 2.0 on 5.",
+  "build_published": {
+   "price_grade_k3": {
+    "n": 3439,
+    "model_cal_ll": 0.695114042740865,
+    "model_cal_slope": 0.43048815605669727,
+    "model_cal_ece": 0.05187873931437595,
+    "model_cal_bias_pp": 1.3357300077275092,
+    "cons_ll": 0.6906341559820159,
+    "cons_slope": 0.7312489836328417,
+    "flat_ll": 0.8306044046691179
+   },
+   "blend_witness": "probability blend c* = 0.31, bootstrap mean 0.314, P(c*>0) = 0.992 (B=1000), LL at c* 0.68958 vs consensus 0.69063; bar c* at least 0.15 and P at least 0.90 PASSED",
+   "kill_row_build": {
+    "baseline": "flat prior",
+    "baseline_LL": 0.8306044046691179,
+    "treatment_LL": 0.695114042740865,
+    "paired_SE": 0.010268682598477736,
+    "slope_before": 0.14568598567396987,
+    "slope_after": 0.43048815605669727,
+    "verdict": "PARTIAL"
+   },
+   "population_holdout": {
+    "n": 53617,
+    "pooled_ll_cal": 0.42868293888270853,
+    "slope": 0.9906191659797031,
+    "ece": 0.01601764731448478,
+    "bias_pp": 1.601764731448478
+   }
+  },
+  "reconciliation": "On the build K>=3 subset the frame reproduces the build price grade digit for digit on log loss (model 0.695114042740865, consensus 0.6906341559820159) and to rounding on slope (0.430) and bias (+1.34pp); ECE differs at the third decimal (frame 0.0522 vs build 0.0519, binning). The headline here is the full 4,186-row frame the lane brief specifies; the K>=3 restriction is the population difference between the two grades, and on the fuller frame the paired gap narrows (gain -0.00109 vs -0.00448 on K>=3) because the thinner-panel rows carry a weaker consensus. The build blend witness (probability space) passed its bar at c* = 0.31; the frame logit blend on K>=3 has the same point gain at w 0.30 (+0.00105) with a lower bound just below zero (-0.00051), and on the full frame the lower bound is above zero at w 0.40 (+0.00046). The build kill row is against the flat prior on K>=3; the frame kill row is against consensus on the full frame per lane conventions (its slope_before, from p_model_raw, is the raw-model slope on the full frame). New on this frame: uniform-rule ROI from the per-book odds file, which the build did not publish.",
+  "verdict": "BLEND-ONLY",
+  "clv": "Forward-only: no Kalshi entry/close columns in the rows."
+ }
+}

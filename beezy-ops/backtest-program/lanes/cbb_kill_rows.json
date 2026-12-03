@@ -1,0 +1,56 @@
+[
+ {
+  "slot": "cbb_game_lines_ml",
+  "baseline_LL": 0.5169571850547008,
+  "treatment_LL": 0.5501953659477463,
+  "paired_SE": 0.0024687391303515236,
+  "slope_before": 1.0173397523381205,
+  "slope_after": 0.8984215729170972,
+  "verdict": "DEAD-ON-PRICE"
+ },
+ {
+  "slot": "cbb_game_lines_spread",
+  "baseline_LL": 0.6931034965502638,
+  "treatment_LL": 0.745570528781183,
+  "paired_SE": 0.003483727545084589,
+  "slope_before": 0.7476296532276303,
+  "slope_after": -0.014924905389839717,
+  "verdict": "DEAD-ON-PRICE"
+ },
+ {
+  "slot": "cbb_game_lines_total",
+  "baseline_LL": 0.6928531950993851,
+  "treatment_LL": 0.7267699915819245,
+  "paired_SE": 0.0027148716737159834,
+  "slope_before": 3.7277736109071338,
+  "slope_after": -0.060505482103517,
+  "verdict": "DEAD-ON-PRICE"
+ },
+ {
+  "slot": "cbb_props_points",
+  "baseline_LL": 0.6898153635842069,
+  "treatment_LL": 0.6904447225023241,
+  "paired_SE": 0.00034626288645511435,
+  "slope_before": 0.2264700323047414,
+  "slope_after": 0.9719609734661863,
+  "verdict": "BLEND-ONLY"
+ },
+ {
+  "slot": "cbb_props_rebounds",
+  "baseline_LL": 0.6885162872484835,
+  "treatment_LL": 0.6844308957979693,
+  "paired_SE": 0.0007039689093270597,
+  "slope_before": 0.511834204361533,
+  "slope_after": 1.0091664804545493,
+  "verdict": "DEAD-ON-PRICE"
+ },
+ {
+  "slot": "cbb_props_rebounds_v2",
+  "baseline_LL": 0.6885162872484835,
+  "treatment_LL": 0.6833675595783734,
+  "paired_SE": 0.0007260677747420907,
+  "slope_before": 0.47035389525369486,
+  "slope_after": 1.0982786540680405,
+  "verdict": "DEAD-ON-PRICE"
+ }
+]
