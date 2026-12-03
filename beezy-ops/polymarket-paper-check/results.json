@@ -1,0 +1,189 @@
+{
+ "check": "OPS-43 polymarket-us taker paper check",
+ "run_date": "2026-12-02",
+ "pmus_tape": {
+  "rows": 195826,
+  "window_utc": [
+   "2026-12-01T04:15:06.914678Z",
+   "2026-12-03T04:25:53.557758Z"
+  ],
+  "coverage": {
+   "cbb|futures|futures": 19008,
+   "cbb|game|moneyline": 6570,
+   "cbb|game|spreads": 16979,
+   "cbb|game|totals": 19639,
+   "nba|futures|futures": 38565,
+   "nba|game|moneyline": 909,
+   "nba|game|spreads": 5181,
+   "nba|game|totals": 3231,
+   "nfl|futures|futures": 38057,
+   "nfl|game|moneyline": 49,
+   "nfl|game|spreads": 441,
+   "nfl|game|totals": 3067,
+   "nhl|futures|futures": 27420,
+   "nhl|game|moneyline": 1114,
+   "nhl|game|spreads": 6684,
+   "nhl|game|totals": 8912
+  },
+  "player_prop_meta_rows": 0,
+  "distinct_games_by_league": {
+   "nba": 27,
+   "nfl": 2,
+   "cbb": 269,
+   "nhl": 41
+  },
+  "distinct_games_total": 339
+ },
+ "parlayapi": {
+  "files": {
+   "parlayapi_props_raw_2026-12-01_1431.json": {
+    "events": 16,
+    "books": [
+     "bet365",
+     "betmgm",
+     "betrivers",
+     "bovada",
+     "caesars",
+     "draftkings",
+     "fanatics",
+     "fanduel",
+     "fliff",
+     "hardrock",
+     "novig",
+     "parx",
+     "prophetx",
+     "sleeper",
+     "thescore_bet",
+     "underdog"
+    ],
+    "markets": {
+     "player_points": 111,
+     "player_rebounds": 110,
+     "player_assists": 107,
+     "player_threes": 90,
+     "player_pra": 44,
+     "player_pts_rebs_asts": 41,
+     "player_points_alternate": 21,
+     "player_rebounds_alternate": 21,
+     "player_assists_alternate": 19,
+     "player_threes_alternate": 18,
+     "player_threes_made": 7
+    }
+   },
+   "parlayapi_props_raw_2026-12-02_1431.json": {
+    "events": 13,
+    "books": [
+     "bet365",
+     "betmgm",
+     "betrivers",
+     "bovada",
+     "caesars",
+     "draftkings",
+     "fanatics",
+     "fanduel",
+     "fliff",
+     "hardrock",
+     "novig",
+     "parx",
+     "prophetx",
+     "sleeper",
+     "thescore_bet",
+     "underdog"
+    ],
+    "markets": {
+     "player_rebounds": 169,
+     "player_assists": 167,
+     "player_points": 167,
+     "player_threes": 141,
+     "player_pra": 72,
+     "player_pts_rebs_asts": 64,
+     "player_rebounds_alternate": 33,
+     "player_points_alternate": 33,
+     "player_assists_alternate": 31,
+     "player_threes_alternate": 30,
+     "player_threes_made": 11
+    }
+   }
+  },
+  "all_books": [
+   "bet365",
+   "betmgm",
+   "betrivers",
+   "bovada",
+   "caesars",
+   "draftkings",
+   "fanatics",
+   "fanduel",
+   "fliff",
+   "hardrock",
+   "novig",
+   "parx",
+   "prophetx",
+   "sleeper",
+   "thescore_bet",
+   "underdog"
+  ],
+  "carries_polymarket": false
+ },
+ "our_probabilities": [
+  {
+   "file": "probabilities_live_2026-12-01.jsonl",
+   "family": "NBA rebounds (MOD-REB-v2)",
+   "market_class": "player_prop",
+   "provenance": "canary pregame generator, prob_source=live_model, Dec 1 slate",
+   "rows": 79
+  },
+  {
+   "file": "probabilities_live_2026-12-02.jsonl",
+   "family": "NBA rebounds (MOD-REB-v2)",
+   "market_class": "player_prop",
+   "provenance": "canary pregame generator, prob_source=live_model, Dec 2 slate",
+   "rows": 157
+  },
+  {
+   "file": "probabilities_2026-12-01.jsonl",
+   "family": "NBA rebounds (MOD-REB-v2)",
+   "market_class": "player_prop",
+   "provenance": "bridge validated panel rows, Dec 1 slate (118 player-games)",
+   "rows": 118
+  },
+  {
+   "file": "probabilities_2026-11-27.jsonl",
+   "family": "NBA rebounds (MOD-REB-v2)",
+   "market_class": "player_prop",
+   "provenance": "desk validated probabilities, Nov 27 slate (pre-tape window)",
+   "rows": 153
+  },
+  {
+   "file": "probabilities_2026-11-28.jsonl",
+   "family": "NBA rebounds (MOD-REB-v2)",
+   "market_class": "player_prop",
+   "provenance": "desk validated probabilities, Nov 28 slate (pre-tape window)",
+   "rows": 75
+  },
+  {
+   "file": "ast3pm_rows_2026-12-02.json",
+   "family": "NBA points/assists/threes (MOD-AST/3PM-v2)",
+   "market_class": "player_prop",
+   "provenance": "tweet-drafter causal scorer rows, Dec 2 slate, features through Nov 28",
+   "rows": 816
+  }
+ ],
+ "join": {
+  "player_props": {
+   "our_rows": 1398,
+   "pmus_price_rows": 0,
+   "joinable": 0
+  },
+  "game_lines": {
+   "our_rows": 0,
+   "pmus_distinct_games": 339,
+   "joinable": 0
+  }
+ },
+ "fee_schedule": "PMUS taker fee = 0.0695 * contracts * p * (1-p) (API traders, flat; docs.polymarket.us/fees via venue/BUILD-REPORT.md, read Nov 30, 2026)",
+ "fires": 0,
+ "gross_pnl_usd": null,
+ "net_pnl_usd": null,
+ "verdict": "NO JOIN POSSIBLE: the intersection of our own-model probabilities and Polymarket US prices is empty on this tape. P&L is undefined, not zero."
+}
