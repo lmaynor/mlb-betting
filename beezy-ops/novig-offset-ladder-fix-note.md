@@ -13,7 +13,7 @@ Review answered: RUL-20261129 (Neon conformity review; verbatim at `~/workspace/
 5. **Disclosure instrumentation — `ladder_bank.py`, `runner.py`, `scorecard.py`.** Quote-state rows now carry `realized_offset_c` (consensus − posted price at post, cents, next to the nominal `offset_c`) and `snapshot_age_sec_at_post`, both written in `_submit`; fill detection writes `snapshot_age_sec_at_fill`. `_place_control` counts a repost evaluation dropped because the 300s window had closed into the per-poll run stat `control_repost_dropped_300s`. `scorecard.py` gained a DISCLOSURES section: realized vs nominal offset (mean, plus realized − nominal) by rung and by stratum within rung, median/p90 snapshot age at creation and at fill by rung, and the total Control repost-drop count across banked polls.
 6. **Amendment log — build note.** "Amendment 1 — Nov 29, 2026 (RUL-20261129)" appended to `~/workspace/beezy/novig-offset-ladder-note.md`, describing each change above, what it supersedes (ambiguity resolutions 2, 7-in-part, 11, 12-for-Control), what was explicitly not changed, and the watchdog repair below. Nothing silent.
 
-**Explicitly not changed:** Control's $10 sizing (owner ratification pending, left as built), the DELTA_FLOOR resolution, cluster allocations (30/30/20/20), strata, all other guards and breakers, the bank prefix (`Novig/offset_ladder/`), and the settlement path.
+**Explicitly not changed:** Control's $10 sizing (owner ratification pending at build; RATIFIED by Luc Nov 30, 2026, left as built), the DELTA_FLOOR resolution, cluster allocations (30/30/20/20), strata, all other guards and breakers, the bank prefix (`Novig/offset_ladder/`), and the settlement path.
 
 ## Verification evidence
 

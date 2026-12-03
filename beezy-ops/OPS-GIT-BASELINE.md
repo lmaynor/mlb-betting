@@ -1,0 +1,9 @@
+# OPS-23 — beezy ops stack in the main repo (pointer note)
+
+- **PR:** [#393](https://github.com/lmaynor/mlb-betting/pull/393) — "OPS-23: beezy ops stack baseline into main repo (beezy-ops/)" — OPEN, unmerged (merges only on Luc's explicit direction).
+- **Branch:** `ops/beezy-baseline` in `lmaynor/mlb-betting`, off main @ 05f205d; head after all pushes: `020d606a` (12 connector snapshot commits: 10 baseline batches + watchdog absorption + registry row).
+- **Contents:** `beezy-ops/` holds 1,298 files — the 1,294-file local baseline (assembled 2026-11-30 as local commit a3eef94, 27.6 MB, secret-scanned clean) plus the 4 absorbed recorder-watchdog files (watchdog.py, test_watchdog.py, README.md, BRIEF.md).
+- **Verification (read-back, 2026-11-30):** recursive branch listing = 1,294 files, exactly the local baseline set (0 missing, 0 extra); blob-SHA spot checks byte-identical (fleet/fleet_check.py, panel-fair/panel_fair.py, bestbook-eval/bestbook_mapping.json vs the baseline commit — the working copy's mapping has since been refreshed by the live recorder, which is expected drift); watchdog files 4/4 byte-identical; PR read-back shows changed_files = 1,298.
+- **Local state:** `~/workspace/beezy/.git` and `~/workspace/beezy/recorder-watchdog/.git` were REMOVED after verification passed. This directory is the deployed working copy, not a git checkout. The repo is the record; changes flow branch -> PR -> merge on owner direction -> sync into this working copy (see GIT-WORKFLOW.md).
+- **Sync provenance:** `/home/hatch/workspace/beezy-push-stage.muse-github-snapshot-sync.json` (12 entries, source dir `/home/hatch/workspace/beezy-push-stage`) records every pushed batch and its confirmed commit SHA.
+- **Never in git:** data tapes/logs/state (~17 GB), `mlb_schedulers_fresh_2026-11-16.json` (embeds a literal API-key value; the key was separately redacted Nov 30), homefeed `ingest_secret.txt` files, watchdog `state.json` / `__pycache__`.
