@@ -150,6 +150,99 @@ with each admission run.
 
 (Appended by the scheduled admission runs, Dec 1 and Dec 2.)
 
+### 2026-11-30 slate — run Dec 1, 2026 (13:25Z, re-run 13:46Z after a 20-minute wait)
+
+- **Verdict: NOT_READY** (both runs, identical result).
+  Reason given by the test: "validated-path probabilities
+  unavailable (daily panel not landed yet?)".
+- What that means in plain terms: the comparison could not be run
+  at all. The desk's validated probabilities file for the slate
+  (`probs/probabilities_2026-11-30.jsonl`) does not exist, the
+  on-the-spot validated build produced no rows
+  (`bridge/validated_tmp/` is empty), so there was nothing to
+  compare the bridge's banked pre-tip probabilities against. The
+  bridge side itself was present: 2,251 banked rows in
+  `bridge/banked/bridge_probabilities_2026-11-30.jsonl`. This is
+  not a PASS, MARGINAL, or FAIL on probability accuracy; the
+  bridge is not admitted on this slate.
+- Evaluated-set counts: not evaluated (the test returns before
+  counting shared rows when the validated side is unavailable;
+  no `n_bridge` / `n_validated` / `n_shared` in
+  `bridge/admission_2026-11-30.json`).
+- Missing / extra player-games: not evaluated; none can be named
+  because the validated player-game set does not exist for this
+  slate.
+- Max |dp_glm|: not evaluated.
+- Strike-diff distribution: not evaluated (no max, no p90, no
+  counts over 0.001 or 0.005; no strike pairs were compared).
+- Open_line mismatches: not evaluated (none reported; the
+  comparison never reached the shared-row check).
+- Capacity (from `bridge/capacity_2026-11-30.json`, computed on
+  both runs with identical numbers): 275 markets with a pre-tip
+  book out of 86,207 banked book rows; zero markets with zero
+  depth.
+  - Max-side touch depth: median $570.00, p25 $140.00, mean
+    $996.68.
+  - Depth at YES ask: median $501.00, p25 $81.52. Depth at NO
+    ask: median $34.00, p25 $17.00.
+  - Canary capacity at $10 per market: $2,743.00 max side,
+    $2,626.00 YES side, $2,490.28 NO side.
+- Shadow only: no orders placed, no account calls made, and the
+  frozen model, the shadow, the desk, and the bridge code were
+  not modified.
+
+### 2026-12-01 slate — run Dec 2, 2026 (13:25Z first run NOT_READY, re-run 13:50Z after a 20-minute wait)
+
+- **Verdict: FAIL** (second run; the first run at 13:25Z was
+  NOT_READY — "validated-path probabilities unavailable (daily
+  panel not landed yet?)" — and the re-run after the 20-minute
+  wait produced the evaluated FAIL below).
+- What that means in plain terms: the comparison did run this
+  time, and the bridge's pre-tip probabilities do not match the
+  validated path's probabilities for the same slate within the
+  admission tolerances. The player-game sets are not identical,
+  open lines differ on 15 shared rows, and the probability gaps
+  are far above both the PASS (0.001) and MARGINAL (0.005)
+  thresholds. The bridge is not admitted on this slate.
+- Evaluated-set counts: bridge 115 player-games, validated 118
+  player-games, shared 114 player-games; 615 strike pairs
+  compared.
+- Missing from bridge (in validated, not in bridge), 4:
+  Tyrese Proctor (event 28191, KXNBAREB-26DEC01INDCLE),
+  Keaton Wagler (event 28196, KXNBAREB-26DEC01LACPHX),
+  Scoot Henderson (event 28197, KXNBAREB-26DEC01MINPOR),
+  Draymond Green (event 28198, KXNBAREB-26DEC01UTAGSW).
+- Extra in bridge (in bridge, not in validated), 1:
+  Luguentz Dort (event 28193, KXNBAREB-26DEC01ATLMIA).
+- Max |dp_glm|: 0.16794 (max |dp_calib|: 0.16810).
+- Strike-diff distribution (615 pairs): max 0.07403, mean
+  0.00736, p50 0.00221, p90 0.02355; counts over 0.001: 398,
+  counts over 0.005: 190.
+- Open_line mismatches, 15 (bridge vs validated): James Harden
+  4.5 vs 5.5, Ivica Zubac 11.5 vs 12.5, Tyrese Maxey 2.5 vs
+  3.5, Dominick Barlow 3.5 vs 4.5, Klay Thompson 2.5 vs 1.5,
+  Aaron Wiggins 2.5 vs 3.5, Pelle Larsson 2.5 vs 3.5, Josh Hart
+  6.5 vs 7.5, Ja'Kobe Walter 4.5 vs 3.5, Kris Dunn 3.5 vs 2.5,
+  Ja Morant 3.5 vs 2.5, Deni Avdija 6.5 vs 7.5, Sidy Cissoko
+  3.5 vs 4.5, Joan Beringer 4.5 vs 5.5, Yaxel Lendeborg 6.5 vs
+  7.5.
+- Capacity (from `bridge/capacity_2026-12-01.json`, identical
+  on both runs): 360 markets with a pre-tip book out of 91,544
+  banked book rows; zero markets with zero depth.
+  - Max-side touch depth: median $510.50, p25 $125.25, mean
+    $941.70.
+  - Depth at YES ask: median $500.00, p25 $97.75. Depth at NO
+    ask: median $34.00, p25 $17.00.
+  - Canary capacity at $10 per market: $3,569.00 max side,
+    $3,523.52 YES side, $3,300.62 NO side.
+- **Combined two-slate admission outcome (Nov 30 + Dec 1): NOT
+  ADMITTED — Nov 30 was NOT_READY (comparison never ran) and
+  Dec 1 is FAIL, so neither slate passed and the bridge has no
+  passing admission slate.**
+- Shadow only: no orders placed, no account calls made, and the
+  frozen model, the shadow, the desk, and the bridge code were
+  not modified.
+
 ## If admitted: remaining steps to a tradeable canary
 
 None of these steps were taken by this build. All are owner-gated.
@@ -173,6 +266,28 @@ None of these steps were taken by this build. All are owner-gated.
    existing gates unchanged (net edge ≥ +2.5pp after the exact taker
    fee, quarter Kelly on the blended probability, $50 group / $250
    day paper caps becoming the live caps only at the owner's word).
+
+## Owner decisions (Nov 30, 2026)
+
+Both decisions are Luc's, made Nov 30, 2026 in response to the
+OWNER DECISION REQUIRED items in RUL-20261130
+(`~/workspace/beezy/argon-rulings/RUL-20261130-prop-taking-architecture.md`).
+They are recorded here so the admission runs and any canary prep do
+not wait on the owner a second time.
+
+- **Dec 1 contingency: PRE-APPROVED.** If the Dec 1 admission
+  verdict (13:25Z, Nov 30 slate) is a FAIL against the standard
+  above, the bridge's live panel input is to be cut over from the
+  six-book BettingPros live crawl to BestBook's 27-book panel
+  immediately, without further owner approval. No time is to be
+  spent debugging the six-book feed.
+- **STACK+E classification: RATIFIED.** STACK+E is authorized as a
+  Month 1 market-microstructure exception (RUL-20261130, Q3), not
+  as a validated bottom-up fundamental model. It is tradable live
+  only under the canary conditions of the ruling's amended Q2 and
+  strictly under the consensus floor: never submit when the live
+  panel price is below the ask plus the exact fee. The true
+  bottom-up PBP-v3 prop models remain Phase 2 work (Dec 16+).
 
 ## Files
 

@@ -105,6 +105,9 @@ order:
 2. **Owner go (BRIDGE.md step 1).** Luc's explicit direction to
    trade the desk's selections live. Admission alone authorizes
    nothing.
+   Ratified Nov 30, 2026: STACK+E is a Month 1
+   market-microstructure exception (RUL-20261130), tradable only
+   under the consensus floor; see BRIDGE.md, Owner decisions.
 3. **Desk wiring (BRIDGE.md step 2).** Point the desk's probability
    source at the bridge's banked same-day rows — a desk code
    change, owner-approved, shadow-verified first. Until then the

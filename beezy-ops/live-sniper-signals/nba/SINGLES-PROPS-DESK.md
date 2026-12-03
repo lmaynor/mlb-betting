@@ -107,6 +107,8 @@ For the Dec 15 live-props liquidity gate:
 - A pregame book tape for KXNBAREB (and, through the existing props poller, the in-play tape) with full ladders and depth at the ask: openness, spread, and depth distributions for the rebounds family from Nov 30 forward, banked by a process that will still be running at the gate (hard stop Dec 16).
 - Pregame staleness base rates for rebounds: the share of evaluations with model net edge at or above the fee + 2.5c bar, by price band. The gate's stale-book criterion is stated for live minutes; the pregame analogue is the closest available prior until Phase 2.
 
+Owner decision, Nov 30, 2026: STACK+E is ratified as a Month 1 market-microstructure exception (RUL-20261130), tradable live only under the ruling's amended-Q2 canary conditions and strictly under the consensus floor; see BRIDGE.md, Owner decisions (Nov 30, 2026).
+
 ## What a live canary would require beyond tonight
 
 1. Owner arming decision, separate from this build, with the Dec 13 STACK+E decision read in hand and the accumulated desk replays (Nov 29, 30, Dec 1, and onward) graded.
