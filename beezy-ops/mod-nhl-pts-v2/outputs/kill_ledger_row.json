@@ -1,0 +1,52 @@
+{
+ "slot": "nhl_points",
+ "baseline_LL": 0.6711152007453757,
+ "treatment_LL": 0.6800126673199984,
+ "paired_SE": null,
+ "slope_before": 0.531,
+ "slope_after": 0.7560308434114701,
+ "verdict": "KILL",
+ "main_grade": {
+  "population_pooled_cal": {
+   "logloss": 0.32497957450104065,
+   "slope": 0.9952353298664105,
+   "intercept": -0.0035221249610185613,
+   "ece": 0.0020794394432007792,
+   "bias": -0.0001598963888213567,
+   "base_rate": 0.15841020384921992,
+   "n": 289773
+  },
+  "points_panel_n": 40890,
+  "c_star": 0.04,
+  "c_star_p_pos": 0.76,
+  "uplift_ci": [
+   -4.533158559309547e-05,
+   7.220477328191337e-05
+  ],
+  "executable_roi": {
+   "fires": 0,
+   "fires_over": 0,
+   "fires_under": 0,
+   "roi": null,
+   "mean_payoff": 0.0
+  }
+ },
+ "assists_split": {
+  "c_star": 0.22,
+  "c_star_p_pos": 1.0,
+  "uplift_ci": [
+   0.00010653013490140287,
+   0.0007407269341069987
+  ],
+  "population_pooled": {
+   "logloss": 0.3509562287886147,
+   "slope": 0.9816355100837357,
+   "intercept": -0.05451944067425303,
+   "ece": 0.0033918408071370557,
+   "bias": 0.003300441423653183,
+   "base_rate": 0.1478139785280202,
+   "n": 193182
+  },
+  "verdict": "PROMOTE (statistical bars; venue spread PASS, depth not certified - shadow until per-game depth shows)"
+ }
+}

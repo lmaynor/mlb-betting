@@ -1,0 +1,9 @@
+{
+ "slot": "nhl_blocked_shots",
+ "baseline_LL": 0.8306044046691179,
+ "treatment_LL": 0.6959856235828276,
+ "paired_SE": 0.008525342468552296,
+ "slope_before": 0.14568598567396987,
+ "slope_after": 0.47084856737920455,
+ "verdict": "PROMOTE"
+}
