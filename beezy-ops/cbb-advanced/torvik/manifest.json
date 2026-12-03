@@ -1,0 +1,56 @@
+{
+ "2019": {
+  "url": "https://barttorvik.com/2019_team_results.csv",
+  "bytes": 203483,
+  "sha256": "24fd59428aaa6c3ba586e2381794dd0f1ee4481737c3017528137c80eed3992a",
+  "rows": 353
+ },
+ "2020": {
+  "url": "https://barttorvik.com/2020_team_results.csv",
+  "bytes": 202812,
+  "sha256": "1ad538afd26eff1d7f6e16dcc63c746789b0b4aac7671581fdb4b2e287a81cee",
+  "rows": 353
+ },
+ "2021": {
+  "url": "https://barttorvik.com/2021_team_results.csv",
+  "bytes": 194407,
+  "sha256": "cd3f10e8ebad504840e710044e38c96e20d176c2d07f60ff9b4cffe4ddc73e41",
+  "rows": 347
+ },
+ "2022": {
+  "url": "https://barttorvik.com/2022_team_results.csv",
+  "bytes": 210299,
+  "sha256": "f4c7b737ad52084bb2ef2452ea63c29e998d7e8154ab337f92f6ba33f7081495",
+  "rows": 358
+ },
+ "2023": {
+  "url": "https://barttorvik.com/2023_team_results.csv",
+  "bytes": 213638,
+  "sha256": "d949e970bf47f043093806783630b49b7b3d05f936544eb713718de9ec299f69",
+  "rows": 363
+ },
+ "2024": {
+  "url": "https://barttorvik.com/2024_team_results.csv",
+  "bytes": 212340,
+  "sha256": "98fe1685886da803d65e02571844760f8ba386c5a7308b98b3b980bb3c05686e",
+  "rows": 362
+ },
+ "2025": {
+  "url": "https://barttorvik.com/2025_team_results.csv",
+  "bytes": 213700,
+  "sha256": "919ec8fe18734d32cf834cbdcf9be2b28430e7d5cb4f95f9325ea3c6e84a465a",
+  "rows": 364
+ },
+ "2026": {
+  "url": "https://barttorvik.com/2026_team_results.csv",
+  "bytes": 214866,
+  "sha256": "00f977df0b8a42ea975ebdadf1cda89f92a202d4511c16701a993ecd8cdb0ba4",
+  "rows": 365
+ },
+ "2027": {
+  "url": "https://barttorvik.com/2027_team_results.csv",
+  "bytes": 197836,
+  "sha256": "2e92fbd0a34ebf5c2099e6629b1a47e986ddfb2b85910097626709715bb565dc",
+  "rows": 365
+ }
+}

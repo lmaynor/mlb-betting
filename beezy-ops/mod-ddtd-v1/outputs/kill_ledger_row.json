@@ -1,0 +1,14 @@
+{
+ "slot": "MOD-DDTD-v1",
+ "registry_id": "MOD-17",
+ "baseline_LL_DD_IND_cal": 0.27247149132717896,
+ "treatment_LL_DD_COP_cal": 0.2709452850284938,
+ "paired_SE_DD": 0.00023700639388004214,
+ "baseline_LL_TD_IND_cal": 0.032902482704196136,
+ "treatment_LL_TD_COP_cal": 0.032798962519153145,
+ "paired_SE_TD": 0.00033524136555279806,
+ "slope_before_DD_IND_cal": 0.9574676239664316,
+ "slope_after_DD_COP_cal": 0.9662710338423558,
+ "slope_TD_COP_cal": 0.9064182108578678,
+ "verdict": "PASS as calibrated probability-only model (DD+TD bars clear, copula ships); translation link to PRA LOCKED at w=0 (T-BAR-2 and T-BAR-3 fail); price blend witness ungradeable-on-price (no DD/TD rows in priced store)"
+}

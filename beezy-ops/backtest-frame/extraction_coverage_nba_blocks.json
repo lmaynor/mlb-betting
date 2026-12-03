@@ -1,0 +1,24 @@
+{
+ "nba_duck_games_with_dates": 112345,
+ "nba_blocks": {
+  "library_rows_span": 922521,
+  "close_rows": 769572,
+  "player_games_priced": 76441,
+  "rungs_priced": 78110,
+  "joined_player_games": 63607,
+  "ambiguous": 2506,
+  "unmatched": 10343,
+  "join_rate": 0.8321058070930522,
+  "k3_rungs": 44397,
+  "outcome_available": true
+ },
+ "external_crosscheck": {
+  "external_sample_files_found": [
+   "/home/hatch/workspace/beezy/cbb-odds-backfill/cbb_closing_lines_pilot.parquet",
+   "/home/hatch/workspace/beezy/cbb-odds-backfill/cbb_closing_lines_pilot.csv",
+   "/home/hatch/workspace/beezy/cbb-odds-backfill/extraction_stats.json"
+  ],
+  "spot_check_done": false,
+  "note": "files present but not in a documented schema; not consumed"
+ }
+}

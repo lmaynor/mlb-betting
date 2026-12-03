@@ -1,0 +1,31 @@
+{
+ "nhl_blocked_shots": {
+  "rows_served": 77582,
+  "date_min": "2026-01-01",
+  "date_max": "2026-11-25",
+  "by_month": {
+   "2026-01": 19748,
+   "2026-02": 4904,
+   "2026-03": 16894,
+   "2026-04": 12890,
+   "2026-05": 4261,
+   "2026-06": 1020,
+   "2026-10": 7721,
+   "2026-11": 10144
+  },
+  "note": "reader serves no pre-2026 rows (manifest read restriction); no assembled NHL blocked-shots outcome frame exists in the audited banks, so no outcome join was attempted",
+  "close_rows": 66676,
+  "rungs_priced": 5612,
+  "player_games_priced": 5452,
+  "k3_rungs": 4369
+ },
+ "external_crosscheck": {
+  "external_sample_files_found": [
+   "/home/hatch/workspace/beezy/cbb-odds-backfill/cbb_closing_lines_pilot.parquet",
+   "/home/hatch/workspace/beezy/cbb-odds-backfill/cbb_closing_lines_pilot.csv",
+   "/home/hatch/workspace/beezy/cbb-odds-backfill/extraction_stats.json"
+  ],
+  "spot_check_done": false,
+  "note": "files present but not in a documented schema; not consumed"
+ }
+}

@@ -1,0 +1,116 @@
+{
+ "slice_regressions": {
+  "q1": {
+   "total_beta_intercept_slope": [
+    -15.75549556636381,
+    0.3197742579613008
+   ],
+   "margin_beta_intercept_slope": [
+    -0.091607058539349,
+    0.39015655900172563
+   ],
+   "family": [
+    "t",
+    30
+   ],
+   "cov": [
+    [
+     70.26589729524679,
+     0.2361577285223834
+    ],
+    [
+     0.2361577285223834,
+     66.91356945023993
+    ]
+   ]
+  },
+  "q2": {
+   "total_beta_intercept_slope": [
+    -23.22271157819966,
+    0.3518982673718159
+   ],
+   "margin_beta_intercept_slope": [
+    -0.4603918302127634,
+    0.3666006103207866
+   ],
+   "family": [
+    "normal",
+    null
+   ],
+   "cov": [
+    [
+     65.68713854823001,
+     1.4270658336080746
+    ],
+    [
+     1.4270658336080746,
+     67.49691059406187
+    ]
+   ]
+  }
+ },
+ "h1_cov": [
+  [
+   122.59433640684794,
+   -0.5612114830535204
+  ],
+  [
+   -0.5612114830535206,
+   145.80907901719374
+  ]
+ ],
+ "full_game_residual_cov": [
+  [
+   185.84574202106177,
+   2.994768241589308
+  ],
+  [
+   2.994768241589308,
+   357.57378451060583
+  ]
+ ],
+ "calibration": {
+  "q1": {
+   "platt_margin": [
+    0.03065792844625782,
+    0.9435833513267573
+   ],
+   "platt_total_over": [
+    0.05082375611662262,
+    0.20591765154311417
+   ],
+   "over_line_rule": "floor(prior expected total / divisor)"
+  },
+  "h1": {
+   "platt_margin": [
+    0.010876203797524794,
+    1.0034144417382975
+   ],
+   "platt_total_over": [
+    0.017548837302449626,
+    0.2171547244063506
+   ],
+   "over_line_rule": "floor(prior expected total / divisor)"
+  }
+ },
+ "total_sd_scales": {
+  "q1": 1.05,
+  "h1": 1.0625
+ },
+ "team_adj_counts": {
+  "q1": {
+   "t_home": 30,
+   "t_away": 30,
+   "m_home": 30,
+   "m_away": 30
+  },
+  "q2": {
+   "t_home": 30,
+   "t_away": 30,
+   "m_home": 30,
+   "m_away": 30
+  }
+ },
+ "shrink_K": 40.0,
+ "coherence": "1H mean and covariance built as Q1+Q2 sums; E[Margin_1H] = E[Margin_Q1] + E[Margin_Q2] exactly."
+}

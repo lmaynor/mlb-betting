@@ -1,0 +1,74 @@
+{
+ "lane": "MOD-TPS-v1",
+ "registry_id": "MOD-18",
+ "verdict": "KILL",
+ "priced_witness": "ABSENT - res07 priced.parquet bp_stat carries only pts/reb/ast/threes/pra; no top_point_scorer or first_basket rows. Both heads graded vs points-share / usage-share climatology; ungradeable-on-price (MOD-CBB-GL precedent); blend c* not applicable.",
+ "tps": {
+  "fit_fold": "2023-24",
+  "holdout": "games >= 2024-10-01 (2024-25 + 2025-26)",
+  "n_holdout_games": 2460,
+  "n_holdout_rows": 52949,
+  "temperature_model": 0.9819712510864327,
+  "temperature_baseline": 0.24777840962713693,
+  "model": {
+   "ll": 2.5279690942340305,
+   "brier": 0.7804862907399548,
+   "ece_pooled_ovr": 0.002322990047026384,
+   "argmax_hit": 0.4032520325203252
+  },
+  "baseline_share": {
+   "ll": 2.3816190336189567,
+   "brier": 0.8344230041271458,
+   "ece_pooled_ovr": 0.004026910518051827,
+   "argmax_hit": 0.40284552845528454
+  },
+  "baseline_share_tempfit": {
+   "ll": 2.566578316342737,
+   "brier": 0.7782313959282214,
+   "ece_pooled_ovr": 0.0023229900470263837,
+   "argmax_hit": 0.4040650406504065
+  },
+  "paired_ll_model_minus_baseline": {
+   "mean": 0.14635006061507438,
+   "se": 0.017374061498630373,
+   "p_diff_lt_0": 0.0
+  },
+  "mc_se_argmax_median": 0.0075867349105772875
+ },
+ "first_basket": {
+  "n_holdout_games": 2303,
+  "temperature_model": 9.999996363475772,
+  "temperature_baseline": 0.9658258101058983,
+  "bt_contests_refit": 2145,
+  "model": {
+   "ll": 2.2975778293269298,
+   "brier": 0.898837724309765,
+   "ece_pooled_ovr": 0.0008680365357019934,
+   "argmax_hit": 0.12939643942683457
+  },
+  "baseline": {
+   "ll": 2.2963089185376746,
+   "brier": 0.898668260951124,
+   "ece_pooled_ovr": 0.0006000534592110345,
+   "argmax_hit": 0.11897524967433783
+  },
+  "baseline_tempfit": {
+   "ll": 2.2962775923438774,
+   "brier": 0.8986582816599726,
+   "ece_pooled_ovr": 0.0006031402461860273,
+   "argmax_hit": 0.11897524967433783
+  },
+  "paired_ll_model_minus_baseline": {
+   "mean": 0.0012689107892551199,
+   "se": 0.0013093901236013476,
+   "p_diff_lt_0": 0.1725
+  }
+ },
+ "bars": {
+  "tps_ece_lt_0.025": true,
+  "tps_ll_beats_baseline": false,
+  "tps_brier_beats_baseline_raw": true,
+  "fb_ece_lt_0.025": true,
+  "fb_ll_beats_baseline": false
+ }
+}

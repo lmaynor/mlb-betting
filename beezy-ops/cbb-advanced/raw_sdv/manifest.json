@@ -1,0 +1,74 @@
+{
+ "team_box_2019": {
+  "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_mens_college_basketball_team_boxscores/team_box_2019.parquet",
+  "file": "team_box_2019.parquet",
+  "bytes": 735138,
+  "sha256": "7daf7f49001f5cfe68f67c37ffd613791fe9743b7ecccccb409d824f147d2b2e"
+ },
+ "player_box_2019": {
+  "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_mens_college_basketball_player_boxscores/player_box_2019.parquet",
+  "file": "player_box_2019.parquet",
+  "bytes": 4073649,
+  "sha256": "cf1e0294316430c654cdb3c09312e965dcf2b518ee88672a1401189d8884118e"
+ },
+ "schedule_2019": {
+  "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_mens_college_basketball_schedules/mbb_schedule_2019.parquet",
+  "file": "mbb_schedule_2019.parquet",
+  "bytes": 627071,
+  "sha256": "c285df779882719857048b1478c15d21868f4fdbe7d7d75d2ecb4f4ab970fb71"
+ },
+ "pbp_2019": {
+  "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_mens_college_basketball_pbp/play_by_play_2019.parquet",
+  "file": "play_by_play_2019.parquet",
+  "bytes": 46542977,
+  "sha256": "f3cf176f1f7ee5b9906a5fa403d6e8b149526b34ada7e76a80ca3ac7c73a091e"
+ },
+ "team_box_2020": {
+  "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_mens_college_basketball_team_boxscores/team_box_2020.parquet",
+  "file": "team_box_2020.parquet",
+  "bytes": 706896,
+  "sha256": "e0691635680d2acc2002b9a5092e9f6065c7da46a9d44f433831b0332a628126"
+ },
+ "player_box_2020": {
+  "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_mens_college_basketball_player_boxscores/player_box_2020.parquet",
+  "file": "player_box_2020.parquet",
+  "bytes": 3187477,
+  "sha256": "ca3b70ea2108731f0cf29376c5ffdbff83e51cc94f842cd3192656e0a6291e91"
+ },
+ "schedule_2020": {
+  "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_mens_college_basketball_schedules/mbb_schedule_2020.parquet",
+  "file": "mbb_schedule_2020.parquet",
+  "bytes": 598411,
+  "sha256": "f87d7a04d905c95221b1201a4fd43bdf9bad3bfae7b3f880800e9eb8ae1cfa3a"
+ },
+ "pbp_2020": {
+  "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_mens_college_basketball_pbp/play_by_play_2020.parquet",
+  "file": "play_by_play_2020.parquet",
+  "bytes": 45352641,
+  "sha256": "5f0e2fa74c7fe18e13c5b37b4c3cea68a3f66ea6cb627135b23d8431ce8f6659"
+ },
+ "team_box_2021": {
+  "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_mens_college_basketball_team_boxscores/team_box_2021.parquet",
+  "file": "team_box_2021.parquet",
+  "bytes": 525456,
+  "sha256": "61dd52ed579a1ed628bf30f79b38580e559d7a9e8160a8a03204f6415ef6f4a4"
+ },
+ "player_box_2021": {
+  "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_mens_college_basketball_player_boxscores/player_box_2021.parquet",
+  "file": "player_box_2021.parquet",
+  "bytes": 2332195,
+  "sha256": "5fab65cc7be24e8c6b07672c8f661bbf14fe5a93f256d2ca4a1a9a7b63bb006f"
+ },
+ "schedule_2021": {
+  "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_mens_college_basketball_schedules/mbb_schedule_2021.parquet",
+  "file": "mbb_schedule_2021.parquet",
+  "bytes": 465503,
+  "sha256": "26b26e9fd035a567ca66e65fadd8a3df9482e25e4a1c63ff40466e0d99c9cc76"
+ },
+ "pbp_2021": {
+  "url": "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_mens_college_basketball_pbp/play_by_play_2021.parquet",
+  "file": "play_by_play_2021.parquet",
+  "bytes": 35845273,
+  "sha256": "66cf0ed8446fe5d60cc135da81a08d8863b491d4dcf73a754435799c3be6ffd4"
+ }
+}

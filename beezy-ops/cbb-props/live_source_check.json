@@ -1,0 +1,3552 @@
+{
+ "bestbook_tape": {
+  "path": "/home/hatch/workspace/beezy/live-odds-measurement/bestbook_books.jsonl",
+  "rows_scanned": 917918,
+  "leagues_all_rows": {
+   "nba": 455998,
+   "nfl": 325934,
+   "cbb": 97846,
+   "nhl": 38140
+  },
+  "leagues_today_2026_12_02": {
+   "nba": 455998,
+   "nfl": 325934,
+   "cbb": 97846,
+   "nhl": 38140
+  },
+  "cbb_rows_today": 97846,
+  "cbb_events_today": [
+   "cbb:2026-12-02-AKR-BALL",
+   "cbb:2026-12-02-ALA-MIA",
+   "cbb:2026-12-02-AMER-MD",
+   "cbb:2026-12-02-APSU-WYO",
+   "cbb:2026-12-02-BELL-MORE",
+   "cbb:2026-12-02-BGSU-KENT",
+   "cbb:2026-12-02-BTLR-PRES",
+   "cbb:2026-12-02-BUCK-DEL",
+   "cbb:2026-12-02-BUF-WMU",
+   "cbb:2026-12-02-CAL-UTAH",
+   "cbb:2026-12-02-CAM-LONG",
+   "cbb:2026-12-02-CARK-HOU",
+   "cbb:2026-12-02-CCU-QUC",
+   "cbb:2026-12-02-CHST-MUR",
+   "cbb:2026-12-02-CIN-MONM",
+   "cbb:2026-12-02-CLE-YSU",
+   "cbb:2026-12-02-CLT-COFC",
+   "cbb:2026-12-02-CMU-MOH",
+   "cbb:2026-12-02-COR-LIU",
+   "cbb:2026-12-02-DART-DAV",
+   "cbb:2026-12-02-DAY-LMD",
+   "cbb:2026-12-02-DETM-PFW",
+   "cbb:2026-12-02-EIU-ILST",
+   "cbb:2026-12-02-EKU-UTM",
+   "cbb:2026-12-02-EMU-MASS",
+   "cbb:2026-12-02-FAU-FIU",
+   "cbb:2026-12-02-FRES-SCU",
+   "cbb:2026-12-02-GASO-UPST",
+   "cbb:2026-12-02-GCU-OKST",
+   "cbb:2026-12-02-GMU-HPU",
+   "cbb:2026-12-02-GT-MSST",
+   "cbb:2026-12-02-GTWN-UML",
+   "cbb:2026-12-02-HARV-UNH",
+   "cbb:2026-12-02-HC-NE",
+   "cbb:2026-12-02-HCU-UL",
+   "cbb:2026-12-02-INST-SIUE",
+   "cbb:2026-12-02-IUIN-RMU",
+   "cbb:2026-12-02-LAM-ULM",
+   "cbb:2026-12-02-LIP-UNCA",
+   "cbb:2026-12-02-LT-TXST",
+   "cbb:2026-12-02-MAN-SPU",
+   "cbb:2026-12-02-MINN-MSU",
+   "cbb:2026-12-02-MRSH-UNCW",
+   "cbb:2026-12-02-NAVY-NJIT",
+   "cbb:2026-12-02-ND-VAN",
+   "cbb:2026-12-02-NEB-OSU",
+   "cbb:2026-12-02-NEV-PAC",
+   "cbb:2026-12-02-NKU-OAK",
+   "cbb:2026-12-02-OHIO-TOL",
+   "cbb:2026-12-02-SAM-UAB",
+   "cbb:2026-12-02-SCST-WIN",
+   "cbb:2026-12-02-SF-UNLV",
+   "cbb:2026-12-02-SLU-UAPB",
+   "cbb:2026-12-02-STAN-TAM",
+   "cbb:2026-12-02-STBK-UMES",
+   "cbb:2026-12-02-TULN-USM",
+   "cbb:2026-12-02-TXSO-XAV",
+   "cbb:2026-12-02-UIC-VAL",
+   "cbb:2026-12-02-UK-UVA",
+   "cbb:2026-12-02-USC-WASH",
+   "cbb:2026-12-02-USF-UWF",
+   "cbb:2026-12-03-ARST-MOST",
+   "cbb:2026-12-03-CBU-UCSD",
+   "cbb:2026-12-03-CP-CSUN",
+   "cbb:2026-12-03-CSUB-UCSB",
+   "cbb:2026-12-03-CSUF-SAC",
+   "cbb:2026-12-03-ELON-JMU",
+   "cbb:2026-12-03-EWU-PRST",
+   "cbb:2026-12-03-IDHO-UNCO",
+   "cbb:2026-12-03-IDST-SUU",
+   "cbb:2026-12-03-IU-WIU",
+   "cbb:2026-12-03-LBSU-UVU",
+   "cbb:2026-12-03-MILW-WRST",
+   "cbb:2026-12-03-MONT-NAU",
+   "cbb:2026-12-03-NDSU-UCD",
+   "cbb:2026-12-03-UCI-UCR",
+   "cbb:2026-12-03-UTU-WEB"
+  ],
+  "cbb_markets_today": {
+   "total": 41526,
+   "spread": 29921,
+   "team_total": 15872,
+   "player_points": 3147,
+   "player_rebounds": 2557,
+   "player_assists": 1515,
+   "player_threes": 1513,
+   "player_points_rebounds": 620,
+   "moneyline": 522,
+   "player_points_assists": 358,
+   "player_points_rebounds_assists": 293,
+   "player_double_double": 2
+  },
+  "cbb_player_prop_rows_today": 10005,
+  "nba_path_tape_cbb_lines": 0
+ },
+ "kalshi_series_total": 17324,
+ "kalshi_ncaab_series": [
+  {
+   "ticker": "KXNCAABBGAME",
+   "title": "College Baseball Game",
+   "category": "Sports",
+   "tags": [
+    "Baseball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBIVY",
+   "title": "Ivy League Conference Tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBBIGTENREG",
+   "title": "Men's College Basketball Big Ten Regular Season Champion",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBMEAC",
+   "title": "Mid-Eastern Conference Tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBFIRST3PT",
+   "title": "Men's College Basketball First Team to Make a Three",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAF1HSPREAD",
+   "title": "College Football 1st Half Spread",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFCFPCONF",
+   "title": "College Football Playoff Conference Representation",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAWBGAME",
+   "title": "Women's College Basketball Game",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAWBSPREAD",
+   "title": "Women's College Basketball Spread",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFFTTS",
+   "title": "College Football First Team to Score",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAALAX",
+   "title": "College Lacrosse National Championship",
+   "category": "Sports",
+   "tags": [
+    "Lacrosse"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFCFPPOLL",
+   "title": "College Football CFP Poll",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAWB2Q",
+   "title": "Women's College Basketball 2nd Quarter Winner",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBTEAMSQUAL",
+   "title": "Men's College Basketball Teams to Qualify",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAWB4Q",
+   "title": "Women's College Basketball 4th Quarter Winner",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBBIG10REG",
+   "title": "Men's College Basketball Big Ten Regular Season Champion",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFSEED",
+   "title": "College Football Playoff Seed",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFTEAMREC",
+   "title": "College Football Team Total Receptions",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBBOTHQUAL",
+   "title": "Men's College Basketball Both Teams to Qualify",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBWCC",
+   "title": "West Coast Conference Tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBCOACHLEAVE",
+   "title": "Men's College Basketball Coach Out By",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFTEAMSACK",
+   "title": "College Football Team Total Sacks",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFCONFAWARD",
+   "title": "College Football Conference Awards",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFHIGHSCORE",
+   "title": "College Football Highest Scoring Game",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFOT",
+   "title": "College Football Overtime",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBBSOU",
+   "title": "Big South Conference Tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFBACC",
+   "title": "ACC Champion",
+   "category": "Sports",
+   "tags": null,
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAFWINMARGIN",
+   "title": "College Football Winning Margin",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXCOACHOUTNCAAFB",
+   "title": "NCAAFB Coaches Out",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBBIG10REGTOP",
+   "title": "Men's College Basketball Big Ten Regular Season Top Finishers",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAASOFTBALL",
+   "title": "College Softball Champion",
+   "category": "Sports",
+   "tags": [
+    "Baseball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBA10",
+   "title": "Atlantic-10 Conference Tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBTEAMMOSTPTS",
+   "title": "College Basketball Team with the Most Points Scored",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAATTEND",
+   "title": "NCAA attend",
+   "category": "Entertainment",
+   "tags": null,
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMIVYLEAGUE",
+   "title": "Ivy League MEN'S BASKETBALL TOURNAMENT",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBBIGTENREGTOP",
+   "title": "Men's College Basketball Big Ten Regular Season Top Finishers",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBSEC",
+   "title": "SEC Conference Tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFFCS",
+   "title": "College Football FCS Champion",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBFIRST50",
+   "title": "Men's College Basketball Race to 50 Points",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFB12",
+   "title": "Big 12 Champion",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAF4QTOTAL",
+   "title": "College Football 4th Quarter Total",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBFIRST10",
+   "title": "Men's College Basketball Race to 10 Points",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAABIVY",
+   "title": "Ivy League Men's Basketball Tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAWBBBBB",
+   "title": "NCAAWB Conference Champions",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "one_off"
+  },
+  {
+   "ticker": "KXNCAAWBCONF",
+   "title": "NCAAWB Conference to win Championship",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBTOURNEY",
+   "title": "Men's College Basketball Early Season Tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBBIG12REG",
+   "title": "Men's College Basketball Big 12 Regular Season Champion",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAABACKPAY",
+   "title": "When will House settlement back-pay payments begin?",
+   "category": "Politics",
+   "tags": [
+    "Lawsuits & rulings",
+    "SCOTUS & courts"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAWBUNDEFEATED",
+   "title": "Undefeated in Women's College Basketball Regular Season",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAFAAC",
+   "title": "American Athletic Conference Champion",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAABBGS",
+   "title": "College Baseball Golden Spikes Award",
+   "category": "Sports",
+   "tags": [
+    "Baseball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAABACC",
+   "title": "ACC Men's Basketball Tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAF1HWINNER",
+   "title": "College Football 1st Half Winner",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFCUSAQUAL",
+   "title": "College Football Conference USA Championship Qualifiers",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAWB1HTEAMTOTAL",
+   "title": "Women's College Basketball 1st Half Team Total",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBOT",
+   "title": "Men's College Basketball Overtime",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAABBSPREAD",
+   "title": "College Baseball Spread",
+   "category": "Sports",
+   "tags": [
+    "Baseball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAF1HTOTAL",
+   "title": "College Football 1st Half Total",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMWRESTLING165",
+   "title": "College Wrestling National Champion: 165-Pound Weight Class",
+   "category": "Sports",
+   "tags": [
+    "MMA"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAFAWARD",
+   "title": "College Football Award Winner",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBHTEAMTOTAL",
+   "title": "Mens College Basketball 1st Half Team Total",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAF1QBTTS",
+   "title": "College Football Both Teams to Score in 1st Quarter",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXMVECBCHAMPIONSHIP",
+   "title": "MVE College Basketball Championship",
+   "category": "Exotics",
+   "tags": null,
+   "frequency": "one_off"
+  },
+  {
+   "ticker": "KXNCAAMBMAMER",
+   "title": "Mid-American Conference Tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAF1QSPREAD",
+   "title": "College Football 1st Quarter Spread",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMWRESTLING184",
+   "title": "College Wrestling National Champion: 184-Pound Weight Class",
+   "category": "Sports",
+   "tags": [
+    "MMA"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAMBUNDEFEATED",
+   "title": "Undefeated in College Basketball Regular Season",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAMBUAC",
+   "title": "United Athletic Conference Conference Tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFPLAY3X",
+   "title": "College Football Teams to Play Three Times",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAF4QSPREAD",
+   "title": "College Football 4th Quarter Spread",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAABMENTION",
+   "title": "College Basketball",
+   "category": "Mentions",
+   "tags": [
+    "Sports"
+   ],
+   "frequency": "one_off"
+  },
+  {
+   "ticker": "KXNCAAMLAXGAME",
+   "title": "Men's College Lacrosse Game",
+   "category": "Sports",
+   "tags": [
+    "Lacrosse"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFCFPEXPAND",
+   "title": "College Football Playoff expansion",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBHOR",
+   "title": "Horizon League Conference Tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFTEAMTD",
+   "title": "College Football Team Total Touchdowns",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "METACRITICNCAAF25",
+   "title": "Metacritic scores",
+   "category": "Entertainment",
+   "tags": [
+    "Video games"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBCAA",
+   "title": "Coastal Athletic Association Conference Tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAWVMATCH",
+   "title": "Women's College Volleyball Match",
+   "category": "Sports",
+   "tags": [
+    "Volleyball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFSEC",
+   "title": "SEC Champion",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAWB",
+   "title": "Women's March Madness Champion",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAWBACC",
+   "title": "Women's College Basketball ACC Conference Tournament Champion",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAWB3QSPREAD",
+   "title": "Women's College Basketball 3rd Quarter Spread",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAWB2HTOTAL",
+   "title": "Women's College Basketball 2nd Half Total",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBPAT",
+   "title": "Patriot League Conference Tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFTOTALTD",
+   "title": "College Football Total Touchdowns",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFCONF",
+   "title": "NCAAF Championship Conference",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAMBKENPOMTOP",
+   "title": "Men's College Basketball KenPom Top Ratings",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAWB1HSPREAD",
+   "title": "Women's College Basketball 1st Half Spread",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAWB2HSPREAD",
+   "title": "Women's College Basketball 2nd Half Spread",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBPAC12REG",
+   "title": "Men's College Basketball Pac-12 Regular Season Champion",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFCFPUPSET",
+   "title": "College Football Playoff Upsets",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFLEADER",
+   "title": "College Football Stats Leaders",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBIG12",
+   "title": "Big 12 MEN'S BASKETBALL TOURNAMENT",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFSPREAD",
+   "title": "College Football Spread",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMWRESTLING174",
+   "title": "College Wrestling National Champion: 174-Pound Weight Class",
+   "category": "Sports",
+   "tags": [
+    "MMA"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAWBTOPAPRANK",
+   "title": "Women's College Basketball AP Poll Top Rank",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAH",
+   "title": "College Hockey National Champion",
+   "category": "Sports",
+   "tags": [
+    "Hockey"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBNEXTCOACH",
+   "title": "Men's College Basketball Next Coach",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFCFPBOWLSELECT",
+   "title": "College Football Playoff Bowl Game Selection",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMWRESTLING157",
+   "title": "College Wrestling National Champion: 157-Pound Weight Class",
+   "category": "Sports",
+   "tags": [
+    "MMA"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAWB1QSPREAD",
+   "title": "Women's College Basketball 1st Quarter Spread",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFSECREGTOP",
+   "title": "College Football SEC Regular Season Top Finishers",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAF1HTEAMTOTAL",
+   "title": "College Football 1st Half Team Total Points",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBD3GAME",
+   "title": "Men's College Basketball D3 Game",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "one_off"
+  },
+  {
+   "ticker": "KXNCAAFUNDEFEATED",
+   "title": "Undefeated in College Football Regular Season",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAMBTOTAL",
+   "title": "Men's College Basketball Total Points",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFB12REGTOP",
+   "title": "College Football Big 12 Regular Season Top Finishers",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAFSECWINS",
+   "title": "College Football SEC Teams to Win",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAFQF",
+   "title": "College Football Playoff Quarterfinals Qualifiers",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBACCREG",
+   "title": "Men's College Basketball ACC Regular Season Champion",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAF2QSPREAD",
+   "title": "College Football 2nd Quarter Spread",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAF2QTOTAL",
+   "title": "College Football 2nd Quarter Total",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBIGTEN",
+   "title": "big ten MEN'S BASKETBALL TOURNAMENT",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBCONFAWARD",
+   "title": "Men's College Basketball Conference Awards",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFBB10",
+   "title": "Big Ten Champion",
+   "category": "Sports",
+   "tags": null,
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAF3QBTTS",
+   "title": "College Football Both Teams to Score in 3rd Quarter",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAWBMOP",
+   "title": "Women's College Basketball Most Outstanding Player",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAMWRESTLING141",
+   "title": "College Wrestling National Champion: 141-Pound Weight Class",
+   "category": "Sports",
+   "tags": [
+    "MMA"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAWBWINMARGIN",
+   "title": "Women's College Basketball Winning Margin",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBCONF",
+   "title": "NCAAMB Conference to Win Championship ",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFBIG12WINS",
+   "title": "College Football Big 12 Teams to Win",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAFDSTTD",
+   "title": "College Football Defense Special Teams Touchdown",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFB10",
+   "title": "Big Ten Champion",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAMSOCCERGAME",
+   "title": "College Soccer Game",
+   "category": "Sports",
+   "tags": [
+    "Soccer"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAWBBIGEAST",
+   "title": "Women's College Basketball Big East Conference Tournament Champion",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAABBIG12",
+   "title": "Big 12 Men's Basketball Tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAF2HTOTAL",
+   "title": "College Football 2nd Half Total",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBAE",
+   "title": "American East Conference Tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFCFPDDSFQUAL",
+   "title": "Double-Digit Seed to Qualify for CFP Semifinals",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAWBFIRST3PT",
+   "title": "Women's College Basketball First Team to Make a Three",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFPREPACK4ML",
+   "title": "MVE NCAAF Pre Pack",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAHOCKEYGAME",
+   "title": "College Hockey Game",
+   "category": "Sports",
+   "tags": [
+    "Hockey"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAF4QBTTS",
+   "title": "College Football Both Teams to Score in 4th Quarter",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBBIG12QUAL",
+   "title": "Men's College Basketball Big 12 Championship Qualifiers",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMWRESTLING125",
+   "title": "College Wrestling National Champion: 125-Pound Weight Class",
+   "category": "Sports",
+   "tags": [
+    "MMA"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAWBOT",
+   "title": "Women's College Basketball Overtime",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAABBIGEAST",
+   "title": "Big East Men's Basketball Tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAHGAME",
+   "title": "College Hockey Game",
+   "category": "Sports",
+   "tags": [
+    "Hockey"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFTEAMRSHATT",
+   "title": "College Football Team Total Rushing Attempts",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAF1H",
+   "title": "College Football 1st Half Winner",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFCONFLEAVE",
+   "title": "College Football Conference Leave",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFTEAMYDS",
+   "title": "College Football Team Total Yards",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBTEAMTOTAL",
+   "title": "Men's College Basketball Team Total",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBSECREGTOP",
+   "title": "Men's College Basketball SEC Regular Season Top Finishers",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMB1HTEAMTOTAL",
+   "title": "Men's College Basketball 1st Half Team Total",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFACCREGTOP",
+   "title": "College Football ACC Regular Season Top Finishers",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAMB2H",
+   "title": "Men's College Basketball 2nd Half Winner",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMB2HSPREAD",
+   "title": "Men's College Basketball 2nd Half Spread",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXWMARMAD",
+   "title": "Women's College Basketball Champion",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBBWEST",
+   "title": "Big West Conference Tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFCS",
+   "title": "FCS Football Champion",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAMWRESTLING285",
+   "title": "College Wrestling National Champion: 285-Pound Weight Class",
+   "category": "Sports",
+   "tags": [
+    "MMA"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAMBMOP",
+   "title": "Men's College Basketball Most Outstanding Player",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAMB2ML",
+   "title": "College Basketball 2-Moneyline Combo",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "one_off"
+  },
+  {
+   "ticker": "KXNCAAF3QTOTAL",
+   "title": "College Football 3rd Quarter Total",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBSECREG",
+   "title": "Men's College Basketball SEC Regular Season Champion",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBTOPAPRANK",
+   "title": "Men's College Basketball AP Poll Top Rank",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAHOCKEY",
+   "title": "College Hockey National Champion",
+   "category": "Sports",
+   "tags": [
+    "Hockey"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAFTEAMRSHTD",
+   "title": "College Football Team Rushing Touchdowns",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAABGAME",
+   "title": "College Basketball Game",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFSECLEADER",
+   "title": "College Football SEC Stats Leaders",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAMB1HWINNER",
+   "title": "College Basketball 1H Winner",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAWBSTATLEADER",
+   "title": "Women's College Basketball Stat Leader",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAF2HSPREAD",
+   "title": "College Football 2nd Half Spread",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAWBRACE",
+   "title": "Women's College Basketball Race to Points",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBGAME",
+   "title": "Men's College Basketball Game",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXMARMAD",
+   "title": "Men's College Basketball Tournament Champion",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBBIGEAST",
+   "title": "Big East Conference Tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAABBTOTAL",
+   "title": "College Baseball Total Runs",
+   "category": "Sports",
+   "tags": [
+    "Baseball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFACC",
+   "title": "ACC Champion",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAFTEAMTOTAL",
+   "title": "College Football Team Total Points",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBSOCON",
+   "title": "Southern Conference Tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBSTATLEADER",
+   "title": "Men's College Basketball Stat Leader",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAWBWBIT",
+   "title": "WBIT Winner",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFAPCHURN",
+   "title": "College Football AP Poll Churn",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFACCWINS",
+   "title": "College Football ACC Teams to Win",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAWBWINS",
+   "title": "Women's College Basketball Win Totals",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAPLAYOFF",
+   "title": "College Football Playoff Qualifiers",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAMBBIG12",
+   "title": "Big 12 Conference Tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBOV",
+   "title": "Ohio Valley Conference Tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBRACE",
+   "title": "Men's College Basketball Race to Points",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBFIRST25",
+   "title": "Men's College Basketball Race to 25 Points",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFBIG12AWARD",
+   "title": "College Football Big 12 Award Winner",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAF3QSPREAD",
+   "title": "College Football 3rd Quarter Spread",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFCFPTOP4SF",
+   "title": "College Football Playoff Top 4 Seeds to Advance to Semifinals",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFTEAMRSHYDS",
+   "title": "College Football Team Rushing Yards",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFSBELTQUAL",
+   "title": "College Football Sun Belt Championship Qualifiers",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAFGO",
+   "title": "College football games taking place",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "daily"
+  },
+  {
+   "ticker": "KXNCAAWBUNDEFEATEDHOME",
+   "title": "Women's College Basketball Teams to go Undefeated at Home",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBNAISMITH",
+   "title": "Men's College Basketball Naismith",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAWBTEAMTOTAL",
+   "title": "Women's College Basketball Team Total",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFD3",
+   "title": "D3 College Football Champion",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAFCOTY",
+   "title": "College Football Coach of the Year",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAFFCSFINAL",
+   "title": "College Football FCS Championship Qualifiers",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAMBMVAL",
+   "title": "Missouri Valley Conference Tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAWB4QSPREAD",
+   "title": "Women's College Basketball 4th Quarter Spread",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAABBFINAL",
+   "title": "College Baseball Final Qualifiers",
+   "category": "Sports",
+   "tags": [
+    "Baseball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFTOPAPRANK",
+   "title": "College Football AP Poll Top Rank",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAF",
+   "title": "NCAAF Championship",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAFTRANSFER",
+   "title": "College Football Player Transfer",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFMOSTOT",
+   "title": "College Football Most Amount of Overtimes",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMLAXF4",
+   "title": "College Lacrosse Final Four Qualifiers",
+   "category": "Sports",
+   "tags": [
+    "Lacrosse"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBSWAC",
+   "title": "Southwestern Atlantic Conference Tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAWV",
+   "title": "Women's college volleyball champion",
+   "category": "Sports",
+   "tags": [
+    "Volleyball"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAFFIRSTTDTEAM",
+   "title": "College Football First Team to Score a Touchdown",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBWINS",
+   "title": "Men's College Basketball Win Totals",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFPREPACK3ML",
+   "title": "MVE NCAAF Pre Pack",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBMW",
+   "title": "Mountain West Conference Tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMSEC",
+   "title": "SEC MEN'S BASKETBALL TOURNAMENT",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBAWARD",
+   "title": "Men's College Basketball Awards",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAF3Q",
+   "title": "College Football 3rd Quarter Winner",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAABBIGTEN",
+   "title": "Big Ten Men's Basketball Tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXMETACRITICNCAAF25",
+   "title": "Metacritic scores",
+   "category": "Entertainment",
+   "tags": [
+    "Video games"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBNIT",
+   "title": "Men's NIT Tournament Champion",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFOCCUR",
+   "title": "College Football Games Taking Place",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAALAXGAME",
+   "title": "College Lacrosse Game",
+   "category": "Sports",
+   "tags": [
+    "Lacrosse"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFWINS",
+   "title": "College Football Win Total",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAWB4QTOTAL",
+   "title": "Women's College Basketball 4th Quarter Total",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFCFPEXACTORDER",
+   "title": "College Football Playoff Seed Exact Order",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFGAME",
+   "title": "College Football Game",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFSBELT",
+   "title": "Sun Belt Champion",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAWB1QTOTAL",
+   "title": "Women's College Basketball 1st Quarter Total",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBACHAMP",
+   "title": "College Baseball Championship",
+   "category": "Sports",
+   "tags": [
+    "Baseball"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXTEAMSINNCAABBWS",
+   "title": "Teams in College Baseball Finals",
+   "category": "Sports",
+   "tags": [
+    "Baseball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFFFFF",
+   "title": "NFL Draft Declare",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBACCREGTOP",
+   "title": "Men's College Basketball ACC Regular Season Top Finishers",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFBOWLGAME",
+   "title": "College Football Teams to Make a Bowl Game",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAWB3QTOTAL",
+   "title": "Women's College Basketball 3rd Quarter Total",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAWB1HTOTAL",
+   "title": "Women's College Basketball 1st Half Total",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBSLC",
+   "title": "Southland Conference Tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFD3GAME",
+   "title": "DIII College Football Game",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBPAC12",
+   "title": "Pac-12 Conference Tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFTEAMINT",
+   "title": "College Football Team Total Defensive Interceptions",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFSECQ",
+   "title": "College Football SEC Championship Qualifiers",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAFPLAYOFF",
+   "title": "College Football Playoff Qualifiers",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAMBKENPOMRANK",
+   "title": "Men's College Basketball KenPom Ratings",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAWB1Q",
+   "title": "Women's College Basketball 1st Quarter Winner",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAF2Q",
+   "title": "College Football 2nd Quarter Winner",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBIGEAST",
+   "title": "Big East Men's basketball tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXLAXGAME",
+   "title": "NCAA Lacrosse Game",
+   "category": "Sports",
+   "tags": [
+    "Lacrosse"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMB2HTEAMTOTAL",
+   "title": "Men's College Basketball 2nd Half Team Total",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFSECAWARD",
+   "title": "College Football SEC Award Winner",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBSBELT",
+   "title": "Sun Belt Conference Tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAWBAWARD",
+   "title": "Women's College Basketball Awards",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBACC",
+   "title": "ACC Conference Tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFMWC",
+   "title": "Mountain West Champion",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAWBTOTAL",
+   "title": "Women's College Basketball Total Points",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAWB3Q",
+   "title": "Women's College Basketball 3rd Quarter Winner",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAWSOCCER",
+   "title": "Womens college soccer",
+   "category": "Sports",
+   "tags": [
+    "Soccer"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXKXNCAAFTOPCFPPOLL",
+   "title": "College Football CFP Poll",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFCOACHOUT",
+   "title": "College Football Coaches Out",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFAWARDFIN",
+   "title": "College Football Award Finalists",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFAPANY",
+   "title": "College Football AP Rank Anytime in Season",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAABBREG",
+   "title": "Regional Winner",
+   "category": "Sports",
+   "tags": [
+    "Baseball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBMAA",
+   "title": "Metro Atlantic Conference Tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBASUN",
+   "title": "Atlantic Sun Conference Tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFBSEC",
+   "title": "SEC Champion",
+   "category": "Sports",
+   "tags": null,
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAMBUNDEFEATEDHOME",
+   "title": "Men's College Basketball Teams to go Undefeated at Home",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFTEAMFG",
+   "title": "College Football Team Total Field Goals",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBCOTY",
+   "title": "Men's College Basketball Naismith Coach of the Year",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAFSTADIUM",
+   "title": "College Football Stadiums",
+   "category": "Sports",
+   "tags": null,
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFBIGTENREGTOP",
+   "title": "College Football Big Ten Regular Season Top Finishers",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAABBIG10",
+   "title": "Big Ten Men's Basketball Tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFLSUTEX2X",
+   "title": "LSU to Beat Texas in Regular Season and National Championship",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBSUM",
+   "title": "Summit League Conference Tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFTOTALFG",
+   "title": "College Football Total Field Goals",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFCONFMATCHUP",
+   "title": "College Football Conference Championship Matchup",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFCUSA",
+   "title": "Conference USA Champion",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAFNEXTCOACH",
+   "title": "College Football Next Coach",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAABBHR",
+   "title": "College Baseball Homeruns",
+   "category": "Sports",
+   "tags": [
+    "Baseball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFFINALIST",
+   "title": "College Football Finalist",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAMBSECQUAL",
+   "title": "Men's College Basketball SEC Championship Qualifiers",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBUSA",
+   "title": "Conference USA Conference Tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBAPANY",
+   "title": "Men's College Basketball AP Rank Anytime in Season",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFMWCQUAL",
+   "title": "College Football Mountain West Conference Championship Qualifiers",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAFTEAMTO",
+   "title": "College Football Team Total Forced Turnovers",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAF1Q",
+   "title": "College Football 1st Quarter Winner",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBAPRANK",
+   "title": "Men's College Basketball AP Poll",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAASBGAME",
+   "title": "College Softball Game",
+   "category": "Sports",
+   "tags": [
+    "Baseball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBBIG12REGTOP",
+   "title": "Men's College Basketball Big 12 Regular Season Top Finishers",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFACCLEADER",
+   "title": "College Football ACC Stats Leaders",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAABACKPAYWOMEN",
+   "title": "Will women get a bigger share of House settlement back pay?",
+   "category": "Politics",
+   "tags": [
+    "Lawsuits & rulings",
+    "SCOTUS & courts"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAWB2H",
+   "title": "Women's College Basketball 2nd Half Winner",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFTOPCFPPOLL",
+   "title": "College Football CFP Poll",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBAMER",
+   "title": "American Conference Tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFPAC10",
+   "title": "Pac-10 Champion",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAFBIGTENLEADER",
+   "title": "College Football Big Ten Stats Leaders",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAMBBIG10",
+   "title": "Big Ten Conference Tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAWBCONFSTREAK",
+   "title": "Women's College Basketball Conference Championship Streak",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFTEAMRECYDS",
+   "title": "College Football Team Receiving Yards",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMPAC12",
+   "title": "PAC-12 MEN'S BASKETBALL TOURNAMENT",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBCBC",
+   "title": "Men's College Basketball Crown Winner",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAF1HFT",
+   "title": "College Football 1st Half Fulltime Result",
+   "category": "Sports",
+   "tags": null,
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBWINMARGIN",
+   "title": "Men's College Basketball Winning Margin",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFTOPSEED",
+   "title": "College Football Playoff Top Seed",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBWAC",
+   "title": "Western Athletic Conference Tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAALAXFINAL",
+   "title": "College Lacrosse National Championship",
+   "category": "Sports",
+   "tags": [
+    "Lacrosse"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAFCOACHLEAVE",
+   "title": "College Football Coach Out By",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFB12QUAL",
+   "title": "College Football Big 12 Championship Qualifiers",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAFQHIGHSCORE",
+   "title": "College Football Highest Scoring Quarter",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFAACQUAL",
+   "title": "College Football American Athletic Conference Championship Qualifiers",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFUNDEFEATEDHOME",
+   "title": "College Football Teams to go Undefeated at Home",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFPAC12QUAL",
+   "title": "College Football Pac-12 Championship Qualifiers",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAMB2HTOTAL",
+   "title": "Men's College Basketball 2nd Half Total",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAWB2HTEAMTOTAL",
+   "title": "Women's College Basketball 2nd Half Team Total",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBACCQUAL",
+   "title": "Men's College Basketball ACC Championship Qualifiers",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAWB2QTOTAL",
+   "title": "Women's College Basketball 2nd Quarter Total",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAANIT",
+   "title": "NIT Champion",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAMSOCCER",
+   "title": "Mens College Soccer",
+   "category": "Sports",
+   "tags": [
+    "Soccer"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBBIGEASTREG",
+   "title": "Men's College Basketball Big East Regular Season Champion",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAF2H",
+   "title": "College Football 2nd Half Winner",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFDELAY",
+   "title": "College Football Weather Delay",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBBIGEASTREGTOP",
+   "title": "Men's College Basketball Big East Regular Season Top Finishers",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFPAC12",
+   "title": "Pac-12 Champion",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXMARMADSEED",
+   "title": "Men's College Basketball Tournament Seeds",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAF4Q",
+   "title": "College Football 4th Quarter Winner",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFSF",
+   "title": "College Football Playoff Semifinals Qualifiers",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFCOTW",
+   "title": "College Football Coach of the Week",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFCSGAME",
+   "title": "College Football FCS Game",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAWB1H",
+   "title": "Women's College Basketball 1st Half Winner",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBSPREAD",
+   "title": "Men's College Basketball Spread",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAWBBIGTEN",
+   "title": "Women's College Basketball Big Ten Conference Tournament Champion",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFACCAWARD",
+   "title": "College Football ACC Award Winner",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBPE16CHAMP",
+   "title": "Players Era 16 Champ to Win National Championship",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAWB2QSPREAD",
+   "title": "Women's College Basketball 2nd Quarter Spread",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFB10QUAL",
+   "title": "College Football Big Ten Championship Qualifiers",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAFBIGTENWINS",
+   "title": "College Football Big Ten Teams to Win",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAFPREPACK2ML",
+   "title": "MVE NCAAF Pre Pack",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMWRESTLING149",
+   "title": "College Wrestling National Champion: 149-Pound Weight Class",
+   "category": "Sports",
+   "tags": [
+    "MMA"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAABSEC",
+   "title": "SEC Men's Basketball Tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBCONFLEADER",
+   "title": "Men's College Basketball Conference Stat Leader",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAF2PT",
+   "title": "College Football 2-Point Conversion",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBHL",
+   "title": "Horizon League conference tournament winner",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBAPCHURN",
+   "title": "Men's College Basketball Teams to be Ranked #1",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFBB12",
+   "title": "Big 12 Champion",
+   "category": "Sports",
+   "tags": null,
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAFH2HWINS",
+   "title": "College Football Head-to-Head Regular Season Wins",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFMAC",
+   "title": "MAC Champion",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAMB1HTOTAL",
+   "title": "Men's College Basketball 1st Half Total",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAABBPLAYOFFS",
+   "title": "College Baseball Playoff Qualifiers",
+   "category": "Sports",
+   "tags": [
+    "Baseball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAWBNIT",
+   "title": "Women's NIT Tournament Champion",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFTFUT",
+   "title": "Team to Make the College Football Playoffs before 2030",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBSUN",
+   "title": "Atlantic Sun Conference Tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAWBH",
+   "title": "NCAA Women's Basketball Half Winners",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "one_off"
+  },
+  {
+   "ticker": "KXNCAAFBIG12LEADER",
+   "title": "College Football Big 12 Stats Leaders",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAFTEAMRECTD",
+   "title": "College Football Team Receiving Touchdowns",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAWBAPRANK",
+   "title": "Women's College Basketball AP Poll",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAF2QBTTS",
+   "title": "College Football Both Teams to Score in 2nd Quarter",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMENTION",
+   "title": "NCAA Mention",
+   "category": "Mentions",
+   "tags": [
+    "Sports"
+   ],
+   "frequency": "one_off"
+  },
+  {
+   "ticker": "KXNCAAMWRESTLING197",
+   "title": "College Wrestling National Champion: 197-Pound Weight Class",
+   "category": "Sports",
+   "tags": [
+    "MMA"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAMBSGP",
+   "title": "College Basketball Same Game Parlay",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAWBSEC",
+   "title": "Women's College Basketball SEC Conference Tournament Champion",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMB1H",
+   "title": "Men's College Basketball 1st Half Winner",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBNEC",
+   "title": "Northeast Conference Tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFPREPACKSGP",
+   "title": "MVE NCAAF Pre Pack",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFMACQUAL",
+   "title": "College Football Mid-American Conference Championship Qualifiers",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAFIVY",
+   "title": "Ivy League Champion",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAFTOTAL",
+   "title": "College Football Total Points",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFDRAFTDECLARE",
+   "title": "Players to Declare for the NFL Draft",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFAPRANK",
+   "title": "College Football AP Rank",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBBIGEASTQUAL",
+   "title": "Men's College Basketball Big East Championship Qualifiers",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMACC",
+   "title": "ACC MEN'S BASKETBALL TOURNAMENT",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFBIGTENAWARD",
+   "title": "College Football Big Ten Award Winner",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAABBCONF",
+   "title": "College Baseball Conference Tournament",
+   "category": "Sports",
+   "tags": [
+    "Baseball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBEARLYTOURNEY",
+   "title": "NCAAMB Early Season Tournaments",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAF1QTOTAL",
+   "title": "College Football 1st Quarter Total",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMWRESTLING133",
+   "title": "College Wrestling National Champion: 133-Pound Weight Class",
+   "category": "Sports",
+   "tags": [
+    "MMA"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAABASEBALL",
+   "title": "College Baseball Champion",
+   "category": "Sports",
+   "tags": [
+    "Baseball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFEQBTTS",
+   "title": "College Football Both Teams to Score in Every Quarter",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMB1HSPREAD",
+   "title": "Men's College Basketball 1st Half Spread",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFACCQUAL",
+   "title": "College Football ACC Championship Qualifiers",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "annual"
+  },
+  {
+   "ticker": "KXNCAAWBBIG12",
+   "title": "Women's College Basketball Big 12 Conference Tournament Champion",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBBIGTENQUAL",
+   "title": "Men's College Basketball Big Ten Championship Qualifiers",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBBSKY",
+   "title": "Big Sky Conference Tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAFJOINCONF",
+   "title": "College Football Join Conference",
+   "category": "Sports",
+   "tags": [
+    "Football"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXWMARMADSEED",
+   "title": "Women's College Basketball Tournament Seeds",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "annual"
+  }
+ ],
+ "kalshi_ncaab_player_prop_series": [
+  {
+   "ticker": "KXNCAAMBTEAMMOSTPTS",
+   "title": "College Basketball Team with the Most Points Scored",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAWBBIGEAST",
+   "title": "Women's College Basketball Big East Conference Tournament Champion",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAABBIGEAST",
+   "title": "Big East Men's Basketball Tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBBIGEAST",
+   "title": "Big East Conference Tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBIGEAST",
+   "title": "Big East Men's basketball tournament",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBBIGEASTREG",
+   "title": "Men's College Basketball Big East Regular Season Champion",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBBIGEASTREGTOP",
+   "title": "Men's College Basketball Big East Regular Season Top Finishers",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  },
+  {
+   "ticker": "KXNCAAMBBIGEASTQUAL",
+   "title": "Men's College Basketball Big East Championship Qualifiers",
+   "category": "Sports",
+   "tags": [
+    "Basketball"
+   ],
+   "frequency": "custom"
+  }
+ ]
+}

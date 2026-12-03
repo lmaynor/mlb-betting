@@ -1,0 +1,574 @@
+{
+ "taxonomy": "SHARD_TAXONOMY v1.0",
+ "run_type": "HISTORICAL_DIAGNOSIS_ONLY",
+ "family": "MOD-NHL-GL-v1 goals-engine rates baseline (engine_p_ml) vs closing consensus (mkt_p_ml)",
+ "note_dc": "Dixon-Coles full spec PERMANENTLY KILLED per RUL-20261202-E; not graded by shards.",
+ "team_schedule_join_rate": 1.0,
+ "pooled": {
+  "n_rows": 1394,
+  "n_games": 1394,
+  "ll_model": 0.6812166986036032,
+  "ll_baseline": 0.680779580648076,
+  "paired_ll_gain": -0.0004371179555273358,
+  "paired_ll_se_cluster": 0.002952193221934102,
+  "z_cluster": -0.14806549662117374,
+  "p_raw": 0.882291078965018,
+  "ece": 0.022951342601788147,
+  "slope": 0.8865280976893606,
+  "slope_consensus": 0.8774775859915976,
+  "bias_pp": 0.5408284769582855,
+  "bias_se_cluster": 0.013236604710170977,
+  "blend_uplift_vs_baseline": {
+   "0.10": {
+    "uplift": 0.0005081520443409167,
+    "uplift_se_cluster": 0.00030214997879574024,
+    "uplift_lb95": -8.406191409873417e-05
+   },
+   "0.15": {
+    "uplift": 0.0007147357895129232,
+    "uplift_se_cluster": 0.0004522367007311116,
+    "uplift_lb95": -0.0001716481439200555
+   },
+   "0.20": {
+    "uplift": 0.0008900211581336481,
+    "uplift_se_cluster": 0.0006017379397670723,
+    "uplift_lb95": -0.0002893852038098137
+   },
+   "0.25": {
+    "uplift": 0.0010342469828419634,
+    "uplift_se_cluster": 0.0007507058274191414,
+    "uplift_lb95": -0.0004371364388995537
+   }
+  }
+ },
+ "axes": {
+  "A1": {
+   "buckets": [
+    {
+     "n_rows": 427,
+     "n_games": 427,
+     "ll_model": 0.6902931620643457,
+     "ll_baseline": 0.6790041840965128,
+     "paired_ll_gain": -0.011288977967832752,
+     "paired_ll_se_cluster": 0.005336553074050997,
+     "z_cluster": -2.115406295259282,
+     "p_raw": 0.03439533371627612,
+     "ece": 0.05752789763864276,
+     "slope": 0.6883488817021274,
+     "slope_consensus": 1.119281021278954,
+     "bias_pp": 3.691287574594736,
+     "bias_se_cluster": 0.02408798051412422,
+     "blend_uplift_vs_baseline": {
+      "0.10": {
+       "uplift": -0.0005770537238121257,
+       "uplift_se_cluster": 0.0005395108931614892,
+       "uplift_lb95": -0.0016344950744086443
+      },
+      "0.15": {
+       "uplift": -0.000912050657962226,
+       "uplift_se_cluster": 0.0008081536718171535,
+       "uplift_lb95": -0.002496031854723847
+      },
+      "0.20": {
+       "uplift": -0.001277846043029134,
+       "uplift_se_cluster": 0.0010761612254205416,
+       "uplift_lb95": -0.0033871220448533955
+      },
+      "0.25": {
+       "uplift": -0.0016743302676679602,
+       "uplift_se_cluster": 0.0013436105725599151,
+       "uplift_lb95": -0.004307806989885393
+      }
+     },
+     "axis": "A1",
+     "bucket": "CONFIRMED_STARTER",
+     "status": "EVALUATED",
+     "q_bh": 0.275162669730209
+    },
+    {
+     "n_rows": 947,
+     "n_games": 947,
+     "ll_model": 0.6772178615953931,
+     "ll_baseline": 0.6812439283122957,
+     "paired_ll_gain": 0.004026066716902582,
+     "paired_ll_se_cluster": 0.0035467970273347785,
+     "z_cluster": 1.1351274645473433,
+     "p_raw": 0.25632191563633966,
+     "ece": 0.02876455648571421,
+     "slope": 0.9768948447948238,
+     "slope_consensus": 0.7878743286552393,
+     "bias_pp": -1.1025513767904351,
+     "bias_se_cluster": 0.01599406260572356,
+     "blend_uplift_vs_baseline": {
+      "0.10": {
+       "uplift": 0.0009462589975084292,
+       "uplift_se_cluster": 0.000364579869307584,
+       "uplift_lb95": 0.00023168245366556462
+      },
+      "0.15": {
+       "uplift": 0.0013722388628906877,
+       "uplift_se_cluster": 0.000545530229840099,
+       "uplift_lb95": 0.0003029996124040938
+      },
+      "0.20": {
+       "uplift": 0.0017672064075895434,
+       "uplift_se_cluster": 0.0007256809283461393,
+       "uplift_lb95": 0.0003448717880311105
+      },
+      "0.25": {
+       "uplift": 0.0021314420802628097,
+       "uplift_se_cluster": 0.0009050979421255613,
+       "uplift_lb95": 0.00035745011369670964
+      }
+     },
+     "axis": "A1",
+     "bucket": "BACKUP_STARTING",
+     "status": "EVALUATED",
+     "q_bh": 0.9105770226197066
+    },
+    {
+     "n_rows": 20,
+     "n_games": 20,
+     "ll_model": 0.6767791360554971,
+     "ll_baseline": 0.6966974351231338,
+     "paired_ll_gain": 0.019918299067636674,
+     "paired_ll_se_cluster": 0.03230175744188307,
+     "z_cluster": 0.616632054880402,
+     "p_raw": 0.537477446429919,
+     "ece": 0.14837148865172192,
+     "slope": NaN,
+     "slope_consensus": NaN,
+     "bias_pp": 11.092562817421996,
+     "bias_se_cluster": 0.11011708576576591,
+     "blend_uplift_vs_baseline": {
+      "0.10": {
+       "uplift": 0.0029329309619266553,
+       "uplift_se_cluster": 0.0034237136212238906,
+       "uplift_lb95": -0.0037775477356721703
+      },
+      "0.15": {
+       "uplift": 0.004313855918670201,
+       "uplift_se_cluster": 0.005111735286306125,
+       "uplift_lb95": -0.005705145242489804
+      },
+      "0.20": {
+       "uplift": 0.0056392643412224025,
+       "uplift_se_cluster": 0.006785225779264154,
+       "uplift_lb95": -0.007659778186135339
+      },
+      "0.25": {
+       "uplift": 0.006910183418351748,
+       "uplift_se_cluster": 0.008445156017015124,
+       "uplift_lb95": -0.009642322374997894
+      }
+     },
+     "axis": "A1",
+     "bucket": "UNCONFIRMED",
+     "status": "THIN",
+     "q_bh": null
+    }
+   ],
+   "wald_W": 5.712585847248107,
+   "p_axis_het": 0.016843710681633373,
+   "p_axis_het_holm": 0.05053113204490012
+  },
+  "D3": {
+   "buckets": [
+    {
+     "n_rows": 329,
+     "n_games": 329,
+     "ll_model": 0.688048582590354,
+     "ll_baseline": 0.6841816725360061,
+     "paired_ll_gain": -0.0038669100543478633,
+     "paired_ll_se_cluster": 0.006655711276644185,
+     "z_cluster": -0.580991256023588,
+     "p_raw": 0.5612463467283368,
+     "ece": 0.058472420623804214,
+     "slope": 0.5783255270452555,
+     "slope_consensus": 0.7027654816374891,
+     "bias_pp": -0.7669933098425074,
+     "bias_se_cluster": 0.027459897303773236,
+     "blend_uplift_vs_baseline": {
+      "0.10": {
+       "uplift": 0.0002716902345611374,
+       "uplift_se_cluster": 0.0006776937588540449,
+       "uplift_lb95": -0.0010565895327927905
+      },
+      "0.15": {
+       "uplift": 0.00035132056282162494,
+       "uplift_se_cluster": 0.0010145740826815626,
+       "uplift_lb95": -0.001637244639234238
+      },
+      "0.20": {
+       "uplift": 0.00039384328906801074,
+       "uplift_se_cluster": 0.0013503076270766862,
+       "uplift_lb95": -0.002252759660002294
+      },
+      "0.25": {
+       "uplift": 0.00039949505117565603,
+       "uplift_se_cluster": 0.0016850128042415712,
+       "uplift_lb95": -0.0029031300451378235
+      }
+     },
+     "axis": "D3",
+     "bucket": "EARLY",
+     "status": "EVALUATED",
+     "q_bh": 0.9105770226197066
+    },
+    {
+     "n_rows": 670,
+     "n_games": 670,
+     "ll_model": 0.683145404849682,
+     "ll_baseline": 0.6821988543857672,
+     "paired_ll_gain": -0.0009465504639146769,
+     "paired_ll_se_cluster": 0.0039398435559257665,
+     "z_cluster": -0.24025077404177808,
+     "p_raw": 0.8101358540861667,
+     "ece": 0.02824834147060752,
+     "slope": 0.8344280868573879,
+     "slope_consensus": 0.845376711076075,
+     "bias_pp": 0.29180705438408905,
+     "bias_se_cluster": 0.019139975745556245,
+     "blend_uplift_vs_baseline": {
+      "0.10": {
+       "uplift": 0.0003754576247332841,
+       "uplift_se_cluster": 0.0004004249180768477,
+       "uplift_lb95": -0.00040937521469733734
+      },
+      "0.15": {
+       "uplift": 0.0005231074816232258,
+       "uplift_se_cluster": 0.0005995839287193703,
+       "uplift_lb95": -0.0006520770186667401
+      },
+      "0.20": {
+       "uplift": 0.000644280028818995,
+       "uplift_se_cluster": 0.0007981345040347754,
+       "uplift_lb95": -0.0009200635990891648
+      },
+      "0.25": {
+       "uplift": 0.000739130118344067,
+       "uplift_se_cluster": 0.0009961428175016337,
+       "uplift_lb95": -0.001213309803959135
+      }
+     },
+     "axis": "D3",
+     "bucket": "MID",
+     "status": "EVALUATED",
+     "q_bh": 0.9270729777311119
+    },
+    {
+     "n_rows": 395,
+     "n_games": 395,
+     "ll_model": 0.6722548681820494,
+     "ll_baseline": 0.6755385638496398,
+     "paired_ll_gain": 0.0032836956675903147,
+     "paired_ll_se_cluster": 0.005767327035462697,
+     "z_cluster": 0.5693617940163979,
+     "p_raw": 0.5691106391373166,
+     "ece": 0.04014986438020587,
+     "slope": 1.286541964919659,
+     "slope_consensus": 1.072238597675922,
+     "bias_pp": 2.052518909824545,
+     "bias_se_cluster": 0.024641671020511055,
+     "blend_uplift_vs_baseline": {
+      "0.10": {
+       "uplift": 0.0009301803900489198,
+       "uplift_se_cluster": 0.0005985122273359342,
+       "uplift_lb95": -0.00024290357552951114
+      },
+      "0.15": {
+       "uplift": 0.0013424688929750358,
+       "uplift_se_cluster": 0.0008951257800214533,
+       "uplift_lb95": -0.0004119776358670127
+      },
+      "0.20": {
+       "uplift": 0.0017201200836106409,
+       "uplift_se_cluster": 0.001190127753506305,
+       "uplift_lb95": -0.0006125303132617165
+      },
+      "0.25": {
+       "uplift": 0.0020635170707705855,
+       "uplift_se_cluster": 0.0014836244754428739,
+       "uplift_lb95": -0.000844386901097447
+      }
+     },
+     "axis": "D3",
+     "bucket": "LATE_POST",
+     "status": "EVALUATED",
+     "q_bh": 0.9105770226197066
+    }
+   ],
+   "wald_W": 0.6984705641730625,
+   "p_axis_het": 0.7052271834253652,
+   "p_axis_het_holm": 1.0
+  },
+  "C1": {
+   "buckets": [
+    {
+     "n_rows": 502,
+     "n_games": 502,
+     "ll_model": 0.6892200972638604,
+     "ll_baseline": 0.6893120570351867,
+     "paired_ll_gain": 9.195977132630542e-05,
+     "paired_ll_se_cluster": 0.0013522544072358865,
+     "z_cluster": 0.06800478581118354,
+     "p_raw": 0.9457818245799519,
+     "ece": 0.06527898435202995,
+     "slope": 0.569320380393561,
+     "slope_consensus": 0.5647391047952722,
+     "bias_pp": -0.30943541182867984,
+     "bias_se_cluster": 0.02224320597210898,
+     "blend_uplift_vs_baseline": {
+      "0.10": {
+       "uplift": 5.0436991801365675e-05,
+       "uplift_se_cluster": 0.00013533193369158613,
+       "uplift_lb95": -0.00021481359823414314
+      },
+      "0.15": {
+       "uplift": 7.22144777356885e-05,
+       "uplift_se_cluster": 0.0002029822687264469,
+       "uplift_lb95": -0.00032563076896814744
+      },
+      "0.20": {
+       "uplift": 9.169898466555213e-05,
+       "uplift_se_cluster": 0.0002706232452534208,
+       "uplift_lb95": -0.00043872257603115263
+      },
+      "0.25": {
+       "uplift": 0.00010889119880610965,
+       "uplift_se_cluster": 0.00033825565935477584,
+       "uplift_lb95": -0.0005540898935292509
+      }
+     },
+     "axis": "C1",
+     "bucket": "DEAD_ZONE",
+     "status": "EVALUATED",
+     "q_bh": 0.9457818245799519
+    },
+    {
+     "n_rows": 533,
+     "n_games": 533,
+     "ll_model": 0.6778973725057357,
+     "ll_baseline": 0.6757060511906322,
+     "paired_ll_gain": -0.002191321315103349,
+     "paired_ll_se_cluster": 0.003691959370247221,
+     "z_cluster": -0.5935388489815948,
+     "p_raw": 0.5528205917846825,
+     "ece": 0.05523417645067219,
+     "slope": 1.0307444872335763,
+     "slope_consensus": 1.1221822210052175,
+     "bias_pp": 2.0316381044329264,
+     "bias_se_cluster": 0.021337392886849733,
+     "blend_uplift_vs_baseline": {
+      "0.10": {
+       "uplift": 0.00010754596055305539,
+       "uplift_se_cluster": 0.00037016530318997453,
+       "uplift_lb95": -0.0006179780336992947
+      },
+      "0.15": {
+       "uplift": 0.00013400313492610626,
+       "uplift_se_cluster": 0.0005550765638241247,
+       "uplift_lb95": -0.0009539469301691782
+      },
+      "0.20": {
+       "uplift": 0.00014227938903667883,
+       "uplift_se_cluster": 0.0007398879694122969,
+       "uplift_lb95": -0.001307901031011423
+      },
+      "0.25": {
+       "uplift": 0.00013239335798842335,
+       "uplift_se_cluster": 0.0009246102584926402,
+       "uplift_lb95": -0.0016798427486571514
+      }
+     },
+     "axis": "C1",
+     "bucket": "MODERATE_EDGE",
+     "status": "EVALUATED",
+     "q_bh": 0.9105770226197066
+    },
+    {
+     "n_rows": 268,
+     "n_games": 268,
+     "ll_model": 0.6671112800501102,
+     "ll_baseline": 0.6648557637273436,
+     "paired_ll_gain": -0.0022555163227666705,
+     "paired_ll_se_cluster": 0.009441549139099085,
+     "z_cluster": -0.23889261068675563,
+     "p_raw": 0.8111888555147229,
+     "ece": 0.03853551530722092,
+     "slope": 1.3688537513073398,
+     "slope_consensus": 1.376192514230791,
+     "bias_pp": -1.17383444036463,
+     "bias_se_cluster": 0.029792190147905517,
+     "blend_uplift_vs_baseline": {
+      "0.10": {
+       "uplift": 0.0008486128356517916,
+       "uplift_se_cluster": 0.0009514975170811114,
+       "uplift_lb95": -0.0010163222978271866
+      },
+      "0.15": {
+       "uplift": 0.0011822653753385236,
+       "uplift_se_cluster": 0.0014259900246407023,
+       "uplift_lb95": -0.001612675072957253
+      },
+      "0.20": {
+       "uplift": 0.0014558044576757228,
+       "uplift_se_cluster": 0.0018997490606822934,
+       "uplift_lb95": -0.0022677037012615725
+      },
+      "0.25": {
+       "uplift": 0.0016694372607312222,
+       "uplift_se_cluster": 0.0023728515823880085,
+       "uplift_lb95": -0.002981351840749274
+      }
+     },
+     "axis": "C1",
+     "bucket": "LARGE_DISAGREE",
+     "status": "EVALUATED",
+     "q_bh": 0.9270729777311119
+    },
+    {
+     "n_rows": 91,
+     "n_games": 91,
+     "ll_model": 0.6980490816261363,
+     "ll_baseline": 0.7103232178925172,
+     "paired_ll_gain": 0.012274136266380686,
+     "paired_ll_se_cluster": 0.027520705957326422,
+     "z_cluster": 0.4459964175851066,
+     "p_raw": 0.6555998336757041,
+     "ece": 0.10271619923154778,
+     "slope": 0.25261401515291837,
+     "slope_consensus": 0.34294528952372405,
+     "bias_pp": 1.5491867469540521,
+     "bias_se_cluster": 0.052924030202457895,
+     "blend_uplift_vs_baseline": {
+      "0.10": {
+       "uplift": 0.00437686091206037,
+       "uplift_se_cluster": 0.0028698507649509344,
+       "uplift_lb95": -0.0012480465872434614
+      },
+      "0.15": {
+       "uplift": 0.006283727815949013,
+       "uplift_se_cluster": 0.004288721335585058,
+       "uplift_lb95": -0.002122166001797701
+      },
+      "0.20": {
+       "uplift": 0.008007319726621479,
+       "uplift_se_cluster": 0.005698026828803289,
+       "uplift_lb95": -0.0031608128578329685
+      },
+      "0.25": {
+       "uplift": 0.00955057216040915,
+       "uplift_se_cluster": 0.00709856939419477,
+       "uplift_lb95": -0.004362623852212599
+      }
+     },
+     "axis": "C1",
+     "bucket": "EXTREME_DIVERGE",
+     "status": "THIN",
+     "q_bh": null
+    }
+   ],
+   "wald_W": 0.38478716324841833,
+   "p_axis_het": 0.8249821067882221,
+   "p_axis_het_holm": 1.0
+  },
+  "E3": {
+   "status": "NOT GRADEABLE ON THIS BANK",
+   "reason": "Graded rows are closing-line grades (HF closing file); the bank carries no eval_ts or open-price engine rows, so time-to-tip cannot vary. No eval timestamps were fabricated.",
+   "buckets": [],
+   "p_axis_het": null
+  }
+ },
+ "pass_bar": [
+  {
+   "axis": "A1",
+   "bucket": "CONFIRMED_STARTER",
+   "axis_het_holm_le_0.05": false,
+   "n_games_ge_200": true,
+   "paired_ll_gain_ge_0.0030": false,
+   "z_cluster_ge_2.50": false,
+   "slope_ge_0.85_slope_consensus": false,
+   "positive_blend_uplift_w_0.10_0.25": false,
+   "ALL": false
+  },
+  {
+   "axis": "A1",
+   "bucket": "BACKUP_STARTING",
+   "axis_het_holm_le_0.05": false,
+   "n_games_ge_200": true,
+   "paired_ll_gain_ge_0.0030": true,
+   "z_cluster_ge_2.50": false,
+   "slope_ge_0.85_slope_consensus": true,
+   "positive_blend_uplift_w_0.10_0.25": true,
+   "ALL": false
+  },
+  {
+   "axis": "D3",
+   "bucket": "EARLY",
+   "axis_het_holm_le_0.05": false,
+   "n_games_ge_200": true,
+   "paired_ll_gain_ge_0.0030": false,
+   "z_cluster_ge_2.50": false,
+   "slope_ge_0.85_slope_consensus": false,
+   "positive_blend_uplift_w_0.10_0.25": true,
+   "ALL": false
+  },
+  {
+   "axis": "D3",
+   "bucket": "MID",
+   "axis_het_holm_le_0.05": false,
+   "n_games_ge_200": true,
+   "paired_ll_gain_ge_0.0030": false,
+   "z_cluster_ge_2.50": false,
+   "slope_ge_0.85_slope_consensus": true,
+   "positive_blend_uplift_w_0.10_0.25": true,
+   "ALL": false
+  },
+  {
+   "axis": "D3",
+   "bucket": "LATE_POST",
+   "axis_het_holm_le_0.05": false,
+   "n_games_ge_200": true,
+   "paired_ll_gain_ge_0.0030": true,
+   "z_cluster_ge_2.50": false,
+   "slope_ge_0.85_slope_consensus": true,
+   "positive_blend_uplift_w_0.10_0.25": true,
+   "ALL": false
+  },
+  {
+   "axis": "C1",
+   "bucket": "DEAD_ZONE",
+   "axis_het_holm_le_0.05": false,
+   "n_games_ge_200": true,
+   "paired_ll_gain_ge_0.0030": false,
+   "z_cluster_ge_2.50": false,
+   "slope_ge_0.85_slope_consensus": true,
+   "positive_blend_uplift_w_0.10_0.25": true,
+   "ALL": false
+  },
+  {
+   "axis": "C1",
+   "bucket": "MODERATE_EDGE",
+   "axis_het_holm_le_0.05": false,
+   "n_games_ge_200": true,
+   "paired_ll_gain_ge_0.0030": false,
+   "z_cluster_ge_2.50": false,
+   "slope_ge_0.85_slope_consensus": true,
+   "positive_blend_uplift_w_0.10_0.25": true,
+   "ALL": false
+  },
+  {
+   "axis": "C1",
+   "bucket": "LARGE_DISAGREE",
+   "axis_het_holm_le_0.05": false,
+   "n_games_ge_200": true,
+   "paired_ll_gain_ge_0.0030": false,
+   "z_cluster_ge_2.50": false,
+   "slope_ge_0.85_slope_consensus": true,
+   "positive_blend_uplift_w_0.10_0.25": true,
+   "ALL": false
+  }
+ ],
+ "verdict_pass": false
+}
