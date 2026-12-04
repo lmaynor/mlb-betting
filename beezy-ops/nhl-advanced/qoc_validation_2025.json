@@ -1,0 +1,19 @@
+{
+ "season": "2025-26",
+ "games_processed": 1312,
+ "games_missing": [],
+ "skaters": 940,
+ "xgf_filled_league_mean": {
+  "5v5": 0,
+  "all": 0
+ },
+ "games_full_coverage_within_5s": 1312,
+ "games_total": 1312,
+ "worst_shortfall_sec": 0.0,
+ "toi_recon_n": 929,
+ "toi_recon_median_pct_diff": -0.4220068771491091,
+ "toi_recon_within_2pct": 0.8493003229278795,
+ "toi_recon_within_5pct": 0.9978471474703983,
+ "qoc_flavor_corr_5v5": 0.47961042658750364,
+ "qot_flavor_corr_5v5": 0.25073613902442227
+}

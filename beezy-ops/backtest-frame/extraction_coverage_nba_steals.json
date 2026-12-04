@@ -1,0 +1,39 @@
+{
+ "nba_duck_games_with_dates": 112345,
+ "nba_convention": {
+  "steals_close_n": 799673,
+  "steals_close_mins_median": -19.55,
+  "steals_close_mins_p10": -435.5799999999998,
+  "steals_close_mins_p90": 1.6166666666666667,
+  "steals_close_within_pm30": 0.5800871106064603,
+  "steals_close_before_m30": 0.4199128893935396,
+  "steals_open_n": 154454,
+  "steals_open_mins_median": -991.9166666666666,
+  "steals_open_mins_p10": -1666.8166666666666,
+  "steals_open_mins_p90": -47.516666666666666,
+  "steals_open_within_pm30": 0.06364354435624846,
+  "steals_open_before_m30": 0.9363564556437516,
+  "steals_close_is_main_true": 1.0
+ },
+ "nba_steals": {
+  "library_rows_span": 954127,
+  "close_rows": 799644,
+  "player_games_priced": 77192,
+  "rungs_priced": 81442,
+  "joined_player_games": 64272,
+  "ambiguous": 2533,
+  "unmatched": 10429,
+  "join_rate": 0.8326251425018136,
+  "k3_rungs": 48915,
+  "outcome_available": true
+ },
+ "external_crosscheck": {
+  "external_sample_files_found": [
+   "/home/hatch/workspace/beezy/cbb-odds-backfill/cbb_closing_lines_pilot.parquet",
+   "/home/hatch/workspace/beezy/cbb-odds-backfill/cbb_closing_lines_pilot.csv",
+   "/home/hatch/workspace/beezy/cbb-odds-backfill/extraction_stats.json"
+  ],
+  "spot_check_done": false,
+  "note": "files present but not in a documented schema; not consumed"
+ }
+}

@@ -1,0 +1,662 @@
+{
+ "nba_points": {
+  "n": 33690,
+  "seasons": [
+   2023,
+   2024
+  ],
+  "ll_cons": 0.691565,
+  "ll_model": 0.691477,
+  "gain": 8.7e-05,
+  "paired_SE": 0.00036,
+  "ci": [
+   -0.000629,
+   0.000788
+  ],
+  "ece_model": 0.01104,
+  "ece_cons": 0.014339,
+  "slope": 1.1073,
+  "bias_pp": -0.335,
+  "blend": {
+   "best_w": 0.4,
+   "gain": 0.000551,
+   "ci_lo": 0.000264,
+   "ci_hi": 0.000831,
+   "lb_above_zero": true
+  },
+  "roi": null,
+  "build_published": {
+   "ll_model": 0.69148,
+   "ll_panel": 0.69156,
+   "paired_diff_model_minus_panel": -9e-05,
+   "paired_SE": 0.00036,
+   "ece_model": 0.0011,
+   "slope": 1.109,
+   "bias_pp": -0.34,
+   "blend_gain_at_w0.40": 0.00055,
+   "blend_SE": 0.00014
+  },
+  "reconciliation": "Frame numbers reproduce the build's pooled holdout almost exactly (same rows, same shipped p_cal, same POWER-devigged panel). ROI is null: panel_lines_points.parquet carries only the consensus probability p_panel, no per-book odds, so no best or median decimal odds exist to settle the uniform fire rule. CLV is forward-only: no historical Kalshi entry or close columns.",
+  "verdict": "BLEND-ONLY"
+ },
+ "nba_combos": {
+  "n": 32698,
+  "seasons": [
+   2023,
+   2024
+  ],
+  "ll_cons": 0.692476,
+  "ll_model": 0.690839,
+  "gain": 0.001637,
+  "paired_SE": 0.000486,
+  "ci": [
+   0.000688,
+   0.002509
+  ],
+  "ece_model": 0.009906,
+  "ece_cons": 0.011975,
+  "slope": 0.8107,
+  "bias_pp": 0.161,
+  "blend": {
+   "best_w": 0.4,
+   "gain": 0.001544,
+   "ci_lo": 0.001166,
+   "ci_hi": 0.001889,
+   "lb_above_zero": true
+  },
+  "roi": null,
+  "build_published": {
+   "ll_model_copula": 0.69082,
+   "ll_model_independence": 0.69084,
+   "ll_panel": 0.69248,
+   "paired_diff_copula": -0.00166,
+   "paired_SE": 0.00049,
+   "ece_model": 0.0009,
+   "slope_copula": 0.812,
+   "bias_pp": 0.16,
+   "copula_vs_independence_gain": 2.4e-05
+  },
+  "reconciliation": "Headline column is p_ind (independence ships; the copula was killed in the build). Frame LL for p_ind is 0.69084 and for p_cop 0.69082, matching the build's 0.69084 and 0.69082; the build's published head-on numbers (paired -0.00166, slope 0.812) were computed on the copula column, so small differences vs the p_ind headline are the shipped-column choice, stated here per conventions. ROI is null: panel_lines_pra.parquet carries only the consensus probability, no per-book odds. CLV is forward-only.",
+  "verdict": "BLEND-ONLY"
+ },
+ "nba_rebounds": {
+  "n": 29743,
+  "seasons": [
+   2024,
+   2025
+  ],
+  "ll_cons": 0.685705,
+  "ll_model": 0.689194,
+  "gain": -0.003489,
+  "paired_SE": 0.000661,
+  "ci": [
+   -0.004753,
+   -0.002178
+  ],
+  "ece_model": 0.009757,
+  "ece_cons": 0.019274,
+  "slope": 0.9036,
+  "bias_pp": 0.083,
+  "blend": {
+   "best_w": 0.25,
+   "gain": 0.000354,
+   "ci_lo": 3.5e-05,
+   "ci_hi": 0.000689,
+   "lb_above_zero": true
+  },
+  "roi": {
+   "n_fires": 13113,
+   "roi_best": 0.0373,
+   "ci_best": [
+    0.0143,
+    0.0609
+   ],
+   "roi_med": null,
+   "ci_med": null,
+   "n_med": 0,
+   "join_retained": 24376,
+   "join_rate": 0.7979
+  },
+  "build_published": {
+   "vs_stacke_fold2": {
+    "ll_model": 0.68917,
+    "ll_stack": 0.68975,
+    "gain": 0.00057,
+    "paired_SE": 0.00082,
+    "ece_model": 0.0146,
+    "slope": 0.89,
+    "bias_pp": -0.32,
+    "blend_gain_w0.40": 0.0015
+   },
+   "vs_consensus_2024_25": {
+    "ll_model": 0.68826,
+    "ll_cons": 0.68533,
+    "gain": -0.00293,
+    "paired_SE": 0.00083,
+    "ece_model": 0.0078,
+    "slope": 1.066,
+    "bias_pp": 0.42
+   },
+   "vs_consensus_2025_26_subset_gain": -0.0041,
+   "vs_consensus_2025_26_subset_SE": 0.001
+  },
+  "reconciliation": "Two baselines exist and the build graded against both. The common frame headlines the pooled consensus rows (2024-25 priced fold plus the 2025-26 rows carrying a consensus prob, n = 29743); against STACK+E on the identical 15,035 fold-2 rows the frame reproduces the build: gain +0.00057 plus or minus 0.00084 (build +0.00057 plus or minus 0.00082), blend best w = 0.4 gain +0.00149 LB above zero = True (build: gains rising to +0.0015 at w = 0.40, all lower bounds above zero). Against the closing consensus the build published a standalone loss on both folds (-0.00293 in 2024-25, -0.0041 on the 2025-26 subset) with blend uplift at low weight; the pooled frame read is the same shape. ROI join: the res07 priced store (the BettingPros library extract the sibling builds used) matched 24376 of 30552 graded rows on date, team, line and realized rebounds with unique keys on both sides, and the joined consensus prob agrees with the file's own p_cons to under 0.01 mean absolute difference on the priced fold, so the join validates. ROI uses its best_over_odds and best_under_odds (American). The store carries no median-book odds column (its novig columns are devigged fair odds, not a median book), so roi_med is null. CLV is forward-only.",
+  "verdict": "HOLDS-ON-PRICE",
+  "vs_stacke": {
+   "n": 15035,
+   "gain": 0.000574,
+   "paired_SE": 0.000841,
+   "blend_best_w": 0.4,
+   "blend_gain": 0.001494,
+   "blend_lb_above_zero": true
+  }
+ },
+ "nba_assists": {
+  "n": 30843,
+  "seasons": [
+   2024,
+   2025
+  ],
+  "ll_cons": 0.684193,
+  "ll_model": 0.688148,
+  "gain": -0.003955,
+  "paired_SE": 0.000658,
+  "ci": [
+   -0.005219,
+   -0.002653
+  ],
+  "ece_model": 0.008713,
+  "ece_cons": 0.012375,
+  "slope": 0.9967,
+  "bias_pp": 0.468,
+  "blend": {
+   "best_w": 0.2,
+   "gain": 0.000295,
+   "ci_lo": 4e-05,
+   "ci_hi": 0.000561,
+   "lb_above_zero": true
+  },
+  "roi": {
+   "n_fires": 17240,
+   "roi_best": 0.0398,
+   "ci_best": [
+    0.0203,
+    0.0604
+   ],
+   "roi_med": null,
+   "ci_med": [
+    null,
+    null
+   ],
+   "n_med": 0
+  },
+  "build_published": {
+   "ll_model_hinge": 0.6881,
+   "ll_cons": 0.6842,
+   "paired_gain_model_minus_cons": 0.0042,
+   "paired_SE_vs_cons": 0.0007,
+   "slope": 0.997,
+   "ece_model": 0.0087,
+   "bias_pp": 0.47,
+   "blend_cstar": 0.21,
+   "ll_old_shipped": 0.709,
+   "slope_raw": 0.398
+  },
+  "reconciliation": "Frame reproduces the build's holdout (game_date on or after 2024-10-01, single fit with fit max date 2024-06-17, so fit_max_season = 2023 on every row). The build's kill row used the OLD shipped model as baseline (LL 0.709); the program kill row uses the consensus per the conventions, so baseline LLs differ by construction. ROI odds join: holdout rows matched to joined_priced_rows on event, player, line and family for 30843 of 30843 rows; the joined consensus prob agrees with the frame p_cons (checked across both families). novig_over_odds and novig_under_odds are not a median book: no build code defines them as one, they are populated on only about 10 percent of priced rows (2025-26 only), and their implied prob sum averages 1.054, a full-vig single quote rather than a cross-book median, so roi_med is null and only roi_best is reported. CLV is forward-only.",
+  "verdict": "HOLDS-ON-PRICE"
+ },
+ "nba_threes": {
+  "n": 29123,
+  "seasons": [
+   2024,
+   2025
+  ],
+  "ll_cons": 0.674621,
+  "ll_model": 0.679439,
+  "gain": -0.004818,
+  "paired_SE": 0.000858,
+  "ci": [
+   -0.006508,
+   -0.003101
+  ],
+  "ece_model": 0.008499,
+  "ece_cons": 0.017003,
+  "slope": 0.9694,
+  "bias_pp": -0.197,
+  "blend": {
+   "best_w": 0.25,
+   "gain": 0.000734,
+   "ci_lo": 0.000313,
+   "ci_hi": 0.001163,
+   "lb_above_zero": true
+  },
+  "roi": {
+   "n_fires": 17260,
+   "roi_best": 0.0204,
+   "ci_best": [
+    0.0036,
+    0.0372
+   ],
+   "roi_med": null,
+   "ci_med": [
+    null,
+    null
+   ],
+   "n_med": 0
+  },
+  "build_published": {
+   "ll_model_hinge": 0.6794,
+   "ll_cons": 0.6746,
+   "paired_gain_model_minus_cons": 0.0048,
+   "paired_SE_vs_cons": 0.0009,
+   "slope": 0.969,
+   "ece_model": 0.0086,
+   "bias_pp": -0.2,
+   "blend_cstar": 0.26,
+   "ll_old_shipped": 0.6837,
+   "slope_raw": 0.589
+  },
+  "reconciliation": "Frame reproduces the build's holdout (game_date on or after 2024-10-01, single fit with fit max date 2024-06-17, so fit_max_season = 2023 on every row). The build's kill row used the OLD shipped model as baseline (LL 0.6837); the program kill row uses the consensus per the conventions, so baseline LLs differ by construction. ROI odds join: holdout rows matched to joined_priced_rows on event, player, line and family for 29123 of 29123 rows; the joined consensus prob agrees with the frame p_cons (checked across both families). novig_over_odds and novig_under_odds are not a median book: no build code defines them as one, they are populated on only about 10 percent of priced rows (2025-26 only), and their implied prob sum averages 1.054, a full-vig single quote rather than a cross-book median, so roi_med is null and only roi_best is reported. CLV is forward-only.",
+  "verdict": "HOLDS-ON-PRICE"
+ },
+ "nba_periods": {
+  "n": 1347,
+  "seasons": [
+   2024
+  ],
+  "ll_cons": 0.692792,
+  "ll_model": 0.72941,
+  "gain": -0.036619,
+  "paired_SE": 0.007942,
+  "ci": [
+   -0.051787,
+   -0.020763
+  ],
+  "ece_model": 0.117989,
+  "ece_cons": 0.026338,
+  "slope": -0.3053,
+  "bias_pp": -4.496,
+  "blend": {
+   "best_w": 0.15,
+   "gain": -0.002312,
+   "ci_lo": -0.004545,
+   "ci_hi": -1.4e-05,
+   "lb_above_zero": false
+  },
+  "roi": {
+   "n_fires": 939,
+   "roi_best": -0.1049,
+   "ci_best": [
+    -0.1809,
+    -0.0348
+   ],
+   "roi_med": -0.1182,
+   "ci_med": [
+    -0.193,
+    -0.0493
+   ],
+   "n_med": 939
+  },
+  "build_published": {
+   "witness_q1_total": {
+    "matched_games": 689,
+    "model_LL": 0.7207,
+    "market_LL": 0.693,
+    "gap": 0.0277
+   },
+   "witness_h1_total": {
+    "matched_games": 681,
+    "model_LL": 0.7388,
+    "market_LL": 0.6925,
+    "gap": 0.0462
+   },
+   "vs_scaling_baseline_pooled_LL": {
+    "model": 2.2014,
+    "baseline": 2.2069,
+    "gain": 0.0055,
+    "SE": 0.0013
+   },
+   "q1_margin_LL": {
+    "model": 0.6755,
+    "baseline": 0.6732
+   },
+   "h1_margin_LL": {
+    "model": 0.657,
+    "baseline": 0.6577
+   },
+   "spreads": "UNGRADEABLE-ON-PRICE in the build (sign conventions in the banked spread feed)"
+  },
+  "reconciliation": "Totals frame rebuilt from data/prices/ following the build's witness method (latest non-open closed snapshot per book and side, modal line per event, model cover prob from the fitted slice distribution with the build's sd scales), with two conventions changes: the consensus is POWER-devigged per book and averaged (the witness used proportional devig) and events are restricted to at least 3 books at the modal line, so the frame n (1347) is smaller than the witness matched counts (689 Q1, 681 1H, which accepted a single book). The build's witness gaps (model worse by 0.0277 Q1 and 0.0462 1H nats) are the same read as the frame paired result. Margins are graded against the proportional-scaling baseline (no usable market frame: the banked spread feed has inconsistent sign conventions, per the build): paired gain -0.00077 plus or minus 0.00151 on 4718 rows, slope 0.881, bias +2.03pp, blend best w 0.4 LB above zero False. The build's own bar grading was against the scaling baseline on a discrete log loss for totals (not comparable to the binary frame) and binary for margins (Q1 margin model 0.6755 vs baseline 0.6732; 1H margin 0.6570 vs 0.6577). No pre-calibration prob column is saved, so kill-row slope_before equals slope_after on this frame (build published pooled slope 0.868 before calibration, 0.893 after, on its mixed discrete and binary surfaces). CLV is forward-only.",
+  "verdict": "DEAD-ON-PRICE",
+  "margins_vs_scaling_baseline": {
+   "n": 4718,
+   "ll_baseline": 0.665448,
+   "ll_model": 0.666222,
+   "gain": -0.000773,
+   "paired_SE": 0.001508,
+   "slope": 0.8806,
+   "bias_pp": 2.025,
+   "blend_best_w": 0.4,
+   "blend_gain": 0.000646,
+   "blend_lb_above_zero": false
+  }
+ },
+ "nba_steals": {
+  "n": 37386,
+  "seasons": [
+   2024,
+   2025
+  ],
+  "ll_cons": 0.671419,
+  "ll_model": 0.677427,
+  "gain": -0.006008,
+  "paired_SE": 0.000981,
+  "ci": [
+   -0.007896,
+   -0.004002
+  ],
+  "ece_model": 0.031528,
+  "ece_cons": 0.021568,
+  "slope": 0.7369,
+  "bias_pp": -2.901,
+  "blend": {
+   "best_w": 0.3,
+   "gain": 0.001746,
+   "ci_lo": 0.001169,
+   "ci_hi": 0.002333,
+   "lb_above_zero": true
+  },
+  "roi": {
+   "n_fires": 21063,
+   "roi_best": 0.0267,
+   "ci_best": [
+    0.0128,
+    0.0413
+   ],
+   "roi_med": -0.0074,
+   "ci_med": [
+    -0.0208,
+    0.0067
+   ],
+   "n_med": 21063
+  },
+  "build_published": {
+   "all_lines_n": 37410,
+   "all_lines_ll_model": 0.6772,
+   "all_lines_ll_cons": 0.6714,
+   "k3_n": 17969,
+   "k3_ll_model": 0.6793,
+   "k3_ll_cons": 0.6716,
+   "k3_slope": 0.717,
+   "k3_ece": 0.0352,
+   "k3_bias_pp": -3.33,
+   "blend_cstar": 0.26,
+   "flat_LL_k3": 0.70414,
+   "pop_slope": 0.98,
+   "pop_ece": 0.0165,
+   "pop_bias_pp": -1.65
+  },
+  "reconciliation": "Frame is the holdout slice of joined_priced_rows.parquet (game_date on or after 2024-10-01, pushes excluded), all lines, n = 37386 against the build's published all-lines priced n of 37410; any small count difference is the push exclusion and the frame's own consensus pairing. The build's kill row used the flat-prior artifact as baseline (LL 0.70414); the program kill row uses the consensus per the conventions. ROI odds come from the per-book closing quotes file (Consensus pseudo-book excluded): best is the max decimal across independent books per side, median is the median decimal. The build's blend witness was a probability-space blend on the K>=3 subset; the frame blend is logit-space on the full holdout frame, with the K>=3 subset graded alongside in the results entry. CLV is forward-only.",
+  "verdict": "BLEND-ONLY",
+  "k3_subset": {
+   "n": 17969,
+   "ll_model": 0.679295,
+   "ll_cons": 0.671638,
+   "gain": -0.007657,
+   "paired_SE": 0.001349,
+   "blend_best_w": 0.25,
+   "blend_gain": 0.001004,
+   "blend_lb_above_zero": true
+  }
+ },
+ "nba_blocks": {
+  "n": 35237,
+  "seasons": [
+   2024,
+   2025
+  ],
+  "ll_cons": 0.594806,
+  "ll_model": 0.607756,
+  "gain": -0.01295,
+  "paired_SE": 0.001101,
+  "ci": [
+   -0.015179,
+   -0.010764
+  ],
+  "ece_model": 0.014492,
+  "ece_cons": 0.012771,
+  "slope": 0.8726,
+  "bias_pp": -0.976,
+  "blend": {
+   "best_w": 0.15,
+   "gain": 0.000341,
+   "ci_lo": 2.6e-05,
+   "ci_hi": 0.000664,
+   "lb_above_zero": true
+  },
+  "roi": {
+   "n_fires": 16875,
+   "roi_best": -0.0346,
+   "ci_best": [
+    -0.0531,
+    -0.016
+   ],
+   "roi_med": -0.0676,
+   "ci_med": [
+    -0.0851,
+    -0.0497
+   ],
+   "n_med": 16875
+  },
+  "build_published": {
+   "all_lines_n": 35237,
+   "all_lines_ll_model": 0.6078,
+   "all_lines_ll_cons": 0.5948,
+   "all_lines_slope": 0.873,
+   "all_lines_bias_pp": -0.98,
+   "k3_n": 14638,
+   "k3_ll_model": 0.6613,
+   "k3_ll_cons": 0.6449,
+   "k3_slope": 0.748,
+   "blend_cstar": 0.11,
+   "flat_LL_k3": 0.75781,
+   "pop_slope": 0.997,
+   "pop_ece": 0.0025,
+   "pop_bias_pp": -0.04
+  },
+  "reconciliation": "Frame is the holdout slice of joined_priced_rows.parquet (game_date on or after 2024-10-01, pushes excluded), all lines, n = 35237 against the build's published all-lines priced n of 35237; any small count difference is the push exclusion and the frame's own consensus pairing. The build's kill row used the flat-prior artifact as baseline (LL 0.75781); the program kill row uses the consensus per the conventions. ROI odds come from the per-book closing quotes file (Consensus pseudo-book excluded): best is the max decimal across independent books per side, median is the median decimal. The build's blend witness was a probability-space blend on the K>=3 subset; the frame blend is logit-space on the full holdout frame, with the K>=3 subset graded alongside in the results entry. CLV is forward-only.",
+  "verdict": "DEAD-ON-PRICE",
+  "k3_subset": {
+   "n": 14638,
+   "ll_model": 0.661275,
+   "ll_cons": 0.644939,
+   "gain": -0.016336,
+   "paired_SE": 0.001796,
+   "blend_best_w": 0.15,
+   "blend_gain": 0.000159,
+   "blend_lb_above_zero": false
+  }
+ },
+ "nba_turnovers": {
+  "n": 136140,
+  "seasons": [
+   2024,
+   2025
+  ],
+  "ll_cons": 0.51914,
+  "ll_model": 0.47095,
+  "gain": 0.04819,
+  "paired_SE": 0.001264,
+  "ci": [
+   0.045709,
+   0.050562
+  ],
+  "ece_model": 0.005666,
+  "ece_cons": 0.023969,
+  "slope": 1.0063,
+  "bias_pp": -0.567,
+  "blend": {
+   "best_w": 0.4,
+   "gain": 0.031234,
+   "ci_lo": 0.030182,
+   "ci_hi": 0.032253,
+   "lb_above_zero": true
+  },
+  "roi": null,
+  "build_published": {
+   "ll_model": 0.47095,
+   "ll_flat_baseline": 0.51914,
+   "paired_gain_vs_flat": 0.0482,
+   "paired_SE": 0.0012,
+   "slope": 1.006,
+   "ece_model": 0.0057,
+   "bias_pp": -0.57,
+   "flat_slope": 0.942,
+   "raw_ll": 0.4736,
+   "raw_slope": 1.073,
+   "price_grade": "UNGRADEABLE-ON-PRICE (no banked turnovers prices anywhere)"
+  },
+  "reconciliation": "Accuracy-only family: no price source for turnovers exists in any banked data, so the frame baseline is the build's flat-prior artifact (p_flat) in the p_cons slot, stated here and in the section; the blend test is therefore a blend against the flat prior, not against a market, and carries no price meaning. Population is the build's stated holdout: games on or after 2024-10-01, expected minutes at least 20, 34,035 player-games, graded on the build's grade lines 0.5 to 3.5 (136,140 rung rows); the file's line 4.5 rows (34,035) are excluded from the pooled grade exactly as the build excluded them. Shipped column identity: the file's p_ship column (the opponent-context variant's own Beta calibration, equal to p_cal_gamma) reproduces the build's treatment LL; the task brief named p_cal, which is the main variant's calibration and reads slightly differently, so p_ship governs and both are reported. The build's kill-row slope_before (0.942) is the flat baseline's slope; the frame kill row's slope_before is the model's raw slope per the frame schema. ROI is null and CLV is not applicable: no prices exist.",
+  "verdict": "UNGRADEABLE-ON-PRICE"
+ },
+ "nba_double_doubles": {
+  "n": 23234,
+  "seasons": [
+   2024,
+   2025
+  ],
+  "ll_cons": 0.393463,
+  "ll_model": 0.406176,
+  "gain": -0.012713,
+  "paired_SE": 0.001926,
+  "ci": [
+   -0.01645,
+   -0.008812
+  ],
+  "ece_model": 0.013076,
+  "ece_cons": 0.015415,
+  "slope": 0.9033,
+  "bias_pp": -0.317,
+  "blend": {
+   "best_w": 0.3,
+   "gain": 0.002636,
+   "ci_lo": 0.001461,
+   "ci_hi": 0.003844,
+   "lb_above_zero": true
+  },
+  "roi": {
+   "n_fires": 9624,
+   "roi_best": -0.0164,
+   "ci_best": [
+    -0.0578,
+    0.0281
+   ],
+   "roi_med": -0.0601,
+   "ci_med": [
+    -0.098,
+    -0.0202
+   ],
+   "n_med": 9624
+  },
+  "build_published": {
+   "pop_ll_dd_cop_cal": 0.2709,
+   "pop_slope_dd": 0.966,
+   "pop_ece_dd": 0.0041,
+   "pop_bias_pp_dd": 0.17,
+   "pop_ll_td_cop_cal": 0.0328,
+   "pop_slope_td": 0.906,
+   "build_price_grade": "ungradeable-on-price in the build (res07 priced store carries no DD/TD lines)",
+   "kill_baseline_ind_cal_ll": 0.27247
+  },
+  "reconciliation": "Join: model rows matched to the backtest-frame market on person_id = duck_person_id and game_date = et_date: 23234 of 33921 model rows retained (68.5%); the market population is the priced subset (players books offered a double-double market on), not the build's full holdout population, so levels differ from the build's population grades by population, stated here. Outcome agreement between the market frame's dd_hit and the model's y_dd on joined rows: 1.0000. The build declared this family ungradeable-on-price because the res07 priced store carries no DD or TD lines; the program frame instead uses the backtest-frame extraction (BettingPros yes/no markets), which is why a price grade exists here at all. Books file note: its over and under columns are null for this market; the populated yes and no American columns were used as the two sides, per the side convention y = 1 is yes. Triple-double head (no market exists): on the full model population (n = 33921) the shipped p_td_cal posts log loss 0.0330, slope 0.903, bias -0.08pp, ECE 0.0008, against the build's published 0.0328, 0.906, -0.07pp and 0.0008; one accuracy line only, no kill row. CLV is forward-only.",
+  "verdict": "BLEND-ONLY",
+  "join_retention": {
+   "joined": 23234,
+   "model_rows": 33921,
+   "rate": 0.6849,
+   "dd_hit_agreement": 1.0
+  },
+  "triple_double_accuracy": {
+   "n": 33921,
+   "ll": 0.032982,
+   "slope": 0.9031,
+   "bias_pp": -0.078,
+   "ece": 0.000848
+  }
+ },
+ "nba_tipoff_top_scorer": {
+  "n": 52949,
+  "games": 2460,
+  "seasons": [
+   2024,
+   2025
+  ],
+  "ll_cons": 2.3816,
+  "ll_model": 2.528,
+  "gain": -0.1464,
+  "paired_SE": 0.0174,
+  "ci": [
+   -0.1808,
+   -0.1127
+  ],
+  "ece_model": 0.026818,
+  "ece_cons": 0.041573,
+  "slope": 1.0374,
+  "bias_pp": -2.682,
+  "blend": {
+   "best_w": 0.4,
+   "gain": 0.01456,
+   "ci_lo": 0.013804,
+   "ci_hi": 0.015306,
+   "lb_above_zero": true,
+   "note": "binary one-vs-rest logit blend, not the multiclass simplex"
+  },
+  "roi": null,
+  "build_published": {
+   "multiclass_ll_model": 2.528,
+   "multiclass_ll_base_share": 2.3816,
+   "paired_diff_model_minus_base": 0.1464,
+   "paired_SE": 0.0174,
+   "ece_model_ovr": 0.0023,
+   "brier_model": 0.7805,
+   "brier_base": 0.8344,
+   "argmax_hit_model": 0.4033,
+   "argmax_hit_base": 0.4028,
+   "build_verdict": "KILL (both heads), ungradeable-on-price"
+  },
+  "reconciliation": "No banked market prices exist for top scorer, so the baseline is the build's expected-points-share climatology (p_base_share), stated here and in the section. Headline metric is the build's per-game multiclass log loss with tie-split outcomes (y_tie), reproduced on the frame rows: model 2.5280 vs baseline 2.3816, paired gain -0.1464 plus or minus 0.0174. The frame's binary one-vs-rest grades on the same rows (paired_ll, blend, calib) are carried in the binary_ovr field of the results entry; they are a different metric from the multiclass headline and are not comparable level-wise. The kill row is built against the base-share baseline on the multiclass metric, with slope_before and slope_after read from the binary OvR calibration of p_tps_raw and p_model. ROI is null: no prices. CLV is not applicable.",
+  "verdict": "UNGRADEABLE-ON-PRICE",
+  "binary_ovr": {
+   "ll_cons": 0.162752,
+   "ll_model": 0.146655,
+   "gain": 0.016097,
+   "paired_SE": 0.000959
+  },
+  "ece_model_tie_split": 0.02323,
+  "ece_cons_tie_split": 0.040266
+ },
+ "nba_tipoff_first_basket": {
+  "n": null,
+  "seasons": null,
+  "ll_cons": null,
+  "ll_model": null,
+  "gain": null,
+  "paired_SE": null,
+  "ci": null,
+  "ece_model": null,
+  "ece_cons": null,
+  "slope": null,
+  "bias_pp": null,
+  "blend": null,
+  "roi": null,
+  "build_published": {
+   "multiclass_ll_model": 2.2976,
+   "multiclass_ll_climatology": 2.2963,
+   "paired_diff": 0.0013,
+   "paired_SE": 0.0013,
+   "build_verdict": "KILL (tie vs climatology)"
+  },
+  "reconciliation": "Prices exist in backtest-frame/nba_prices_first_basket.parquet but no outcome bank exists for that price frame, so no paired test is possible on the program frame and the kill row is emitted with null metrics and verdict UNVERIFIED per the conventions. The build's own climatology grade (a tie, KILL in the build) was computed on its own outcome derivation, not on the price frame, and is recorded under build_published only.",
+  "verdict": "UNVERIFIED"
+ }
+}

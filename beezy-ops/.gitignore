@@ -1,0 +1,107 @@
+# beezy-ops .gitignore — baseline 2026-11-30
+# Rule of the repo: code, configs, docs, memos, rulings, study write-ups are
+# tracked. Data tapes, bulk data, logs, runtime state, caches, and secrets
+# never enter git. See GIT-WORKFLOW.md.
+
+# ---- Bulk data & banked tapes ----
+*.jsonl
+*.parquet
+*.csv
+*.gz
+*.xz
+*.zip
+*.joblib
+*.npy
+*.db
+*.bak
+*.bin
+
+# ---- Large JSON data stores (ledgers, state caches, raw API dumps) ----
+# Small config JSON stays tracked; the patterns below name the data classes.
+*_ledger*.json
+ledger_*.json
+*_state_cache.json
+screener_board.json
+events_raw.json
+series_sports.json
+nbcsports-evidence/shards/*
+!nbcsports-evidence/shards/run_pull_shard1.py
+!nbcsports-evidence/shards/run_pull_shard2.py
+nbc-merge-work/stage1/*
+!nbc-merge-work/stage1/merge_stage1.py
+nbc-merge-work/stage2/*
+!nbc-merge-work/stage2/merge_stage2.py
+tape-join-work/diag_rows_clean.json
+kalshi-futures-work/events_raw.json
+
+# ---- Logs & runtime state ----
+*.log
+*.LOCK
+*.pid
+LIVE_ENABLED
+*_DONE
+DONE_*
+fleet/fleet_state.json
+
+# ---- Caches, scratch, build artifacts ----
+__pycache__/
+*.pyc
+.pytest_cache/
+modeling-build1-cache/
+p8-screen-cache/
+
+# ---- Embedded git repos (governed by their own history) ----
+/sog-work/repo/
+/recorder-watchdog/
+
+# ---- Round 2 (staged audit 2026-11-30): more JSON/data classes ----
+*_rows_*.json
+*_state.json
+*_sample*.json
+**/mirror/
+**/accum_raw/
+gcp-cost-audit-attribution-2026-11-16.json
+*.html
+*-ALL.txt
+
+# ---- Round 3 (staged audit v2): run caches, sinks, raw captures ----
+rfq-fullbank-run/cache/
+prelec-spike-data/
+**/raw/
+**/snapshots/
+**/samples/*.json
+*_cache.json
+*_candidates.json
+er-revival-work/data/
+
+# ---- Round 4 (staged audit v3): named data-output JSON files ----
+# (bestbook_mapping.json is config and stays tracked on purpose)
+rfq-fullbank-run/leg_results_derived.json
+live-sniper-signals/lvcle_espn_summary.json
+live-sniper-signals/nba/data/*.json
+kalshi-staleness/screener_events.json
+kalshi-singles-study/outputs/
+play-call-work/play_call_data.json
+play-call-work/mlb_tables.json
+res13-prose-binary/true_positives*.json
+arxiv-work/arxiv_nfl_raw.json
+arxiv-work/arxiv_nfl_sports.json
+rotowire-fix-evidence/cases_gap.json
+nbc-pull-pc-bundle/cases_gap.json
+tape-join-work/proxy_rows.json
+
+# ---- Secrets: never commit, under any name ----
+# mlb_schedulers_fresh_2026-11-16.json: WITHHELD 2026-11-30 — the scheduler
+# snapshot embeds a literal X-API-Key header value (real credential material).
+# File stays on disk untouched; excluded from git permanently.
+mlb_schedulers_fresh_2026-11-16.json
+*.env
+.env*
+*.pem
+*.key
+**/ingest_secret.txt
+*secret*.txt
+
+# Runtime state written by live processes (tracked in error at baseline, removed same day)
+kalshi-staleness/summary_*.json
+live-sniper-signals/nba/homefeed/homefeed_status.json

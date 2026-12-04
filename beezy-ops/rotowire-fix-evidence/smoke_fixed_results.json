@@ -1,0 +1,39 @@
+{
+ "Paolo Banchero": {
+  "status": "banked",
+  "player": "Paolo Banchero",
+  "rotowire_id": 5700,
+  "records": 333,
+  "requests": 5,
+  "stopped": "no_more_updates",
+  "keys": [
+   "NBA/news/rotowire_archive/raw/5700/page.html",
+   "NBA/news/rotowire_archive/raw/5700/ajax_0001.json",
+   "NBA/news/rotowire_archive/raw/5700/ajax_0002.json",
+   "NBA/news/rotowire_archive/raw/5700/ajax_0003.json",
+   "NBA/news/rotowire_archive/raw/5700/ajax_0004.json",
+   "NBA/news/rotowire_archive/parsed/5700.jsonl"
+  ]
+ },
+ "Joel Embiid": {
+  "status": "banked",
+  "player": "Joel Embiid",
+  "rotowire_id": 3572,
+  "records": 906,
+  "requests": 10,
+  "stopped": "passed_oldest_window",
+  "keys": [
+   "NBA/news/rotowire_archive/raw/3572/page.html",
+   "NBA/news/rotowire_archive/raw/3572/ajax_0001.json",
+   "NBA/news/rotowire_archive/raw/3572/ajax_0002.json",
+   "NBA/news/rotowire_archive/raw/3572/ajax_0003.json",
+   "NBA/news/rotowire_archive/raw/3572/ajax_0004.json",
+   "NBA/news/rotowire_archive/raw/3572/ajax_0005.json",
+   "NBA/news/rotowire_archive/raw/3572/ajax_0006.json",
+   "NBA/news/rotowire_archive/raw/3572/ajax_0007.json",
+   "NBA/news/rotowire_archive/raw/3572/ajax_0008.json",
+   "NBA/news/rotowire_archive/raw/3572/ajax_0009.json",
+   "NBA/news/rotowire_archive/parsed/3572.jsonl"
+  ]
+ }
+}

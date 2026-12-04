@@ -1,0 +1,71 @@
+[
+ {
+  "name": "pritchard_nov30_reconstruction",
+  "pick": {
+   "game_date": "2026-11-30",
+   "generation_implied": null,
+   "lane": "props taker desk (rebounds bridge)",
+   "line": 3.5,
+   "market": "rebounds",
+   "panel_label": "cross-book panel",
+   "panel_prob": 0.492164,
+   "player": "Payton Pritchard",
+   "probability": 0.470577,
+   "projection": null,
+   "side": "over",
+   "sourced_price": {
+    "american": 138,
+    "book": "Kalshi verified ask 0.42, desk verification audit 2026-11-30T15:45:15Z",
+    "implied": 0.42,
+    "raw_price": 0.42,
+    "ts": "2026-11-30T15:45:15Z"
+   },
+   "team_abbr": "BOS",
+   "venue_label": "Kalshi"
+  }
+ },
+ {
+  "name": "eason_dec1_live",
+  "pick": {
+   "game_date": "2026-12-01",
+   "generation_implied": 0.49,
+   "lane": "props taker desk (rebounds bridge)",
+   "line": 5.5,
+   "market": "rebounds",
+   "panel_label": "cross-book panel",
+   "panel_prob": 0.511233,
+   "player": "Tari Eason",
+   "probability": 0.549184,
+   "projection": null,
+   "side": "over",
+   "sourced_price": {
+    "american": 104,
+    "book": "Kalshi verified ask 0.49, desk verification audit 2026-12-01T16:47:23Z",
+    "implied": 0.49,
+    "raw_price": 0.49,
+    "ts": "2026-12-01T16:47:23Z"
+   },
+   "team_abbr": "HOU",
+   "venue_label": "Kalshi"
+  }
+ },
+ {
+  "name": "hield_points_refusal",
+  "pick": {
+   "game_date": "2026-12-01",
+   "generation_implied": null,
+   "lane": "external tweet (not our stack)",
+   "line": 14.5,
+   "market": "points",
+   "panel_label": null,
+   "panel_prob": null,
+   "player": "Buddy Hield",
+   "probability": 0.61,
+   "projection": 17.6,
+   "side": "over",
+   "sourced_price": null,
+   "team_abbr": "CHI",
+   "venue_label": null
+  }
+ }
+]

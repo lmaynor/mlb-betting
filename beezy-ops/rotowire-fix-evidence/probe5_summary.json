@@ -1,0 +1,33 @@
+{
+ "initial_cursor_from_page": "2026-10-21 19:24:13.360",
+ "call1": {
+  "step": 1,
+  "status": 200,
+  "bytes": 112100,
+  "keys": [
+   "newLastUpdateTime",
+   "noMoreUpdates",
+   "success",
+   "updatesHTML"
+  ],
+  "error": null,
+  "news_update_blocks": 1216,
+  "newLastUpdateTime": "2025-04-25 22:57:42.090",
+  "noMoreUpdates": false
+ },
+ "call2": {
+  "step": 2,
+  "status": 200,
+  "bytes": 113675,
+  "keys": [
+   "newLastUpdateTime",
+   "noMoreUpdates",
+   "success",
+   "updatesHTML"
+  ],
+  "error": null,
+  "news_update_blocks": 1225,
+  "newLastUpdateTime": "2024-02-14 08:48:03.647",
+  "noMoreUpdates": false
+ }
+}

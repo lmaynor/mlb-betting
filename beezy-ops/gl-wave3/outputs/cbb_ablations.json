@@ -1,0 +1,51 @@
+{
+ "population": "GRADED subset (both teams matched to prior-season Torvik file), seasons 2025+2026 pooled (n=11230), nu=7 fixed, per-config train-fit sigma and intercept",
+ "configs": {
+  "base_hca_only": {
+   "coef": {},
+   "sigma_train_resid": 15.065161412336959,
+   "wp_ll": 0.5339048789403601,
+   "ece": 0.02620985581794079,
+   "slope": 1.0620640548124454,
+   "bias_pp": 2.264715050391486
+  },
+  "avail_only": {
+   "coef": {
+    "U_home": -0.03478346518600032,
+    "U_away": -0.05141649697165815,
+    "intercept": 0.6726515273038519
+   },
+   "sigma_train_resid": 15.044758604954577,
+   "wp_ll": 0.534373057418349,
+   "ece": 0.025768662057222426,
+   "slope": 1.05628622482443,
+   "bias_pp": 2.2525740592347576
+  },
+  "rest_post_only": {
+   "coef": {
+    "rest_diff": -1.428148722006959,
+    "post": -1.7026918141769931,
+    "intercept": -0.35973001828547085
+   },
+   "sigma_train_resid": 14.51835914137821,
+   "wp_ll": 0.5462358998437897,
+   "ece": 0.022153180574654138,
+   "slope": 0.9019345846824243,
+   "bias_pp": 1.0283291871797884
+  },
+  "full": {
+   "coef": {
+    "U_home": -0.0349030689828651,
+    "U_away": -0.04695359316914727,
+    "rest_diff": -1.4241041364468723,
+    "post": -1.9981241632268418,
+    "intercept": 0.29043485102421496
+   },
+   "sigma_train_resid": 14.499609325626748,
+   "wp_ll": 0.5464296430341118,
+   "ece": 0.02435178723726268,
+   "slope": 0.8997651870950187,
+   "bias_pp": 1.0356498626640231
+  }
+ }
+}

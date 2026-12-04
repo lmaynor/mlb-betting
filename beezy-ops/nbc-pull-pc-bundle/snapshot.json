@@ -1,0 +1,8 @@
+{
+  "snapshot_chicago": "2026-11-12T23:12:10-06:00",
+  "snapshot_utc": "2026-11-13T05:12:10+00:00",
+  "distinct_banked_players": 194,
+  "target_players": 386,
+  "records_sum_latest_banked_row_per_player": 46265,
+  "malformed_progress_lines_ignored": 0
+}

@@ -1,0 +1,49 @@
+{
+ "method": "team-calendar spells (spike section 2), module thresholds missed>=4 / prior-8 baseline>=18",
+ "cases": 1318,
+ "distinct_players": 417,
+ "cases_by_season": {
+  "2022": 265,
+  "2023": 230,
+  "2024": 217,
+  "2025": 309,
+  "2026": 297
+ },
+ "return_date_span": [
+  "2021-11-20",
+  "2026-05-18"
+ ],
+ "missed_min": 4,
+ "baseline_min": 18.0,
+ "unlisted_cases_no_reasons": 876,
+ "seed_cases": {
+  "Joel Embiid": [
+   "2021-11-27",
+   "2022-11-28",
+   "2024-01-02",
+   "2024-04-02",
+   "2024-11-12",
+   "2024-12-08",
+   "2025-02-04",
+   "2025-10-22",
+   "2025-11-30",
+   "2026-02-24",
+   "2026-03-25",
+   "2026-04-26"
+  ],
+  "Kawhi Leonard": [
+   "2024-01-01",
+   "2024-04-23",
+   "2025-01-04",
+   "2025-11-23"
+  ],
+  "Paolo Banchero": [
+   "2022-11-25",
+   "2025-01-10",
+   "2025-12-05"
+  ]
+ },
+ "module_built_cases": 182,
+ "overlap_with_module_cases": 169,
+ "module_cases_not_in_gap_set": 13
+}

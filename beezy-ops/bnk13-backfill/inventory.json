@@ -1,0 +1,3351 @@
+{
+ "catalog": {
+  "MLB": [
+   {
+    "id": 122,
+    "slug": "moneyline",
+    "category": "game-odds",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 175,
+    "slug": "total",
+    "category": "game-odds",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 176,
+    "slug": "run-line",
+    "category": "game-odds",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 188,
+    "slug": "world-series",
+    "category": "team-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 189,
+    "slug": "{conference}-championship",
+    "category": "team-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 190,
+    "slug": "{conference}-{division}-championship",
+    "category": "team-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 192,
+    "slug": "over-under-wins",
+    "category": "team-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 191,
+    "slug": "make-playoffs",
+    "category": "team-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 299,
+    "slug": "homeruns",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 287,
+    "slug": "hits",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 288,
+    "slug": "runs",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 289,
+    "slug": "rbi",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 403,
+    "slug": "runs-hits-rbis",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 295,
+    "slug": "singles",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 291,
+    "slug": "doubles",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 292,
+    "slug": "triples",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 293,
+    "slug": "total-bases",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 294,
+    "slug": "steals",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 285,
+    "slug": "strikeouts",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 178,
+    "slug": "{conference}-mvp",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 177,
+    "slug": "{conference}-cy-young",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 179,
+    "slug": "{conference}-rookie-of-the-year",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 290,
+    "slug": "earned-runs-allowed",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 180,
+    "slug": "most-hits",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 404,
+    "slug": "hits-allowed",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 181,
+    "slug": "most-home-runs",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 408,
+    "slug": "walks-allowed",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 183,
+    "slug": "most-rbi",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 405,
+    "slug": "outs-recorded",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 184,
+    "slug": "most-runs",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 185,
+    "slug": "most-stolen-bases",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 187,
+    "slug": "most-wins",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 186,
+    "slug": "most-saves",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 182,
+    "slug": "most-strikeouts",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 282,
+    "slug": "first-inning-run-line",
+    "category": "game-props",
+    "period": "inning-1",
+    "family": "games"
+   },
+   {
+    "id": 283,
+    "slug": "fifth-inning-run-line",
+    "category": "game-props",
+    "period": "inning-5",
+    "family": "games"
+   },
+   {
+    "id": 280,
+    "slug": "first-inning-total-runs",
+    "category": "game-props",
+    "period": "inning-1",
+    "family": "games"
+   },
+   {
+    "id": 281,
+    "slug": "fifth-inning-total-runs",
+    "category": "game-props",
+    "period": "inning-5",
+    "family": "games"
+   },
+   {
+    "id": 278,
+    "slug": "result-after-first-inning",
+    "category": "game-props",
+    "period": "inning-1",
+    "family": "games"
+   },
+   {
+    "id": 279,
+    "slug": "result-after-fifth-inning",
+    "category": "game-props",
+    "period": "inning-5",
+    "family": "games"
+   },
+   {
+    "id": 286,
+    "slug": "team-to-score-first",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 277,
+    "slug": "team-total-runs",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 369,
+    "slug": "run-in-first-inning",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 402,
+    "slug": "second-inning-total-runs",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 407,
+    "slug": "fifth-inning-team-total-runs",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   }
+  ],
+  "NBA": [
+   {
+    "id": 129,
+    "slug": "spread",
+    "category": "game-odds",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 128,
+    "slug": "total",
+    "category": "game-odds",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 127,
+    "slug": "moneyline",
+    "category": "game-odds",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 169,
+    "slug": "championship",
+    "category": "team-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 170,
+    "slug": "{conference}-championship",
+    "category": "team-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 171,
+    "slug": "{conference}-{division}",
+    "category": "team-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 174,
+    "slug": "over-under-wins",
+    "category": "team-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 172,
+    "slug": "make-playoffs",
+    "category": "team-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 132,
+    "slug": "mvp",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 133,
+    "slug": "defensive-player",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 135,
+    "slug": "rookie-of-the-year",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 131,
+    "slug": "improved",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 130,
+    "slug": "6th-man",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 156,
+    "slug": "points",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 364,
+    "slug": "clutch-player",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 157,
+    "slug": "rebounds",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 151,
+    "slug": "assists",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 162,
+    "slug": "threes",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 147,
+    "slug": "most-points",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 160,
+    "slug": "steals",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 152,
+    "slug": "blocks",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 142,
+    "slug": "first-basket",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 136,
+    "slug": "double-double",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 335,
+    "slug": "points-assists",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 336,
+    "slug": "points-rebounds",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 337,
+    "slug": "rebounds-assists",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 338,
+    "slug": "points-assists-rebounds",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 137,
+    "slug": "first-to-10-points",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 138,
+    "slug": "first-to-20-points",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 139,
+    "slug": "first-to-25-points",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 140,
+    "slug": "first-to-50-points",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 141,
+    "slug": "first-to-75-points",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 144,
+    "slug": "result-after-q1",
+    "category": "game-props",
+    "period": "1q",
+    "family": "games"
+   },
+   {
+    "id": 148,
+    "slug": "result-after-q2",
+    "category": "game-props",
+    "period": "2q",
+    "family": "games"
+   },
+   {
+    "id": 149,
+    "slug": "result-after-q3",
+    "category": "game-props",
+    "period": "3q",
+    "family": "games"
+   },
+   {
+    "id": 146,
+    "slug": "result-after-q4",
+    "category": "game-props",
+    "period": "4q",
+    "family": "games"
+   },
+   {
+    "id": 143,
+    "slug": "result-after-first-half",
+    "category": "game-props",
+    "period": "1h",
+    "family": "games"
+   },
+   {
+    "id": 247,
+    "slug": "result-after-second-half",
+    "category": "game-props",
+    "period": "2h",
+    "family": "games"
+   },
+   {
+    "id": 145,
+    "slug": "team-to-score-first",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 150,
+    "slug": "overtime",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 163,
+    "slug": "first-half-spread",
+    "category": "game-props",
+    "period": "1h",
+    "family": "games"
+   },
+   {
+    "id": 166,
+    "slug": "second-half-spread",
+    "category": "game-props",
+    "period": "2h",
+    "family": "games"
+   },
+   {
+    "id": 153,
+    "slug": "first-half-over-under",
+    "category": "game-props",
+    "period": "1h",
+    "family": "games"
+   },
+   {
+    "id": 158,
+    "slug": "second-half-over-under",
+    "category": "game-props",
+    "period": "2h",
+    "family": "games"
+   },
+   {
+    "id": 154,
+    "slug": "q1-over-under",
+    "category": "game-props",
+    "period": "1q",
+    "family": "games"
+   },
+   {
+    "id": 159,
+    "slug": "q2-over-under",
+    "category": "game-props",
+    "period": "2q",
+    "family": "games"
+   },
+   {
+    "id": 161,
+    "slug": "q3-over-under",
+    "category": "game-props",
+    "period": "3q",
+    "family": "games"
+   },
+   {
+    "id": 155,
+    "slug": "q4-over-under",
+    "category": "game-props",
+    "period": "4q",
+    "family": "games"
+   },
+   {
+    "id": 164,
+    "slug": "q1-spread",
+    "category": "game-props",
+    "period": "1q",
+    "family": "games"
+   },
+   {
+    "id": 167,
+    "slug": "q2-spread",
+    "category": "game-props",
+    "period": "2q",
+    "family": "games"
+   },
+   {
+    "id": 168,
+    "slug": "q3-spread",
+    "category": "game-props",
+    "period": "3q",
+    "family": "games"
+   },
+   {
+    "id": 165,
+    "slug": "q4-spread",
+    "category": "game-props",
+    "period": "4q",
+    "family": "games"
+   },
+   {
+    "id": 248,
+    "slug": "most-points",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 250,
+    "slug": "most-assists",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 252,
+    "slug": "most-threes",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 251,
+    "slug": "most-blocks",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 249,
+    "slug": "most-rebounds",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 134,
+    "slug": "first-overall-pick",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 350,
+    "slug": "second-overall-pick",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 351,
+    "slug": "third-overall-pick",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 352,
+    "slug": "fourth-overall-pick",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 353,
+    "slug": "fifth-overall-pick",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 354,
+    "slug": "sixth-overall-pick",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 355,
+    "slug": "seventh-overall-pick",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 356,
+    "slug": "eighth-overall-pick",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 357,
+    "slug": "ninth-overall-pick",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 358,
+    "slug": "tenth-overall-pick",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 359,
+    "slug": "top-10-pick",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 363,
+    "slug": "team-total-points",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   }
+  ],
+  "NFL": [
+   {
+    "id": 3,
+    "slug": "spread",
+    "category": "game-odds",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 2,
+    "slug": "total",
+    "category": "game-odds",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 1,
+    "slug": "moneyline",
+    "category": "game-odds",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 118,
+    "slug": "super-bowl",
+    "category": "team-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 119,
+    "slug": "{conference}-championship",
+    "category": "team-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 120,
+    "slug": "{conference}-{division}",
+    "category": "team-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 123,
+    "slug": "over-under-wins",
+    "category": "team-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 121,
+    "slug": "make-playoffs",
+    "category": "team-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 5,
+    "slug": "mvp",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 7,
+    "slug": "offensive-player-of-year",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 77,
+    "slug": "super-bowl-mvp",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 6,
+    "slug": "defensive-player-of-year",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 23,
+    "slug": "offensive-rookie-of-year",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 22,
+    "slug": "defensive-rookie-of-year",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 4,
+    "slug": "comeback-player-of-the-year",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 47,
+    "slug": "most-interceptions",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 49,
+    "slug": "most-passing-touchdowns",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 50,
+    "slug": "most-passing-yards",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 300,
+    "slug": "total-passing-yards",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 301,
+    "slug": "total-rushing-yards",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 302,
+    "slug": "total-receiving-yards",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 303,
+    "slug": "total-interceptions",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 304,
+    "slug": "total-passing-touchdowns",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 305,
+    "slug": "total-rushing-touchdowns",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 306,
+    "slug": "total-rec-touchdowns",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 51,
+    "slug": "most-receiving-touchdowns",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 330,
+    "slug": "total-receptions",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 52,
+    "slug": "most-receiving-yards",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 53,
+    "slug": "most-receptions",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 54,
+    "slug": "most-rushing-touchdowns",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 55,
+    "slug": "most-rushing-yards",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 48,
+    "slug": "most-kicking-points",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 56,
+    "slug": "most-sacks",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 57,
+    "slug": "most-tackles",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 125,
+    "slug": "next-team",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 37,
+    "slug": "first-overall-pick",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 38,
+    "slug": "second-overall-pick",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 39,
+    "slug": "third-overall-pick",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 365,
+    "slug": "fourth-overall-pick",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 366,
+    "slug": "fifth-overall-pick",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 367,
+    "slug": "top-5-pick",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 124,
+    "slug": "team-to-draft",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 32,
+    "slug": "first-qb-drafted",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 33,
+    "slug": "first-rb-drafted",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 36,
+    "slug": "first-wr-drafted",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 35,
+    "slug": "first-te-drafted",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 26,
+    "slug": "first-cb-drafted",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 30,
+    "slug": "first-lb-drafted",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 31,
+    "slug": "first-ol-drafted",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 27,
+    "slug": "first-def-drafted",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 44,
+    "slug": "second-qb-drafted",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 45,
+    "slug": "second-wr-drafted",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 375,
+    "slug": "fastest-40-yard-dash-position",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 376,
+    "slug": "fastest-40-yard-dash-tight-ends",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 377,
+    "slug": "fastest-40-yard-dash-defensive-backs",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 378,
+    "slug": "fastest-40-yard-dash-running-backs",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 379,
+    "slug": "fastest-40-yard-dash-overall",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 380,
+    "slug": "fastest-40-yard-dash-wide-receivers",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 307,
+    "slug": "first-to-10-points",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 308,
+    "slug": "first-to-15-points",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 309,
+    "slug": "first-to-20-points",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 310,
+    "slug": "first-to-25-points",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 17,
+    "slug": "total-qb-drafted-in-round-1",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 18,
+    "slug": "total-rb-drafted-in-round-1",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 21,
+    "slug": "total-wr-drafted-in-round-1",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 20,
+    "slug": "total-te-drafted-in-round-1",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 10,
+    "slug": "total-db-drafted-in-round-1",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 12,
+    "slug": "total-dl-drafted-in-round-1",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 16,
+    "slug": "total-ol-drafted-in-round-1",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 19,
+    "slug": "total-s-drafted-in-round-1",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 9,
+    "slug": "total-cb-drafted-in-round-1",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 15,
+    "slug": "total-off-drafted-in-round-1",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 11,
+    "slug": "total-def-drafted-in-round-1",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 8,
+    "slug": "player-draft-position",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 24,
+    "slug": "player-draft-round",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 73,
+    "slug": "most-passing-touchdowns",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 74,
+    "slug": "most-passing-yards",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 105,
+    "slug": "receiving-yards",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 368,
+    "slug": "first-drafted-position-by-team",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 104,
+    "slug": "receptions",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 370,
+    "slug": "mr-irrelevant-position",
+    "category": "specials",
+    "period": "draft",
+    "family": "specials"
+   },
+   {
+    "id": 107,
+    "slug": "rushing-yards",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 106,
+    "slug": "rushing-attempts",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 406,
+    "slug": "rushing-receiving-yards",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 103,
+    "slug": "passing-yards",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 76,
+    "slug": "most-rushing-yards",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 102,
+    "slug": "passing-touchdowns",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 333,
+    "slug": "passing-attempts",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 100,
+    "slug": "passing-completions",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 75,
+    "slug": "most-receiving-yards",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 101,
+    "slug": "interceptions",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 66,
+    "slug": "first-touchdown-scored",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 78,
+    "slug": "touchdown-scored",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 71,
+    "slug": "last-touchdown-scored",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 334,
+    "slug": "touchdowns",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 253,
+    "slug": "weekly-fantasy-points",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 113,
+    "slug": "q1-spread",
+    "category": "game-props",
+    "period": "1q",
+    "family": "games"
+   },
+   {
+    "id": 116,
+    "slug": "q2-spread",
+    "category": "game-props",
+    "period": "2q",
+    "family": "games"
+   },
+   {
+    "id": 117,
+    "slug": "q3-spread",
+    "category": "game-props",
+    "period": "3q",
+    "family": "games"
+   },
+   {
+    "id": 114,
+    "slug": "q4-spread",
+    "category": "game-props",
+    "period": "4q",
+    "family": "games"
+   },
+   {
+    "id": 98,
+    "slug": "q1-over-under",
+    "category": "game-props",
+    "period": "1q",
+    "family": "games"
+   },
+   {
+    "id": 109,
+    "slug": "q2-over-under",
+    "category": "game-props",
+    "period": "2q",
+    "family": "games"
+   },
+   {
+    "id": 110,
+    "slug": "q3-over-under",
+    "category": "game-props",
+    "period": "3q",
+    "family": "games"
+   },
+   {
+    "id": 99,
+    "slug": "q4-over-under",
+    "category": "game-props",
+    "period": "4q",
+    "family": "games"
+   },
+   {
+    "id": 64,
+    "slug": "result-after-q1",
+    "category": "game-props",
+    "period": "1q",
+    "family": "games"
+   },
+   {
+    "id": 80,
+    "slug": "result-after-q2",
+    "category": "game-props",
+    "period": "2q",
+    "family": "games"
+   },
+   {
+    "id": 92,
+    "slug": "result-after-q3",
+    "category": "game-props",
+    "period": "3q",
+    "family": "games"
+   },
+   {
+    "id": 68,
+    "slug": "result-after-q4",
+    "category": "game-props",
+    "period": "4q",
+    "family": "games"
+   },
+   {
+    "id": 62,
+    "slug": "result-after-h1",
+    "category": "game-props",
+    "period": "1h",
+    "family": "games"
+   },
+   {
+    "id": 112,
+    "slug": "first-half-spread",
+    "category": "game-props",
+    "period": "1h",
+    "family": "games"
+   },
+   {
+    "id": 115,
+    "slug": "second-half-spread",
+    "category": "game-props",
+    "period": "2h",
+    "family": "games"
+   },
+   {
+    "id": 97,
+    "slug": "first-half-over-under",
+    "category": "game-props",
+    "period": "1h",
+    "family": "games"
+   },
+   {
+    "id": 111,
+    "slug": "total-points",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 108,
+    "slug": "second-half-over-under",
+    "category": "game-props",
+    "period": "2h",
+    "family": "games"
+   },
+   {
+    "id": 93,
+    "slug": "overtime",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 94,
+    "slug": "safety",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 95,
+    "slug": "shutout",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 96,
+    "slug": "special-teams-touchdown",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 91,
+    "slug": "team-last-touchdown",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 90,
+    "slug": "team-first-touchdown",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 79,
+    "slug": "result-after-second-half",
+    "category": "game-props",
+    "period": "2h",
+    "family": "games"
+   },
+   {
+    "id": 72,
+    "slug": "longest-field-goal",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 70,
+    "slug": "last-score-first-half",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 69,
+    "slug": "last-score",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 67,
+    "slug": "first-timeout",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 65,
+    "slug": "first-score",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 61,
+    "slug": "first-field-goal",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 63,
+    "slug": "first-team-penalty",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 58,
+    "slug": "coin-toss-outcome",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 59,
+    "slug": "coin-toss-winner",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 60,
+    "slug": "first-challenge",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   }
+  ],
+  "NHL": [
+   {
+    "id": 195,
+    "slug": "puck-line",
+    "category": "game-odds",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 194,
+    "slug": "total",
+    "category": "game-odds",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 193,
+    "slug": "moneyline",
+    "category": "game-odds",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 196,
+    "slug": "championship",
+    "category": "team-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 197,
+    "slug": "{conference}-championship",
+    "category": "team-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 260,
+    "slug": "{division}-championship",
+    "category": "team-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 261,
+    "slug": "presidents-trophy",
+    "category": "team-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 267,
+    "slug": "over-under-points",
+    "category": "team-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 262,
+    "slug": "make-playoffs",
+    "category": "team-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 263,
+    "slug": "hart-trophy",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 264,
+    "slug": "calder-trophy",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 265,
+    "slug": "vezina-trophy",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 266,
+    "slug": "norris-trophy",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 316,
+    "slug": "three-way-score",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 317,
+    "slug": "team-total-goals",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 318,
+    "slug": "goals",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 319,
+    "slug": "points",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 320,
+    "slug": "assists",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 321,
+    "slug": "shots",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 322,
+    "slug": "saves",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 362,
+    "slug": "blocked-shots",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   }
+  ],
+  "NCAAB": [
+   {
+    "id": 226,
+    "slug": "spread",
+    "category": "game-odds",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 225,
+    "slug": "total",
+    "category": "game-odds",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 224,
+    "slug": "moneyline",
+    "category": "game-odds",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 271,
+    "slug": "result-after-first-half",
+    "category": "game-props",
+    "period": "1h",
+    "family": "games"
+   },
+   {
+    "id": 272,
+    "slug": "result-after-second-half",
+    "category": "game-props",
+    "period": "2h",
+    "family": "games"
+   },
+   {
+    "id": 274,
+    "slug": "team-total-points",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 275,
+    "slug": "result-after-first-half-3-way",
+    "category": "game-props",
+    "period": "1h",
+    "family": "games"
+   },
+   {
+    "id": 276,
+    "slug": "result-after-second-half-3-way",
+    "category": "game-props",
+    "period": "2h",
+    "family": "games"
+   },
+   {
+    "id": 273,
+    "slug": "overtime",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 228,
+    "slug": "championship",
+    "category": "team-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 229,
+    "slug": "{conference}-championship",
+    "category": "team-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 230,
+    "slug": "final-four",
+    "category": "team-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 231,
+    "slug": "top-seed",
+    "category": "team-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 227,
+    "slug": "wooden",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 269,
+    "slug": "points",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 270,
+    "slug": "rebounds",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   }
+  ],
+  "NCAAF": [
+   {
+    "id": 200,
+    "slug": "spread",
+    "category": "game-odds",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 199,
+    "slug": "total",
+    "category": "game-odds",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 198,
+    "slug": "moneyline",
+    "category": "game-odds",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 201,
+    "slug": "heisman",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 219,
+    "slug": "championship",
+    "category": "team-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 220,
+    "slug": "{conference}-championship",
+    "category": "team-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 221,
+    "slug": "{division}-championship",
+    "category": "team-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 223,
+    "slug": "over-under-wins",
+    "category": "team-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 222,
+    "slug": "make-playoffs",
+    "category": "team-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 203,
+    "slug": "result-after-q1",
+    "category": "game-props",
+    "period": "1q",
+    "family": "games"
+   },
+   {
+    "id": 207,
+    "slug": "result-after-q2",
+    "category": "game-props",
+    "period": "2q",
+    "family": "games"
+   },
+   {
+    "id": 208,
+    "slug": "result-after-q3",
+    "category": "game-props",
+    "period": "3q",
+    "family": "games"
+   },
+   {
+    "id": 205,
+    "slug": "result-after-q4",
+    "category": "game-props",
+    "period": "4q",
+    "family": "games"
+   },
+   {
+    "id": 202,
+    "slug": "result-after-first-half",
+    "category": "game-props",
+    "period": "1h",
+    "family": "games"
+   },
+   {
+    "id": 206,
+    "slug": "result-after-second-half",
+    "category": "game-props",
+    "period": "2h",
+    "family": "games"
+   },
+   {
+    "id": 209,
+    "slug": "first-half-over-under",
+    "category": "game-props",
+    "period": "1h",
+    "family": "games"
+   },
+   {
+    "id": 211,
+    "slug": "second-half-over-under",
+    "category": "game-props",
+    "period": "2h",
+    "family": "games"
+   },
+   {
+    "id": 210,
+    "slug": "q1-over-under",
+    "category": "game-props",
+    "period": "1q",
+    "family": "games"
+   },
+   {
+    "id": 214,
+    "slug": "q1-spread",
+    "category": "game-props",
+    "period": "1q",
+    "family": "games"
+   },
+   {
+    "id": 217,
+    "slug": "q2-spread",
+    "category": "game-props",
+    "period": "2q",
+    "family": "games"
+   },
+   {
+    "id": 218,
+    "slug": "q3-spread",
+    "category": "game-props",
+    "period": "3q",
+    "family": "games"
+   },
+   {
+    "id": 215,
+    "slug": "q4-spread",
+    "category": "game-props",
+    "period": "4q",
+    "family": "games"
+   },
+   {
+    "id": 213,
+    "slug": "first-half-spread",
+    "category": "game-props",
+    "period": "1h",
+    "family": "games"
+   },
+   {
+    "id": 216,
+    "slug": "second-half-spread",
+    "category": "game-props",
+    "period": "2h",
+    "family": "games"
+   },
+   {
+    "id": 212,
+    "slug": "total-points",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 204,
+    "slug": "first-team-to-score",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 435,
+    "slug": "receiving-yards",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 436,
+    "slug": "receptions",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 437,
+    "slug": "rushing-yards",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 438,
+    "slug": "rushing-attempts",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 439,
+    "slug": "rushing-receiving-yards",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 440,
+    "slug": "passing-yards",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 441,
+    "slug": "passing-touchdowns",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 442,
+    "slug": "passing-attempts",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 443,
+    "slug": "passing-completions",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 444,
+    "slug": "interceptions",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 445,
+    "slug": "first-touchdown-scored",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 446,
+    "slug": "touchdown-scored",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 447,
+    "slug": "total-passing-yards",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 448,
+    "slug": "total-rushing-yards",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 449,
+    "slug": "total-receiving-yards",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 450,
+    "slug": "rushing-touchdowns",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 451,
+    "slug": "receiving-touchdowns",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 452,
+    "slug": "passing-rushing-yards",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 453,
+    "slug": "longest-reception",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 454,
+    "slug": "longest-rush",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 455,
+    "slug": "field-goals-made",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 456,
+    "slug": "extra-points-made",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 457,
+    "slug": "longest-field-goal",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 458,
+    "slug": "longest-passing-completion",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 459,
+    "slug": "kicking-points",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   }
+  ],
+  "WNBA": [
+   {
+    "id": 373,
+    "slug": "spread",
+    "category": "game-odds",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 372,
+    "slug": "total",
+    "category": "game-odds",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 371,
+    "slug": "moneyline",
+    "category": "game-odds",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 381,
+    "slug": "championship",
+    "category": "team-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 382,
+    "slug": "mvp",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 383,
+    "slug": "defensive-player",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 384,
+    "slug": "improved",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 385,
+    "slug": "6th-player",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 393,
+    "slug": "points",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 397,
+    "slug": "rebounds",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 391,
+    "slug": "assists",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 390,
+    "slug": "threes",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 386,
+    "slug": "most-points",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 399,
+    "slug": "steals",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 392,
+    "slug": "blocks",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 401,
+    "slug": "turnovers",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 434,
+    "slug": "first-basket",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 394,
+    "slug": "points-assists",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 395,
+    "slug": "points-rebounds",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 396,
+    "slug": "points-assists-rebounds",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 398,
+    "slug": "rebounds-assists",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 400,
+    "slug": "steals-blocks",
+    "category": "player-props",
+    "period": "game",
+    "family": "props"
+   },
+   {
+    "id": 387,
+    "slug": "most-assists",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 388,
+    "slug": "most-threes",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 389,
+    "slug": "most-rebounds",
+    "category": "player-futures",
+    "period": "season",
+    "family": "futures"
+   },
+   {
+    "id": 374,
+    "slug": "team-total-points",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   }
+  ],
+  "UFC": [
+   {
+    "id": 237,
+    "slug": "moneyline",
+    "category": "game-odds",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 239,
+    "slug": "method-of-victory",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 238,
+    "slug": "fight-ending",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 240,
+    "slug": "fight-distance",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   },
+   {
+    "id": 241,
+    "slug": "total-rounds",
+    "category": "game-props",
+    "period": "game",
+    "family": "games"
+   }
+  ]
+ },
+ "banked": {
+  "Odds/bettingpros_nba|assists": {
+   "count": 1380,
+   "min": "2021-10-01",
+   "max": "2026-10-14"
+  },
+  "Odds/bettingpros_nba|points-assists-rebounds": {
+   "count": 1380,
+   "min": "2021-10-01",
+   "max": "2026-10-14"
+  },
+  "Odds/bettingpros_nba|points": {
+   "count": 1380,
+   "min": "2021-10-01",
+   "max": "2026-10-14"
+  },
+  "Odds/bettingpros_nba|rebounds": {
+   "count": 1380,
+   "min": "2021-10-01",
+   "max": "2026-10-14"
+  },
+  "Odds/bettingpros_nba|threes": {
+   "count": 1380,
+   "min": "2021-10-01",
+   "max": "2026-10-14"
+  },
+  "Odds/bettingpros_nba_games|moneyline": {
+   "count": 1366,
+   "min": "2021-10-01",
+   "max": "2026-06-30"
+  },
+  "Odds/bettingpros_nba_games|spread": {
+   "count": 1366,
+   "min": "2021-10-01",
+   "max": "2026-06-30"
+  },
+  "Odds/bettingpros_nba_games|total": {
+   "count": 1366,
+   "min": "2021-10-01",
+   "max": "2026-06-30"
+  },
+  "Odds/bettingpros_nfl|interceptions": {
+   "count": 949,
+   "min": "2021-09-01",
+   "max": "2026-10-13"
+  },
+  "Odds/bettingpros_nfl|passing-attempts": {
+   "count": 949,
+   "min": "2021-09-01",
+   "max": "2026-10-13"
+  },
+  "Odds/bettingpros_nfl|passing-completions": {
+   "count": 949,
+   "min": "2021-09-01",
+   "max": "2026-10-13"
+  },
+  "Odds/bettingpros_nfl|passing-touchdowns": {
+   "count": 949,
+   "min": "2021-09-01",
+   "max": "2026-10-13"
+  },
+  "Odds/bettingpros_nfl|passing-yards": {
+   "count": 949,
+   "min": "2021-09-01",
+   "max": "2026-10-13"
+  },
+  "Odds/bettingpros_nfl|receiving-yards": {
+   "count": 949,
+   "min": "2021-09-01",
+   "max": "2026-10-13"
+  },
+  "Odds/bettingpros_nfl|receptions": {
+   "count": 949,
+   "min": "2021-09-01",
+   "max": "2026-10-13"
+  },
+  "Odds/bettingpros_nfl|rushing-attempts": {
+   "count": 949,
+   "min": "2021-09-01",
+   "max": "2026-10-13"
+  },
+  "Odds/bettingpros_nfl|rushing-receiving-yards": {
+   "count": 949,
+   "min": "2021-09-01",
+   "max": "2026-10-13"
+  },
+  "Odds/bettingpros_nfl|rushing-yards": {
+   "count": 949,
+   "min": "2021-09-01",
+   "max": "2026-10-13"
+  },
+  "Odds/bettingpros_nfl|touchdown-scored": {
+   "count": 949,
+   "min": "2021-09-01",
+   "max": "2026-10-13"
+  },
+  "Odds/bettingpros_nhl|assists": {
+   "count": 1107,
+   "min": "2022-10-01",
+   "max": "2026-10-14"
+  },
+  "Odds/bettingpros_nhl|blocked-shots": {
+   "count": 1107,
+   "min": "2022-10-01",
+   "max": "2026-10-14"
+  },
+  "Odds/bettingpros_nhl|goals": {
+   "count": 1107,
+   "min": "2022-10-01",
+   "max": "2026-10-14"
+  },
+  "Odds/bettingpros_nhl|points": {
+   "count": 1107,
+   "min": "2022-10-01",
+   "max": "2026-10-14"
+  },
+  "Odds/bettingpros_nhl|saves": {
+   "count": 1107,
+   "min": "2022-10-01",
+   "max": "2026-10-14"
+  },
+  "Odds/bettingpros_nhl|shots": {
+   "count": 1107,
+   "min": "2022-10-01",
+   "max": "2026-10-14"
+  },
+  "Odds/bettingpros_nhl_games|moneyline": {
+   "count": 1590,
+   "min": "2021-01-01",
+   "max": "2026-11-04"
+  },
+  "Odds/bettingpros_nhl_games|spread": {
+   "count": 1590,
+   "min": "2021-01-01",
+   "max": "2026-11-04"
+  },
+  "Odds/bettingpros_nhl_games|total": {
+   "count": 1590,
+   "min": "2021-01-01",
+   "max": "2026-11-04"
+  }
+ },
+ "retention": {
+  "NBA/points": {
+   "market_id": 156,
+   "results": [
+    {
+     "date": "2021-12-01",
+     "events": 9,
+     "offers_p1": 10,
+     "total_pages": 12
+    },
+    {
+     "date": "2021-10-20",
+     "events": 11,
+     "offers_p1": 10,
+     "total_pages": 12
+    }
+   ]
+  },
+  "NBA/q1-over-under": {
+   "market_id": 154,
+   "results": [
+    {
+     "date": "2025-01-15",
+     "events": 11,
+     "offers_p1": 10,
+     "total_pages": 2
+    },
+    {
+     "date": "2023-01-15",
+     "events": 8,
+     "offers_p1": 8,
+     "total_pages": 1
+    },
+    {
+     "date": "2021-12-15",
+     "events": 11,
+     "offers_p1": 10,
+     "total_pages": 2
+    }
+   ]
+  },
+  "NHL/shots": {
+   "market_id": 321,
+   "results": [
+    {
+     "date": "2022-11-02",
+     "events": 2,
+     "offers_p1": 10,
+     "total_pages": 3
+    },
+    {
+     "date": "2022-10-13",
+     "events": 10,
+     "offers_p1": 10,
+     "total_pages": 12
+    }
+   ]
+  },
+  "NFL/passing-yards": {
+   "market_id": 103,
+   "results": [
+    {
+     "date": "2021-09-12",
+     "events": 14,
+     "offers_p1": 10,
+     "total_pages": 3
+    }
+   ]
+  },
+  "NFL/moneyline": {
+   "market_id": 1,
+   "results": [
+    {
+     "date": "2021-09-12",
+     "events": 14,
+     "offers_p1": 10,
+     "total_pages": 2
+    }
+   ]
+  },
+  "NFL/q1-over-under": {
+   "market_id": 98,
+   "results": [
+    {
+     "date": "2025-09-07",
+     "events": 13,
+     "offers_p1": 10,
+     "total_pages": 2
+    },
+    {
+     "date": "2023-09-10",
+     "events": 14,
+     "offers_p1": 10,
+     "total_pages": 2
+    },
+    {
+     "date": "2021-09-12",
+     "events": 14,
+     "offers_p1": 10,
+     "total_pages": 2
+    }
+   ]
+  },
+  "NCAAF/passing-yards": {
+   "market_id": 440,
+   "results": [
+    {
+     "date": "2025-08-30",
+     "events": 90,
+     "offers_p1": 0,
+     "total_pages": 0
+    },
+    {
+     "date": "2024-09-07",
+     "events": 131,
+     "offers_p1": 0,
+     "total_pages": 0
+    },
+    {
+     "date": "2023-09-02",
+     "events": 96,
+     "offers_p1": 0,
+     "total_pages": 0
+    },
+    {
+     "date": "2022-09-03",
+     "events": 86,
+     "offers_p1": 0,
+     "total_pages": 0
+    },
+    {
+     "date": "2021-09-04",
+     "events": 88,
+     "offers_p1": 0,
+     "total_pages": 0
+    }
+   ]
+  },
+  "NCAAF/first-half-spread": {
+   "market_id": 213,
+   "results": [
+    {
+     "date": "2025-08-30",
+     "events": 90,
+     "offers_p1": 10,
+     "total_pages": 8
+    },
+    {
+     "date": "2024-09-07",
+     "events": 131,
+     "offers_p1": 10,
+     "total_pages": 8
+    },
+    {
+     "date": "2023-09-02",
+     "events": 96,
+     "offers_p1": 10,
+     "total_pages": 4
+    },
+    {
+     "date": "2022-09-03",
+     "events": 86,
+     "offers_p1": 10,
+     "total_pages": 3
+    },
+    {
+     "date": "2021-09-04",
+     "events": 88,
+     "offers_p1": 0,
+     "total_pages": 0
+    }
+   ]
+  },
+  "NCAAB/points": {
+   "market_id": 269,
+   "results": [
+    {
+     "date": "2024-11-04",
+     "events": 161,
+     "offers_p1": 10,
+     "total_pages": 9
+    },
+    {
+     "date": "2023-11-06",
+     "events": 144,
+     "offers_p1": 10,
+     "total_pages": 9
+    },
+    {
+     "date": "2022-11-07",
+     "events": 169,
+     "offers_p1": 10,
+     "total_pages": 3
+    },
+    {
+     "date": "2021-11-09",
+     "events": 159,
+     "offers_p1": 10,
+     "total_pages": 4
+    }
+   ]
+  },
+  "NCAAB/team-total-points": {
+   "market_id": 274,
+   "results": [
+    {
+     "date": "2024-11-06",
+     "events": 29,
+     "offers_p1": 10,
+     "total_pages": 5
+    },
+    {
+     "date": "2023-11-08",
+     "events": 21,
+     "offers_p1": 10,
+     "total_pages": 3
+    },
+    {
+     "date": "2022-11-09",
+     "events": 21,
+     "offers_p1": 10,
+     "total_pages": 3
+    },
+    {
+     "date": "2021-11-10",
+     "events": 25,
+     "offers_p1": 10,
+     "total_pages": 5
+    }
+   ]
+  },
+  "WNBA/points": {
+   "market_id": 393,
+   "results": [
+    {
+     "date": "2025-05-16",
+     "events": 3,
+     "offers_p1": 10,
+     "total_pages": 4
+    },
+    {
+     "date": "2024-05-14",
+     "events": 4,
+     "offers_p1": 0,
+     "total_pages": 0
+    },
+    {
+     "date": "2023-05-19",
+     "events": 4,
+     "offers_p1": 0,
+     "total_pages": 0
+    },
+    {
+     "date": "2022-05-06",
+     "events": 4,
+     "offers_p1": 0,
+     "total_pages": 0
+    }
+   ]
+  },
+  "WNBA/moneyline": {
+   "market_id": 371,
+   "results": [
+    {
+     "date": "2025-05-16",
+     "events": 3,
+     "offers_p1": 3,
+     "total_pages": 1
+    },
+    {
+     "date": "2024-05-14",
+     "events": 4,
+     "offers_p1": 4,
+     "total_pages": 1
+    },
+    {
+     "date": "2023-05-19",
+     "events": 4,
+     "offers_p1": 0,
+     "total_pages": 0
+    },
+    {
+     "date": "2022-05-06",
+     "events": 4,
+     "offers_p1": 0,
+     "total_pages": 0
+    }
+   ]
+  },
+  "UFC/moneyline": {
+   "market_id": 237,
+   "results": [
+    {
+     "date": "2025-01-18",
+     "events": 13,
+     "offers_p1": 10,
+     "total_pages": 2
+    },
+    {
+     "date": "2024-01-20",
+     "events": 12,
+     "offers_p1": 10,
+     "total_pages": 2
+    },
+    {
+     "date": "2023-01-21",
+     "events": 15,
+     "offers_p1": 0,
+     "total_pages": 0
+    },
+    {
+     "date": "2022-01-22",
+     "events": 11,
+     "offers_p1": 7,
+     "total_pages": 1
+    }
+   ]
+  }
+ },
+ "draft_day_nfl_events": 0,
+ "shapes": {
+  "NBA/team-total-points": {
+   "date": "2026-11-17",
+   "events": 5,
+   "offers_p1": 10,
+   "sample": [
+    {
+     "participants": [
+      {
+       "id": "TOR",
+       "name": "Raptors",
+       "link": "/nba/teams/toronto-raptors/",
+       "team": {
+        "city": "Toronto",
+        "abbreviation": "TOR",
+        "conference": "Eastern",
+        "division": "Atlantic",
+        "slug": "toronto-raptors"
+       }
+      }
+     ],
+     "selections": [
+      {
+       "selection": "over",
+       "label": "Over",
+       "participant": null,
+       "opening_line": {
+        "line": 106.5,
+        "cost": -125,
+        "book_id": 14,
+        "created": "2026-11-17 02:57:28"
+       },
+       "books": "<7 books>"
+      },
+      {
+       "selection": "under",
+       "label": "Under",
+       "participant": null,
+       "opening_line": {
+        "line": 106.5,
+        "cost": -105,
+        "book_id": 14,
+        "created": "2026-11-17 02:57:28"
+       },
+       "books": "<7 books>"
+      }
+     ]
+    },
+    {
+     "participants": [
+      {
+       "id": "NYK",
+       "name": "Knicks",
+       "link": "/nba/teams/new-york-knicks/",
+       "team": {
+        "city": "New York",
+        "abbreviation": "NYK",
+        "conference": "Eastern",
+        "division": "Atlantic",
+        "slug": "new-york-knicks"
+       }
+      }
+     ],
+     "selections": [
+      {
+       "selection": "over",
+       "label": "Over",
+       "participant": null,
+       "opening_line": {
+        "line": 109.5,
+        "cost": -115,
+        "book_id": 14,
+        "created": "2026-11-17 02:57:28"
+       },
+       "books": "<9 books>"
+      },
+      {
+       "selection": "under",
+       "label": "Under",
+       "participant": null,
+       "opening_line": {
+        "line": 109.5,
+        "cost": -115,
+        "book_id": 14,
+        "created": "2026-11-17 02:57:28"
+       },
+       "books": "<9 books>"
+      }
+     ]
+    }
+   ]
+  },
+  "NBA/q1-over-under": {
+   "date": "2026-11-17",
+   "events": 5,
+   "offers_p1": 5,
+   "sample": [
+    {
+     "participants": [],
+     "selections": [
+      {
+       "selection": "over",
+       "label": "Over",
+       "participant": null,
+       "opening_line": {
+        "line": 56.5,
+        "cost": -111,
+        "book_id": 10,
+        "created": "2026-11-17 05:30:14"
+       },
+       "books": "<13 books>"
+      },
+      {
+       "selection": "under",
+       "label": "Under",
+       "participant": null,
+       "opening_line": {
+        "line": 56.5,
+        "cost": -115,
+        "book_id": 10,
+        "created": "2026-11-17 05:30:14"
+       },
+       "books": "<13 books>"
+      }
+     ]
+    },
+    {
+     "participants": [],
+     "selections": [
+      {
+       "selection": "over",
+       "label": "Over",
+       "participant": null,
+       "opening_line": {
+        "line": 57.5,
+        "cost": -113,
+        "book_id": 10,
+        "created": "2026-11-17 05:30:23"
+       },
+       "books": "<14 books>"
+      },
+      {
+       "selection": "under",
+       "label": "Under",
+       "participant": null,
+       "opening_line": {
+        "line": 57.5,
+        "cost": -113,
+        "book_id": 10,
+        "created": "2026-11-17 05:30:23"
+       },
+       "books": "<14 books>"
+      }
+     ]
+    }
+   ]
+  },
+  "NBA/overtime": {
+   "date": "2026-11-17",
+   "events": 5,
+   "offers_p1": 5,
+   "sample": [
+    {
+     "participants": [],
+     "selections": [
+      {
+       "selection": "yes",
+       "label": "Yes",
+       "participant": null,
+       "opening_line": {
+        "line": 1,
+        "cost": 1200,
+        "book_id": 19,
+        "created": "2026-11-17 00:50:44"
+       },
+       "books": "<7 books>"
+      },
+      {
+       "selection": "no",
+       "label": "No",
+       "participant": null,
+       "opening_line": {
+        "line": 1,
+        "cost": -3000,
+        "book_id": 19,
+        "created": "2026-11-17 00:50:44"
+       },
+       "books": "<7 books>"
+      }
+     ]
+    },
+    {
+     "participants": [],
+     "selections": [
+      {
+       "selection": "yes",
+       "label": "Yes",
+       "participant": null,
+       "opening_line": {
+        "line": 1,
+        "cost": 1300,
+        "book_id": 19,
+        "created": "2026-11-17 00:55:40"
+       },
+       "books": "<8 books>"
+      },
+      {
+       "selection": "no",
+       "label": "No",
+       "participant": null,
+       "opening_line": {
+        "line": 1,
+        "cost": -5000,
+        "book_id": 19,
+        "created": "2026-11-17 00:55:40"
+       },
+       "books": "<8 books>"
+      }
+     ]
+    }
+   ]
+  },
+  "NFL/first-to-10-points": {
+   "date": "2026-11-15",
+   "events": 12,
+   "offers_p1": 0,
+   "sample": []
+  },
+  "NHL/team-total-goals": {
+   "date": "2026-11-17",
+   "events": 11,
+   "offers_p1": 10,
+   "sample": [
+    {
+     "participants": [
+      {
+       "id": "FLA",
+       "name": "Panthers",
+       "link": "/nhl/odds/team-futures/florida-panthers/",
+       "team": {
+        "city": "Florida",
+        "abbreviation": "FLA",
+        "conference": "eastern",
+        "division": "atlantic",
+        "slug": "florida-panthers"
+       }
+      }
+     ],
+     "selections": [
+      {
+       "selection": "over",
+       "label": "Over",
+       "participant": null,
+       "opening_line": {
+        "line": 3.5,
+        "cost": 109,
+        "book_id": 13,
+        "created": "2026-11-16 17:32:28"
+       },
+       "books": "<6 books>"
+      },
+      {
+       "selection": "under",
+       "label": "Under",
+       "participant": null,
+       "opening_line": {
+        "line": 3.5,
+        "cost": -152,
+        "book_id": 13,
+        "created": "2026-11-16 17:32:28"
+       },
+       "books": "<6 books>"
+      }
+     ]
+    },
+    {
+     "participants": [
+      {
+       "id": "EDM",
+       "name": "Oilers",
+       "link": "/nhl/odds/team-futures/edmonton-oilers/",
+       "team": {
+        "city": "Edmonton",
+        "abbreviation": "EDM",
+        "conference": "western",
+        "division": "pacific",
+        "slug": "edmonton-oilers"
+       }
+      }
+     ],
+     "selections": [
+      {
+       "selection": "over",
+       "label": "Over",
+       "participant": null,
+       "opening_line": {
+        "line": 3.5,
+        "cost": 113,
+        "book_id": 13,
+        "created": "2026-11-16 17:32:28"
+       },
+       "books": "<7 books>"
+      },
+      {
+       "selection": "under",
+       "label": "Under",
+       "participant": null,
+       "opening_line": {
+        "line": 3.5,
+        "cost": -157,
+        "book_id": 13,
+        "created": "2026-11-16 17:32:28"
+       },
+       "books": "<7 books>"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "probe_requests": 103
+}

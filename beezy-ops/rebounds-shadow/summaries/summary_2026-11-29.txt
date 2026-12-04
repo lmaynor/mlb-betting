@@ -1,0 +1,10 @@
+NBA Rebounds STACK+E Shadow — 2026-11-29
+Day: 3 fire(s), 3 graded (vetoed=0, post-open injury review flags=0).
+Running cumulative (3 graded across 1 days): EV-at-close +5.47% [95% CI n/a..n/a], prob CLV +2.28pp, ROI -100.00%.
+Kelly sizing ($1,000 paper bankroll, quarter Kelly on the blend): 0 staked bet(s), $0.00 staked, dollar P&L $+0.00.
+Kalshi KXNBAREB mapped: 3/3 mapped, 1 quoted at fire time, 1 graded (net EV -22.68%, prob CLV -16.50pp, net ROI +27.81%).
+RUL-20261128 forward-shadow grid: L1=FAIL L2=FAIL L3=PASS L4=FAIL L5=PASS L6=FAIL L7=FAIL A1=PASS
+Today's fires:
+  - Quentin Grimes (LAL@MEM) OVER 2.5 @ +140 (Fanatics), edge=+1.11pp, EV=+17.40%, actual=1.0, status=graded | Kalshi KXNBAREB-26NOV29LALMEM-LALQGRIMES5-2 (not_open_at_fire_time, ask=nan, res=no)
+  - Ryan Conwell (MIA@CLE) OVER 2.5 @ +147 (DraftKings), edge=+1.06pp, EV=-0.56%, actual=2.0, status=graded | Kalshi KXNBAREB-26NOV29MIACLE-MIARCONWELL4-2 (candlestick_1m_at_open, ask=0.77, res=yes)
+  - Nickeil Alexander-Walker (ATL@NYK) OVER 3.5 @ +142 (FanDuel), edge=+1.16pp, EV=-0.42%, actual=2.0, status=graded | Kalshi KXNBAREB-26NOV29ATLNYK-ATLNALEXANDERWALKER7-4 (not_open_at_fire_time, ask=nan, res=no)

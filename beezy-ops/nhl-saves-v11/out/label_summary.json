@@ -1,0 +1,23 @@
+{
+  "rows": 6234,
+  "label_mix_all_starts": {
+    "clean": 0.487,
+    "pulled": 0.2352,
+    "ot": 0.1538,
+    "shootout": 0.0698,
+    "hook": 0.0542
+  },
+  "label_counts": {
+    "clean": 3036,
+    "pulled": 1466,
+    "ot": 959,
+    "shootout": 435,
+    "hook": 338
+  },
+  "pbp_pull_rows": 1616,
+  "hook_rows": 338,
+  "date_range": [
+    "2024-10-04",
+    "2026-11-14"
+  ]
+}

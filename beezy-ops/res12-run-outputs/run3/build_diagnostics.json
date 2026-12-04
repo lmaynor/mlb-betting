@@ -1,0 +1,1127 @@
+[
+ {
+  "league": "nba",
+  "stat": "assists",
+  "panel_counts": {
+   "rows_in": 251721,
+   "not_main_or_side": 0,
+   "not_real_book": 129101,
+   "book_not_two_sided": 2163,
+   "rows_pre_gate": 31234,
+   "below_min_books": 30246
+  },
+  "settle_counts": {
+   "unresolved": 61,
+   "ambiguous": 0,
+   "team_mismatch": 0,
+   "push": 0,
+   "settled": 926,
+   "void_dnp": 1
+  },
+  "settled_rows": 926,
+  "oos_rows": 611,
+  "oos_dates": 80,
+  "res09_metrics": {
+   "n_oos": 611,
+   "n_dates": 80,
+   "c": -0.21756950649109397,
+   "t_c": -0.5492874351092276,
+   "d_ll_blend": 0.0029405626519389827,
+   "d_ll_model": 0.0028133980494615685,
+   "ece_blend": 0.10769475658742769,
+   "med_roi": 0.07930681513915422,
+   "n_gated": 94,
+   "model_best_roi": 0.10187592197510337,
+   "model_best_n": 136,
+   "control_best_roi": -0.026488095238095248,
+   "control_best_n": 32,
+   "ctrl_sub_roi": 0.12836401721319862
+  },
+  "p4_roi_used": -0.026488095238095248,
+  "control_best_n": 32,
+  "stage": "input_rows",
+  "input_rows": 611
+ },
+ {
+  "league": "nba",
+  "stat": "pa",
+  "panel_counts": {
+   "rows_in": 249165,
+   "not_main_or_side": 0,
+   "not_real_book": 128391,
+   "book_not_two_sided": 2200,
+   "rows_pre_gate": 31616,
+   "below_min_books": 31178
+  },
+  "settle_counts": {
+   "unresolved": 41,
+   "ambiguous": 0,
+   "team_mismatch": 0,
+   "push": 0,
+   "settled": 397,
+   "void_dnp": 0
+  },
+  "settled_rows": 397,
+  "oos_rows": 163,
+  "oos_dates": 44,
+  "res09_metrics": {
+   "n_oos": 163,
+   "n_dates": 44,
+   "c": 0.7020991955975471,
+   "t_c": 1.0655965079328813,
+   "d_ll_blend": -0.005169591548773167,
+   "d_ll_model": -0.005224388042062822,
+   "ece_blend": 0.11598514070618739,
+   "med_roi": -0.030022418751590025,
+   "n_gated": 39,
+   "model_best_roi": 0.1511518493191792,
+   "model_best_n": 64,
+   "control_best_roi": null,
+   "control_best_n": 0,
+   "ctrl_sub_roi": null
+  },
+  "p4_roi_used": 0.0,
+  "control_best_n": 0,
+  "stage": "input_rows",
+  "input_rows": 163
+ },
+ {
+  "league": "nba",
+  "stat": "points",
+  "panel_counts": {
+   "rows_in": 295970,
+   "not_main_or_side": 0,
+   "not_real_book": 137742,
+   "book_not_two_sided": 1843,
+   "rows_pre_gate": 33732,
+   "below_min_books": 32542
+  },
+  "settle_counts": {
+   "unresolved": 92,
+   "ambiguous": 0,
+   "team_mismatch": 0,
+   "push": 0,
+   "settled": 1095,
+   "void_dnp": 3
+  },
+  "settled_rows": 1095,
+  "oos_rows": 733,
+  "oos_dates": 83,
+  "res09_metrics": {
+   "n_oos": 733,
+   "n_dates": 83,
+   "c": 0.5297437824051281,
+   "t_c": 1.683679457739052,
+   "d_ll_blend": -0.014541545566385206,
+   "d_ll_model": -0.014539198242882079,
+   "ece_blend": 0.0727739590722579,
+   "med_roi": 0.18232435153595947,
+   "n_gated": 325,
+   "model_best_roi": 0.20699279777963245,
+   "model_best_n": 417,
+   "control_best_roi": -0.5785714285714285,
+   "control_best_n": 7,
+   "ctrl_sub_roi": 0.7855642263510609
+  },
+  "p4_roi_used": -0.5785714285714285,
+  "control_best_n": 7,
+  "stage": "input_rows",
+  "input_rows": 733
+ },
+ {
+  "league": "nba",
+  "stat": "pr",
+  "panel_counts": {
+   "rows_in": 274031,
+   "not_main_or_side": 0,
+   "not_real_book": 133036,
+   "book_not_two_sided": 2605,
+   "rows_pre_gate": 32812,
+   "below_min_books": 32266
+  },
+  "settle_counts": {
+   "unresolved": 55,
+   "ambiguous": 0,
+   "team_mismatch": 0,
+   "push": 0,
+   "settled": 491,
+   "void_dnp": 0
+  },
+  "settled_rows": 491,
+  "oos_rows": 206,
+  "oos_dates": 46,
+  "res09_metrics": {
+   "n_oos": 206,
+   "n_dates": 46,
+   "c": -1.6206924370638323,
+   "t_c": -1.231982136479936,
+   "d_ll_blend": 0.00570028685359425,
+   "d_ll_model": 0.005455278388044382,
+   "ece_blend": 0.0931269701341405,
+   "med_roi": -0.055221941283888167,
+   "n_gated": 6,
+   "model_best_roi": -0.13260365429868448,
+   "model_best_n": 18,
+   "control_best_roi": null,
+   "control_best_n": 0,
+   "ctrl_sub_roi": null
+  },
+  "p4_roi_used": 0.0,
+  "control_best_n": 0,
+  "stage": "input_rows",
+  "input_rows": 206
+ },
+ {
+  "league": "nba",
+  "stat": "pra",
+  "panel_counts": {
+   "rows_in": 260470,
+   "not_main_or_side": 0,
+   "not_real_book": 132115,
+   "book_not_two_sided": 2148,
+   "rows_pre_gate": 32217,
+   "below_min_books": 31757
+  },
+  "settle_counts": {
+   "unresolved": 35,
+   "ambiguous": 0,
+   "team_mismatch": 0,
+   "push": 0,
+   "settled": 424,
+   "void_dnp": 1
+  },
+  "settled_rows": 424,
+  "oos_rows": 208,
+  "oos_dates": 46,
+  "res09_metrics": {
+   "n_oos": 208,
+   "n_dates": 46,
+   "c": 0.11770596579593161,
+   "t_c": 0.3188928491728281,
+   "d_ll_blend": 0.002280947563004898,
+   "d_ll_model": 0.0011169004518422065,
+   "ece_blend": 0.10699374210654827,
+   "med_roi": 0.0431030643221326,
+   "n_gated": 94,
+   "model_best_roi": 0.06784391095605455,
+   "model_best_n": 139,
+   "control_best_roi": null,
+   "control_best_n": 0,
+   "ctrl_sub_roi": null
+  },
+  "p4_roi_used": 0.0,
+  "control_best_n": 0,
+  "stage": "input_rows",
+  "input_rows": 208
+ },
+ {
+  "league": "nba",
+  "stat": "rebounds",
+  "panel_counts": {
+   "rows_in": 284808,
+   "not_main_or_side": 0,
+   "not_real_book": 135925,
+   "book_not_two_sided": 2381,
+   "rows_pre_gate": 33239,
+   "below_min_books": 31730
+  },
+  "settle_counts": {
+   "unresolved": 113,
+   "ambiguous": 0,
+   "team_mismatch": 0,
+   "push": 0,
+   "settled": 1394,
+   "void_dnp": 2
+  },
+  "settled_rows": 1394,
+  "oos_rows": 881,
+  "oos_dates": 81,
+  "res09_metrics": {
+   "n_oos": 881,
+   "n_dates": 81,
+   "c": 0.5637076947777759,
+   "t_c": 1.3807512020766464,
+   "d_ll_blend": -0.0027006810015469673,
+   "d_ll_model": -0.0027212395281440704,
+   "ece_blend": 0.05873842464945325,
+   "med_roi": -0.05423593412447407,
+   "n_gated": 164,
+   "model_best_roi": 0.00700901212262197,
+   "model_best_n": 255,
+   "control_best_roi": -0.06507840307840305,
+   "control_best_n": 45,
+   "ctrl_sub_roi": 0.07208741520102502
+  },
+  "p4_roi_used": -0.06507840307840305,
+  "control_best_n": 45,
+  "stage": "input_rows",
+  "input_rows": 881
+ },
+ {
+  "league": "nba",
+  "stat": "threes",
+  "panel_counts": {
+   "rows_in": 250166,
+   "not_main_or_side": 0,
+   "not_real_book": 122288,
+   "book_not_two_sided": 2159,
+   "rows_pre_gate": 29674,
+   "below_min_books": 28207
+  },
+  "settle_counts": {
+   "unresolved": 138,
+   "ambiguous": 0,
+   "team_mismatch": 0,
+   "push": 0,
+   "settled": 1328,
+   "void_dnp": 1
+  },
+  "settled_rows": 1328,
+  "oos_rows": 887,
+  "oos_dates": 81,
+  "res09_metrics": {
+   "n_oos": 887,
+   "n_dates": 81,
+   "c": 0.17555386141705523,
+   "t_c": 0.7181402305640281,
+   "d_ll_blend": -0.0005416514614436929,
+   "d_ll_model": -0.0006618890926013421,
+   "ece_blend": 0.07891186435733594,
+   "med_roi": 0.1308111766881799,
+   "n_gated": 138,
+   "model_best_roi": 0.17011524036041825,
+   "model_best_n": 256,
+   "control_best_roi": -0.07892284087548064,
+   "control_best_n": 112,
+   "ctrl_sub_roi": 0.24903808123589888
+  },
+  "p4_roi_used": -0.07892284087548064,
+  "control_best_n": 112,
+  "stage": "input_rows",
+  "input_rows": 887
+ },
+ {
+  "league": "nhl",
+  "stat": "anytime_goal_scorer",
+  "stage": "no_outcome_mapping"
+ },
+ {
+  "league": "nhl",
+  "stat": "assists",
+  "panel_counts": {
+   "rows_in": 397125,
+   "not_main_or_side": 0,
+   "not_real_book": 203424,
+   "book_not_two_sided": 3023,
+   "rows_pre_gate": 50667,
+   "below_min_books": 50249
+  },
+  "settle_counts": {
+   "unresolved": 8,
+   "ambiguous": 0,
+   "team_mismatch": 27,
+   "push": 0,
+   "settled": 383,
+   "void_dnp": 0
+  },
+  "settled_rows": 383,
+  "oos_rows": 148,
+  "oos_dates": 10,
+  "res09_metrics": {
+   "n_oos": 148,
+   "n_dates": 10,
+   "c": -1.1999734878439874,
+   "t_c": -1.4354451577284737,
+   "d_ll_blend": 0.017325644468953127,
+   "d_ll_model": 0.016506428578165755,
+   "ece_blend": 0.11442941926418732,
+   "med_roi": -0.4373392051830247,
+   "n_gated": 13,
+   "model_best_roi": -0.3041771977329404,
+   "model_best_n": 33,
+   "control_best_roi": null,
+   "control_best_n": 0,
+   "ctrl_sub_roi": null
+  },
+  "p4_roi_used": 0.0,
+  "control_best_n": 0,
+  "stage": "input_rows",
+  "input_rows": 148
+ },
+ {
+  "league": "nhl",
+  "stat": "points",
+  "panel_counts": {
+   "rows_in": 397663,
+   "not_main_or_side": 0,
+   "not_real_book": 204759,
+   "book_not_two_sided": 2779,
+   "rows_pre_gate": 50725,
+   "below_min_books": 50186
+  },
+  "settle_counts": {
+   "unresolved": 11,
+   "ambiguous": 0,
+   "team_mismatch": 62,
+   "push": 0,
+   "settled": 466,
+   "void_dnp": 0
+  },
+  "settled_rows": 466,
+  "oos_rows": 201,
+  "oos_dates": 12,
+  "res09_metrics": {
+   "n_oos": 201,
+   "n_dates": 12,
+   "c": 0.43853940891825743,
+   "t_c": 0.908289509893595,
+   "d_ll_blend": -0.004208441611186831,
+   "d_ll_model": -0.005254273580421298,
+   "ece_blend": 0.08766586638149915,
+   "med_roi": 0.06165086590535456,
+   "n_gated": 78,
+   "model_best_roi": 0.03897238432160756,
+   "model_best_n": 116,
+   "control_best_roi": null,
+   "control_best_n": 0,
+   "ctrl_sub_roi": null
+  },
+  "p4_roi_used": 0.0,
+  "control_best_n": 0,
+  "stage": "input_rows",
+  "input_rows": 201
+ },
+ {
+  "league": "nhl",
+  "stat": "saves",
+  "panel_counts": {
+   "rows_in": 46184,
+   "not_main_or_side": 0,
+   "not_real_book": 21751,
+   "book_not_two_sided": 447,
+   "rows_pre_gate": 5920,
+   "below_min_books": 5618
+  },
+  "settle_counts": {
+   "unresolved": 12,
+   "ambiguous": 0,
+   "team_mismatch": 36,
+   "push": 0,
+   "settled": 254,
+   "void_dnp": 0
+  },
+  "settled_rows": 254,
+  "oos_rows": 24,
+  "oos_dates": 15,
+  "res09_metrics": {
+   "n_oos": 24,
+   "n_dates": 15,
+   "c": null,
+   "t_c": null,
+   "d_ll_blend": 0.049178847512779456,
+   "d_ll_model": 0.04553679963227264,
+   "ece_blend": 0.3791310635055796,
+   "med_roi": -1.0,
+   "n_gated": 4,
+   "model_best_roi": -0.5224358974358975,
+   "model_best_n": 12,
+   "control_best_roi": null,
+   "control_best_n": 0,
+   "ctrl_sub_roi": null
+  },
+  "p4_roi_used": 0.0,
+  "control_best_n": 0,
+  "stage": "input_rows",
+  "input_rows": 24
+ },
+ {
+  "league": "nhl",
+  "stat": "shots_on_goal",
+  "panel_counts": {
+   "rows_in": 383613,
+   "not_main_or_side": 0,
+   "not_real_book": 179775,
+   "book_not_two_sided": 2784,
+   "rows_pre_gate": 44576,
+   "below_min_books": 42138
+  },
+  "settle_counts": {
+   "unresolved": 29,
+   "ambiguous": 4,
+   "team_mismatch": 300,
+   "push": 0,
+   "settled": 2105,
+   "void_dnp": 0
+  },
+  "settled_rows": 2105,
+  "oos_rows": 1261,
+  "oos_dates": 86,
+  "res09_metrics": {
+   "n_oos": 1261,
+   "n_dates": 86,
+   "c": 0.041223645501816744,
+   "t_c": 0.0729995776880769,
+   "d_ll_blend": -0.0007236525494201951,
+   "d_ll_model": -0.000734050774981454,
+   "ece_blend": 0.11327227089142208,
+   "med_roi": 0.21622926093514325,
+   "n_gated": 17,
+   "model_best_roi": 0.03978680225112784,
+   "model_best_n": 105,
+   "control_best_roi": 0.08999999999999986,
+   "control_best_n": 2,
+   "ctrl_sub_roi": -0.05021319774887202
+  },
+  "p4_roi_used": 0.08999999999999986,
+  "control_best_n": 2,
+  "stage": "input_rows",
+  "input_rows": 1261
+ },
+ {
+  "league": "nfl",
+  "stat": "anytime_touchdown_scorer",
+  "stage": "no_outcome_mapping"
+ },
+ {
+  "league": "nfl",
+  "stat": "extra_points_made",
+  "panel_counts": {
+   "rows_in": 19519,
+   "not_main_or_side": 0,
+   "not_real_book": 12069,
+   "book_not_two_sided": 0,
+   "rows_pre_gate": 20,
+   "below_min_books": 20
+  },
+  "settle_counts": {
+   "unresolved": 0,
+   "ambiguous": 0,
+   "team_mismatch": 0,
+   "push": 0,
+   "settled": 0,
+   "void_dnp": 0
+  },
+  "settled_rows": 0,
+  "stage": "zero_settled"
+ },
+ {
+  "league": "nfl",
+  "stat": "field_goals_made",
+  "panel_counts": {
+   "rows_in": 23840,
+   "not_main_or_side": 0,
+   "not_real_book": 11920,
+   "book_not_two_sided": 0,
+   "rows_pre_gate": 21,
+   "below_min_books": 21
+  },
+  "settle_counts": {
+   "unresolved": 0,
+   "ambiguous": 0,
+   "team_mismatch": 0,
+   "push": 0,
+   "settled": 0,
+   "void_dnp": 0
+  },
+  "settled_rows": 0,
+  "stage": "zero_settled"
+ },
+ {
+  "league": "nfl",
+  "stat": "interceptions",
+  "panel_counts": {
+   "rows_in": 33376,
+   "not_main_or_side": 0,
+   "not_real_book": 12665,
+   "book_not_two_sided": 3,
+   "rows_pre_gate": 21,
+   "below_min_books": 13
+  },
+  "settle_counts": {
+   "unresolved": 2,
+   "ambiguous": 0,
+   "team_mismatch": 0,
+   "push": 0,
+   "settled": 6,
+   "void_dnp": 0
+  },
+  "settled_rows": 6,
+  "oos_rows": 0,
+  "oos_dates": 0,
+  "stage": "zero_oos"
+ },
+ {
+  "league": "nfl",
+  "stat": "kicking_points",
+  "panel_counts": {
+   "rows_in": 26969,
+   "not_main_or_side": 0,
+   "not_real_book": 12069,
+   "book_not_two_sided": 0,
+   "rows_pre_gate": 20,
+   "below_min_books": 20
+  },
+  "settle_counts": {
+   "unresolved": 0,
+   "ambiguous": 0,
+   "team_mismatch": 0,
+   "push": 0,
+   "settled": 0,
+   "void_dnp": 0
+  },
+  "settled_rows": 0,
+  "stage": "zero_settled"
+ },
+ {
+  "league": "nfl",
+  "stat": "pass_completions",
+  "panel_counts": {
+   "rows_in": 31886,
+   "not_main_or_side": 0,
+   "not_real_book": 12218,
+   "book_not_two_sided": 0,
+   "rows_pre_gate": 20,
+   "below_min_books": 16
+  },
+  "settle_counts": {
+   "unresolved": 2,
+   "ambiguous": 0,
+   "team_mismatch": 0,
+   "push": 0,
+   "settled": 2,
+   "void_dnp": 0
+  },
+  "settled_rows": 2,
+  "oos_rows": 0,
+  "oos_dates": 0,
+  "stage": "zero_oos"
+ },
+ {
+  "league": "nfl",
+  "stat": "passing_attempts",
+  "panel_counts": {
+   "rows_in": 32929,
+   "not_main_or_side": 0,
+   "not_real_book": 12218,
+   "book_not_two_sided": 3,
+   "rows_pre_gate": 20,
+   "below_min_books": 19
+  },
+  "settle_counts": {
+   "unresolved": 1,
+   "ambiguous": 0,
+   "team_mismatch": 0,
+   "push": 0,
+   "settled": 0,
+   "void_dnp": 0
+  },
+  "settled_rows": 0,
+  "stage": "zero_settled"
+ },
+ {
+  "league": "nfl",
+  "stat": "passing_rushing_yards",
+  "panel_counts": {
+   "rows_in": 33227,
+   "not_main_or_side": 0,
+   "not_real_book": 12665,
+   "book_not_two_sided": 2,
+   "rows_pre_gate": 21,
+   "below_min_books": 21
+  },
+  "settle_counts": {
+   "unresolved": 0,
+   "ambiguous": 0,
+   "team_mismatch": 0,
+   "push": 0,
+   "settled": 0,
+   "void_dnp": 0
+  },
+  "settled_rows": 0,
+  "stage": "zero_settled"
+ },
+ {
+  "league": "nfl",
+  "stat": "passing_tds",
+  "panel_counts": {
+   "rows_in": 33078,
+   "not_main_or_side": 0,
+   "not_real_book": 12218,
+   "book_not_two_sided": 0,
+   "rows_pre_gate": 20,
+   "below_min_books": 12
+  },
+  "settle_counts": {
+   "unresolved": 2,
+   "ambiguous": 0,
+   "team_mismatch": 0,
+   "push": 0,
+   "settled": 6,
+   "void_dnp": 0
+  },
+  "settled_rows": 6,
+  "oos_rows": 0,
+  "oos_dates": 0,
+  "stage": "zero_oos"
+ },
+ {
+  "league": "nfl",
+  "stat": "passing_yards",
+  "panel_counts": {
+   "rows_in": 33078,
+   "not_main_or_side": 0,
+   "not_real_book": 12218,
+   "book_not_two_sided": 0,
+   "rows_pre_gate": 20,
+   "below_min_books": 20
+  },
+  "settle_counts": {
+   "unresolved": 0,
+   "ambiguous": 0,
+   "team_mismatch": 0,
+   "push": 0,
+   "settled": 0,
+   "void_dnp": 0
+  },
+  "settled_rows": 0,
+  "stage": "zero_settled"
+ },
+ {
+  "league": "nfl",
+  "stat": "receiving_yards",
+  "panel_counts": {
+   "rows_in": 229013,
+   "not_main_or_side": 0,
+   "not_real_book": 90592,
+   "book_not_two_sided": 3,
+   "rows_pre_gate": 151,
+   "below_min_books": 144
+  },
+  "settle_counts": {
+   "unresolved": 4,
+   "ambiguous": 0,
+   "team_mismatch": 0,
+   "push": 0,
+   "settled": 3,
+   "void_dnp": 0
+  },
+  "settled_rows": 3,
+  "oos_rows": 0,
+  "oos_dates": 0,
+  "stage": "zero_oos"
+ },
+ {
+  "league": "nfl",
+  "stat": "receptions",
+  "panel_counts": {
+   "rows_in": 225586,
+   "not_main_or_side": 0,
+   "not_real_book": 91188,
+   "book_not_two_sided": 0,
+   "rows_pre_gate": 151,
+   "below_min_books": 109
+  },
+  "settle_counts": {
+   "unresolved": 14,
+   "ambiguous": 0,
+   "team_mismatch": 0,
+   "push": 0,
+   "settled": 28,
+   "void_dnp": 0
+  },
+  "settled_rows": 28,
+  "oos_rows": 0,
+  "oos_dates": 0,
+  "stage": "zero_oos"
+ },
+ {
+  "league": "nfl",
+  "stat": "rushing_attempts",
+  "panel_counts": {
+   "rows_in": 77033,
+   "not_main_or_side": 0,
+   "not_real_book": 38740,
+   "book_not_two_sided": 1,
+   "rows_pre_gate": 62,
+   "below_min_books": 58
+  },
+  "settle_counts": {
+   "unresolved": 1,
+   "ambiguous": 0,
+   "team_mismatch": 0,
+   "push": 0,
+   "settled": 3,
+   "void_dnp": 0
+  },
+  "settled_rows": 3,
+  "oos_rows": 0,
+  "oos_dates": 0,
+  "stage": "zero_oos"
+ },
+ {
+  "league": "nfl",
+  "stat": "rushing_receiving_yards",
+  "panel_counts": {
+   "rows_in": 86122,
+   "not_main_or_side": 0,
+   "not_real_book": 41571,
+   "book_not_two_sided": 3,
+   "rows_pre_gate": 69,
+   "below_min_books": 69
+  },
+  "settle_counts": {
+   "unresolved": 0,
+   "ambiguous": 0,
+   "team_mismatch": 0,
+   "push": 0,
+   "settled": 0,
+   "void_dnp": 0
+  },
+  "settled_rows": 0,
+  "stage": "zero_settled"
+ },
+ {
+  "league": "nfl",
+  "stat": "rushing_yards",
+  "panel_counts": {
+   "rows_in": 104002,
+   "not_main_or_side": 0,
+   "not_real_book": 41720,
+   "book_not_two_sided": 0,
+   "rows_pre_gate": 68,
+   "below_min_books": 67
+  },
+  "settle_counts": {
+   "unresolved": 1,
+   "ambiguous": 0,
+   "team_mismatch": 0,
+   "push": 0,
+   "settled": 0,
+   "void_dnp": 0
+  },
+  "settled_rows": 0,
+  "stage": "zero_settled"
+ },
+ {
+  "league": "mlb",
+  "stat": "doubles",
+  "panel_counts": {
+   "rows_in": 232694,
+   "not_main_or_side": 0,
+   "not_real_book": 105704,
+   "book_not_two_sided": 14320,
+   "rows_pre_gate": 26872,
+   "below_min_books": 26545
+  },
+  "settle_counts": {
+   "unresolved": 94,
+   "ambiguous": 0,
+   "team_mismatch": 2,
+   "push": 0,
+   "settled": 231,
+   "void_dnp": 0
+  },
+  "settled_rows": 231,
+  "oos_rows": 27,
+  "oos_dates": 6,
+  "res09_metrics": {
+   "n_oos": 27,
+   "n_dates": 6,
+   "c": null,
+   "t_c": null,
+   "d_ll_blend": -0.005228392483790589,
+   "d_ll_model": -0.005425684700374911,
+   "ece_blend": 0.1611945341203136,
+   "med_roi": 0.5090493468795356,
+   "n_gated": 10,
+   "model_best_roi": -0.23086419753086418,
+   "model_best_n": 9,
+   "control_best_roi": null,
+   "control_best_n": 0,
+   "ctrl_sub_roi": null
+  },
+  "p4_roi_used": 0.0,
+  "control_best_n": 0,
+  "stage": "input_rows",
+  "input_rows": 27
+ },
+ {
+  "league": "mlb",
+  "stat": "hits",
+  "panel_counts": {
+   "rows_in": 224756,
+   "not_main_or_side": 0,
+   "not_real_book": 99905,
+   "book_not_two_sided": 7163,
+   "rows_pre_gate": 27089,
+   "below_min_books": 26765
+  },
+  "settle_counts": {
+   "unresolved": 92,
+   "ambiguous": 0,
+   "team_mismatch": 3,
+   "push": 0,
+   "settled": 229,
+   "void_dnp": 0
+  },
+  "settled_rows": 229,
+  "oos_rows": 0,
+  "oos_dates": 0,
+  "stage": "zero_oos"
+ },
+ {
+  "league": "mlb",
+  "stat": "hits_allowed",
+  "panel_counts": {
+   "rows_in": 21396,
+   "not_main_or_side": 0,
+   "not_real_book": 9656,
+   "book_not_two_sided": 152,
+   "rows_pre_gate": 2700,
+   "below_min_books": 2672
+  },
+  "settle_counts": {
+   "unresolved": 10,
+   "ambiguous": 0,
+   "team_mismatch": 0,
+   "push": 0,
+   "settled": 18,
+   "void_dnp": 0
+  },
+  "settled_rows": 18,
+  "oos_rows": 0,
+  "oos_dates": 0,
+  "stage": "zero_oos"
+ },
+ {
+  "league": "mlb",
+  "stat": "home_runs",
+  "panel_counts": {
+   "rows_in": 145315,
+   "not_main_or_side": 0,
+   "not_real_book": 82248,
+   "book_not_two_sided": 10145,
+   "rows_pre_gate": 24024,
+   "below_min_books": 24024
+  },
+  "settle_counts": {
+   "unresolved": 0,
+   "ambiguous": 0,
+   "team_mismatch": 0,
+   "push": 0,
+   "settled": 0,
+   "void_dnp": 0
+  },
+  "settled_rows": 0,
+  "stage": "zero_settled"
+ },
+ {
+  "league": "mlb",
+  "stat": "pitching_outs",
+  "panel_counts": {
+   "rows_in": 19430,
+   "not_main_or_side": 0,
+   "not_real_book": 8949,
+   "book_not_two_sided": 137,
+   "rows_pre_gate": 2424,
+   "below_min_books": 2356
+  },
+  "settle_counts": {
+   "unresolved": 38,
+   "ambiguous": 0,
+   "team_mismatch": 0,
+   "push": 0,
+   "settled": 30,
+   "void_dnp": 0
+  },
+  "settled_rows": 30,
+  "oos_rows": 0,
+  "oos_dates": 0,
+  "stage": "zero_oos"
+ },
+ {
+  "league": "mlb",
+  "stat": "rbis",
+  "panel_counts": {
+   "rows_in": 195409,
+   "not_main_or_side": 0,
+   "not_real_book": 96500,
+   "book_not_two_sided": 1761,
+   "rows_pre_gate": 25760,
+   "below_min_books": 25459
+  },
+  "settle_counts": {
+   "unresolved": 92,
+   "ambiguous": 0,
+   "team_mismatch": 2,
+   "push": 0,
+   "settled": 207,
+   "void_dnp": 0
+  },
+  "settled_rows": 207,
+  "oos_rows": 0,
+  "oos_dates": 0,
+  "stage": "zero_oos"
+ },
+ {
+  "league": "mlb",
+  "stat": "singles",
+  "panel_counts": {
+   "rows_in": 238146,
+   "not_main_or_side": 0,
+   "not_real_book": 105931,
+   "book_not_two_sided": 14755,
+   "rows_pre_gate": 26900,
+   "below_min_books": 26500
+  },
+  "settle_counts": {
+   "unresolved": 118,
+   "ambiguous": 0,
+   "team_mismatch": 3,
+   "push": 0,
+   "settled": 279,
+   "void_dnp": 0
+  },
+  "settled_rows": 279,
+  "oos_rows": 50,
+  "oos_dates": 4,
+  "res09_metrics": {
+   "n_oos": 50,
+   "n_dates": 4,
+   "c": null,
+   "t_c": null,
+   "d_ll_blend": 0.025393675525488102,
+   "d_ll_model": 0.02421371181477161,
+   "ece_blend": 0.1922284760146787,
+   "med_roi": -0.4460296107849772,
+   "n_gated": 12,
+   "model_best_roi": -0.32142857142857145,
+   "model_best_n": 16,
+   "control_best_roi": null,
+   "control_best_n": 0,
+   "ctrl_sub_roi": null
+  },
+  "p4_roi_used": 0.0,
+  "control_best_n": 0,
+  "stage": "input_rows",
+  "input_rows": 50
+ },
+ {
+  "league": "mlb",
+  "stat": "stolen_bases",
+  "panel_counts": {
+   "rows_in": 130812,
+   "not_main_or_side": 0,
+   "not_real_book": 73509,
+   "book_not_two_sided": 2311,
+   "rows_pre_gate": 19847,
+   "below_min_books": 19847
+  },
+  "settle_counts": {
+   "unresolved": 0,
+   "ambiguous": 0,
+   "team_mismatch": 0,
+   "push": 0,
+   "settled": 0,
+   "void_dnp": 0
+  },
+  "settled_rows": 0,
+  "stage": "zero_settled"
+ },
+ {
+  "league": "mlb",
+  "stat": "strikeouts",
+  "panel_counts": {
+   "rows_in": 26178,
+   "not_main_or_side": 0,
+   "not_real_book": 11051,
+   "book_not_two_sided": 25,
+   "rows_pre_gate": 2804,
+   "below_min_books": 2627
+  },
+  "settle_counts": {
+   "unresolved": 54,
+   "ambiguous": 0,
+   "team_mismatch": 0,
+   "push": 0,
+   "settled": 123,
+   "void_dnp": 0
+  },
+  "settled_rows": 123,
+  "oos_rows": 0,
+  "oos_dates": 0,
+  "stage": "zero_oos"
+ },
+ {
+  "league": "mlb",
+  "stat": "total_bases",
+  "panel_counts": {
+   "rows_in": 200282,
+   "not_main_or_side": 0,
+   "not_real_book": 93790,
+   "book_not_two_sided": 1072,
+   "rows_pre_gate": 25465,
+   "below_min_books": 25211
+  },
+  "settle_counts": {
+   "unresolved": 67,
+   "ambiguous": 0,
+   "team_mismatch": 3,
+   "push": 0,
+   "settled": 184,
+   "void_dnp": 0
+  },
+  "settled_rows": 184,
+  "oos_rows": 0,
+  "oos_dates": 0,
+  "stage": "zero_oos"
+ },
+ {
+  "league": "mlb",
+  "stat": "triples",
+  "panel_counts": {
+   "rows_in": 125097,
+   "not_main_or_side": 0,
+   "not_real_book": 75118,
+   "book_not_two_sided": 21561,
+   "rows_pre_gate": 13502,
+   "below_min_books": 13493
+  },
+  "settle_counts": {
+   "unresolved": 2,
+   "ambiguous": 0,
+   "team_mismatch": 0,
+   "push": 0,
+   "settled": 7,
+   "void_dnp": 0
+  },
+  "settled_rows": 7,
+  "oos_rows": 0,
+  "oos_dates": 0,
+  "stage": "zero_oos"
+ },
+ {
+  "league": "mlb",
+  "stat": "walks",
+  "panel_counts": {
+   "rows_in": 19417,
+   "not_main_or_side": 0,
+   "not_real_book": 9429,
+   "book_not_two_sided": 124,
+   "rows_pre_gate": 2674,
+   "below_min_books": 2664
+  },
+  "settle_counts": {
+   "unresolved": 5,
+   "ambiguous": 0,
+   "team_mismatch": 0,
+   "push": 0,
+   "settled": 5,
+   "void_dnp": 0
+  },
+  "settled_rows": 5,
+  "oos_rows": 0,
+  "oos_dates": 0,
+  "stage": "zero_oos"
+ }
+]

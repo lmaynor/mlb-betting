@@ -1,0 +1,20 @@
+[
+ {
+  "slot": "MOD-CBB-PROPS-v1-points",
+  "baseline_LL": 0.6898,
+  "treatment_LL": 0.6904,
+  "paired_SE": 0.0004,
+  "slope_before": 1.095,
+  "slope_after": 0.977,
+  "verdict": "PASS (Tier-2 blend-only, shadow)"
+ },
+ {
+  "slot": "MOD-CBB-PROPS-v1-rebounds",
+  "baseline_LL": 0.6885,
+  "treatment_LL": 0.6844,
+  "paired_SE": 0.00082,
+  "slope_before": 0.956,
+  "slope_after": 1.008,
+  "verdict": "KILL"
+ }
+]

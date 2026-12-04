@@ -1,0 +1,170 @@
+{
+ "points": {
+  "two_sided_implied_sums": {
+   "68": {
+    "n_pairs": 303,
+    "median_implied_sum": 1.060515172900494
+   },
+   "69": {
+    "n_pairs": 270,
+    "median_implied_sum": 1.0614035087719298
+   },
+   "75": {
+    "n_pairs": 38,
+    "median_implied_sum": 1.071138211382114
+   },
+   "79": {
+    "n_pairs": 283,
+    "median_implied_sum": 1.057649667405765
+   },
+   "123": {
+    "n_pairs": 103,
+    "median_implied_sum": 1.0718807872862741
+   }
+  },
+  "line_diffs_vs_consensus": {
+   "betmgm": {
+    "n": 38,
+    "median_signed_diff": -0.25,
+    "share_line_equals_consensus": 0.23684210526315788
+   },
+   "draftkings": {
+    "n": 303,
+    "median_signed_diff": 0.0,
+    "share_line_equals_consensus": 0.7953795379537953
+   },
+   "fanduel": {
+    "n": 270,
+    "median_signed_diff": 0.0,
+    "share_line_equals_consensus": 0.8296296296296296
+   }
+  },
+  "n_player_games": 328
+ },
+ "rebounds": {
+  "two_sided_implied_sums": {
+   "68": {
+    "n_pairs": 278,
+    "median_implied_sum": 1.0678752227698634
+   },
+   "69": {
+    "n_pairs": 255,
+    "median_implied_sum": 1.0618131868131868
+   },
+   "75": {
+    "n_pairs": 40,
+    "median_implied_sum": 1.0711462450592886
+   },
+   "79": {
+    "n_pairs": 283,
+    "median_implied_sum": 1.0582935877053523
+   },
+   "123": {
+    "n_pairs": 78,
+    "median_implied_sum": 1.0707585706536573
+   }
+  },
+  "line_diffs_vs_consensus": {
+   "betmgm": {
+    "n": 40,
+    "median_signed_diff": 0.0,
+    "share_line_equals_consensus": 0.425
+   },
+   "draftkings": {
+    "n": 278,
+    "median_signed_diff": 0.0,
+    "share_line_equals_consensus": 0.8741007194244604
+   },
+   "fanduel": {
+    "n": 255,
+    "median_signed_diff": 0.0,
+    "share_line_equals_consensus": 0.8666666666666667
+   }
+  },
+  "n_player_games": 322
+ },
+ "assists": {
+  "two_sided_implied_sums": {
+   "68": {
+    "n_pairs": 219,
+    "median_implied_sum": 1.0677049534934024
+   },
+   "69": {
+    "n_pairs": 179,
+    "median_implied_sum": 1.0687710611374734
+   },
+   "75": {
+    "n_pairs": 30,
+    "median_implied_sum": 1.070534140656092
+   },
+   "79": {
+    "n_pairs": 283,
+    "median_implied_sum": 1.0586932447397563
+   },
+   "123": {
+    "n_pairs": 47,
+    "median_implied_sum": 1.0716981132075472
+   }
+  },
+  "line_diffs_vs_consensus": {
+   "betmgm": {
+    "n": 31,
+    "median_signed_diff": 0.0,
+    "share_line_equals_consensus": 0.3870967741935484
+   },
+   "draftkings": {
+    "n": 219,
+    "median_signed_diff": 0.0,
+    "share_line_equals_consensus": 0.908675799086758
+   },
+   "fanduel": {
+    "n": 179,
+    "median_signed_diff": 0.0,
+    "share_line_equals_consensus": 0.8994413407821229
+   }
+  },
+  "n_player_games": 309
+ },
+ "threes": {
+  "two_sided_implied_sums": {
+   "68": {
+    "n_pairs": 243,
+    "median_implied_sum": 1.0673507543806253
+   },
+   "69": {
+    "n_pairs": 206,
+    "median_implied_sum": 1.063532427168791
+   },
+   "75": {
+    "n_pairs": 36,
+    "median_implied_sum": 1.0705381574946793
+   },
+   "79": {
+    "n_pairs": 257,
+    "median_implied_sum": 1.0578703703703702
+   },
+   "123": {
+    "n_pairs": 77,
+    "median_implied_sum": 1.0714629286057857
+   }
+  },
+  "line_diffs_vs_consensus": {
+   "betmgm": {
+    "n": 36,
+    "median_signed_diff": 0.0,
+    "share_line_equals_consensus": 0.5833333333333334
+   },
+   "draftkings": {
+    "n": 243,
+    "median_signed_diff": 0.0,
+    "share_line_equals_consensus": 0.9218106995884774
+   },
+   "fanduel": {
+    "n": 206,
+    "median_signed_diff": 0.0,
+    "share_line_equals_consensus": 0.941747572815534
+   }
+  },
+  "n_player_games": 293
+ }
+}

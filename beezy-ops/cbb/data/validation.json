@@ -1,0 +1,139 @@
+{
+ "seasons": {
+  "2022": {
+   "schedule_completed_games": 5976,
+   "schedule_flag_pbp": 5830,
+   "pbp_games": 5830,
+   "pbp_coverage_pct": 97.56,
+   "team_box_games": 5965,
+   "pbp_vs_schedule_final_score_agree_pct": 98.92,
+   "box_vs_schedule_final_score_agree_pct": 100.0,
+   "team_games_with_pbp_poss": 11660,
+   "poss_pbp_mean": 69.24,
+   "poss_pbp_p01": 57.0,
+   "poss_pbp_p99": 87.0,
+   "poss_outside_50_95_pct": 0.25,
+   "abs_poss_diff_pbp_vs_formula_median": 1.0799999999999983,
+   "abs_poss_diff_pbp_vs_formula_p90": 2.799999999999997,
+   "pbp_points_vs_box_points_exact_pct": 87.07,
+   "teams_in_logs": 679
+  },
+  "2023": {
+   "schedule_completed_games": 6228,
+   "schedule_flag_pbp": 6116,
+   "pbp_games": 6116,
+   "pbp_coverage_pct": 98.2,
+   "team_box_games": 6220,
+   "pbp_vs_schedule_final_score_agree_pct": 98.76,
+   "box_vs_schedule_final_score_agree_pct": 100.0,
+   "team_games_with_pbp_poss": 12230,
+   "poss_pbp_mean": 69.0,
+   "poss_pbp_p01": 57.0,
+   "poss_pbp_p99": 86.0,
+   "poss_outside_50_95_pct": 0.12,
+   "abs_poss_diff_pbp_vs_formula_median": 1.0799999999999983,
+   "abs_poss_diff_pbp_vs_formula_p90": 2.719999999999999,
+   "pbp_points_vs_box_points_exact_pct": 87.44,
+   "teams_in_logs": 706
+  },
+  "2024": {
+   "schedule_completed_games": 6243,
+   "schedule_flag_pbp": 6151,
+   "pbp_games": 6151,
+   "pbp_coverage_pct": 98.53,
+   "team_box_games": 6240,
+   "pbp_vs_schedule_final_score_agree_pct": 98.5,
+   "box_vs_schedule_final_score_agree_pct": 100.0,
+   "team_games_with_pbp_poss": 12298,
+   "poss_pbp_mean": 69.69,
+   "poss_pbp_p01": 58.0,
+   "poss_pbp_p99": 86.0,
+   "poss_outside_50_95_pct": 0.11,
+   "abs_poss_diff_pbp_vs_formula_median": 1.0799999999999983,
+   "abs_poss_diff_pbp_vs_formula_p90": 2.680000000000007,
+   "pbp_points_vs_box_points_exact_pct": 90.19,
+   "teams_in_logs": 717
+  },
+  "2025": {
+   "schedule_completed_games": 6292,
+   "schedule_flag_pbp": 6135,
+   "pbp_games": 6136,
+   "pbp_coverage_pct": 97.52,
+   "team_box_games": 6286,
+   "pbp_vs_schedule_final_score_agree_pct": 98.06,
+   "box_vs_schedule_final_score_agree_pct": 100.0,
+   "team_games_with_pbp_poss": 12266,
+   "poss_pbp_mean": 69.05,
+   "poss_pbp_p01": 57.0,
+   "poss_pbp_p99": 86.0,
+   "poss_outside_50_95_pct": 0.35,
+   "abs_poss_diff_pbp_vs_formula_median": 1.0600000000000023,
+   "abs_poss_diff_pbp_vs_formula_p90": 2.680000000000007,
+   "pbp_points_vs_box_points_exact_pct": 91.37,
+   "teams_in_logs": 700
+  },
+  "2026": {
+   "schedule_completed_games": 6300,
+   "schedule_flag_pbp": 6275,
+   "pbp_games": 6275,
+   "pbp_coverage_pct": 99.6,
+   "team_box_games": 6299,
+   "pbp_vs_schedule_final_score_agree_pct": 95.86,
+   "box_vs_schedule_final_score_agree_pct": 100.0,
+   "team_games_with_pbp_poss": 12548,
+   "poss_pbp_mean": 69.62,
+   "poss_pbp_p01": 58.0,
+   "poss_pbp_p99": 87.0,
+   "poss_outside_50_95_pct": 0.19,
+   "abs_poss_diff_pbp_vs_formula_median": 1.1200000000000045,
+   "abs_poss_diff_pbp_vs_formula_p90": 2.799999999999997,
+   "pbp_points_vs_box_points_exact_pct": 99.78,
+   "teams_in_logs": 727
+  },
+  "2027": {
+   "schedule_completed_games": 1580,
+   "schedule_flag_pbp": 1573,
+   "pbp_games": 1573,
+   "pbp_coverage_pct": 99.56,
+   "team_box_games": 1580,
+   "pbp_vs_schedule_final_score_agree_pct": 96.63,
+   "box_vs_schedule_final_score_agree_pct": 100.0,
+   "team_games_with_pbp_poss": 3145,
+   "poss_pbp_mean": 71.32,
+   "poss_pbp_p01": 58.0,
+   "poss_pbp_p99": 88.0,
+   "poss_outside_50_95_pct": 0.22,
+   "abs_poss_diff_pbp_vs_formula_median": 1.1599999999999966,
+   "abs_poss_diff_pbp_vs_formula_p90": 2.9200000000000017,
+   "pbp_points_vs_box_points_exact_pct": 99.87,
+   "teams_in_logs": 622
+  }
+ },
+ "possession_outcomes": {
+  "def_rebound": {
+   "n": 1606023,
+   "pct": 36.06
+  },
+  "make": {
+   "n": 1521940,
+   "pct": 34.17
+  },
+  "turnover": {
+   "n": 787450,
+   "pct": 17.68
+  },
+  "ft": {
+   "n": 453440,
+   "pct": 10.18
+  },
+  "end_period": {
+   "n": 62076,
+   "pct": 1.39
+  },
+  "unresolved": {
+   "n": 23274,
+   "pct": 0.52
+  }
+ },
+ "possessions_total": 4454203
+}

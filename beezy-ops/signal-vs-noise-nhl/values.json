@@ -1,0 +1,123 @@
+{
+  "meta": {
+    "qualified": {
+      "skaters_40gp_both": 500,
+      "goalies_25starts_both": 39,
+      "teams_both_seasons": 32
+    },
+    "sanity": {
+      "shotbank_vs_box_sog_corr": 0.9998299305525724,
+      "shotbank_vs_box_sog_mae": 0.6147186147186147
+    }
+  },
+  "targets": {
+    "skaters": {
+      "attempts_pg": {
+        "predicts": 0.8420437824470562,
+        "repeats": 0.9001760690369913,
+        "n": 500,
+        "target": "sog_pg"
+      },
+      "sog_pg": {
+        "predicts": 0.7280348013944858,
+        "repeats": 0.8837224907534041,
+        "n": 500,
+        "target": "goals_pg"
+      },
+      "close_pg": {
+        "predicts": 0.7746934905173138,
+        "repeats": 0.9089846317275391,
+        "n": 500,
+        "target": "goals_pg"
+      },
+      "shoot_pct": {
+        "predicts": 0.5517440120943581,
+        "repeats": 0.6256832140554432,
+        "n": 441,
+        "target": "goals_pg"
+      },
+      "toi_pg": {
+        "predicts": 0.41488745319831366,
+        "repeats": 0.8963665732566914,
+        "n": 500,
+        "target": "pts_pg"
+      },
+      "ppp_pg": {
+        "predicts": 0.8138879812060873,
+        "repeats": 0.8425204091301716,
+        "n": 500,
+        "target": "pts_pg"
+      },
+      "pts_pg": {
+        "predicts": 0.8665809093463118,
+        "repeats": 0.8665809093463118,
+        "n": 500,
+        "target": "pts_pg"
+      },
+      "hits_pg": {
+        "predicts": -0.3527793217295096,
+        "repeats": 0.9053761259786566,
+        "n": 500,
+        "target": "pts_pg"
+      },
+      "fo_pct": {
+        "predicts": -0.17737902991353233,
+        "repeats": 0.6072958804189185,
+        "n": 176,
+        "target": "pts_pg"
+      },
+      "pm_pg": {
+        "predicts": 0.09981663176767051,
+        "repeats": 0.34233547934300124,
+        "n": 500,
+        "target": "pts_pg"
+      },
+      "home_road_split": {
+        "predicts": 0.217341862514111,
+        "repeats": 0.12856349419026006,
+        "n": 500,
+        "target": "pts_pg"
+      },
+      "pts_last5_pg": {
+        "predicts": 0.5832815116430584,
+        "repeats": 0.42306564447079403,
+        "n": 500,
+        "target": "pts_pg"
+      }
+    },
+    "goalies": {
+      "saves_per_start": {
+        "predicts": 0.4017818875853541,
+        "repeats": 0.4017818875853541,
+        "n": 39,
+        "target": "saves_per_start"
+      },
+      "save_pct": {
+        "predicts": -0.12835587730500603,
+        "repeats": 0.0700283425572255,
+        "n": 39,
+        "target": "ga_per_start"
+      },
+      "ga_per_start": {
+        "predicts": 0.16726904441023038,
+        "repeats": 0.16726904441023038,
+        "n": 39,
+        "target": "ga_per_start"
+      }
+    },
+    "teams": {
+      "shots_allowed_pg": {
+        "predicts": -0.1987852994319356,
+        "repeats": 0.5421418439022156,
+        "n": 32,
+        "target": "goal_diff_pg"
+      },
+      "goal_diff_pg": {
+        "predicts": 0.31846172648058474,
+        "repeats": 0.31846172648058474,
+        "n": 32,
+        "target": "goal_diff_pg"
+      }
+    }
+  }
+}

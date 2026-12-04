@@ -1,0 +1,134 @@
+{
+  "benchmark_standard": "RUL-20261128_forward_shadow",
+  "n_eval_rows": 139,
+  "G_eval_days": 1,
+  "span_days": 1,
+  "shadow_horizon": {
+    "start_date": "2026-11-28",
+    "min_read_date": "2026-12-12",
+    "early_read_allowed": false
+  },
+  "fire_counts": {
+    "logged_total": 0,
+    "graded": 0,
+    "n_over": 0,
+    "n_under": 0,
+    "status_breakdown": {},
+    "post_open_inj_flagged": 0,
+    "vetoed": 0
+  },
+  "sportsbook_metrics": {
+    "n_bets": 0,
+    "G_bets": 0,
+    "fire_rate_per_week": 0.0,
+    "win_rate": null,
+    "ev_at_close_pct": {
+      "n": 0,
+      "G": 0,
+      "mean": null,
+      "se": null,
+      "z": null,
+      "ci_lo": null,
+      "ci_hi": null
+    },
+    "prob_clv_pp": {
+      "n": 0,
+      "G": 0,
+      "mean": null,
+      "se": null,
+      "z": null,
+      "ci_lo": null,
+      "ci_hi": null
+    },
+    "price_clv_vs_med_pct": {
+      "n": 0,
+      "G": 0,
+      "mean": null,
+      "se": null,
+      "z": null,
+      "ci_lo": null,
+      "ci_hi": null
+    },
+    "roi_pct": {
+      "n": 0,
+      "G": 0,
+      "mean": null,
+      "se": null,
+      "z": null,
+      "ci_lo": null,
+      "ci_hi": null
+    }
+  },
+  "kalshi_mapped_metrics": {
+    "n_mapped": 0,
+    "n_quoted_at_fire": 0,
+    "n_graded": 0
+  },
+  "forward_shadow_gate_grid": {
+    "layer_1_global_close_accuracy": {
+      "bar": "delta_ll_open >= +0.00020, z >= 2.0",
+      "delta_ll_open": 0.000219,
+      "z_vs_open": null,
+      "oracle_kl_capture_pct": 7.83,
+      "pass": false
+    },
+    "layer_2_feature_value_add": {
+      "bar": "delta_ll_calib > 0.00000, z >= 1.65",
+      "delta_ll_calib": 0.000322,
+      "z_vs_calib": null,
+      "pass": false
+    },
+    "layer_3_close_target_calibration": {
+      "bar": "slope in [0.80, 1.25], ece_close <= 0.010",
+      "slope_close": 1.2735,
+      "ece_close": 0.009299,
+      "pass": false
+    },
+    "layer_4_primary_economic_clv": {
+      "bar": "EV-at-close >= +2.00% (95% lo CI > +0.25%), Prob CLV >= +1.00pp",
+      "ev_at_close_pct": null,
+      "ev_ci_lo_pct": null,
+      "prob_clv_pp": null,
+      "prob_clv_ci_lo_pp": null,
+      "pass": false
+    },
+    "layer_5_control_attribution": {
+      "bar": "beats calib-only by >= +0.50% OR adds volume with marginal EV >= +2.0%",
+      "calib_1pp_n": 0,
+      "calib_1pp_ev_pct": null,
+      "ev_diff_pp": null,
+      "glm_only_marginal_n": 0,
+      "glm_only_marginal_ev_pct": null,
+      "pass": false
+    },
+    "layer_6_outcome_consistency": {
+      "bar": "y_bar - p_close_bar >= -3.0pp, not (n>=100 and ROI hi < 0), excess_ece <= +0.005",
+      "y_bar_minus_p_close_bar_pp": null,
+      "roi_pct": null,
+      "roi_ci_lo_pct": null,
+      "roi_ci_hi_pct": null,
+      "excess_ece_over_p_close": -0.00577,
+      "roi_100_kill": false,
+      "pass": false
+    },
+    "layer_7_sample_and_fire_rate": {
+      "bar": "n_bets >= 50 across G_bets >= 25 days",
+      "n_bets": 0,
+      "G_bets": 0,
+      "fire_per_week": 0.0,
+      "early_read_allowed": false,
+      "pass": false
+    },
+    "audit_a1_leakage_free": {
+      "bar": "0 leaked eval rows, 0 leaked fired rows",
+      "eval_inj_leaked_pct": 0.0,
+      "eval_pb_leaked": 0,
+      "fired_inj_leaked": 0,
+      "fired_pb_leaked": 0,
+      "pass": true
+    }
+  },
+  "overall_forward_shadow_pass": false,
+  "last_updated_date": "2026-11-27",
+  "is_smoke": true
+}

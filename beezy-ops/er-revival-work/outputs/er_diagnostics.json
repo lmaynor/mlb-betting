@@ -1,0 +1,87 @@
+{
+ "n_books_distribution": {
+  "1": 3907,
+  "2": 2772,
+  "3": 315,
+  "4": 32
+ },
+ "books_in_bank": "DK 68, BetMGM 75, bet365 79, Caesars 123 (real books quoting ER)",
+ "min_books_1": {
+  "panel_rows": 7026,
+  "settled": 6695,
+  "settle_counts": {
+   "unresolved": 112,
+   "ambiguous": 0,
+   "team_mismatch": 219,
+   "push": 0,
+   "settled": 6695,
+   "void_dnp": 0
+  },
+  "line_distribution": {
+   "0.5": 67,
+   "1.5": 1611,
+   "2.5": 4686,
+   "3.5": 324,
+   "4.5": 7
+  },
+  "over_rate": 0.4633308439133682,
+  "mean_actual_er": 2.4191187453323377,
+  "settled_dates": 285
+ },
+ "min_books_2": {
+  "panel_rows": 3119,
+  "settled": 2981,
+  "settle_counts": {
+   "unresolved": 47,
+   "ambiguous": 0,
+   "team_mismatch": 91,
+   "push": 0,
+   "settled": 2981,
+   "void_dnp": 0
+  },
+  "diagnostic_metrics": {
+   "n_oos": 1818,
+   "n_dates": 140,
+   "c": 0.45615830728111395,
+   "t_c": 2.4713673632011806,
+   "d_ll_blend": 0.013632058074283582,
+   "d_ll_model": 0.013533068103371293,
+   "ece_blend": 0.10240293556234883,
+   "med_roi": -0.13353630799030067,
+   "n_gated": 682,
+   "model_best_roi": -0.06071831293743982,
+   "model_best_n": 961,
+   "control_best_roi": null,
+   "control_best_n": 0,
+   "ctrl_sub_roi": null
+  }
+ },
+ "min_books_3": {
+  "panel_rows": 347,
+  "settled": 334,
+  "settle_counts": {
+   "unresolved": 3,
+   "ambiguous": 0,
+   "team_mismatch": 10,
+   "push": 0,
+   "settled": 334,
+   "void_dnp": 0
+  },
+  "diagnostic_metrics": {
+   "n_oos": 83,
+   "n_dates": 22,
+   "c": -1.0881642019770814,
+   "t_c": -0.7594269571767458,
+   "d_ll_blend": 0.015293186348172783,
+   "d_ll_model": 0.014714320155535532,
+   "ece_blend": 0.1508403559158798,
+   "med_roi": -0.1869965987207561,
+   "n_gated": 15,
+   "model_best_roi": -0.08732113077317395,
+   "model_best_n": 27,
+   "control_best_roi": null,
+   "control_best_n": 0,
+   "ctrl_sub_roi": null
+  }
+ }
+}

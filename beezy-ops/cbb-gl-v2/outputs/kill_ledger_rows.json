@@ -1,0 +1,82 @@
+[
+ {
+  "family": "MOD-CBB-GL-v2",
+  "slot": "cbb_gl_v2_h_conf_delta",
+  "baseline_LL": 0.537562555469562,
+  "treatment_LL": 0.5368801338513339,
+  "paired_SE": 0.00014931585368209815,
+  "slope_before": 1.049137109073286,
+  "slope_after": 1.0508914605025768,
+  "verdict": "KILL (V2_1 ablation B vs A, priced population, both folds): conference HCA delta (+0.42 / +0.35 pts by fold) ML gain +0.0007 misses the ruling's +0.0010 magnitude floor (z 4.57 on a tiny effect) and spread gain is negative (-0.0003); ECE improved 0.0358 -> 0.0305 but the pre-registered bar requires the LL gain. Dropped; not resurrected in V2_2."
+ },
+ {
+  "family": "MOD-CBB-GL-v2",
+  "slot": "cbb_gl_v2_h_team_eb",
+  "baseline_LL": 0.537562555469562,
+  "treatment_LL": 0.5367558353139174,
+  "paired_SE": 0.0006981765957989452,
+  "slope_before": 1.049137109073286,
+  "slope_after": 1.0329411224843061,
+  "verdict": "KILL (V2_1 ablation C vs A): empirical-Bayes team venue HCA (k_hca = 100 tuned in both folds, prior seasons only) ML gain +0.0008 (z 1.16) misses the +0.0010 / 2 SE bar and spread gain is -0.0037 (z -4.41), significant harm. ECE improved 0.0358 -> 0.0192 but the bar requires the LL gain without harm. Dropped; not resurrected in V2_2."
+ },
+ {
+  "family": "MOD-CBB-GL-v2",
+  "slot": "cbb_gl_v2_state_space",
+  "baseline_LL": 0.537562555469562,
+  "treatment_LL": 0.5448863138543263,
+  "paired_SE": 0.001674726475871702,
+  "slope_before": 1.049137109073286,
+  "slope_after": 1.1559669822074774,
+  "verdict": "KILL (V2_2 ablation S1 vs V2_1-A): state-space ratings core (dynamic prior weight k_prior = 8, recency half-life 20 games, ridge/CG solver, tuned per fold on the last fit-window season) ML gain -0.0073 (z -4.37), significant harm; spread -0.0005 (z -0.22). Total gain +0.0088 (z +3.19) does not save it under the ruling's sub-bar (harm on a target market). Chain stopped: V2_2 was never completed and no later sub-component was ablated on it."
+ },
+ {
+  "family": "MOD-CBB-GL-v2",
+  "slot": "cbb_gl_v2_margin_damping",
+  "baseline_LL": 0.547869715255084,
+  "treatment_LL": 0.547869715255084,
+  "paired_SE": 0.0,
+  "slope_before": null,
+  "slope_after": null,
+  "verdict": "KILLED AT TUNING (no holdout ablation): Huber margin damping (knot 20, slopes 0.0 / 0.25 / 0.5) was selected OFF (sd = None) on the tuning season in both folds, so the candidate was identical to its base (tuning ML LL 0.5552 / 0.5405 by fold, damped variants no better). The V2_2 chain then stopped at S1, so no holdout ablation was run."
+ },
+ {
+  "family": "MOD-CBB-GL-v2",
+  "slot": "cbb_gl_v2_pace_asymmetry",
+  "baseline_LL": 4.258209056261856,
+  "treatment_LL": 4.258209056261856,
+  "paired_SE": 0.0,
+  "slope_before": null,
+  "slope_after": null,
+  "verdict": "KILLED AT TUNING (no holdout ablation): pace asymmetry w_slow tuned to 0.5 (symmetric mean tempo) on the tuning season in both folds over the grid {0.5, 0.65, 0.8, 1.0} on total density LL, so the candidate was identical to its base. The V2_2 chain stopped at S1, so no holdout ablation was run."
+ },
+ {
+  "family": "MOD-CBB-GL-v2",
+  "slot": "cbb_game_lines_ml_price_v2",
+  "baseline_LL": 0.5166938513520344,
+  "treatment_LL": 0.537562555469562,
+  "paired_SE": 0.0018367972613129618,
+  "slope_before": 1.017,
+  "slope_after": 1.049137109073286,
+  "verdict": "PRICE GRADE FAIL (Dec 2, 2026): surviving v2 config (V2_1 config A) loses to the closing consensus, paired LL -0.0209 +/- 0.0018 (n=11,020; folds -0.0221 / -0.0197) - better than v1's -0.0332 (the HCA fix recovered about a third of the deficit) but still decisively negative; blend uplift negative at every w in [0.15, 0.40] (best w = 0.15, -0.0005); Tier-2 FAILS on the priced population (ECE 0.0358 vs 0.022 bar, bias -3.58pp vs 1.25pp bar; slope 1.049 passes); median-book ROI -14.6%, best-book -0.6% (CI spans 0, price-shopping mirage pattern as in v1). RUL-20261202-F section 4 kill condition for CBB-GL Month 1-2 is MET (see total row); V2_3 is NOT authorized by this read."
+ },
+ {
+  "family": "MOD-CBB-GL-v2",
+  "slot": "cbb_game_lines_spread_price_v2",
+  "baseline_LL": 0.6930304199103873,
+  "treatment_LL": 0.7167550216070945,
+  "paired_SE": 0.00217187006803236,
+  "slope_before": 1.089,
+  "slope_after": -0.028136484888771535,
+  "verdict": "PRICE GRADE KILL (Dec 2, 2026): paired LL -0.0237 +/- 0.0022 (n=11,068) vs the closing spread consensus; the V2_1 HCA fix did repair the level (bias -0.26pp vs v1's +6.41pp; paired deficit improved from v1's -0.0537) but cover slope is -0.03 and ECE 0.0784 - the frozen t7 link still carries no usable spread information against the close; ROI negative at median (-6.2%) and best (-4.3%) prices."
+ },
+ {
+  "family": "MOD-CBB-GL-v2",
+  "slot": "cbb_game_lines_total_price_v2",
+  "baseline_LL": 0.6928850194128778,
+  "treatment_LL": 0.7289364077323689,
+  "paired_SE": 0.002468607889234423,
+  "slope_before": 3.099,
+  "slope_after": -0.08152812426464387,
+  "verdict": "PRICE GRADE KILL (Dec 2, 2026): paired LL -0.0361 +/- 0.0025 (n=11,109), unchanged from v1's -0.0362; slope -0.08, ECE 0.0981; ROI negative at median (-6.0%) and best (-4.3%) prices. DECISION READ (RUL-20261202-F section 4): Tier-2 NOT clear AND MID_CONF blend uplift is negative with its whole 95% CI below zero (best w = 0.15, gain -0.0006 [-0.0012, -0.0000], n=4,913) - both prongs of the go condition fail, so the ruling's kill condition for CBB-GL Month 1-2 is met: no V2_3 (roster continuity) build on this evidence."
+ }
+]

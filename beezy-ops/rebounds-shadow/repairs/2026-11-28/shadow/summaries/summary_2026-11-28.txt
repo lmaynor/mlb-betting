@@ -1,0 +1,8 @@
+NBA Rebounds STACK+E Shadow — 2026-11-28
+Day: 1 fire(s), 0 graded (vetoed=0, post-open injury review flags=0).
+Running cumulative (0 graded across 0 days): EV-at-close n/a [95% CI n/a..n/a], prob CLV n/a, ROI n/a.
+Kelly sizing ($1,000 paper bankroll, quarter Kelly on the blend): 0 staked bet(s), $0.00 staked, dollar P&L $+0.00.
+Kalshi KXNBAREB mapped: 1/1 mapped, 1 quoted at fire time, 1 graded (net EV -15.24%, prob CLV -4.81pp, net ROI -100.00%).
+RUL-20261128 forward-shadow grid: L1=FAIL L2=FAIL L3=FAIL L4=FAIL L5=FAIL L6=FAIL L7=FAIL A1=PASS
+Today's fires:
+  - Goga Bitadze (ORL@WAS) UNDER 6.5 @ +106 (Underdog), edge=+2.01pp, EV=+0.77%, actual=11.0, status=ungraded_depth | Kalshi KXNBAREB-26NOV28ORLWAS-ORLGBITADZE35-6 (candlestick_1m_at_open, ask=0.41, res=yes)

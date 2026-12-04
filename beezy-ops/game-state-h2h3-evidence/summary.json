@@ -1,0 +1,23 @@
+{
+  "n_games": 1312,
+  "league_slope": -0.0326978040898718,
+  "league_slope_se": 0.0028380522622404414,
+  "h3": {
+    "n_directed_team_games": 2624,
+    "r2_additive": 0.045376078205121906,
+    "r2_full": 0.04539038620116842,
+    "r2_lift_abs": 1.4307996046514226e-05,
+    "r2_lift_rel": 0.00031532024389228035,
+    "f_stat": 0.03926940301041274,
+    "p_value": 0.8429312736902157,
+    "interaction_coef": -0.04984833706447367,
+    "verdict": "DIED",
+    "bars": "F-test p < 0.01 AND R^2 lift >= 0.015 (absolute)"
+  },
+  "half_split_slope_r": 0.24489296414629202,
+  "half_split_n_teams": 32,
+  "sog_crosscheck_diff": 0,
+  "attempts_crosscheck_diff": 0,
+  "median_game_seconds": 3600.0,
+  "median_5v5_seconds": 2923.0
+}

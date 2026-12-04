@@ -1,0 +1,28 @@
+{
+ "coverage": {
+  "consensus_rows": 238693,
+  "matched": 226547,
+  "dropped": {
+   "low_books": 0,
+   "postgame_quote": 475,
+   "no_master_day": 0,
+   "void_dnp": 9595,
+   "unresolved": 26,
+   "ambiguous": 0,
+   "no_master_row": 0,
+   "team_mismatch": 0,
+   "namesake_history": 0,
+   "duplicate": 2050,
+   "no_outcome": 0
+  },
+  "match_rate": 0.9491145530032301
+ },
+ "replay": {
+  "props_in": 226547,
+  "dates_total": 1083,
+  "dates_scored": 1083,
+  "sample_every": 1,
+  "seconds": 1350.074180841446
+ },
+ "seconds": 1616.6820917129517
+}

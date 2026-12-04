@@ -1,0 +1,10 @@
+{
+ "family": "MOD-NHL-GL-v1",
+ "slot": "nhl_game_lines",
+ "baseline_LL": 0.680779580648076,
+ "treatment_LL": 0.6971816278188009,
+ "paired_SE": 0.00409938343103984,
+ "slope_before": 0.877,
+ "slope_after": 0.424,
+ "verdict": "KILL: fails every Tier-2 bar (ECE 0.075, slope 0.424, bias +1.54pp, no blend uplift); paired ML vs close -0.0164 and vs goals-engine baseline -0.0160; M10 xG form features significantly negative in 2025-26 (ML -0.0045, totals -0.0778 paired)"
+}

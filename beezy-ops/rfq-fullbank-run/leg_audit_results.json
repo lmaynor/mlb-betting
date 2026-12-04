@@ -1,0 +1,840 @@
+{
+  "KXNFLSPREAD": {
+    "NO_SNAPSHOT": 1679,
+    "MISS_no_game_line": 17406
+  },
+  "KXNFLTOTAL": {
+    "NO_SNAPSHOT": 1311,
+    "MISS_no_game_line": 11759
+  },
+  "KXNHLGAME": {
+    "NO_SNAPSHOT": 3523,
+    "HIT_exact": 6297,
+    "MISS_no_game_line": 14948
+  },
+  "KXNHLSPREAD": {
+    "NO_SNAPSHOT": 1785,
+    "MISS_no_rung": 578,
+    "HIT_exact": 799,
+    "HIT_curve": 253,
+    "MISS_no_game_line": 3949
+  },
+  "KXNFLPASSATT": {
+    "NO_SNAPSHOT": 891,
+    "MISS_no_stat": 1224,
+    "MISS_no_game": 212,
+    "MISS_no_player": 23,
+    "STARTED": 118
+  },
+  "KXNFLRECYDS": {
+    "NO_SNAPSHOT": 18706,
+    "MISS_no_sport_index": 5045,
+    "HIT_exact": 2912,
+    "MISS_no_player": 405,
+    "MISS_no_stat": 9199,
+    "HIT_curve": 2343,
+    "MISS_no_rung": 3961,
+    "MISS_no_game": 9374,
+    "MISS_ambiguous_player": 1,
+    "STARTED": 4115
+  },
+  "KXNHLTOTAL": {
+    "NO_SNAPSHOT": 3968,
+    "MISS_no_rung": 3794,
+    "MISS_no_game_line": 9399
+  },
+  "KXMLBF5": {
+    "NO_SNAPSHOT": 29,
+    "MISS_unknown_series": 116
+  },
+  "KXNCAAFTOTAL": {
+    "NO_SNAPSHOT": 2946,
+    "MISS_no_game_line": 35009
+  },
+  "KXNFLPASSYDS": {
+    "NO_SNAPSHOT": 10019,
+    "MISS_no_sport_index": 3313,
+    "MISS_no_game": 6426,
+    "HIT_exact": 1291,
+    "MISS_no_stat": 8152,
+    "HIT_curve": 891,
+    "MISS_no_rung": 761,
+    "MISS_no_player": 169,
+    "STARTED": 2486
+  },
+  "KXNFLRRYDS": {
+    "NO_SNAPSHOT": 450,
+    "MISS_unknown_series": 2986
+  },
+  "KXNCAAFGAME": {
+    "NO_SNAPSHOT": 12528,
+    "MISS_no_game_line": 165958
+  },
+  "KXNCAAFSPREAD": {
+    "NO_SNAPSHOT": 4912,
+    "MISS_no_game_line": 66034
+  },
+  "KXMLBTOTAL": {
+    "NO_SNAPSHOT": 353,
+    "MISS_sport_not_covered": 1561
+  },
+  "KXNFLREC": {
+    "NO_SNAPSHOT": 10149,
+    "MISS_no_sport_index": 4118,
+    "HIT_exact": 2063,
+    "STARTED": 1387,
+    "HIT_curve": 6017,
+    "MISS_no_game": 3698,
+    "MISS_no_player": 251,
+    "MISS_no_stat": 7,
+    "MISS_ambiguous_player": 4,
+    "MISS_no_rung": 803
+  },
+  "KXMLBKS": {
+    "NO_SNAPSHOT": 398,
+    "MISS_unknown_series": 1646
+  },
+  "KXNFLRSHYDS": {
+    "NO_SNAPSHOT": 8622,
+    "MISS_no_sport_index": 3662,
+    "HIT_curve": 1559,
+    "MISS_no_stat": 4229,
+    "MISS_no_game": 4094,
+    "MISS_ambiguous_player": 88,
+    "HIT_exact": 1172,
+    "MISS_no_rung": 381,
+    "MISS_no_player": 305,
+    "STARTED": 1364
+  },
+  "KXNFL1HTOTAL": {
+    "NO_SNAPSHOT": 699,
+    "MISS_sport_not_covered": 6304
+  },
+  "KXMLBSPREAD": {
+    "NO_SNAPSHOT": 204,
+    "MISS_sport_not_covered": 859
+  },
+  "KXNFLTEAMTOTAL": {
+    "NO_SNAPSHOT": 511,
+    "MISS_sport_not_covered": 2968
+  },
+  "KXNBASPREAD": {
+    "NO_SNAPSHOT": 1743,
+    "MISS_no_game_line": 6071,
+    "HIT_curve": 1822,
+    "HIT_exact": 661,
+    "MISS_no_rung": 844
+  },
+  "KXNFLGAME": {
+    "NO_SNAPSHOT": 16116,
+    "MISS_no_game_line": 65291
+  },
+  "KXNHLPTS": {
+    "NO_SNAPSHOT": 3728,
+    "STARTED": 571,
+    "MISS_no_rung": 1087,
+    "HIT_exact": 1868,
+    "MISS_ambiguous_player": 17,
+    "MISS_no_player": 42,
+    "HIT_curve": 591,
+    "MISS_no_stat": 9,
+    "MISS_no_game": 97
+  },
+  "KXNBATOTAL": {
+    "NO_SNAPSHOT": 2101,
+    "MISS_no_game_line": 6163,
+    "MISS_no_rung": 1359,
+    "HIT_curve": 1768,
+    "HIT_exact": 399
+  },
+  "KXMLBSB": {
+    "NO_SNAPSHOT": 49,
+    "MISS_unknown_series": 486
+  },
+  "KXMLBTEAMTOTAL": {
+    "NO_SNAPSHOT": 120,
+    "MISS_sport_not_covered": 1266
+  },
+  "KXNFL1HSPREAD": {
+    "NO_SNAPSHOT": 446,
+    "MISS_sport_not_covered": 5702
+  },
+  "KXNCAAFTEAMTOTAL": {
+    "NO_SNAPSHOT": 1404,
+    "MISS_sport_not_covered": 10387
+  },
+  "KXNBAGAME": {
+    "NO_SNAPSHOT": 5243,
+    "MISS_no_game_line": 23749,
+    "HIT_exact": 15426,
+    "MISS_no_rung": 7
+  },
+  "KXMLBGAME": {
+    "NO_SNAPSHOT": 686,
+    "MISS_sport_not_covered": 3224
+  },
+  "KXNCAAF1HSPREAD": {
+    "MISS_sport_not_covered": 3296,
+    "NO_SNAPSHOT": 192
+  },
+  "KXNHLGOAL": {
+    "NO_SNAPSHOT": 6005,
+    "STARTED": 1205,
+    "MISS_no_stat": 2432,
+    "MISS_no_player": 642,
+    "MISS_ambiguous_player": 7,
+    "HIT_exact": 188,
+    "MISS_no_game": 91,
+    "HIT_curve": 147,
+    "MISS_no_rung": 20
+  },
+  "KXNFLRSHYDSPROT": {
+    "NO_SNAPSHOT": 3553,
+    "HIT_curve": 12741,
+    "MISS_no_stat": 11092,
+    "MISS_no_rung": 554,
+    "MISS_no_player": 915,
+    "MISS_ambiguous_player": 19,
+    "HIT_exact": 2164,
+    "MISS_no_game": 1582,
+    "STARTED": 9
+  },
+  "KXMLBF5TOTAL": {
+    "NO_SNAPSHOT": 62,
+    "MISS_sport_not_covered": 216
+  },
+  "KXMLBHIT": {
+    "NO_SNAPSHOT": 294,
+    "MISS_unknown_series": 2940
+  },
+  "KXNFLRECYDSPROT": {
+    "NO_SNAPSHOT": 5878,
+    "HIT_curve": 22149,
+    "MISS_no_stat": 18937,
+    "MISS_no_rung": 2222,
+    "HIT_exact": 4144,
+    "MISS_no_player": 1071,
+    "MISS_no_game": 3709,
+    "STARTED": 9
+  },
+  "KXNCAAF1HTOTAL": {
+    "NO_SNAPSHOT": 2156,
+    "MISS_sport_not_covered": 8838
+  },
+  "KXNCAAF1QTOTAL": {
+    "NO_SNAPSHOT": 172,
+    "MISS_sport_not_covered": 2127
+  },
+  "KXNFLPASSINT": {
+    "NO_SNAPSHOT": 643,
+    "MISS_no_stat": 908,
+    "MISS_no_game": 269,
+    "MISS_no_player": 13,
+    "STARTED": 68
+  },
+  "KXNFLTD": {
+    "NO_SNAPSHOT": 17334,
+    "MISS_unknown_series": 4422,
+    "MISS_no_stat": 8225,
+    "MISS_ambiguous_player": 29,
+    "STARTED": 1322,
+    "MISS_no_player": 5426,
+    "MISS_no_game": 4304
+  },
+  "KXMLBF5SPREAD": {
+    "NO_SNAPSHOT": 21,
+    "MISS_sport_not_covered": 71
+  },
+  "KXNHLAST": {
+    "NO_SNAPSHOT": 1376,
+    "STARTED": 207,
+    "MISS_no_stat": 422,
+    "MISS_no_player": 24,
+    "MISS_ambiguous_player": 3,
+    "HIT_exact": 346,
+    "MISS_no_game": 29,
+    "MISS_no_rung": 16,
+    "HIT_curve": 34
+  },
+  "KXNFLRSHATT": {
+    "NO_SNAPSHOT": 496,
+    "MISS_unknown_series": 3184
+  },
+  "KXNFLPASSYDSPROT": {
+    "NO_SNAPSHOT": 4742,
+    "HIT_curve": 6724,
+    "MISS_no_stat": 15821,
+    "HIT_exact": 898,
+    "MISS_no_game": 1665,
+    "MISS_no_rung": 690,
+    "MISS_no_player": 102,
+    "STARTED": 6
+  },
+  "KXMLBRFI": {
+    "NO_SNAPSHOT": 72,
+    "MISS_unknown_series": 202
+  },
+  "KXUCLSPREAD": {
+    "NO_SNAPSHOT": 905,
+    "MISS_sport_not_covered": 2527
+  },
+  "KXUCLTOTAL": {
+    "NO_SNAPSHOT": 5423,
+    "MISS_sport_not_covered": 14841
+  },
+  "KXBUNDESLIGAGAME": {
+    "NO_SNAPSHOT": 195,
+    "MISS_sport_not_covered": 3906
+  },
+  "KXEPLGAME": {
+    "NO_SNAPSHOT": 1231,
+    "MISS_sport_not_covered": 18925
+  },
+  "KXLALIGAGAME": {
+    "NO_SNAPSHOT": 654,
+    "MISS_sport_not_covered": 11656
+  },
+  "KXMLSGAME": {
+    "NO_SNAPSHOT": 82,
+    "MISS_sport_not_covered": 3060
+  },
+  "KXUCLGAME": {
+    "NO_SNAPSHOT": 5476,
+    "MISS_sport_not_covered": 21094
+  },
+  "KXNFLPASSCOMP": {
+    "MISS_unknown_series": 2227,
+    "NO_SNAPSHOT": 346
+  },
+  "KXEPLSPREAD": {
+    "MISS_sport_not_covered": 1083,
+    "NO_SNAPSHOT": 97
+  },
+  "KXNFLPASSTDS": {
+    "MISS_no_sport_index": 3312,
+    "NO_SNAPSHOT": 12406,
+    "HIT_exact": 2700,
+    "MISS_no_game": 1640,
+    "HIT_curve": 3468,
+    "MISS_no_stat": 82,
+    "MISS_no_player": 137,
+    "MISS_no_rung": 157,
+    "STARTED": 1490
+  },
+  "KXNFLTDPROT": {
+    "NO_SNAPSHOT": 2656,
+    "MISS_unknown_series": 1550,
+    "MISS_no_stat": 25706,
+    "MISS_ambiguous_player": 5,
+    "MISS_no_game": 1968,
+    "MISS_no_player": 2204,
+    "STARTED": 5
+  },
+  "KXNFL1H": {
+    "NO_SNAPSHOT": 655,
+    "MISS_unknown_series": 5025
+  },
+  "KXMLBHRR": {
+    "MISS_unknown_series": 8378,
+    "NO_SNAPSHOT": 4150
+  },
+  "KXNFLFIRSTTD": {
+    "MISS_unknown_series": 365,
+    "NO_SNAPSHOT": 34
+  },
+  "KXNCAAF1H": {
+    "MISS_unknown_series": 5167,
+    "NO_SNAPSHOT": 362
+  },
+  "KXNHLFIRSTGOAL": {
+    "MISS_unknown_series": 503,
+    "NO_SNAPSHOT": 122
+  },
+  "KXMLBTB": {
+    "NO_SNAPSHOT": 289,
+    "MISS_unknown_series": 1395
+  },
+  "KXMLBOUTS": {
+    "MISS_unknown_series": 227,
+    "NO_SNAPSHOT": 68
+  },
+  "KXMLBHR": {
+    "MISS_unknown_series": 2017,
+    "NO_SNAPSHOT": 148
+  },
+  "KXNFLRECPROT": {
+    "NO_SNAPSHOT": 2628,
+    "MISS_no_rung": 300,
+    "HIT_exact": 6644,
+    "HIT_curve": 17869,
+    "MISS_no_player": 290,
+    "MISS_no_stat": 92,
+    "MISS_no_game": 795,
+    "STARTED": 1
+  },
+  "KXNFLWINMARGIN": {
+    "MISS_unknown_series": 187,
+    "NO_SNAPSHOT": 33
+  },
+  "KXNFLPASSTDSPROT": {
+    "NO_SNAPSHOT": 1612,
+    "MISS_no_stat": 31,
+    "HIT_curve": 4867,
+    "MISS_no_player": 46,
+    "HIT_exact": 2702,
+    "MISS_no_game": 276,
+    "MISS_no_rung": 70,
+    "STARTED": 1
+  },
+  "KXSERIEAGAME": {
+    "MISS_sport_not_covered": 13283,
+    "NO_SNAPSHOT": 629
+  },
+  "KXUCLBTTS": {
+    "MISS_known_series_unpriced": 6967,
+    "NO_SNAPSHOT": 2253
+  },
+  "KXMLBF3": {
+    "MISS_unknown_series": 76,
+    "NO_SNAPSHOT": 11
+  },
+  "KXNFL1QTOTAL": {
+    "MISS_sport_not_covered": 816,
+    "NO_SNAPSHOT": 125
+  },
+  "KXNFL1Q": {
+    "MISS_unknown_series": 382,
+    "NO_SNAPSHOT": 45
+  },
+  "KXNFLFIRSTTDTEAM": {
+    "NO_SNAPSHOT": 20,
+    "MISS_unknown_series": 227
+  },
+  "KXNFL1QSPREAD": {
+    "MISS_sport_not_covered": 374,
+    "NO_SNAPSHOT": 33
+  },
+  "KXNFL1HTEAMTOTAL": {
+    "MISS_sport_not_covered": 1381,
+    "NO_SNAPSHOT": 189
+  },
+  "KXEPLTOTAL": {
+    "MISS_sport_not_covered": 7936,
+    "NO_SNAPSHOT": 1367
+  },
+  "KXLALIGABTTS": {
+    "MISS_unknown_series": 1227,
+    "NO_SNAPSHOT": 171
+  },
+  "KXLALIGATOTAL": {
+    "MISS_sport_not_covered": 3424,
+    "NO_SNAPSHOT": 366
+  },
+  "KXNFLTEAMFIRSTTD": {
+    "NO_SNAPSHOT": 24,
+    "MISS_unknown_series": 75
+  },
+  "KXBUNDESLIGASPREAD": {
+    "NO_SNAPSHOT": 17,
+    "MISS_sport_not_covered": 230
+  },
+  "KXLALIGASPREAD": {
+    "NO_SNAPSHOT": 96,
+    "MISS_sport_not_covered": 724
+  },
+  "KXMLBRBI": {
+    "NO_SNAPSHOT": 73,
+    "MISS_unknown_series": 445
+  },
+  "KXSERIEASPREAD": {
+    "NO_SNAPSHOT": 33,
+    "MISS_sport_not_covered": 382
+  },
+  "KXLALIGA1HSPREAD": {
+    "NO_SNAPSHOT": 51,
+    "MISS_sport_not_covered": 87
+  },
+  "KXLALIGA1HBTTS": {
+    "NO_SNAPSHOT": 52,
+    "MISS_unknown_series": 275
+  },
+  "KXLALIGACORNERS": {
+    "NO_SNAPSHOT": 72,
+    "MISS_unknown_series": 336
+  },
+  "KXLALIGATCORNERS": {
+    "NO_SNAPSHOT": 80,
+    "MISS_unknown_series": 298
+  },
+  "KXLALIGA1HTOTAL": {
+    "NO_SNAPSHOT": 84,
+    "MISS_sport_not_covered": 626
+  },
+  "KXEPL1HSPREAD": {
+    "NO_SNAPSHOT": 17,
+    "MISS_sport_not_covered": 84
+  },
+  "KXSERIEA1HSPREAD": {
+    "NO_SNAPSHOT": 12,
+    "MISS_sport_not_covered": 23
+  },
+  "KXEPL1H": {
+    "MISS_known_series_unpriced": 2929,
+    "NO_SNAPSHOT": 222
+  },
+  "KXLALIGA1H": {
+    "MISS_unknown_series": 1224,
+    "NO_SNAPSHOT": 361
+  },
+  "KXLALIGAGOAL": {
+    "MISS_unknown_series": 254,
+    "NO_SNAPSHOT": 11
+  },
+  "KXBUNDESLIGATOTAL": {
+    "MISS_sport_not_covered": 1478,
+    "NO_SNAPSHOT": 109
+  },
+  "KXSERIEATOTAL": {
+    "MISS_sport_not_covered": 1952,
+    "NO_SNAPSHOT": 168
+  },
+  "KXBUNDESLIGABTTS": {
+    "MISS_unknown_series": 326,
+    "NO_SNAPSHOT": 33
+  },
+  "KXSERIEA1H": {
+    "MISS_unknown_series": 385,
+    "NO_SNAPSHOT": 80
+  },
+  "KXSERIEABTTS": {
+    "MISS_unknown_series": 636,
+    "NO_SNAPSHOT": 47
+  },
+  "KXBUNDESLIGA1H": {
+    "MISS_unknown_series": 220,
+    "NO_SNAPSHOT": 35
+  },
+  "KXBUNDESLIGA1HTOTAL": {
+    "NO_SNAPSHOT": 23,
+    "MISS_sport_not_covered": 135
+  },
+  "KXSERIEA1HTOTAL": {
+    "MISS_sport_not_covered": 235,
+    "NO_SNAPSHOT": 56
+  },
+  "KXEPLBTTS": {
+    "MISS_known_series_unpriced": 1937,
+    "NO_SNAPSHOT": 183
+  },
+  "KXMLS1H": {
+    "MISS_unknown_series": 48,
+    "NO_SNAPSHOT": 1
+  },
+  "KXMLSSPREAD": {
+    "MISS_sport_not_covered": 202,
+    "NO_SNAPSHOT": 13
+  },
+  "KXSERIEA1HBTTS": {
+    "MISS_unknown_series": 67,
+    "NO_SNAPSHOT": 28
+  },
+  "KXEPL1HBTTS": {
+    "NO_SNAPSHOT": 49,
+    "MISS_known_series_unpriced": 199
+  },
+  "KXBUNDESLIGA1HBTTS": {
+    "NO_SNAPSHOT": 3,
+    "MISS_unknown_series": 26
+  },
+  "KXBUNDESLIGA1HSPREAD": {
+    "MISS_sport_not_covered": 8,
+    "NO_SNAPSHOT": 1
+  },
+  "KXBUNDESLIGA2GAME": {
+    "MISS_sport_not_covered": 11,
+    "NO_SNAPSHOT": 1
+  },
+  "KXEPL1HTOTAL": {
+    "NO_SNAPSHOT": 125,
+    "MISS_sport_not_covered": 1032
+  },
+  "KXNCAAF1Q": {
+    "NO_SNAPSHOT": 135,
+    "MISS_unknown_series": 1473
+  },
+  "KXNCAAF1QSPREAD": {
+    "NO_SNAPSHOT": 71,
+    "MISS_sport_not_covered": 1242
+  },
+  "KXNBAPTS": {
+    "NO_SNAPSHOT": 31419,
+    "MISS_no_game": 1059,
+    "HIT_exact": 6492,
+    "STARTED": 15513,
+    "HIT_curve": 3019,
+    "MISS_no_rung": 6586,
+    "MISS_no_player": 57,
+    "MISS_team_mismatch": 1,
+    "MISS_no_stat": 3,
+    "MISS_ambiguous_player": 73
+  },
+  "KXMLSTOTAL": {
+    "MISS_sport_not_covered": 1858,
+    "NO_SNAPSHOT": 147
+  },
+  "KXEPLCORNERS": {
+    "NO_SNAPSHOT": 70,
+    "MISS_unknown_series": 701
+  },
+  "KXEPLTCORNERS": {
+    "NO_SNAPSHOT": 55,
+    "MISS_unknown_series": 396
+  },
+  "KXEPLGOAL": {
+    "MISS_unknown_series": 733
+  },
+  "KXMLSBTTS": {
+    "MISS_unknown_series": 250,
+    "NO_SNAPSHOT": 1
+  },
+  "KXMLS1HTOTAL": {
+    "MISS_sport_not_covered": 98,
+    "NO_SNAPSHOT": 2
+  },
+  "KXNBAREB": {
+    "NO_SNAPSHOT": 12354,
+    "MISS_no_game": 261,
+    "HIT_exact": 1213,
+    "STARTED": 4536,
+    "HIT_curve": 709,
+    "MISS_no_rung": 3119,
+    "MISS_ambiguous_player": 20,
+    "MISS_team_mismatch": 3,
+    "MISS_no_player": 18,
+    "MISS_no_stat": 1
+  },
+  "KXNCAAWBGAME": {
+    "MISS_sport_not_covered": 217,
+    "NO_SNAPSHOT": 1
+  },
+  "KXNBAAST": {
+    "NO_SNAPSHOT": 8709,
+    "HIT_curve": 1016,
+    "STARTED": 3878,
+    "HIT_exact": 657,
+    "MISS_no_rung": 2166,
+    "MISS_no_game": 255,
+    "MISS_no_player": 64,
+    "MISS_ambiguous_player": 2,
+    "MISS_no_stat": 5
+  },
+  "KXBUNDESLIGAGOAL": {
+    "MISS_unknown_series": 35
+  },
+  "KXLALIGA2GAME": {
+    "MISS_sport_not_covered": 77
+  },
+  "KXSERIEAGOAL": {
+    "MISS_unknown_series": 16
+  },
+  "KXUCL1H": {
+    "MISS_known_series_unpriced": 13192,
+    "NO_SNAPSHOT": 957
+  },
+  "KXNBA3PT": {
+    "MISS_no_game": 256,
+    "NO_SNAPSHOT": 8883,
+    "STARTED": 4231,
+    "HIT_exact": 1334,
+    "HIT_curve": 1266,
+    "MISS_no_rung": 3045,
+    "MISS_no_player": 28,
+    "MISS_team_mismatch": 5,
+    "MISS_no_stat": 32,
+    "MISS_ambiguous_player": 17
+  },
+  "KXNBA2D": {
+    "MISS_unknown_series": 873,
+    "NO_SNAPSHOT": 403
+  },
+  "KXUCLTEAMTOTAL": {
+    "MISS_sport_not_covered": 1591,
+    "NO_SNAPSHOT": 830
+  },
+  "KXNBATEAMTOTAL": {
+    "MISS_sport_not_covered": 2006,
+    "NO_SNAPSHOT": 606
+  },
+  "KXUCL1HTOTAL": {
+    "MISS_sport_not_covered": 12558,
+    "NO_SNAPSHOT": 6508
+  },
+  "KXUCLCORNERS": {
+    "NO_SNAPSHOT": 725,
+    "MISS_unknown_series": 1840
+  },
+  "KXUCLTCORNERS": {
+    "NO_SNAPSHOT": 360,
+    "MISS_unknown_series": 1046
+  },
+  "KXUCLSCORE": {
+    "MISS_unknown_series": 123,
+    "NO_SNAPSHOT": 49
+  },
+  "KXUCL1HSPREAD": {
+    "NO_SNAPSHOT": 563,
+    "MISS_sport_not_covered": 1411
+  },
+  "KXUCLGOAL": {
+    "NO_SNAPSHOT": 8,
+    "MISS_unknown_series": 1227
+  },
+  "KXUCLFIRSTGOAL": {
+    "MISS_unknown_series": 100,
+    "NO_SNAPSHOT": 2
+  },
+  "KXNBA1QTOTAL": {
+    "MISS_sport_not_covered": 9564,
+    "NO_SNAPSHOT": 2007
+  },
+  "KXNBAPRA": {
+    "STARTED": 496,
+    "MISS_no_stat": 1102,
+    "NO_SNAPSHOT": 1840,
+    "MISS_no_game": 23
+  },
+  "KXNBA1HSPREAD": {
+    "MISS_sport_not_covered": 3679,
+    "NO_SNAPSHOT": 454
+  },
+  "KXNBA1HTOTAL": {
+    "MISS_sport_not_covered": 4384,
+    "NO_SNAPSHOT": 543
+  },
+  "KXNBA1H": {
+    "MISS_unknown_series": 5447,
+    "NO_SNAPSHOT": 1170
+  },
+  "KXNBASTL": {
+    "STARTED": 241,
+    "MISS_no_stat": 445,
+    "NO_SNAPSHOT": 784,
+    "MISS_no_player": 1,
+    "MISS_no_game": 31,
+    "MISS_ambiguous_player": 1
+  },
+  "KXNBABLK": {
+    "MISS_no_stat": 361,
+    "NO_SNAPSHOT": 795,
+    "STARTED": 148,
+    "MISS_no_game": 26,
+    "MISS_no_player": 3,
+    "MISS_ambiguous_player": 1
+  },
+  "KXNBA1QSPREAD": {
+    "MISS_sport_not_covered": 5295,
+    "NO_SNAPSHOT": 840
+  },
+  "KXNBA1Q": {
+    "MISS_unknown_series": 7898,
+    "NO_SNAPSHOT": 2415
+  },
+  "KXNBASTOCK": {
+    "MISS_unknown_series": 154,
+    "NO_SNAPSHOT": 57
+  },
+  "KXNBARACE": {
+    "MISS_unknown_series": 9872,
+    "NO_SNAPSHOT": 4619
+  },
+  "KXNBA3D": {
+    "MISS_unknown_series": 90,
+    "NO_SNAPSHOT": 9
+  },
+  "KXMLS1HBTTS": {
+    "NO_SNAPSHOT": 1,
+    "MISS_unknown_series": 7
+  },
+  "KXNBAREBPROT": {
+    "MISS_no_rung": 2297,
+    "NO_SNAPSHOT": 10444,
+    "HIT_curve": 587,
+    "HIT_exact": 1495,
+    "MISS_ambiguous_player": 19,
+    "MISS_team_mismatch": 40,
+    "MISS_no_player": 7,
+    "STARTED": 9,
+    "MISS_no_game": 7
+  },
+  "KXNBAPTSPROT": {
+    "HIT_curve": 2740,
+    "NO_SNAPSHOT": 42038,
+    "MISS_no_rung": 7423,
+    "HIT_exact": 4694,
+    "MISS_no_game": 31,
+    "MISS_ambiguous_player": 4,
+    "MISS_no_player": 42,
+    "MISS_no_stat": 2,
+    "MISS_team_mismatch": 1,
+    "STARTED": 2
+  },
+  "KXNBA3PTPROT": {
+    "MISS_no_rung": 946,
+    "NO_SNAPSHOT": 5527,
+    "HIT_curve": 754,
+    "HIT_exact": 1119,
+    "MISS_no_player": 8,
+    "MISS_no_stat": 13,
+    "MISS_no_game": 4,
+    "STARTED": 6
+  },
+  "KXNBAASTPROT": {
+    "NO_SNAPSHOT": 5888,
+    "HIT_curve": 678,
+    "HIT_exact": 887,
+    "MISS_no_rung": 1231,
+    "MISS_no_player": 22,
+    "MISS_ambiguous_player": 4,
+    "STARTED": 6,
+    "MISS_no_stat": 2,
+    "MISS_no_game": 1
+  },
+  "KXMLS1HSPREAD": {
+    "MISS_sport_not_covered": 9
+  },
+  "KXMLB": {
+    "MISS_unknown_series": 9,
+    "NO_SNAPSHOT": 6
+  },
+  "KXMLSGOAL": {
+    "MISS_unknown_series": 228
+  },
+  "KXUCLWBTTS": {
+    "MISS_unknown_series": 495,
+    "NO_SNAPSHOT": 96
+  },
+  "KXUCLWTOTAL": {
+    "MISS_sport_not_covered": 472,
+    "NO_SNAPSHOT": 59
+  },
+  "KXUCLWSPREAD": {
+    "MISS_sport_not_covered": 94,
+    "NO_SNAPSHOT": 4
+  },
+  "KXUCLWGAME": {
+    "MISS_sport_not_covered": 1875,
+    "NO_SNAPSHOT": 381
+  },
+  "KXNCAAMBSPREAD": {
+    "MISS_no_game_line": 24
+  },
+  "KXNCAAMBGAME": {
+    "MISS_no_game_line": 426
+  },
+  "KXNCAAMBTOTAL": {
+    "MISS_no_game_line": 13
+  },
+  "KXNCAAMB1H": {
+    "MISS_unknown_series": 10
+  }
+}

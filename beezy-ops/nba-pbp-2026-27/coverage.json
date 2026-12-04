@@ -1,0 +1,533 @@
+{
+ "totals": {
+  "dates": 44,
+  "expected_games": 311,
+  "banked_games": 311,
+  "total_plays_in_banked_games": 153964,
+  "normalized_games": 311,
+  "normalized_plays": 153964,
+  "failed_games": [],
+  "not_final_games": [
+   {
+    "date": "20261202",
+    "event_id": "401910076",
+    "name": "Memphis Grizzlies at Detroit Pistons",
+    "state": "STATUS_HALFTIME"
+   },
+   {
+    "date": "20261202",
+    "event_id": "401910077",
+    "name": "Denver Nuggets at Philadelphia 76ers",
+    "state": "STATUS_HALFTIME"
+   },
+   {
+    "date": "20261202",
+    "event_id": "401910078",
+    "name": "Charlotte Hornets at Boston Celtics",
+    "state": "STATUS_IN_PROGRESS"
+   },
+   {
+    "date": "20261202",
+    "event_id": "401910079",
+    "name": "Orlando Magic at Dallas Mavericks",
+    "state": "STATUS_IN_PROGRESS"
+   },
+   {
+    "date": "20261202",
+    "event_id": "401910080",
+    "name": "New York Knicks at Milwaukee Bucks",
+    "state": "STATUS_IN_PROGRESS"
+   },
+   {
+    "date": "20261202",
+    "event_id": "401910081",
+    "name": "Los Angeles Lakers at New Orleans Pelicans",
+    "state": "STATUS_IN_PROGRESS"
+   },
+   {
+    "date": "20261202",
+    "event_id": "401910082",
+    "name": "Brooklyn Nets at Oklahoma City Thunder",
+    "state": "STATUS_IN_PROGRESS"
+   },
+   {
+    "date": "20261202",
+    "event_id": "401910085",
+    "name": "Indiana Pacers at Atlanta Hawks",
+    "state": "STATUS_IN_PROGRESS"
+   },
+   {
+    "date": "20261202",
+    "event_id": "401910088",
+    "name": "Toronto Raptors at San Antonio Spurs",
+    "state": "STATUS_SCHEDULED"
+   },
+   {
+    "date": "20261202",
+    "event_id": "401910083",
+    "name": "Sacramento Kings at Phoenix Suns",
+    "state": "STATUS_SCHEDULED"
+   },
+   {
+    "date": "20261202",
+    "event_id": "401910084",
+    "name": "Minnesota Timberwolves at LA Clippers",
+    "state": "STATUS_SCHEDULED"
+   }
+  ]
+ },
+ "per_date": [
+  {
+   "date": "20261020",
+   "expected": 3,
+   "banked": 3,
+   "newly_banked": 0,
+   "plays": 1568,
+   "failures": [],
+   "not_final": []
+  },
+  {
+   "date": "20261021",
+   "expected": 11,
+   "banked": 11,
+   "newly_banked": 11,
+   "plays": 5717,
+   "failures": [],
+   "not_final": []
+  },
+  {
+   "date": "20261022",
+   "expected": 2,
+   "banked": 2,
+   "newly_banked": 2,
+   "plays": 1026,
+   "failures": [],
+   "not_final": []
+  },
+  {
+   "date": "20261023",
+   "expected": 12,
+   "banked": 12,
+   "newly_banked": 12,
+   "plays": 6185,
+   "failures": [],
+   "not_final": []
+  },
+  {
+   "date": "20261024",
+   "expected": 8,
+   "banked": 8,
+   "newly_banked": 8,
+   "plays": 4180,
+   "failures": [],
+   "not_final": []
+  },
+  {
+   "date": "20261025",
+   "expected": 7,
+   "banked": 7,
+   "newly_banked": 7,
+   "plays": 3538,
+   "failures": [],
+   "not_final": []
+  },
+  {
+   "date": "20261026",
+   "expected": 9,
+   "banked": 9,
+   "newly_banked": 9,
+   "plays": 4618,
+   "failures": [],
+   "not_final": []
+  },
+  {
+   "date": "20261027",
+   "expected": 4,
+   "banked": 4,
+   "newly_banked": 4,
+   "plays": 2101,
+   "failures": [],
+   "not_final": []
+  },
+  {
+   "date": "20261028",
+   "expected": 12,
+   "banked": 12,
+   "newly_banked": 12,
+   "plays": 5927,
+   "failures": [],
+   "not_final": []
+  },
+  {
+   "date": "20261029",
+   "expected": 3,
+   "banked": 3,
+   "newly_banked": 3,
+   "plays": 1472,
+   "failures": [],
+   "not_final": []
+  },
+  {
+   "date": "20261030",
+   "expected": 10,
+   "banked": 10,
+   "newly_banked": 10,
+   "plays": 5016,
+   "failures": [],
+   "not_final": []
+  },
+  {
+   "date": "20261031",
+   "expected": 7,
+   "banked": 7,
+   "newly_banked": 7,
+   "plays": 3427,
+   "failures": [],
+   "not_final": []
+  },
+  {
+   "date": "20261101",
+   "expected": 4,
+   "banked": 4,
+   "newly_banked": 4,
+   "plays": 1999,
+   "failures": [],
+   "not_final": []
+  },
+  {
+   "date": "20261102",
+   "expected": 15,
+   "banked": 15,
+   "newly_banked": 15,
+   "plays": 7457,
+   "failures": [],
+   "not_final": []
+  },
+  {
+   "date": "20261103",
+   "expected": 0,
+   "banked": 0,
+   "newly_banked": 0,
+   "plays": 0,
+   "failures": [],
+   "not_final": []
+  },
+  {
+   "date": "20261104",
+   "expected": 14,
+   "banked": 14,
+   "newly_banked": 14,
+   "plays": 7198,
+   "failures": [],
+   "not_final": []
+  },
+  {
+   "date": "20261105",
+   "expected": 2,
+   "banked": 2,
+   "newly_banked": 2,
+   "plays": 983,
+   "failures": [],
+   "not_final": []
+  },
+  {
+   "date": "20261106",
+   "expected": 9,
+   "banked": 9,
+   "newly_banked": 9,
+   "plays": 4521,
+   "failures": [],
+   "not_final": []
+  },
+  {
+   "date": "20261107",
+   "expected": 7,
+   "banked": 7,
+   "newly_banked": 7,
+   "plays": 3481,
+   "failures": [],
+   "not_final": []
+  },
+  {
+   "date": "20261108",
+   "expected": 7,
+   "banked": 7,
+   "newly_banked": 7,
+   "plays": 3406,
+   "failures": [],
+   "not_final": []
+  },
+  {
+   "date": "20261109",
+   "expected": 8,
+   "banked": 8,
+   "newly_banked": 8,
+   "plays": 3782,
+   "failures": [],
+   "not_final": []
+  },
+  {
+   "date": "20261110",
+   "expected": 6,
+   "banked": 6,
+   "newly_banked": 6,
+   "plays": 2822,
+   "failures": [],
+   "not_final": []
+  },
+  {
+   "date": "20261111",
+   "expected": 10,
+   "banked": 10,
+   "newly_banked": 10,
+   "plays": 4866,
+   "failures": [],
+   "not_final": []
+  },
+  {
+   "date": "20261112",
+   "expected": 4,
+   "banked": 4,
+   "newly_banked": 4,
+   "plays": 2051,
+   "failures": [],
+   "not_final": []
+  },
+  {
+   "date": "20261113",
+   "expected": 9,
+   "banked": 9,
+   "newly_banked": 9,
+   "plays": 4541,
+   "failures": [],
+   "not_final": []
+  },
+  {
+   "date": "20261114",
+   "expected": 5,
+   "banked": 5,
+   "newly_banked": 5,
+   "plays": 2549,
+   "failures": [],
+   "not_final": []
+  },
+  {
+   "date": "20261115",
+   "expected": 9,
+   "banked": 9,
+   "newly_banked": 9,
+   "plays": 4423,
+   "failures": [],
+   "not_final": []
+  },
+  {
+   "date": "20261116",
+   "expected": 8,
+   "banked": 8,
+   "newly_banked": 8,
+   "plays": 4043,
+   "failures": [],
+   "not_final": []
+  },
+  {
+   "date": "20261117",
+   "expected": 5,
+   "banked": 5,
+   "newly_banked": 5,
+   "plays": 2424,
+   "failures": [],
+   "not_final": []
+  },
+  {
+   "date": "20261118",
+   "expected": 12,
+   "banked": 12,
+   "newly_banked": 12,
+   "plays": 5754,
+   "failures": [],
+   "not_final": []
+  },
+  {
+   "date": "20261119",
+   "expected": 4,
+   "banked": 4,
+   "newly_banked": 4,
+   "plays": 1941,
+   "failures": [],
+   "not_final": []
+  },
+  {
+   "date": "20261120",
+   "expected": 9,
+   "banked": 9,
+   "newly_banked": 9,
+   "plays": 4305,
+   "failures": [],
+   "not_final": []
+  },
+  {
+   "date": "20261121",
+   "expected": 6,
+   "banked": 6,
+   "newly_banked": 6,
+   "plays": 2899,
+   "failures": [],
+   "not_final": []
+  },
+  {
+   "date": "20261122",
+   "expected": 7,
+   "banked": 7,
+   "newly_banked": 7,
+   "plays": 3371,
+   "failures": [],
+   "not_final": []
+  },
+  {
+   "date": "20261123",
+   "expected": 10,
+   "banked": 10,
+   "newly_banked": 10,
+   "plays": 4904,
+   "failures": [],
+   "not_final": []
+  },
+  {
+   "date": "20261124",
+   "expected": 3,
+   "banked": 3,
+   "newly_banked": 3,
+   "plays": 1452,
+   "failures": [],
+   "not_final": []
+  },
+  {
+   "date": "20261125",
+   "expected": 9,
+   "banked": 9,
+   "newly_banked": 9,
+   "plays": 4373,
+   "failures": [],
+   "not_final": []
+  },
+  {
+   "date": "20261126",
+   "expected": 0,
+   "banked": 0,
+   "newly_banked": 0,
+   "plays": 0,
+   "failures": [],
+   "not_final": []
+  },
+  {
+   "date": "20261127",
+   "expected": 11,
+   "banked": 11,
+   "newly_banked": 11,
+   "plays": 5340,
+   "failures": [],
+   "not_final": []
+  },
+  {
+   "date": "20261128",
+   "expected": 5,
+   "banked": 5,
+   "newly_banked": 5,
+   "plays": 2301,
+   "failures": [],
+   "not_final": []
+  },
+  {
+   "date": "20261129",
+   "expected": 10,
+   "banked": 10,
+   "newly_banked": 10,
+   "plays": 4853,
+   "failures": [],
+   "not_final": []
+  },
+  {
+   "date": "20261130",
+   "expected": 7,
+   "banked": 7,
+   "newly_banked": 7,
+   "plays": 3276,
+   "failures": [],
+   "not_final": []
+  },
+  {
+   "date": "20261201",
+   "expected": 8,
+   "banked": 8,
+   "newly_banked": 8,
+   "plays": 3874,
+   "failures": [],
+   "not_final": []
+  },
+  {
+   "date": "20261202",
+   "expected": 0,
+   "banked": 0,
+   "newly_banked": 0,
+   "plays": 0,
+   "failures": [],
+   "not_final": [
+    {
+     "event_id": "401910076",
+     "name": "Memphis Grizzlies at Detroit Pistons",
+     "state": "STATUS_HALFTIME"
+    },
+    {
+     "event_id": "401910077",
+     "name": "Denver Nuggets at Philadelphia 76ers",
+     "state": "STATUS_HALFTIME"
+    },
+    {
+     "event_id": "401910078",
+     "name": "Charlotte Hornets at Boston Celtics",
+     "state": "STATUS_IN_PROGRESS"
+    },
+    {
+     "event_id": "401910079",
+     "name": "Orlando Magic at Dallas Mavericks",
+     "state": "STATUS_IN_PROGRESS"
+    },
+    {
+     "event_id": "401910080",
+     "name": "New York Knicks at Milwaukee Bucks",
+     "state": "STATUS_IN_PROGRESS"
+    },
+    {
+     "event_id": "401910081",
+     "name": "Los Angeles Lakers at New Orleans Pelicans",
+     "state": "STATUS_IN_PROGRESS"
+    },
+    {
+     "event_id": "401910082",
+     "name": "Brooklyn Nets at Oklahoma City Thunder",
+     "state": "STATUS_IN_PROGRESS"
+    },
+    {
+     "event_id": "401910085",
+     "name": "Indiana Pacers at Atlanta Hawks",
+     "state": "STATUS_IN_PROGRESS"
+    },
+    {
+     "event_id": "401910088",
+     "name": "Toronto Raptors at San Antonio Spurs",
+     "state": "STATUS_SCHEDULED"
+    },
+    {
+     "event_id": "401910083",
+     "name": "Sacramento Kings at Phoenix Suns",
+     "state": "STATUS_SCHEDULED"
+    },
+    {
+     "event_id": "401910084",
+     "name": "Minnesota Timberwolves at LA Clippers",
+     "state": "STATUS_SCHEDULED"
+    }
+   ]
+  }
+ ]
+}

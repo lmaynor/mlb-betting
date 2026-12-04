@@ -1,0 +1,359 @@
+{
+ "league": "nhl",
+ "probed_at": "2026-11-16T07:29:41.960730+00:00",
+ "probe_date": "20261114",
+ "markets": [
+  "saves",
+  "shots_on_goal",
+  "points",
+  "assists",
+  "anytime_goal_scorer",
+  "first_goal_scorer",
+  "last_goal_scorer",
+  "to_score_2_or_more_goals",
+  "to_score_3_or_more_goals",
+  "shots_on_goal_milestone_1plus",
+  "shots_on_goal_milestone_2plus",
+  "shots_on_goal_milestone_3plus",
+  "shots_on_goal_milestone_4plus",
+  "shots_on_goal_milestone_5plus",
+  "shots_on_goal_milestone_6plus",
+  "shots_on_goal_milestone_7plus",
+  "shots_on_goal_milestone_8plus",
+  "assists_milestone_2plus",
+  "assists_milestone_3plus",
+  "gamelines"
+ ],
+ "results": {
+  "saves": {
+   "http": 200,
+   "rows": 218,
+   "books": {
+    "15": 56,
+    "30": 58,
+    "68": 56,
+    "69": 44,
+    "123": 4
+   }
+  },
+  "shots_on_goal": {
+   "http": 200,
+   "rows": 1806,
+   "books": {
+    "15": 488,
+    "30": 518,
+    "68": 448,
+    "69": 174,
+    "75": 134,
+    "123": 44
+   }
+  },
+  "points": {
+   "http": 200,
+   "rows": 1832,
+   "books": {
+    "15": 544,
+    "30": 574,
+    "68": 516,
+    "75": 144,
+    "123": 54
+   }
+  },
+  "assists": {
+   "http": 200,
+   "rows": 1840,
+   "books": {
+    "15": 544,
+    "30": 562,
+    "68": 522,
+    "75": 146,
+    "123": 66
+   }
+  },
+  "anytime_goal_scorer": {
+   "http": 200,
+   "rows": 2868,
+   "books": {
+    "15": 540,
+    "30": 547,
+    "68": 522,
+    "69": 387,
+    "75": 176,
+    "79": 515,
+    "123": 181
+   }
+  },
+  "anytime_goal_scorer_b": {
+   "http": 200,
+   "rows": 0,
+   "books": {}
+  },
+  "first_goal_scorer": {
+   "http": 200,
+   "rows": 2715,
+   "books": {
+    "15": 540,
+    "30": 547,
+    "68": 517,
+    "69": 387,
+    "75": 177,
+    "79": 515,
+    "123": 32
+   }
+  },
+  "first_goal_scorer_b": {
+   "http": 200,
+   "rows": 0,
+   "books": {}
+  },
+  "last_goal_scorer": {
+   "http": 200,
+   "rows": 2580,
+   "books": {
+    "15": 539,
+    "30": 547,
+    "68": 517,
+    "69": 387,
+    "79": 515,
+    "123": 75
+   }
+  },
+  "last_goal_scorer_b": {
+   "http": 200,
+   "rows": 0,
+   "books": {}
+  },
+  "to_score_2_or_more_goals": {
+   "http": 200,
+   "rows": 1868,
+   "books": {
+    "15": 444,
+    "30": 511,
+    "68": 352,
+    "69": 259,
+    "75": 176,
+    "123": 126
+   }
+  },
+  "to_score_3_or_more_goals": {
+   "http": 200,
+   "rows": 1124,
+   "books": {
+    "15": 259,
+    "30": 477,
+    "68": 77,
+    "69": 148,
+    "75": 163
+   }
+  },
+  "shots_on_goal_milestone_1plus": {
+   "http": 200,
+   "rows": 1152,
+   "books": {
+    "15": 248,
+    "30": 264,
+    "68": 231,
+    "69": 107,
+    "75": 71,
+    "79": 231
+   }
+  },
+  "shots_on_goal_milestone_2plus": {
+   "http": 200,
+   "rows": 945,
+   "books": {
+    "15": 247,
+    "30": 263,
+    "68": 231,
+    "69": 133,
+    "75": 71
+   }
+  },
+  "shots_on_goal_milestone_3plus": {
+   "http": 200,
+   "rows": 1178,
+   "books": {
+    "15": 247,
+    "30": 262,
+    "68": 231,
+    "69": 131,
+    "75": 73,
+    "79": 234
+   }
+  },
+  "shots_on_goal_milestone_4plus": {
+   "http": 200,
+   "rows": 1125,
+   "books": {
+    "15": 247,
+    "30": 262,
+    "68": 231,
+    "69": 81,
+    "75": 71,
+    "79": 233
+   }
+  },
+  "shots_on_goal_milestone_5plus": {
+   "http": 200,
+   "rows": 1059,
+   "books": {
+    "15": 244,
+    "30": 262,
+    "68": 202,
+    "69": 45,
+    "75": 72,
+    "79": 234
+   }
+  },
+  "shots_on_goal_milestone_6plus": {
+   "http": 200,
+   "rows": 924,
+   "books": {
+    "15": 236,
+    "30": 259,
+    "68": 106,
+    "69": 19,
+    "75": 72,
+    "79": 232
+   }
+  },
+  "shots_on_goal_milestone_7plus": {
+   "http": 200,
+   "rows": 732,
+   "books": {
+    "15": 225,
+    "30": 237,
+    "68": 38,
+    "69": 5,
+    "79": 227
+   }
+  },
+  "shots_on_goal_milestone_8plus": {
+   "http": 200,
+   "rows": 440,
+   "books": {
+    "15": 134,
+    "30": 157,
+    "68": 13,
+    "79": 136
+   }
+  },
+  "assists_milestone_2plus": {
+   "http": 200,
+   "rows": 1170,
+   "books": {
+    "15": 258,
+    "30": 272,
+    "68": 187,
+    "69": 112,
+    "75": 76,
+    "79": 249,
+    "123": 16
+   }
+  },
+  "assists_milestone_3plus": {
+   "http": 200,
+   "rows": 906,
+   "books": {
+    "15": 250,
+    "30": 270,
+    "68": 15,
+    "69": 43,
+    "75": 76,
+    "79": 249,
+    "123": 3
+   }
+  },
+  "gamelines": {
+   "http": 200,
+   "games": 14,
+   "rows": 775,
+   "books": {
+    "15": 140,
+    "30": 140,
+    "68": 140,
+    "69": 140,
+    "71": 140,
+    "49": 25,
+    "75": 50
+   }
+  }
+ },
+ "ladder_type": "saves",
+ "ladder": {
+  "20261114": {
+   "http": 200,
+   "rows": 218,
+   "books": {
+    "15": 56,
+    "30": 58,
+    "68": 56,
+    "69": 44,
+    "123": 4
+   },
+   "real_books": [
+    "123",
+    "68",
+    "69"
+   ]
+  },
+  "20260115": {
+   "http": 200,
+   "rows": 203,
+   "books": {
+    "15": 42,
+    "30": 42,
+    "68": 42,
+    "69": 25,
+    "75": 15,
+    "79": 37
+   },
+   "real_books": [
+    "68",
+    "69",
+    "75",
+    "79"
+   ]
+  },
+  "20250115": {
+   "http": 200,
+   "rows": 30,
+   "books": {
+    "15": 8,
+    "30": 8,
+    "79": 6,
+    "123": 8
+   },
+   "real_books": [
+    "123",
+    "79"
+   ]
+  },
+  "20250423": {
+   "http": 200,
+   "rows": 24,
+   "books": {
+    "30": 12,
+    "79": 12
+   },
+   "real_books": [
+    "79"
+   ]
+  },
+  "20241015": {
+   "http": 200,
+   "rows": 128,
+   "books": {
+    "15": 28,
+    "30": 36,
+    "79": 36,
+    "123": 28
+   },
+   "real_books": [
+    "123",
+    "79"
+   ]
+  }
+ },
+ "adjustments": []
+}

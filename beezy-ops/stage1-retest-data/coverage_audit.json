@@ -1,0 +1,1179 @@
+{
+ "crosswalk": {
+  "bp_players": 901,
+  "ok": 892,
+  "unresolved": 3,
+  "ambiguous": 6
+ },
+ "game_matches": {
+  "events": 1589,
+  "matched": 1589
+ },
+ "series": {
+  "nfl/props/receiving-yards": {
+   "stat": "rec_yds",
+   "raw_rows": 465573,
+   "market_kind": {
+    "compatible": true,
+    "market_kind": "ou",
+    "reason": "ok",
+    "side_counts": {
+     "over": 232790,
+     "under": 232783
+    }
+   },
+   "panel_counts": {
+    "raw_rows": 465573,
+    "market_kind": "ou",
+    "dropped_preseason_rows": 0,
+    "dropped_invalid_or_placeholder_odds": 20,
+    "dropped_late_postgame_rows": 14489,
+    "dropped_open_broken_hold": 71,
+    "dropped_close_broken_hold": 512,
+    "paired_open_close_rows": 19046,
+    "same_line_rows": 8335,
+    "passes_train_depth_rows": 18003,
+    "passes_eval_depth_rows": 7386,
+    "n_books_ge4_rows": 7386
+   },
+   "panel_rows_pre_join": 19046,
+   "dropped_no_game_match": 0,
+   "dropped_no_crosswalk": 87,
+   "per_season": {
+    "2021": {
+     "panel_rows": 3042,
+     "with_close_at_open": 2005,
+     "close_books_ge1": 2005,
+     "close_books_ge2": 1177,
+     "close_books_ge3": 713,
+     "passes_eval_depth_modal": 1054,
+     "weeks": 22,
+     "games": 285,
+     "same_line_share": 0.3520710059171598
+    },
+    "2022": {
+     "panel_rows": 3051,
+     "with_close_at_open": 2870,
+     "close_books_ge1": 2870,
+     "close_books_ge2": 1994,
+     "close_books_ge3": 1003,
+     "passes_eval_depth_modal": 450,
+     "weeks": 22,
+     "games": 283,
+     "same_line_share": 0.5873484103572599
+    },
+    "2023": {
+     "panel_rows": 3456,
+     "with_close_at_open": 3121,
+     "close_books_ge1": 3121,
+     "close_books_ge2": 2323,
+     "close_books_ge3": 1392,
+     "passes_eval_depth_modal": 1312,
+     "weeks": 22,
+     "games": 284,
+     "same_line_share": 0.4817708333333333
+    },
+    "2024": {
+     "panel_rows": 3602,
+     "with_close_at_open": 3055,
+     "close_books_ge1": 3055,
+     "close_books_ge2": 1889,
+     "close_books_ge3": 977,
+     "passes_eval_depth_modal": 680,
+     "weeks": 22,
+     "games": 285,
+     "same_line_share": 0.41976679622431984
+    },
+    "2025": {
+     "panel_rows": 3456,
+     "with_close_at_open": 3187,
+     "close_books_ge1": 3187,
+     "close_books_ge2": 2585,
+     "close_books_ge3": 1785,
+     "passes_eval_depth_modal": 2003,
+     "weeks": 22,
+     "games": 280,
+     "same_line_share": 0.4945023148148148
+    },
+    "2026": {
+     "panel_rows": 2352,
+     "with_close_at_open": 1305,
+     "close_books_ge1": 1305,
+     "close_books_ge2": 812,
+     "close_books_ge3": 606,
+     "passes_eval_depth_modal": 1853,
+     "weeks": 12,
+     "games": 167,
+     "same_line_share": 0.23299319727891157
+    }
+   },
+   "open_ts": {
+    "upd_parse_rate": 1.0,
+    "lead_hours_quantiles": {
+     "p5": 1.12025,
+     "p25": 26.988055555555555,
+     "p50": 67.62138888888889,
+     "p75": 72.0,
+     "p95": 72.0
+    }
+   },
+   "close_ts": {
+    "n_event_players": 19567,
+    "gap_min_quantiles": {
+     "p5": -3.8666666666666667,
+     "p25": -0.7333333333333333,
+     "p50": 3.3833333333333333,
+     "p75": 18.166666666666668,
+     "p95": 79.12333333333336
+    },
+    "share_within_60min_of_kick": 0.9186896305003321,
+    "share_within_6h_of_kick": 0.9777175857310778,
+    "share_after_kick": 0.315377932232841
+   },
+   "status": "OK"
+  },
+  "nfl/props/receptions": {
+   "stat": "receptions",
+   "raw_rows": 404190,
+   "market_kind": {
+    "compatible": true,
+    "market_kind": "ou",
+    "reason": "ok",
+    "side_counts": {
+     "over": 202095,
+     "under": 202095
+    }
+   },
+   "panel_counts": {
+    "raw_rows": 404190,
+    "market_kind": "ou",
+    "dropped_preseason_rows": 0,
+    "dropped_invalid_or_placeholder_odds": 35,
+    "dropped_late_postgame_rows": 16816,
+    "dropped_open_broken_hold": 6,
+    "dropped_close_broken_hold": 766,
+    "paired_open_close_rows": 17294,
+    "same_line_rows": 15383,
+    "passes_train_depth_rows": 16861,
+    "passes_eval_depth_rows": 14293,
+    "n_books_ge4_rows": 14304
+   },
+   "panel_rows_pre_join": 17294,
+   "dropped_no_game_match": 0,
+   "dropped_no_crosswalk": 85,
+   "per_season": {
+    "2021": {
+     "panel_rows": 2542,
+     "with_close_at_open": 2442,
+     "close_books_ge1": 2442,
+     "close_books_ge2": 2199,
+     "close_books_ge3": 1830,
+     "passes_eval_depth_modal": 1592,
+     "weeks": 22,
+     "games": 279,
+     "same_line_share": 0.8638867033831629
+    },
+    "2022": {
+     "panel_rows": 2531,
+     "with_close_at_open": 2518,
+     "close_books_ge1": 2518,
+     "close_books_ge2": 2406,
+     "close_books_ge3": 2163,
+     "passes_eval_depth_modal": 1801,
+     "weeks": 22,
+     "games": 279,
+     "same_line_share": 0.9494271039114974
+    },
+    "2023": {
+     "panel_rows": 3187,
+     "with_close_at_open": 3119,
+     "close_books_ge1": 3119,
+     "close_books_ge2": 3015,
+     "close_books_ge3": 2899,
+     "passes_eval_depth_modal": 2933,
+     "weeks": 22,
+     "games": 283,
+     "same_line_share": 0.9155946030749922
+    },
+    "2024": {
+     "panel_rows": 3334,
+     "with_close_at_open": 3196,
+     "close_books_ge1": 3196,
+     "close_books_ge2": 3038,
+     "close_books_ge3": 2906,
+     "passes_eval_depth_modal": 3063,
+     "weeks": 22,
+     "games": 285,
+     "same_line_share": 0.885122975404919
+    },
+    "2025": {
+     "panel_rows": 3280,
+     "with_close_at_open": 3237,
+     "close_books_ge1": 3237,
+     "close_books_ge2": 3145,
+     "close_books_ge3": 2815,
+     "passes_eval_depth_modal": 2685,
+     "weeks": 22,
+     "games": 255,
+     "same_line_share": 0.8929878048780487
+    },
+    "2026": {
+     "panel_rows": 2335,
+     "with_close_at_open": 2124,
+     "close_books_ge1": 2124,
+     "close_books_ge2": 1916,
+     "close_books_ge3": 1833,
+     "passes_eval_depth_modal": 2154,
+     "weeks": 12,
+     "games": 167,
+     "same_line_share": 0.8184154175588865
+    }
+   },
+   "open_ts": {
+    "upd_parse_rate": 1.0,
+    "lead_hours_quantiles": {
+     "p5": 1.1941666666666666,
+     "p25": 25.388333333333332,
+     "p50": 54.13444444444445,
+     "p75": 72.0,
+     "p95": 72.0
+    }
+   },
+   "close_ts": {
+    "n_event_players": 17869,
+    "gap_min_quantiles": {
+     "p5": -4.183333333333334,
+     "p25": -0.9666666666666667,
+     "p50": 4.116666666666666,
+     "p75": 20.5,
+     "p95": 73.58333333333333
+    },
+    "share_within_60min_of_kick": 0.929598746432369,
+    "share_within_6h_of_kick": 0.9811964855336057,
+    "share_after_kick": 0.3386871117577928
+   },
+   "status": "OK"
+  },
+  "nfl/props/rushing-yards": {
+   "stat": "rush_yds",
+   "raw_rows": 212104,
+   "market_kind": {
+    "compatible": true,
+    "market_kind": "ou",
+    "reason": "ok",
+    "side_counts": {
+     "over": 106070,
+     "under": 106034
+    }
+   },
+   "panel_counts": {
+    "raw_rows": 212104,
+    "market_kind": "ou",
+    "dropped_preseason_rows": 0,
+    "dropped_invalid_or_placeholder_odds": 38,
+    "dropped_late_postgame_rows": 6214,
+    "dropped_open_broken_hold": 45,
+    "dropped_close_broken_hold": 259,
+    "paired_open_close_rows": 8712,
+    "same_line_rows": 3850,
+    "passes_train_depth_rows": 8262,
+    "passes_eval_depth_rows": 3485,
+    "n_books_ge4_rows": 3486
+   },
+   "panel_rows_pre_join": 8712,
+   "dropped_no_game_match": 0,
+   "dropped_no_crosswalk": 93,
+   "per_season": {
+    "2021": {
+     "panel_rows": 1257,
+     "with_close_at_open": 791,
+     "close_books_ge1": 791,
+     "close_books_ge2": 477,
+     "close_books_ge3": 275,
+     "passes_eval_depth_modal": 443,
+     "weeks": 22,
+     "games": 281,
+     "same_line_share": 0.34685759745425615
+    },
+    "2022": {
+     "panel_rows": 1386,
+     "with_close_at_open": 1299,
+     "close_books_ge1": 1299,
+     "close_books_ge2": 891,
+     "close_books_ge3": 426,
+     "passes_eval_depth_modal": 148,
+     "weeks": 22,
+     "games": 283,
+     "same_line_share": 0.5772005772005772
+    },
+    "2023": {
+     "panel_rows": 1528,
+     "with_close_at_open": 1372,
+     "close_books_ge1": 1372,
+     "close_books_ge2": 995,
+     "close_books_ge3": 615,
+     "passes_eval_depth_modal": 597,
+     "weeks": 22,
+     "games": 283,
+     "same_line_share": 0.4594240837696335
+    },
+    "2024": {
+     "panel_rows": 1718,
+     "with_close_at_open": 1408,
+     "close_books_ge1": 1408,
+     "close_books_ge2": 894,
+     "close_books_ge3": 526,
+     "passes_eval_depth_modal": 381,
+     "weeks": 22,
+     "games": 284,
+     "same_line_share": 0.4348079161816065
+    },
+    "2025": {
+     "panel_rows": 1647,
+     "with_close_at_open": 1505,
+     "close_books_ge1": 1505,
+     "close_books_ge2": 1232,
+     "close_books_ge3": 882,
+     "passes_eval_depth_modal": 985,
+     "weeks": 22,
+     "games": 277,
+     "same_line_share": 0.5221615057680632
+    },
+    "2026": {
+     "panel_rows": 1083,
+     "with_close_at_open": 616,
+     "close_books_ge1": 616,
+     "close_books_ge2": 388,
+     "close_books_ge3": 290,
+     "passes_eval_depth_modal": 902,
+     "weeks": 12,
+     "games": 167,
+     "same_line_share": 0.25115420129270544
+    }
+   },
+   "open_ts": {
+    "upd_parse_rate": 1.0,
+    "lead_hours_quantiles": {
+     "p5": 1.6083333333333345,
+     "p25": 37.39138888888888,
+     "p50": 70.73638888888888,
+     "p75": 72.0,
+     "p95": 72.0
+    }
+   },
+   "close_ts": {
+    "n_event_players": 8935,
+    "gap_min_quantiles": {
+     "p5": -3.8833333333333333,
+     "p25": -0.7333333333333333,
+     "p50": 3.3333333333333335,
+     "p75": 19.225,
+     "p95": 82.1
+    },
+    "share_within_60min_of_kick": 0.9072188024622272,
+    "share_within_6h_of_kick": 0.9717963066592054,
+    "share_after_kick": 0.3246782316731953
+   },
+   "status": "OK"
+  },
+  "nfl/props/passing-touchdowns": {
+   "stat": "pass_tds",
+   "raw_rows": 75582,
+   "market_kind": {
+    "compatible": true,
+    "market_kind": "ou",
+    "reason": "ok",
+    "side_counts": {
+     "over": 37797,
+     "under": 37785
+    }
+   },
+   "panel_counts": {
+    "raw_rows": 75582,
+    "market_kind": "ou",
+    "dropped_preseason_rows": 0,
+    "dropped_invalid_or_placeholder_odds": 19,
+    "dropped_late_postgame_rows": 2051,
+    "dropped_open_broken_hold": 0,
+    "dropped_close_broken_hold": 69,
+    "paired_open_close_rows": 3120,
+    "same_line_rows": 3016,
+    "passes_train_depth_rows": 3108,
+    "passes_eval_depth_rows": 2976,
+    "n_books_ge4_rows": 2976
+   },
+   "panel_rows_pre_join": 3120,
+   "dropped_no_game_match": 0,
+   "dropped_no_crosswalk": 81,
+   "per_season": {
+    "2021": {
+     "panel_rows": 543,
+     "with_close_at_open": 534,
+     "close_books_ge1": 534,
+     "close_books_ge2": 518,
+     "close_books_ge3": 497,
+     "passes_eval_depth_modal": 488,
+     "weeks": 22,
+     "games": 283,
+     "same_line_share": 0.9410681399631676
+    },
+    "2022": {
+     "panel_rows": 540,
+     "with_close_at_open": 540,
+     "close_books_ge1": 540,
+     "close_books_ge2": 535,
+     "close_books_ge3": 527,
+     "passes_eval_depth_modal": 485,
+     "weeks": 22,
+     "games": 282,
+     "same_line_share": 0.9814814814814815
+    },
+    "2023": {
+     "panel_rows": 555,
+     "with_close_at_open": 553,
+     "close_books_ge1": 553,
+     "close_books_ge2": 550,
+     "close_books_ge3": 539,
+     "passes_eval_depth_modal": 549,
+     "weeks": 22,
+     "games": 284,
+     "same_line_share": 0.9675675675675676
+    },
+    "2024": {
+     "panel_rows": 551,
+     "with_close_at_open": 547,
+     "close_books_ge1": 547,
+     "close_books_ge2": 541,
+     "close_books_ge3": 535,
+     "passes_eval_depth_modal": 546,
+     "weeks": 22,
+     "games": 282,
+     "same_line_share": 0.9727767695099818
+    },
+    "2025": {
+     "panel_rows": 509,
+     "with_close_at_open": 509,
+     "close_books_ge1": 509,
+     "close_books_ge2": 507,
+     "close_books_ge3": 500,
+     "passes_eval_depth_modal": 502,
+     "weeks": 22,
+     "games": 266,
+     "same_line_share": 0.9705304518664047
+    },
+    "2026": {
+     "panel_rows": 341,
+     "with_close_at_open": 332,
+     "close_books_ge1": 332,
+     "close_books_ge2": 327,
+     "close_books_ge3": 326,
+     "passes_eval_depth_modal": 336,
+     "weeks": 12,
+     "games": 167,
+     "same_line_share": 0.9589442815249267
+    }
+   },
+   "open_ts": {
+    "upd_parse_rate": 1.0,
+    "lead_hours_quantiles": {
+     "p5": 9.963861111111111,
+     "p25": 70.11777777777777,
+     "p50": 72.0,
+     "p75": 72.0,
+     "p95": 72.0
+    }
+   },
+   "close_ts": {
+    "n_event_players": 3186,
+    "gap_min_quantiles": {
+     "p5": -3.55,
+     "p25": -0.5333333333333333,
+     "p50": 2.6166666666666667,
+     "p75": 13.666666666666666,
+     "p95": 59.675000000000004
+    },
+    "share_within_60min_of_kick": 0.9500941619585688,
+    "share_within_6h_of_kick": 0.9833647206528563,
+    "share_after_kick": 0.2890772128060264
+   },
+   "status": "OK"
+  },
+  "nfl/props/passing-yards": {
+   "stat": "pass_yds",
+   "raw_rows": 81083,
+   "market_kind": {
+    "compatible": true,
+    "market_kind": "ou",
+    "reason": "ok",
+    "side_counts": {
+     "over": 40546,
+     "under": 40537
+    }
+   },
+   "panel_counts": {
+    "raw_rows": 81083,
+    "market_kind": "ou",
+    "dropped_preseason_rows": 0,
+    "dropped_invalid_or_placeholder_odds": 40,
+    "dropped_late_postgame_rows": 1850,
+    "dropped_open_broken_hold": 21,
+    "dropped_close_broken_hold": 97,
+    "paired_open_close_rows": 3127,
+    "same_line_rows": 909,
+    "passes_train_depth_rows": 2795,
+    "passes_eval_depth_rows": 426,
+    "n_books_ge4_rows": 426
+   },
+   "panel_rows_pre_join": 3127,
+   "dropped_no_game_match": 0,
+   "dropped_no_crosswalk": 82,
+   "per_season": {
+    "2021": {
+     "panel_rows": 547,
+     "with_close_at_open": 240,
+     "close_books_ge1": 240,
+     "close_books_ge2": 83,
+     "close_books_ge3": 22,
+     "passes_eval_depth_modal": 39,
+     "weeks": 22,
+     "games": 284,
+     "same_line_share": 0.14076782449725778
+    },
+    "2022": {
+     "panel_rows": 541,
+     "with_close_at_open": 481,
+     "close_books_ge1": 481,
+     "close_books_ge2": 214,
+     "close_books_ge3": 42,
+     "passes_eval_depth_modal": 7,
+     "weeks": 22,
+     "games": 283,
+     "same_line_share": 0.3826247689463956
+    },
+    "2023": {
+     "panel_rows": 552,
+     "with_close_at_open": 428,
+     "close_books_ge1": 428,
+     "close_books_ge2": 239,
+     "close_books_ge3": 73,
+     "passes_eval_depth_modal": 45,
+     "weeks": 22,
+     "games": 283,
+     "same_line_share": 0.2971014492753623
+    },
+    "2024": {
+     "panel_rows": 552,
+     "with_close_at_open": 389,
+     "close_books_ge1": 389,
+     "close_books_ge2": 161,
+     "close_books_ge3": 44,
+     "passes_eval_depth_modal": 16,
+     "weeks": 22,
+     "games": 282,
+     "same_line_share": 0.2753623188405797
+    },
+    "2025": {
+     "panel_rows": 515,
+     "with_close_at_open": 459,
+     "close_books_ge1": 459,
+     "close_books_ge2": 344,
+     "close_books_ge3": 217,
+     "passes_eval_depth_modal": 140,
+     "weeks": 22,
+     "games": 275,
+     "same_line_share": 0.4796116504854369
+    },
+    "2026": {
+     "panel_rows": 338,
+     "with_close_at_open": 128,
+     "close_books_ge1": 128,
+     "close_books_ge2": 68,
+     "close_books_ge3": 36,
+     "passes_eval_depth_modal": 169,
+     "weeks": 12,
+     "games": 167,
+     "same_line_share": 0.08579881656804733
+    }
+   },
+   "open_ts": {
+    "upd_parse_rate": 1.0,
+    "lead_hours_quantiles": {
+     "p5": 19.302222222222223,
+     "p25": 68.99027777777778,
+     "p50": 72.0,
+     "p75": 72.0,
+     "p95": 72.0
+    }
+   },
+   "close_ts": {
+    "n_event_players": 3183,
+    "gap_min_quantiles": {
+     "p5": -3.4166666666666665,
+     "p25": -0.48333333333333334,
+     "p50": 5.633333333333334,
+     "p75": 20.625,
+     "p95": 77.42666666666665
+    },
+    "share_within_60min_of_kick": 0.9151743638077285,
+    "share_within_6h_of_kick": 0.9792648444863337,
+    "share_after_kick": 0.2890355010995916
+   },
+   "status": "OK"
+  },
+  "nfl/props/passing-attempts": {
+   "stat": "pass_attempts",
+   "raw_rows": 56253,
+   "market_kind": {
+    "compatible": true,
+    "market_kind": "ou",
+    "reason": "ok",
+    "side_counts": {
+     "over": 28128,
+     "under": 28125
+    }
+   },
+   "panel_counts": {
+    "raw_rows": 56253,
+    "market_kind": "ou",
+    "dropped_preseason_rows": 0,
+    "dropped_invalid_or_placeholder_odds": 4,
+    "dropped_late_postgame_rows": 2624,
+    "dropped_open_broken_hold": 0,
+    "dropped_close_broken_hold": 93,
+    "paired_open_close_rows": 2188,
+    "same_line_rows": 1318,
+    "passes_train_depth_rows": 2117,
+    "passes_eval_depth_rows": 1356,
+    "n_books_ge4_rows": 1356
+   },
+   "panel_rows_pre_join": 2188,
+   "dropped_no_game_match": 0,
+   "dropped_no_crosswalk": 56,
+   "per_season": {
+    "2022": {
+     "panel_rows": 236,
+     "with_close_at_open": 209,
+     "close_books_ge1": 209,
+     "close_books_ge2": 147,
+     "close_books_ge3": 82,
+     "passes_eval_depth_modal": 0,
+     "weeks": 13,
+     "games": 130,
+     "same_line_share": 0.7203389830508474
+    },
+    "2023": {
+     "panel_rows": 533,
+     "with_close_at_open": 457,
+     "close_books_ge1": 457,
+     "close_books_ge2": 368,
+     "close_books_ge3": 254,
+     "passes_eval_depth_modal": 186,
+     "weeks": 22,
+     "games": 278,
+     "same_line_share": 0.626641651031895
+    },
+    "2024": {
+     "panel_rows": 543,
+     "with_close_at_open": 479,
+     "close_books_ge1": 479,
+     "close_books_ge2": 404,
+     "close_books_ge3": 329,
+     "passes_eval_depth_modal": 342,
+     "weeks": 22,
+     "games": 280,
+     "same_line_share": 0.6077348066298343
+    },
+    "2025": {
+     "panel_rows": 483,
+     "with_close_at_open": 459,
+     "close_books_ge1": 459,
+     "close_books_ge2": 435,
+     "close_books_ge3": 389,
+     "passes_eval_depth_modal": 460,
+     "weeks": 22,
+     "games": 253,
+     "same_line_share": 0.6252587991718427
+    },
+    "2026": {
+     "panel_rows": 337,
+     "with_close_at_open": 251,
+     "close_books_ge1": 251,
+     "close_books_ge2": 203,
+     "close_books_ge3": 171,
+     "passes_eval_depth_modal": 333,
+     "weeks": 12,
+     "games": 167,
+     "same_line_share": 0.4391691394658754
+    }
+   },
+   "open_ts": {
+    "upd_parse_rate": 1.0,
+    "lead_hours_quantiles": {
+     "p5": 12.419694444444445,
+     "p25": 49.54222222222222,
+     "p50": 72.0,
+     "p75": 72.0,
+     "p95": 72.0
+    }
+   },
+   "close_ts": {
+    "n_event_players": 2269,
+    "gap_min_quantiles": {
+     "p5": -4.453333333333333,
+     "p25": -1.3166666666666667,
+     "p50": 6.516666666666667,
+     "p75": 31.733333333333334,
+     "p95": 183.14666666666665
+    },
+    "share_within_60min_of_kick": 0.8364918466284706,
+    "share_within_6h_of_kick": 0.9735566328779198,
+    "share_after_kick": 0.4014984574702512
+   },
+   "status": "OK"
+  },
+  "nfl/props/passing-completions": {
+   "stat": "pass_completions",
+   "raw_rows": 70520,
+   "market_kind": {
+    "compatible": true,
+    "market_kind": "ou",
+    "reason": "ok",
+    "side_counts": {
+     "over": 35260,
+     "under": 35260
+    }
+   },
+   "panel_counts": {
+    "raw_rows": 70520,
+    "market_kind": "ou",
+    "dropped_preseason_rows": 0,
+    "dropped_invalid_or_placeholder_odds": 7,
+    "dropped_late_postgame_rows": 2542,
+    "dropped_open_broken_hold": 0,
+    "dropped_close_broken_hold": 80,
+    "paired_open_close_rows": 2987,
+    "same_line_rows": 2105,
+    "passes_train_depth_rows": 2902,
+    "passes_eval_depth_rows": 2143,
+    "n_books_ge4_rows": 2143
+   },
+   "panel_rows_pre_join": 2987,
+   "dropped_no_game_match": 0,
+   "dropped_no_crosswalk": 80,
+   "per_season": {
+    "2021": {
+     "panel_rows": 508,
+     "with_close_at_open": 436,
+     "close_books_ge1": 436,
+     "close_books_ge2": 336,
+     "close_books_ge3": 172,
+     "passes_eval_depth_modal": 0,
+     "weeks": 22,
+     "games": 273,
+     "same_line_share": 0.7421259842519685
+    },
+    "2022": {
+     "panel_rows": 497,
+     "with_close_at_open": 483,
+     "close_books_ge1": 483,
+     "close_books_ge2": 445,
+     "close_books_ge3": 385,
+     "passes_eval_depth_modal": 345,
+     "weeks": 22,
+     "games": 268,
+     "same_line_share": 0.8229376257545271
+    },
+    "2023": {
+     "panel_rows": 534,
+     "with_close_at_open": 482,
+     "close_books_ge1": 482,
+     "close_books_ge2": 433,
+     "close_books_ge3": 375,
+     "passes_eval_depth_modal": 459,
+     "weeks": 22,
+     "games": 279,
+     "same_line_share": 0.653558052434457
+    },
+    "2024": {
+     "panel_rows": 542,
+     "with_close_at_open": 492,
+     "close_books_ge1": 492,
+     "close_books_ge2": 436,
+     "close_books_ge3": 391,
+     "passes_eval_depth_modal": 478,
+     "weeks": 22,
+     "games": 280,
+     "same_line_share": 0.6789667896678967
+    },
+    "2025": {
+     "panel_rows": 489,
+     "with_close_at_open": 472,
+     "close_books_ge1": 472,
+     "close_books_ge2": 454,
+     "close_books_ge3": 422,
+     "passes_eval_depth_modal": 469,
+     "weeks": 22,
+     "games": 256,
+     "same_line_share": 0.7341513292433538
+    },
+    "2026": {
+     "panel_rows": 337,
+     "with_close_at_open": 260,
+     "close_books_ge1": 260,
+     "close_books_ge2": 220,
+     "close_books_ge3": 208,
+     "passes_eval_depth_modal": 335,
+     "weeks": 12,
+     "games": 167,
+     "same_line_share": 0.5519287833827893
+    }
+   },
+   "open_ts": {
+    "upd_parse_rate": 1.0,
+    "lead_hours_quantiles": {
+     "p5": 8.525388888888891,
+     "p25": 46.54694444444445,
+     "p50": 72.0,
+     "p75": 72.0,
+     "p95": 72.0
+    }
+   },
+   "close_ts": {
+    "n_event_players": 3061,
+    "gap_min_quantiles": {
+     "p5": -3.8,
+     "p25": -0.6,
+     "p50": 4.116666666666666,
+     "p75": 25.816666666666666,
+     "p95": 396.01666666666665
+    },
+    "share_within_60min_of_kick": 0.8667102254165305,
+    "share_within_6h_of_kick": 0.9490362626592617,
+    "share_after_kick": 0.29663508657301535
+   },
+   "status": "OK"
+  },
+  "nfl/props/rushing-attempts": {
+   "stat": "rush_attempts",
+   "raw_rows": 120764,
+   "market_kind": {
+    "compatible": true,
+    "market_kind": "ou",
+    "reason": "ok",
+    "side_counts": {
+     "over": 60385,
+     "under": 60379
+    }
+   },
+   "panel_counts": {
+    "raw_rows": 120764,
+    "market_kind": "ou",
+    "dropped_preseason_rows": 0,
+    "dropped_invalid_or_placeholder_odds": 30,
+    "dropped_late_postgame_rows": 5927,
+    "dropped_open_broken_hold": 7,
+    "dropped_close_broken_hold": 176,
+    "paired_open_close_rows": 5974,
+    "same_line_rows": 4454,
+    "passes_train_depth_rows": 5366,
+    "passes_eval_depth_rows": 3538,
+    "n_books_ge4_rows": 3538
+   },
+   "panel_rows_pre_join": 5974,
+   "dropped_no_game_match": 0,
+   "dropped_no_crosswalk": 85,
+   "per_season": {
+    "2021": {
+     "panel_rows": 576,
+     "with_close_at_open": 500,
+     "close_books_ge1": 500,
+     "close_books_ge2": 377,
+     "close_books_ge3": 263,
+     "passes_eval_depth_modal": 216,
+     "weeks": 22,
+     "games": 260,
+     "same_line_share": 0.6666666666666666
+    },
+    "2022": {
+     "panel_rows": 634,
+     "with_close_at_open": 597,
+     "close_books_ge1": 597,
+     "close_books_ge2": 507,
+     "close_books_ge3": 427,
+     "passes_eval_depth_modal": 302,
+     "weeks": 22,
+     "games": 251,
+     "same_line_share": 0.8138801261829653
+    },
+    "2023": {
+     "panel_rows": 1097,
+     "with_close_at_open": 1022,
+     "close_books_ge1": 1022,
+     "close_books_ge2": 939,
+     "close_books_ge3": 848,
+     "passes_eval_depth_modal": 696,
+     "weeks": 22,
+     "games": 280,
+     "same_line_share": 0.8222424794895169
+    },
+    "2024": {
+     "panel_rows": 1318,
+     "with_close_at_open": 1210,
+     "close_books_ge1": 1210,
+     "close_books_ge2": 1101,
+     "close_books_ge3": 964,
+     "passes_eval_depth_modal": 987,
+     "weeks": 22,
+     "games": 283,
+     "same_line_share": 0.7655538694992413
+    },
+    "2025": {
+     "panel_rows": 1366,
+     "with_close_at_open": 1306,
+     "close_books_ge1": 1306,
+     "close_books_ge2": 979,
+     "close_books_ge3": 684,
+     "passes_eval_depth_modal": 703,
+     "weeks": 22,
+     "games": 254,
+     "same_line_share": 0.7723279648609077
+    },
+    "2026": {
+     "panel_rows": 898,
+     "with_close_at_open": 668,
+     "close_books_ge1": 668,
+     "close_books_ge2": 447,
+     "close_books_ge3": 347,
+     "passes_eval_depth_modal": 587,
+     "weeks": 12,
+     "games": 167,
+     "same_line_share": 0.5757238307349666
+    }
+   },
+   "open_ts": {
+    "upd_parse_rate": 1.0,
+    "lead_hours_quantiles": {
+     "p5": 1.3382222222222226,
+     "p25": 27.36111111111111,
+     "p50": 57.07972222222222,
+     "p75": 72.0,
+     "p95": 72.0
+    }
+   },
+   "close_ts": {
+    "n_event_players": 6233,
+    "gap_min_quantiles": {
+     "p5": -4.733333333333333,
+     "p25": -1.3,
+     "p50": 4.316666666666666,
+     "p75": 25.583333333333332,
+     "p95": 147.83333333333286
+    },
+    "share_within_60min_of_kick": 0.8860901652494786,
+    "share_within_6h_of_kick": 0.9669501042836516,
+    "share_after_kick": 0.38264078292956843
+   },
+   "status": "OK"
+  },
+  "nfl/props/interceptions": {
+   "stat": "interceptions",
+   "raw_rows": 52206,
+   "market_kind": {
+    "compatible": true,
+    "market_kind": "ou",
+    "reason": "ok",
+    "side_counts": {
+     "over": 26105,
+     "under": 26101
+    }
+   },
+   "panel_counts": {
+    "raw_rows": 52206,
+    "market_kind": "ou",
+    "dropped_preseason_rows": 0,
+    "dropped_invalid_or_placeholder_odds": 6,
+    "dropped_late_postgame_rows": 1534,
+    "dropped_open_broken_hold": 0,
+    "dropped_close_broken_hold": 34,
+    "paired_open_close_rows": 3082,
+    "same_line_rows": 3075,
+    "passes_train_depth_rows": 3011,
+    "passes_eval_depth_rows": 2281,
+    "n_books_ge4_rows": 2281
+   },
+   "panel_rows_pre_join": 3082,
+   "dropped_no_game_match": 0,
+   "dropped_no_crosswalk": 80,
+   "per_season": {
+    "2021": {
+     "panel_rows": 533,
+     "with_close_at_open": 532,
+     "close_books_ge1": 532,
+     "close_books_ge2": 482,
+     "close_books_ge3": 0,
+     "passes_eval_depth_modal": 0,
+     "weeks": 22,
+     "games": 280,
+     "same_line_share": 0.9962476547842402
+    },
+    "2022": {
+     "panel_rows": 532,
+     "with_close_at_open": 532,
+     "close_books_ge1": 532,
+     "close_books_ge2": 529,
+     "close_books_ge3": 495,
+     "passes_eval_depth_modal": 444,
+     "weeks": 22,
+     "games": 278,
+     "same_line_share": 0.9981203007518797
+    },
+    "2023": {
+     "panel_rows": 548,
+     "with_close_at_open": 548,
+     "close_books_ge1": 548,
+     "close_books_ge2": 545,
+     "close_books_ge3": 536,
+     "passes_eval_depth_modal": 437,
+     "weeks": 22,
+     "games": 283,
+     "same_line_share": 0.9981751824817519
+    },
+    "2024": {
+     "panel_rows": 551,
+     "with_close_at_open": 551,
+     "close_books_ge1": 551,
+     "close_books_ge2": 550,
+     "close_books_ge3": 525,
+     "passes_eval_depth_modal": 516,
+     "weeks": 22,
+     "games": 282,
+     "same_line_share": 1.0
+    },
+    "2025": {
+     "panel_rows": 501,
+     "with_close_at_open": 501,
+     "close_books_ge1": 501,
+     "close_books_ge2": 499,
+     "close_books_ge3": 492,
+     "passes_eval_depth_modal": 491,
+     "weeks": 22,
+     "games": 264,
+     "same_line_share": 0.9960079840319361
+    },
+    "2026": {
+     "panel_rows": 337,
+     "with_close_at_open": 336,
+     "close_books_ge1": 336,
+     "close_books_ge2": 335,
+     "close_books_ge3": 334,
+     "passes_eval_depth_modal": 331,
+     "weeks": 12,
+     "games": 167,
+     "same_line_share": 0.9970326409495549
+    }
+   },
+   "open_ts": {
+    "upd_parse_rate": 1.0,
+    "lead_hours_quantiles": {
+     "p5": 22.094930555555557,
+     "p25": 67.98611111111111,
+     "p50": 72.0,
+     "p75": 72.0,
+     "p95": 72.0
+    }
+   },
+   "close_ts": {
+    "n_event_players": 3146,
+    "gap_min_quantiles": {
+     "p5": -3.6666666666666665,
+     "p25": -0.5666666666666667,
+     "p50": 10.766666666666667,
+     "p75": 45.38333333333333,
+     "p95": 304.0333333333333
+    },
+    "share_within_60min_of_kick": 0.8219961856325493,
+    "share_within_6h_of_kick": 0.952638270820089,
+    "share_after_kick": 0.2898919262555626
+   },
+   "status": "OK"
+  },
+  "nfl/props/rushing-receiving-yards": {
+   "stat": "rush_rec_yds",
+   "raw_rows": 46999,
+   "market_kind": {
+    "compatible": true,
+    "market_kind": "ou",
+    "reason": "ok",
+    "side_counts": {
+     "over": 23520,
+     "under": 23479
+    }
+   },
+   "panel_counts": {
+    "raw_rows": 46999,
+    "market_kind": "ou",
+    "dropped_preseason_rows": 0,
+    "dropped_invalid_or_placeholder_odds": 32,
+    "dropped_late_postgame_rows": 4413,
+    "dropped_open_broken_hold": 2,
+    "dropped_close_broken_hold": 412,
+    "paired_open_close_rows": 2376,
+    "same_line_rows": 1194,
+    "passes_train_depth_rows": 1683,
+    "passes_eval_depth_rows": 271,
+    "n_books_ge4_rows": 271
+   },
+   "panel_rows_pre_join": 2376,
+   "dropped_no_game_match": 0,
+   "dropped_no_crosswalk": 13,
+   "per_season": {
+    "2025": {
+     "panel_rows": 1461,
+     "with_close_at_open": 1299,
+     "close_books_ge1": 1299,
+     "close_books_ge2": 867,
+     "close_books_ge3": 291,
+     "passes_eval_depth_modal": 188,
+     "weeks": 22,
+     "games": 257,
+     "same_line_share": 0.5817932922655715
+    },
+    "2026": {
+     "panel_rows": 902,
+     "with_close_at_open": 479,
+     "close_books_ge1": 479,
+     "close_books_ge2": 111,
+     "close_books_ge3": 46,
+     "passes_eval_depth_modal": 82,
+     "weeks": 12,
+     "games": 167,
+     "same_line_share": 0.3713968957871397
+    }
+   },
+   "open_ts": {
+    "upd_parse_rate": 1.0,
+    "lead_hours_quantiles": {
+     "p5": 2.558333333333333,
+     "p25": 24.676388888888887,
+     "p50": 67.98333333333333,
+     "p75": 72.0,
+     "p95": 72.0
+    }
+   },
+   "close_ts": {
+    "n_event_players": 2662,
+    "gap_min_quantiles": {
+     "p5": -9.665833333333332,
+     "p25": -3.433333333333333,
+     "p50": -1.6833333333333333,
+     "p75": -0.5666666666666667,
+     "p95": 363.3333333333333
+    },
+    "share_within_60min_of_kick": 0.8677685950413223,
+    "share_within_6h_of_kick": 0.9429000751314801,
+    "share_after_kick": 0.8658903080390684
+   },
+   "status": "OK"
+  }
+ }
+}

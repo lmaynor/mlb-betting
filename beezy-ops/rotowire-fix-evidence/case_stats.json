@@ -1,0 +1,22 @@
+{
+ "cases": 182,
+ "distinct_players": 129,
+ "cases_by_season": {
+  "2022": 14,
+  "2023": 16,
+  "2024": 31,
+  "2025": 64,
+  "2026": 57
+ },
+ "return_date_span": [
+  "2021-11-28",
+  "2026-04-12"
+ ],
+ "missed_min": 4,
+ "baseline_min": 18.0,
+ "seed_cases": {
+  "Joel Embiid": 0,
+  "Kawhi Leonard": 0,
+  "Paolo Banchero": 0
+ }
+}

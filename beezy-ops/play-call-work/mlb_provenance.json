@@ -1,0 +1,13 @@
+{
+ "source": "Baseball Savant statcast_search CSV (full pitch-level), regular season 2025 + 2026, pulled 2026-11-12; bucket master Statcast/statcast_master.parquet is a terminal-pitch-per-PA extract (1 row per PA) and was NOT used",
+ "chunk_files": 189,
+ "raw_rows_pulled": 1428431,
+ "rows_used": 1428431,
+ "per_year": {
+  "2025": 711897,
+  "2026": 716534
+ },
+ "classed_share": 0.9962,
+ "pitchers_qualified_2026_gte800": 334,
+ "transition_rows": 1056135
+}

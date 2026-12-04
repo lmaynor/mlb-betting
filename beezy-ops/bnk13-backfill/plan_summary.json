@@ -1,0 +1,41 @@
+{
+ "generated": "2026-11-19",
+ "plan_end_date": "2026-11-18",
+ "total_units": 140310,
+ "sport_date_groups": 6597,
+ "estimated_requests_upper": 498535,
+ "units_by_tier": {
+  "T1a": 970,
+  "T1b": 8490,
+  "T2": 91154,
+  "T3": 28884,
+  "T4": 10812
+ },
+ "est_requests_by_tier": {
+  "T1a": 5882,
+  "T1b": 67920,
+  "T2": 215048,
+  "T3": 171896,
+  "T4": 31192
+ },
+ "excluded_markets": {
+  "futures": 97,
+  "specials": 49
+ },
+ "mlb_note": "MLB contributes 0 units: its 16 uncollected markets are all futures (counted in excluded_markets); its 29 collected markets live in the frozen wide bank; forward long-format MLB banking rides the BNK-13 build lane / Mar 1, 2027 relaunch.",
+ "retention_starts": {
+  "NBA/games": "2021-10-01",
+  "NBA/props": "2021-10-01",
+  "NCAAB/games": "2021-11-01",
+  "NCAAB/props": "2021-11-01",
+  "NCAAF/games": "2022-09-01",
+  "NCAAF/props": "2026-08-01",
+  "NFL/games": "2021-09-01",
+  "NFL/props": "2021-09-01",
+  "NHL/games": "2022-10-01",
+  "NHL/props": "2022-10-01",
+  "UFC/games": "2022-01-01",
+  "WNBA/games": "2024-05-01",
+  "WNBA/props": "2025-05-01"
+ }
+}

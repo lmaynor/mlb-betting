@@ -1,0 +1,1012 @@
+{
+ "league": "ncaaf",
+ "probed_at": "2026-11-16T07:57:11.791347+00:00",
+ "probe_date": "20261114",
+ "markets": [
+  "passing_yards",
+  "pass_completions",
+  "passing_tds",
+  "rushing_yards",
+  "receptions",
+  "receiving_yards",
+  "rushing_attempts",
+  "passing_attempts",
+  "kicking_points",
+  "first_touchdown_scorer",
+  "longest_rush",
+  "longest_reception",
+  "longest_completion",
+  "anytime_touchdown_scorer",
+  "last_touchdown_scorer",
+  "to_score_2_or_more_touchdowns",
+  "to_score_3_or_more_touchdowns",
+  "passing_touchdowns_milestone_1plus",
+  "passing_touchdowns_milestone_2plus",
+  "passing_touchdowns_milestone_3plus",
+  "passing_touchdowns_milestone_4plus",
+  "passing_yards_milestone_150plus",
+  "passing_yards_milestone_175plus",
+  "passing_yards_milestone_200plus",
+  "passing_yards_milestone_225plus",
+  "passing_yards_milestone_250plus",
+  "passing_yards_milestone_275plus",
+  "passing_yards_milestone_300plus",
+  "passing_yards_milestone_325plus",
+  "passing_yards_milestone_350plus",
+  "passing_yards_milestone_400plus",
+  "rushing_yards_milestone_25plus",
+  "rushing_yards_milestone_40plus",
+  "rushing_yards_milestone_50plus",
+  "rushing_yards_milestone_60plus",
+  "rushing_yards_milestone_70plus",
+  "rushing_yards_milestone_80plus",
+  "rushing_yards_milestone_90plus",
+  "rushing_yards_milestone_100plus",
+  "rushing_yards_milestone_110plus",
+  "receiving_yards_milestone_25plus",
+  "receiving_yards_milestone_40plus",
+  "receiving_yards_milestone_50plus",
+  "receiving_yards_milestone_60plus",
+  "receiving_yards_milestone_70plus",
+  "receiving_yards_milestone_80plus",
+  "receiving_yards_milestone_90plus",
+  "receiving_yards_milestone_100plus",
+  "receiving_yards_milestone_110plus",
+  "receiving_yards_milestone_125plus",
+  "receptions_milestone_2plus",
+  "receptions_milestone_3plus",
+  "receptions_milestone_4plus",
+  "receptions_milestone_5plus",
+  "receptions_milestone_6plus",
+  "receptions_milestone_7plus",
+  "receptions_milestone_8plus",
+  "receptions_milestone_9plus",
+  "receptions_milestone_10plus",
+  "rushing_attempts_milestone_8plus",
+  "rushing_attempts_milestone_16plus",
+  "rushing_attempts_milestone_24plus",
+  "rushing_attempts_milestone_28plus",
+  "rushing_attempts_milestone_30plus",
+  "passing_attempts_milestone_30plus",
+  "passing_attempts_milestone_34plus",
+  "passing_attempts_milestone_38plus",
+  "passing_attempts_milestone_42plus",
+  "passing_attempts_milestone_46plus",
+  "gamelines"
+ ],
+ "results": {
+  "passing_yards": {
+   "http": 200,
+   "rows": 514,
+   "books": {
+    "15": 148,
+    "30": 176,
+    "69": 28,
+    "75": 26,
+    "79": 136
+   }
+  },
+  "pass_completions": {
+   "http": 200,
+   "rows": 252,
+   "books": {
+    "15": 78,
+    "30": 96,
+    "79": 78
+   }
+  },
+  "passing_tds": {
+   "http": 200,
+   "rows": 520,
+   "books": {
+    "15": 152,
+    "30": 178,
+    "69": 46,
+    "79": 144
+   }
+  },
+  "rushing_yards": {
+   "http": 200,
+   "rows": 1099,
+   "books": {
+    "15": 317,
+    "30": 372,
+    "69": 102,
+    "75": 42,
+    "79": 266
+   }
+  },
+  "rushing_tds": {
+   "http": 200,
+   "rows": 0,
+   "books": {}
+  },
+  "receptions": {
+   "http": 200,
+   "rows": 1622,
+   "books": {
+    "15": 468,
+    "30": 564,
+    "69": 162,
+    "79": 428
+   }
+  },
+  "receiving_yards": {
+   "http": 200,
+   "rows": 2120,
+   "books": {
+    "15": 600,
+    "30": 696,
+    "69": 200,
+    "75": 88,
+    "79": 536
+   }
+  },
+  "receiving_tds": {
+   "http": 200,
+   "rows": 0,
+   "books": {}
+  },
+  "rushing_attempts": {
+   "http": 200,
+   "rows": 208,
+   "books": {
+    "15": 68,
+    "30": 72,
+    "79": 68
+   }
+  },
+  "passing_attempts": {
+   "http": 200,
+   "rows": 272,
+   "books": {
+    "15": 86,
+    "30": 100,
+    "79": 86
+   }
+  },
+  "kicking_points": {
+   "http": 200,
+   "rows": 158,
+   "books": {
+    "15": 52,
+    "30": 54,
+    "79": 52
+   }
+  },
+  "first_touchdown_scorer": {
+   "http": 200,
+   "rows": 6373,
+   "books": {
+    "15": 1680,
+    "30": 1691,
+    "68": 1596,
+    "75": 321,
+    "79": 1085
+   }
+  },
+  "longest_rush": {
+   "http": 200,
+   "rows": 740,
+   "books": {
+    "15": 234,
+    "30": 272,
+    "79": 234
+   }
+  },
+  "longest_reception": {
+   "http": 200,
+   "rows": 1599,
+   "books": {
+    "15": 477,
+    "30": 564,
+    "69": 108,
+    "79": 450
+   }
+  },
+  "longest_completion": {
+   "http": 200,
+   "rows": 404,
+   "books": {
+    "15": 128,
+    "30": 148,
+    "79": 128
+   }
+  },
+  "anytime_touchdown_scorer": {
+   "http": 200,
+   "rows": 6756,
+   "books": {
+    "15": 1689,
+    "30": 1722,
+    "68": 1596,
+    "69": 295,
+    "75": 369,
+    "79": 1085
+   }
+  },
+  "last_touchdown_scorer": {
+   "http": 200,
+   "rows": 3346,
+   "books": {
+    "15": 1091,
+    "30": 1133,
+    "69": 37,
+    "79": 1085
+   }
+  },
+  "interceptions": {
+   "http": 200,
+   "rows": 0,
+   "books": {}
+  },
+  "rushing_receiving_yards": {
+   "http": 200,
+   "rows": 0,
+   "books": {}
+  },
+  "to_score_2_or_more_touchdowns": {
+   "http": 200,
+   "rows": 6732,
+   "books": {
+    "15": 1681,
+    "30": 1710,
+    "68": 1598,
+    "69": 289,
+    "75": 369,
+    "79": 1085
+   }
+  },
+  "to_score_3_or_more_touchdowns": {
+   "http": 200,
+   "rows": 6170,
+   "books": {
+    "15": 1666,
+    "30": 1683,
+    "68": 1588,
+    "69": 140,
+    "75": 8,
+    "79": 1085
+   }
+  },
+  "tackles_assists": {
+   "http": 200,
+   "rows": 0,
+   "books": {}
+  },
+  "passing_rushing_yards": {
+   "http": 200,
+   "rows": 0,
+   "books": {}
+  },
+  "extra_points_made": {
+   "http": 200,
+   "rows": 0,
+   "books": {}
+  },
+  "field_goals_made": {
+   "http": 200,
+   "rows": 0,
+   "books": {}
+  },
+  "sacks": {
+   "http": 200,
+   "rows": 0,
+   "books": {}
+  },
+  "passing_touchdowns_milestone_1plus": {
+   "http": 200,
+   "rows": 390,
+   "books": {
+    "15": 86,
+    "30": 87,
+    "68": 81,
+    "69": 22,
+    "75": 42,
+    "79": 72
+   }
+  },
+  "passing_touchdowns_milestone_2plus": {
+   "http": 200,
+   "rows": 391,
+   "books": {
+    "15": 86,
+    "30": 87,
+    "68": 81,
+    "69": 22,
+    "75": 43,
+    "79": 72
+   }
+  },
+  "passing_touchdowns_milestone_3plus": {
+   "http": 200,
+   "rows": 384,
+   "books": {
+    "15": 85,
+    "30": 87,
+    "68": 76,
+    "69": 21,
+    "75": 43,
+    "79": 72
+   }
+  },
+  "passing_touchdowns_milestone_4plus": {
+   "http": 200,
+   "rows": 301,
+   "books": {
+    "15": 74,
+    "30": 81,
+    "68": 29,
+    "69": 16,
+    "75": 43,
+    "79": 58
+   }
+  },
+  "passing_yards_milestone_150plus": {
+   "http": 200,
+   "rows": 381,
+   "books": {
+    "15": 82,
+    "30": 89,
+    "68": 77,
+    "69": 23,
+    "75": 44,
+    "79": 66
+   }
+  },
+  "passing_yards_milestone_175plus": {
+   "http": 200,
+   "rows": 257,
+   "books": {
+    "15": 74,
+    "30": 88,
+    "68": 1,
+    "69": 25,
+    "79": 69
+   }
+  },
+  "passing_yards_milestone_200plus": {
+   "http": 200,
+   "rows": 394,
+   "books": {
+    "15": 85,
+    "30": 89,
+    "68": 78,
+    "69": 26,
+    "75": 46,
+    "79": 70
+   }
+  },
+  "passing_yards_milestone_225plus": {
+   "http": 200,
+   "rows": 265,
+   "books": {
+    "15": 76,
+    "30": 88,
+    "68": 4,
+    "69": 26,
+    "79": 71
+   }
+  },
+  "passing_yards_milestone_250plus": {
+   "http": 200,
+   "rows": 397,
+   "books": {
+    "15": 85,
+    "30": 89,
+    "68": 79,
+    "69": 26,
+    "75": 47,
+    "79": 71
+   }
+  },
+  "passing_yards_milestone_275plus": {
+   "http": 200,
+   "rows": 260,
+   "books": {
+    "15": 75,
+    "30": 88,
+    "69": 26,
+    "79": 71
+   }
+  },
+  "passing_yards_milestone_300plus": {
+   "http": 200,
+   "rows": 386,
+   "books": {
+    "15": 83,
+    "30": 89,
+    "68": 73,
+    "69": 26,
+    "75": 47,
+    "79": 68
+   }
+  },
+  "passing_yards_milestone_325plus": {
+   "http": 200,
+   "rows": 245,
+   "books": {
+    "15": 69,
+    "30": 88,
+    "69": 26,
+    "79": 62
+   }
+  },
+  "passing_yards_milestone_350plus": {
+   "http": 200,
+   "rows": 312,
+   "books": {
+    "15": 76,
+    "30": 85,
+    "68": 31,
+    "69": 25,
+    "75": 47,
+    "79": 48
+   }
+  },
+  "passing_yards_milestone_400plus": {
+   "http": 200,
+   "rows": 108,
+   "books": {
+    "15": 24,
+    "30": 55,
+    "68": 3,
+    "69": 15,
+    "79": 11
+   }
+  },
+  "rushing_touchdowns_milestone_1plus": {
+   "http": 200,
+   "rows": 0,
+   "books": {}
+  },
+  "rushing_touchdowns_milestone_2plus": {
+   "http": 200,
+   "rows": 0,
+   "books": {}
+  },
+  "rushing_touchdowns_milestone_3plus": {
+   "http": 200,
+   "rows": 0,
+   "books": {}
+  },
+  "rushing_touchdowns_milestone_4plus": {
+   "http": 200,
+   "rows": 0,
+   "books": {}
+  },
+  "rushing_touchdowns_milestone_5plus": {
+   "http": 200,
+   "rows": 0,
+   "books": {}
+  },
+  "rushing_yards_milestone_25plus": {
+   "http": 200,
+   "rows": 533,
+   "books": {
+    "15": 138,
+    "30": 160,
+    "68": 126,
+    "69": 43,
+    "75": 66
+   }
+  },
+  "rushing_yards_milestone_40plus": {
+   "http": 200,
+   "rows": 694,
+   "books": {
+    "15": 171,
+    "30": 190,
+    "68": 144,
+    "69": 50,
+    "79": 139
+   }
+  },
+  "rushing_yards_milestone_50plus": {
+   "http": 200,
+   "rows": 786,
+   "books": {
+    "15": 175,
+    "30": 191,
+    "68": 147,
+    "69": 51,
+    "75": 82,
+    "79": 140
+   }
+  },
+  "rushing_yards_milestone_60plus": {
+   "http": 200,
+   "rows": 693,
+   "books": {
+    "15": 169,
+    "30": 186,
+    "68": 147,
+    "69": 52,
+    "79": 139
+   }
+  },
+  "rushing_yards_milestone_70plus": {
+   "http": 200,
+   "rows": 679,
+   "books": {
+    "15": 165,
+    "30": 182,
+    "68": 144,
+    "69": 52,
+    "79": 136
+   }
+  },
+  "rushing_yards_milestone_80plus": {
+   "http": 200,
+   "rows": 640,
+   "books": {
+    "15": 154,
+    "30": 176,
+    "68": 129,
+    "69": 51,
+    "79": 130
+   }
+  },
+  "rushing_yards_milestone_90plus": {
+   "http": 200,
+   "rows": 603,
+   "books": {
+    "15": 144,
+    "30": 169,
+    "68": 118,
+    "69": 51,
+    "79": 121
+   }
+  },
+  "rushing_yards_milestone_100plus": {
+   "http": 200,
+   "rows": 672,
+   "books": {
+    "15": 146,
+    "30": 170,
+    "68": 106,
+    "69": 51,
+    "75": 87,
+    "79": 112
+   }
+  },
+  "rushing_yards_milestone_110plus": {
+   "http": 200,
+   "rows": 544,
+   "books": {
+    "15": 130,
+    "30": 163,
+    "68": 94,
+    "69": 50,
+    "79": 107
+   }
+  },
+  "receiving_yards_milestone_25plus": {
+   "http": 200,
+   "rows": 1079,
+   "books": {
+    "15": 277,
+    "30": 317,
+    "68": 250,
+    "69": 97,
+    "75": 138
+   }
+  },
+  "receiving_yards_milestone_40plus": {
+   "http": 200,
+   "rows": 1306,
+   "books": {
+    "15": 314,
+    "30": 351,
+    "68": 259,
+    "69": 102,
+    "79": 280
+   }
+  },
+  "receiving_yards_milestone_50plus": {
+   "http": 200,
+   "rows": 1448,
+   "books": {
+    "15": 315,
+    "30": 348,
+    "68": 260,
+    "69": 103,
+    "75": 147,
+    "79": 275
+   }
+  },
+  "receiving_yards_milestone_60plus": {
+   "http": 200,
+   "rows": 1260,
+   "books": {
+    "15": 301,
+    "30": 334,
+    "68": 258,
+    "69": 103,
+    "79": 264
+   }
+  },
+  "receiving_yards_milestone_70plus": {
+   "http": 200,
+   "rows": 1198,
+   "books": {
+    "15": 286,
+    "30": 324,
+    "68": 237,
+    "69": 103,
+    "79": 248
+   }
+  },
+  "receiving_yards_milestone_80plus": {
+   "http": 200,
+   "rows": 1130,
+   "books": {
+    "15": 271,
+    "30": 313,
+    "68": 213,
+    "69": 102,
+    "79": 231
+   }
+  },
+  "receiving_yards_milestone_90plus": {
+   "http": 200,
+   "rows": 1045,
+   "books": {
+    "15": 248,
+    "30": 298,
+    "68": 191,
+    "69": 95,
+    "79": 213
+   }
+  },
+  "receiving_yards_milestone_100plus": {
+   "http": 200,
+   "rows": 1124,
+   "books": {
+    "15": 251,
+    "30": 288,
+    "68": 152,
+    "69": 90,
+    "75": 151,
+    "79": 192
+   }
+  },
+  "receiving_yards_milestone_110plus": {
+   "http": 200,
+   "rows": 841,
+   "books": {
+    "15": 205,
+    "30": 255,
+    "68": 127,
+    "69": 81,
+    "79": 173
+   }
+  },
+  "receiving_yards_milestone_125plus": {
+   "http": 200,
+   "rows": 655,
+   "books": {
+    "15": 185,
+    "30": 251,
+    "69": 70,
+    "75": 149
+   }
+  },
+  "tackles_milestone_1plus": {
+   "http": 200,
+   "rows": 0,
+   "books": {}
+  },
+  "tackles_milestone_2plus": {
+   "http": 200,
+   "rows": 0,
+   "books": {}
+  },
+  "tackles_milestone_3plus": {
+   "http": 200,
+   "rows": 0,
+   "books": {}
+  },
+  "tackles_milestone_4plus": {
+   "http": 200,
+   "rows": 0,
+   "books": {}
+  },
+  "tackles_milestone_5plus": {
+   "http": 200,
+   "rows": 0,
+   "books": {}
+  },
+  "tackles_milestone_6plus": {
+   "http": 200,
+   "rows": 0,
+   "books": {}
+  },
+  "tackles_milestone_7plus": {
+   "http": 200,
+   "rows": 0,
+   "books": {}
+  },
+  "tackles_milestone_8plus": {
+   "http": 200,
+   "rows": 0,
+   "books": {}
+  },
+  "tackles_milestone_9plus": {
+   "http": 200,
+   "rows": 0,
+   "books": {}
+  },
+  "tackles_milestone_10plus": {
+   "http": 200,
+   "rows": 0,
+   "books": {}
+  },
+  "receptions_milestone_2plus": {
+   "http": 200,
+   "rows": 301,
+   "books": {
+    "15": 78,
+    "30": 143,
+    "68": 37,
+    "69": 43
+   }
+  },
+  "receptions_milestone_3plus": {
+   "http": 200,
+   "rows": 525,
+   "books": {
+    "15": 152,
+    "30": 205,
+    "68": 115,
+    "69": 53
+   }
+  },
+  "receptions_milestone_4plus": {
+   "http": 200,
+   "rows": 625,
+   "books": {
+    "15": 184,
+    "30": 226,
+    "68": 158,
+    "69": 57
+   }
+  },
+  "receptions_milestone_5plus": {
+   "http": 200,
+   "rows": 650,
+   "books": {
+    "15": 196,
+    "30": 224,
+    "68": 172,
+    "69": 58
+   }
+  },
+  "receptions_milestone_6plus": {
+   "http": 200,
+   "rows": 590,
+   "books": {
+    "15": 176,
+    "30": 217,
+    "68": 140,
+    "69": 57
+   }
+  },
+  "receptions_milestone_7plus": {
+   "http": 200,
+   "rows": 474,
+   "books": {
+    "15": 140,
+    "30": 191,
+    "68": 91,
+    "69": 52
+   }
+  },
+  "receptions_milestone_8plus": {
+   "http": 200,
+   "rows": 346,
+   "books": {
+    "15": 93,
+    "30": 153,
+    "68": 61,
+    "69": 39
+   }
+  },
+  "receptions_milestone_9plus": {
+   "http": 200,
+   "rows": 256,
+   "books": {
+    "15": 65,
+    "30": 123,
+    "68": 36,
+    "69": 32
+   }
+  },
+  "receptions_milestone_10plus": {
+   "http": 200,
+   "rows": 155,
+   "books": {
+    "15": 38,
+    "30": 82,
+    "68": 12,
+    "69": 23
+   }
+  },
+  "rushing_attempts_milestone_8plus": {
+   "http": 200,
+   "rows": 114,
+   "books": {
+    "15": 38,
+    "30": 38,
+    "68": 38
+   }
+  },
+  "rushing_attempts_milestone_16plus": {
+   "http": 200,
+   "rows": 153,
+   "books": {
+    "15": 51,
+    "30": 51,
+    "68": 51
+   }
+  },
+  "rushing_attempts_milestone_24plus": {
+   "http": 200,
+   "rows": 45,
+   "books": {
+    "15": 15,
+    "30": 15,
+    "68": 15
+   }
+  },
+  "rushing_attempts_milestone_28plus": {
+   "http": 200,
+   "rows": 18,
+   "books": {
+    "15": 6,
+    "30": 6,
+    "68": 6
+   }
+  },
+  "rushing_attempts_milestone_30plus": {
+   "http": 200,
+   "rows": 12,
+   "books": {
+    "15": 4,
+    "30": 4,
+    "68": 4
+   }
+  },
+  "passing_attempts_milestone_30plus": {
+   "http": 200,
+   "rows": 144,
+   "books": {
+    "15": 48,
+    "30": 48,
+    "68": 48
+   }
+  },
+  "passing_attempts_milestone_34plus": {
+   "http": 200,
+   "rows": 144,
+   "books": {
+    "15": 48,
+    "30": 48,
+    "68": 48
+   }
+  },
+  "passing_attempts_milestone_38plus": {
+   "http": 200,
+   "rows": 111,
+   "books": {
+    "15": 37,
+    "30": 37,
+    "68": 37
+   }
+  },
+  "passing_attempts_milestone_42plus": {
+   "http": 200,
+   "rows": 57,
+   "books": {
+    "15": 19,
+    "30": 19,
+    "68": 19
+   }
+  },
+  "passing_attempts_milestone_46plus": {
+   "http": 200,
+   "rows": 12,
+   "books": {
+    "15": 4,
+    "30": 4,
+    "68": 4
+   }
+  },
+  "passing_attempts_milestone_50plus": {
+   "http": 200,
+   "rows": 0,
+   "books": {}
+  },
+  "gamelines": {
+   "http": 200,
+   "games": 67,
+   "rows": 3848,
+   "books": {
+    "15": 650,
+    "30": 650,
+    "68": 650,
+    "69": 650,
+    "71": 648,
+    "75": 600
+   }
+  }
+ },
+ "ladder_type": "passing_yards",
+ "ladder": {
+  "20261114": {
+   "http": 200,
+   "rows": 514,
+   "books": {
+    "15": 148,
+    "30": 176,
+    "69": 28,
+    "75": 26,
+    "79": 136
+   },
+   "real_books": [
+    "69",
+    "75",
+    "79"
+   ]
+  },
+  "20260119": {
+   "http": 200,
+   "rows": 514,
+   "books": {
+    "15": 148,
+    "30": 176,
+    "69": 28,
+    "75": 26,
+    "79": 136
+   },
+   "real_books": [
+    "69",
+    "75",
+    "79"
+   ]
+  },
+  "20250120": {
+   "http": 200,
+   "rows": 514,
+   "books": {
+    "15": 148,
+    "30": 176,
+    "69": 28,
+    "75": 26,
+    "79": 136
+   },
+   "real_books": [
+    "69",
+    "75",
+    "79"
+   ]
+  },
+  "20240928": {
+   "http": 200,
+   "rows": 514,
+   "books": {
+    "15": 148,
+    "30": 176,
+    "69": 28,
+    "75": 26,
+    "79": 136
+   },
+   "real_books": [
+    "69",
+    "75",
+    "79"
+   ]
+  }
+ },
+ "adjustments": []
+}

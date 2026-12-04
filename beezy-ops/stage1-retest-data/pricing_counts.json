@@ -1,0 +1,105 @@
+{
+ "hier_rec_yds": {
+  "panel_rows": 9046,
+  "priced": 7904,
+  "unpriced_no_replay_row": 1142
+ },
+ "hier_rush_yds": {
+  "panel_rows": 4079,
+  "priced": 3656,
+  "unpriced_no_replay_row": 423
+ },
+ "hier_pass_tds": {
+  "panel_rows": 1640,
+  "priced": 1431,
+  "unpriced_no_replay_row": 209
+ },
+ "ml_rec_yds": {
+  "panel_rows": 9046,
+  "priced": 6386,
+  "dropped_not_eligible_or_no_feature_row": 2660
+ },
+ "ml_receptions": {
+  "panel_rows": 8833,
+  "priced": 6655,
+  "dropped_not_eligible_or_no_feature_row": 2178
+ },
+ "ml_rush_yds": {
+  "panel_rows": 4079,
+  "priced": 2547,
+  "dropped_not_eligible_or_no_feature_row": 1532
+ },
+ "ml_pass_tds": {
+  "panel_rows": 1640,
+  "priced": 1397,
+  "dropped_not_eligible_or_no_feature_row": 243
+ },
+ "ml_pass_yds": {
+  "panel_rows": 1298,
+  "priced": 1135,
+  "dropped_not_eligible_or_no_feature_row": 163
+ },
+ "ml_pass_attempts": {
+  "panel_rows": 1145,
+  "priced": 1001,
+  "dropped_not_eligible_or_no_feature_row": 144
+ },
+ "ml_pass_completions": {
+  "panel_rows": 1457,
+  "priced": 1264,
+  "dropped_not_eligible_or_no_feature_row": 193
+ },
+ "ml_rush_attempts": {
+  "panel_rows": 2829,
+  "priced": 2102,
+  "dropped_not_eligible_or_no_feature_row": 727
+ },
+ "ml_no_inj_dropped_columns": [
+  "inj_report_available",
+  "team_missing_target_share_l5",
+  "team_missing_rush_share_l5",
+  "team_missing_pass_att_share_l5",
+  "team_missing_rz_touch_share_l5",
+  "team_missing_air_yards_share_l5"
+ ],
+ "ml_noinj_rec_yds": {
+  "panel_rows": 9046,
+  "priced": 6386,
+  "dropped_not_eligible_or_no_feature_row": 2660
+ },
+ "ml_noinj_receptions": {
+  "panel_rows": 8833,
+  "priced": 6655,
+  "dropped_not_eligible_or_no_feature_row": 2178
+ },
+ "ml_noinj_rush_yds": {
+  "panel_rows": 4079,
+  "priced": 2547,
+  "dropped_not_eligible_or_no_feature_row": 1532
+ },
+ "ml_noinj_pass_tds": {
+  "panel_rows": 1640,
+  "priced": 1397,
+  "dropped_not_eligible_or_no_feature_row": 243
+ },
+ "ml_noinj_pass_yds": {
+  "panel_rows": 1298,
+  "priced": 1135,
+  "dropped_not_eligible_or_no_feature_row": 163
+ },
+ "ml_noinj_pass_attempts": {
+  "panel_rows": 1145,
+  "priced": 1001,
+  "dropped_not_eligible_or_no_feature_row": 144
+ },
+ "ml_noinj_pass_completions": {
+  "panel_rows": 1457,
+  "priced": 1264,
+  "dropped_not_eligible_or_no_feature_row": 193
+ },
+ "ml_noinj_rush_attempts": {
+  "panel_rows": 2829,
+  "priced": 2102,
+  "dropped_not_eligible_or_no_feature_row": 727
+ }
+}

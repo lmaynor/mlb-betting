@@ -1,0 +1,74 @@
+{
+ "Kawhi Leonard": {
+  "nbc_id": 9568,
+  "slug": "kawhi-leonard",
+  "requests": 24,
+  "stopped": "passed_oldest_window",
+  "records_fetched": 240,
+  "window": [
+   "2024-12-25",
+   "2025-01-04"
+  ],
+  "window_items": 4,
+  "window_subject_items": 4,
+  "subject_headlines": [
+   {
+    "date": "2024-12-27",
+    "headline": "Kawhi Leonard (right knee inflammation) will not play in Friday\u2019s game against the Warriors and will not travel for the upcoming road trip."
+   },
+   {
+    "date": "2024-12-28",
+    "headline": "The Clippers have set January 4th against Atlanta as the target debut date for Kawhi Leonard (right knee inflammation)."
+   },
+   {
+    "date": "2025-01-04",
+    "headline": "According to Law Murray of The Athletic, Kawhi Leonard (right knee inflammation) will not make his season debut on Saturday against the Hawks."
+   },
+   {
+    "date": "2025-01-04",
+    "headline": "Kawhi Leonard (right knee inflammation) will make his season debut on Saturday against the Hawks, according to NBA Insider Chris Haynes."
+   }
+  ],
+  "gate_pass": true
+ },
+ "Paolo Banchero": {
+  "nbc_id": 11269,
+  "slug": "paolo-banchero",
+  "requests": 16,
+  "stopped": "passed_oldest_window",
+  "records_fetched": 160,
+  "window": [
+   "2024-12-31",
+   "2025-01-10"
+  ],
+  "window_items": 7,
+  "window_subject_items": 6,
+  "subject_headlines": [
+   {
+    "date": "2025-01-04",
+    "headline": "Paolo Banchero (return to competition conditioning) will not play in Sunday\u2019s game against the Jazz."
+   },
+   {
+    "date": "2025-01-08",
+    "headline": "Paolo Banchero (return to competition reconditioning) was a full participant in the Magic\u2019s Wednesday practice."
+   },
+   {
+    "date": "2025-01-08",
+    "headline": "According to a report from ESPN\u2019s Shams Charania, Paolo Banchero (return to competition reconditioning) is expected to return from injury at one of the Magic\u2019s home games on Thursday or Friday."
+   },
+   {
+    "date": "2025-01-08",
+    "headline": "Paolo Banchero (return to competition conditioning) is questionable for Thursday\u2019s game against Minnesota."
+   },
+   {
+    "date": "2025-01-09",
+    "headline": "Paolo Banchero (return to competition conditioning) will miss Thursday\u2019s matchup with Minnesota and return for Friday\u2019s matchup with Milwaukee."
+   },
+   {
+    "date": "2025-01-10",
+    "headline": "Cole Anthony, Kentavious Caldwell-Pope, Tristan da Silva, Paolo Banchero, and Goga Bitadze will start Friday\u2019s game against Milwaukee."
+   }
+  ],
+  "gate_pass": true
+ }
+}

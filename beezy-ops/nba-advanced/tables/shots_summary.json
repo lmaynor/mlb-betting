@@ -1,0 +1,66 @@
+{
+ "coord_validation": {
+  "n": 701225,
+  "median_abs_diff_ft": 0.2615425358528345,
+  "pct_within_1ft": 0.9339655602695284
+ },
+ "xfg_holdout_2025_26": {
+  "n": 219127,
+  "auc": 0.653988651690383,
+  "logloss": 0.6445489482589694,
+  "brier": 0.22724229919463926,
+  "base_rate": 0.4709780173141603,
+  "calibration_deciles": [
+   [
+    0.339,
+    0.328
+   ],
+   [
+    0.359,
+    0.355
+   ],
+   [
+    0.37,
+    0.361
+   ],
+   [
+    0.385,
+    0.376
+   ],
+   [
+    0.404,
+    0.397
+   ],
+   [
+    0.426,
+    0.435
+   ],
+   [
+    0.453,
+    0.466
+   ],
+   [
+    0.546,
+    0.535
+   ],
+   [
+    0.613,
+    0.661
+   ],
+   [
+    0.82,
+    0.797
+   ]
+  ]
+ },
+ "fga_reconciliation": {
+  "player_seasons_both": 1716,
+  "player_seasons_events_only": 0,
+  "player_seasons_box_only": 7,
+  "pct_exact_fga": 0.7167832167832168,
+  "mean_abs_fga_diff": 0.6608391608391608,
+  "total_fga_events": 656255,
+  "total_fga_box": 657389
+ },
+ "shots_banked": 701225
+}

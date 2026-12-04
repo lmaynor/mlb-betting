@@ -1,0 +1,316 @@
+{
+ "built": "2026-11-30",
+ "notes": "Enumerated from disk 2026-11-30 (run_*.sh flock supervisors, ps, cron.d). Match types: 'contains' = substring of the process cmdline; 'cwd_contains' = process cwd equals dir AND cmdline contains string. Proof types: 'file' = proof file mtime younger than threshold_s; 'tcp' = a TCP connect to 127.0.0.1:port succeeds. hard_stop UTC; null = no hard stop (infrastructure / owner-managed). Signal runners run from the mlb-betting-live-sniper worktree cwd, so they use plain cmdline matching.",
+ "processes": [
+  {
+   "hard_stop": "2026-12-03T08:00:00Z",
+   "launch": "setsid nohup bash /home/hatch/workspace/beezy/kalshi-singles-study/scripts/run_forward_daemon.sh >/dev/null 2>&1 &",
+   "match": {
+    "pattern": "kalshi-singles-study/scripts/forward_capture.py",
+    "type": "contains"
+   },
+   "name": "kalshi-singles-capture",
+   "proof": {
+    "path": "/home/hatch/workspace/beezy/kalshi-singles-study/data/forward_capture/capture.log",
+    "threshold_s": 1200,
+    "type": "file"
+   }
+  },
+  {
+   "hard_stop": "2026-12-03T08:00:00Z",
+   "launch": "setsid nohup bash /home/hatch/workspace/beezy/novig-singles-study/scripts/run_forward_daemon.sh >/dev/null 2>&1 &",
+   "match": {
+    "pattern": "novig-singles-study/scripts/forward_capture.py",
+    "type": "contains"
+   },
+   "name": "novig-singles-capture",
+   "proof": {
+    "path": "/home/hatch/workspace/beezy/novig-singles-study/data/forward_capture/capture.log",
+    "threshold_s": 1200,
+    "type": "file"
+   }
+  },
+  {
+   "hard_stop": "2026-11-30T08:00:00Z",
+   "launch": "bash -c 'cd /home/hatch/workspace/beezy/live-sniper-signals/nba && setsid nohup bash run_espn.sh >/dev/null 2>&1 &'",
+   "match": {
+    "pattern": "espn_poller.py",
+    "type": "contains"
+   },
+   "name": "nba-espn-poller",
+   "proof": {
+    "path": "/home/hatch/workspace/beezy/live-sniper-signals/nba/espn_poller.log",
+    "threshold_s": 720,
+    "type": "file"
+   }
+  },
+  {
+   "hard_stop": "2026-12-02T08:00:00Z",
+   "launch": "bash -c 'cd /home/hatch/workspace/beezy/live-sniper-signals/nba && setsid nohup bash run_espn_v2.sh >/dev/null 2>&1 &'",
+   "match": {
+    "pattern": "espn_poller_v2.py",
+    "type": "contains"
+   },
+   "name": "nba-espn-poller-v2",
+   "proof": {
+    "path": "/home/hatch/workspace/beezy/live-sniper-signals/nba/espn_poller_v2.log",
+    "threshold_s": 720,
+    "type": "file"
+   }
+  },
+  {
+   "hard_stop": "2026-11-30T08:00:00Z",
+   "launch": "bash -c 'cd /home/hatch/workspace/beezy/live-sniper-signals/nba && setsid nohup bash run_kalshi.sh >/dev/null 2>&1 &'",
+   "match": {
+    "pattern": "kalshi_poller.py",
+    "type": "contains"
+   },
+   "name": "nba-kalshi-poller",
+   "proof": {
+    "path": "/home/hatch/workspace/beezy/live-sniper-signals/nba/kalshi_poller.log",
+    "threshold_s": 720,
+    "type": "file"
+   }
+  },
+  {
+   "hard_stop": "2026-12-02T08:00:00Z",
+   "launch": "bash -c 'cd /home/hatch/workspace/beezy/live-sniper-signals/nba && setsid nohup bash run_kalshi_v2.sh >/dev/null 2>&1 &'",
+   "match": {
+    "pattern": "kalshi_poller_v2.py",
+    "type": "contains"
+   },
+   "name": "nba-kalshi-poller-v2",
+   "proof": {
+    "path": "/home/hatch/workspace/beezy/live-sniper-signals/nba/kalshi_poller_v2.log",
+    "threshold_s": 720,
+    "type": "file"
+   }
+  },
+  {
+   "hard_stop": "2026-12-02T08:00:00Z",
+   "launch": "bash -c 'cd /home/hatch/workspace/beezy/live-sniper-signals/nba && setsid nohup bash run_kalshi_fastml.sh >/dev/null 2>&1 &'",
+   "match": {
+    "pattern": "kalshi_fastml_poller.py",
+    "type": "contains"
+   },
+   "name": "nba-kalshi-fastml-poller",
+   "proof": {
+    "path": "/home/hatch/workspace/beezy/live-sniper-signals/nba/kalshi_fastml_poller.log",
+    "threshold_s": 720,
+    "type": "file"
+   }
+  },
+  {
+   "hard_stop": "2026-12-02T08:00:00Z",
+   "launch": "bash -c 'cd /home/hatch/workspace/beezy/live-sniper-signals/nba && setsid nohup bash run_kalshi_props.sh >/dev/null 2>&1 &'",
+   "match": {
+    "pattern": "kalshi_props_poller.py",
+    "type": "contains"
+   },
+   "name": "nba-kalshi-props-poller",
+   "proof": {
+    "path": "/home/hatch/workspace/beezy/live-sniper-signals/nba/kalshi_props_poller.log",
+    "threshold_s": 720,
+    "type": "file"
+   }
+  },
+  {
+   "hard_stop": "2026-11-30T08:00:00Z",
+   "launch": "bash -c 'cd /home/hatch/workspace/beezy/live-sniper-signals/nba && setsid nohup bash run_nba_live.sh >/dev/null 2>&1 &'",
+   "match": {
+    "pattern": "nba_live_poller.py",
+    "type": "contains"
+   },
+   "name": "nba-league-live-poller",
+   "proof": {
+    "path": "/home/hatch/workspace/beezy/live-sniper-signals/nba/nba_live_poller.log",
+    "threshold_s": 720,
+    "type": "file"
+   }
+  },
+  {
+   "hard_stop": "2026-11-30T05:40:00Z",
+   "launch": "bash -c 'cd /home/hatch/workspace/beezy/live-sniper-signals/nba && setsid nohup bash run_nba_paper.sh >/dev/null 2>&1 &'",
+   "match": {
+    "pattern": "nba_paper_desk.py",
+    "type": "contains"
+   },
+   "name": "nba-paper-desk",
+   "proof": {
+    "path": "/home/hatch/workspace/beezy/live-sniper-signals/nba/nba_paper_state.json",
+    "threshold_s": 300,
+    "type": "file"
+   }
+  },
+  {
+   "hard_stop": "2026-11-30T07:30:00Z",
+   "launch": "bash -c 'cd /home/hatch/workspace/beezy/live-odds-measurement && setsid nohup bash run.sh >/dev/null 2>&1 &'",
+   "match": {
+    "cwd": "/home/hatch/workspace/beezy/live-odds-measurement",
+    "pattern": "poller.py",
+    "type": "cwd_contains"
+   },
+   "name": "measurement-poller",
+   "proof": {
+    "path": "/home/hatch/workspace/beezy/live-odds-measurement/poller.log",
+    "threshold_s": 900,
+    "type": "file"
+   }
+  },
+  {
+   "hard_stop": "2026-11-30T08:00:00Z",
+   "launch": "bash -c 'cd /home/hatch/workspace/beezy/live-sniper-signals && setsid nohup bash run_signals.sh >/dev/null 2>&1 &'",
+   "match": {
+    "pattern": "signal_runner.py",
+    "type": "contains"
+   },
+   "name": "nfl-signal-runner",
+   "proof": {
+    "path": "/home/hatch/workspace/beezy/live-sniper-signals/runner_state.json",
+    "threshold_s": 1800,
+    "type": "file"
+   }
+  },
+  {
+   "hard_stop": "2026-11-30T08:00:00Z",
+   "launch": "bash -c 'cd /home/hatch/workspace/beezy/live-sniper-signals && setsid nohup bash run_v2_follow.sh >/dev/null 2>&1 &'",
+   "match": {
+    "pattern": "signal_runner_v2.py",
+    "type": "contains"
+   },
+   "name": "nfl-signal-runner-v2",
+   "proof": {
+    "path": "/home/hatch/workspace/beezy/live-sniper-signals/v2_state.json",
+    "threshold_s": 900,
+    "type": "file"
+   }
+  },
+  {
+   "hard_stop": "2026-11-30T08:00:00Z",
+   "launch": "bash -c 'cd /home/hatch/workspace/beezy/live-sniper-signals && setsid nohup bash run_aux_books.sh >/dev/null 2>&1 &'",
+   "match": {
+    "pattern": "aux_books_poller.py",
+    "type": "contains"
+   },
+   "name": "nfl-aux-books-poller",
+   "proof": {
+    "path": "/home/hatch/workspace/beezy/live-sniper-signals/spread_total_books.jsonl",
+    "threshold_s": 300,
+    "type": "file"
+   }
+  },
+  {
+   "hard_stop": "2026-11-30T05:40:00Z",
+   "launch": "bash -c 'cd /home/hatch/workspace/beezy/live-sniper-signals && setsid nohup bash run_parlay_odds.sh >/dev/null 2>&1 &'",
+   "match": {
+    "pattern": "parlay_odds_capture.py",
+    "type": "contains"
+   },
+   "name": "parlay-odds-capture",
+   "proof": {
+    "path": "/home/hatch/workspace/beezy/live-odds-measurement/parlay_usage.jsonl",
+    "threshold_s": 300,
+    "type": "file"
+   }
+  },
+  {
+   "hard_stop": null,
+   "launch": "bash -c 'cd /home/hatch/workspace/beezy/live-sniper-signals/nba/homefeed && setsid nohup bash run_ingest.sh >/dev/null 2>&1 &'",
+   "match": {
+    "pattern": "ingest_server.py",
+    "type": "contains"
+   },
+   "name": "homefeed-ingest",
+   "proof": {
+    "port": 8643,
+    "type": "tcp"
+   }
+  },
+  {
+   "hard_stop": null,
+   "launch": "bash -c 'cd /home/hatch/workspace/beezy/novig-offset-ladder && setsid nohup bash run.sh >/dev/null 2>&1 &'",
+   "match": {
+    "pattern": "novig-offset-ladder/runner.py",
+    "type": "contains"
+   },
+   "name": "novig-offset-ladder",
+   "proof": {
+    "path": "/home/hatch/workspace/beezy/novig-offset-ladder/logs/runner.log",
+    "threshold_s": 1200,
+    "type": "file"
+   }
+  },
+  {
+   "hard_stop": null,
+   "launch": "bash -c 'cd /home/hatch/workspace/beezy/bestbook-eval && setsid nohup bash run_bestbook.sh >/dev/null 2>&1 &'",
+   "match": {
+    "pattern": "bestbook_recorder.py",
+    "type": "contains"
+   },
+   "name": "bestbook-recorder",
+   "proof": {
+    "path": "/home/hatch/workspace/beezy/bestbook-eval/bestbook_feed_health.log",
+    "threshold_s": 300,
+    "type": "file"
+   }
+  },
+  {
+   "hard_stop": null,
+   "launch": "bash -c 'cd /home/hatch/workspace/beezy/bestbook-eval && setsid nohup bash run_bestbook_witness.sh >/dev/null 2>&1 &'",
+   "match": {
+    "pattern": "bestbook_witness.py",
+    "type": "contains"
+   },
+   "name": "bestbook-witness",
+   "proof": {
+    "path": "/home/hatch/workspace/beezy/bestbook-eval/bestbook_witness_state.json",
+    "threshold_s": 600,
+    "type": "file"
+   }
+  },
+  {
+   "name": "nba-props-taker-desk",
+   "launch": "setsid nohup bash /home/hatch/workspace/beezy/live-sniper-signals/nba/props_taker_desk/run_props_taker_desk.sh >/dev/null 2>&1 &",
+   "match": {
+    "pattern": "props_taker_desk/desk.py",
+    "type": "contains"
+   },
+   "proof": {
+    "path": "/home/hatch/workspace/beezy/live-sniper-signals/nba/props_taker_desk/props_taker_desk.log",
+    "threshold_s": 1800,
+    "type": "file"
+   },
+   "hard_stop": "2026-12-16T08:00:00Z"
+  },
+  {
+   "hard_stop": null,
+   "launch": "bash -c 'cd /home/hatch/workspace/beezy/kalshi-staleness && setsid nohup bash run_screener.sh >/dev/null 2>&1 &'",
+   "match": {
+    "cwd": "/home/hatch/workspace/beezy/kalshi-staleness",
+    "pattern": "screener.py",
+    "type": "cwd_contains"
+   },
+   "name": "kalshi-staleness-screener",
+   "proof": {
+    "path": "/home/hatch/workspace/beezy/kalshi-staleness/screener_state.json",
+    "threshold_s": 300,
+    "type": "file"
+   }
+  },
+  {
+   "name": "nba-props-bridge",
+   "launch": "setsid nohup bash /home/hatch/workspace/beezy/live-sniper-signals/nba/props_taker_desk/run_bridge.sh >/dev/null 2>&1 &",
+   "match": {
+    "pattern": "bridge.py --daemon",
+    "type": "contains"
+   },
+   "proof": {
+    "path": "/home/hatch/workspace/beezy/live-sniper-signals/nba/props_taker_desk/bridge/bridge.log",
+    "threshold_s": 1800,
+    "type": "file"
+   },
+   "hard_stop": "2026-12-02T06:00:00Z"
+  }
+ ],
+ "version": 1
+}

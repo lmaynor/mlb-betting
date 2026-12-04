@@ -1,0 +1,286 @@
+{
+ "population": {
+  "source": "EVSweep/{nba,nhl,nfl}_props/archive/{day}.json",
+  "bucket": "gs://concrete-crow-445205-m4-mlb-data",
+  "day_max_inclusive": "2026-11-17",
+  "files": {
+   "nba": [
+    "2026-10-20",
+    "2026-10-21",
+    "2026-10-22",
+    "2026-10-23",
+    "2026-10-24",
+    "2026-10-25",
+    "2026-10-26",
+    "2026-10-27",
+    "2026-10-28",
+    "2026-10-29",
+    "2026-10-30",
+    "2026-10-31",
+    "2026-11-01",
+    "2026-11-02",
+    "2026-11-04",
+    "2026-11-05",
+    "2026-11-06",
+    "2026-11-07",
+    "2026-11-08",
+    "2026-11-09",
+    "2026-11-10",
+    "2026-11-11",
+    "2026-11-12",
+    "2026-11-13",
+    "2026-11-14",
+    "2026-11-15",
+    "2026-11-16",
+    "2026-11-17"
+   ],
+   "nhl": [
+    "2026-10-17",
+    "2026-10-18",
+    "2026-10-19",
+    "2026-10-20",
+    "2026-10-21",
+    "2026-10-22",
+    "2026-10-23",
+    "2026-10-24",
+    "2026-10-25",
+    "2026-10-26",
+    "2026-10-27",
+    "2026-10-28",
+    "2026-10-29",
+    "2026-10-30",
+    "2026-10-31",
+    "2026-11-01",
+    "2026-11-02",
+    "2026-11-03",
+    "2026-11-04",
+    "2026-11-05",
+    "2026-11-06",
+    "2026-11-07",
+    "2026-11-08",
+    "2026-11-09",
+    "2026-11-10",
+    "2026-11-11",
+    "2026-11-12",
+    "2026-11-13",
+    "2026-11-14",
+    "2026-11-15",
+    "2026-11-16",
+    "2026-11-17"
+   ],
+   "nfl": [
+    "2026-10-18",
+    "2026-10-19",
+    "2026-10-22",
+    "2026-10-25",
+    "2026-10-26",
+    "2026-10-29",
+    "2026-11-01",
+    "2026-11-02",
+    "2026-11-05",
+    "2026-11-08",
+    "2026-11-09",
+    "2026-11-12",
+    "2026-11-15",
+    "2026-11-16"
+   ]
+  },
+  "excluded_rows": {
+   "no_best_over_odds": 134,
+   "no_line": 7445
+  }
+ },
+ "rows_in_clean": 55446,
+ "stage_funnel": {
+  "stage1": {
+   "exercised": false,
+   "vetoed": 0,
+   "note": "history_values=None for all rows: archive has no per-player game-log history"
+  },
+  "stage2": {
+   "rows_in": 55446,
+   "routed_away": 16595,
+   "surviving": 38851
+  },
+  "stage3": {
+   "engaged_rows": 37168,
+   "vetoed": 34219,
+   "damped_pass": 2949,
+   "damped_strictly": 22,
+   "not_engaged_pass": 1683
+  }
+ },
+ "stage_counts": {
+  "stage2_routing": 16595,
+  "stage3_veto": 34219,
+  "stage3_damped_pass": 2949,
+  "clean_pass_stage3_not_engaged": 1683
+ },
+ "routing_distribution": {
+  "SGP_PROXY_ONLY": 13326,
+  "ROUTE_TO_NO_TAKER": 35108,
+  "OVER_ELIGIBLE": 4632,
+  "CONSENSUS_OUTLIER_ONLY": 2380
+ },
+ "reason_codes": {
+  "DAMPER_VETO_PEER_CORROBORATION": 32370,
+  "NBA_COMBO_STANDALONE_BLOCK": 10504,
+  "DAMPER_PASSED": 2949,
+  "NBA_ASSISTS_STANDALONE_BLOCK": 2605,
+  "DAMPER_VETO_UPPER_DIVERGENCE": 1849,
+  "NFL_TD_POWER_DEVIG": 1826,
+  "ARCHETYPE_PASSED": 1683,
+  "NFL_PASS_OVER_MODEL_CLAMP": 554,
+  "NHL_STARTER_UNCONFIRMED": 406,
+  "NHL_SOG_ALT_GATE": 232,
+  "NHL_2PLUS_POINTS_SGP_PROXY": 217,
+  "NBA_POINTS_ALT_GATE": 108,
+  "NFL_REC_ALT_GATE": 88,
+  "NBA_INTERIOR_BIG_ALT": 28,
+  "NFL_RUSH_ALT_GATE": 20,
+  "NHL_2PLUS_GOALS_GATE": 7
+ },
+ "default_driven_stage2": 3088,
+ "by_sport": {
+  "nba": {
+   "SGP_PROXY_ONLY": 13109,
+   "_n": 25242,
+   "ROUTE_TO_NO_TAKER": 10656,
+   "OVER_ELIGIBLE": 1477
+  },
+  "nfl": {
+   "ROUTE_TO_NO_TAKER": 2620,
+   "_n": 5108,
+   "CONSENSUS_OUTLIER_ONLY": 2380,
+   "OVER_ELIGIBLE": 108
+  },
+  "nhl": {
+   "ROUTE_TO_NO_TAKER": 21832,
+   "_n": 25096,
+   "OVER_ELIGIBLE": 3047,
+   "SGP_PROXY_ONLY": 217
+  }
+ },
+ "by_sport_stat": {
+  "nba/assists": {
+   "SGP_PROXY_ONLY": 2605,
+   "_n": 2605
+  },
+  "nba/blocks": {
+   "ROUTE_TO_NO_TAKER": 950,
+   "_n": 1617,
+   "OVER_ELIGIBLE": 667
+  },
+  "nba/pa": {
+   "SGP_PROXY_ONLY": 2534,
+   "_n": 2534
+  },
+  "nba/points": {
+   "ROUTE_TO_NO_TAKER": 2968,
+   "_n": 3111,
+   "OVER_ELIGIBLE": 143
+  },
+  "nba/pr": {
+   "SGP_PROXY_ONLY": 2929,
+   "_n": 2929
+  },
+  "nba/pra": {
+   "SGP_PROXY_ONLY": 2550,
+   "_n": 2550
+  },
+  "nba/ra": {
+   "SGP_PROXY_ONLY": 2491,
+   "_n": 2491
+  },
+  "nba/rebounds": {
+   "ROUTE_TO_NO_TAKER": 2744,
+   "_n": 2984,
+   "OVER_ELIGIBLE": 240
+  },
+  "nba/steals": {
+   "ROUTE_TO_NO_TAKER": 1589,
+   "_n": 1758,
+   "OVER_ELIGIBLE": 169
+  },
+  "nba/threes": {
+   "ROUTE_TO_NO_TAKER": 2405,
+   "_n": 2663,
+   "OVER_ELIGIBLE": 258
+  },
+  "nfl/anytime_td": {
+   "CONSENSUS_OUTLIER_ONLY": 1826,
+   "_n": 1826
+  },
+  "nfl/interceptions": {
+   "CONSENSUS_OUTLIER_ONLY": 138,
+   "_n": 138
+  },
+  "nfl/pass_att": {
+   "CONSENSUS_OUTLIER_ONLY": 138,
+   "_n": 138
+  },
+  "nfl/pass_comp": {
+   "CONSENSUS_OUTLIER_ONLY": 138,
+   "_n": 138
+  },
+  "nfl/pass_tds": {
+   "ROUTE_TO_NO_TAKER": 128,
+   "_n": 134,
+   "OVER_ELIGIBLE": 6
+  },
+  "nfl/pass_yds": {
+   "CONSENSUS_OUTLIER_ONLY": 140,
+   "_n": 140
+  },
+  "nfl/rec_yds": {
+   "ROUTE_TO_NO_TAKER": 866,
+   "_n": 878,
+   "OVER_ELIGIBLE": 12
+  },
+  "nfl/receptions": {
+   "ROUTE_TO_NO_TAKER": 924,
+   "_n": 985,
+   "OVER_ELIGIBLE": 61
+  },
+  "nfl/rush_att": {
+   "ROUTE_TO_NO_TAKER": 296,
+   "_n": 319,
+   "OVER_ELIGIBLE": 23
+  },
+  "nfl/rush_yds": {
+   "ROUTE_TO_NO_TAKER": 406,
+   "_n": 412,
+   "OVER_ELIGIBLE": 6
+  },
+  "nhl/assists": {
+   "ROUTE_TO_NO_TAKER": 4745,
+   "_n": 5214,
+   "OVER_ELIGIBLE": 469
+  },
+  "nhl/blocked_shots": {
+   "ROUTE_TO_NO_TAKER": 388,
+   "_n": 397,
+   "OVER_ELIGIBLE": 9
+  },
+  "nhl/goals": {
+   "ROUTE_TO_NO_TAKER": 6480,
+   "_n": 8273,
+   "OVER_ELIGIBLE": 1793
+  },
+  "nhl/points": {
+   "ROUTE_TO_NO_TAKER": 5523,
+   "_n": 6071,
+   "SGP_PROXY_ONLY": 217,
+   "OVER_ELIGIBLE": 331
+  },
+  "nhl/saves": {
+   "ROUTE_TO_NO_TAKER": 406,
+   "_n": 406
+  },
+  "nhl/sog": {
+   "ROUTE_TO_NO_TAKER": 4290,
+   "_n": 4735,
+   "OVER_ELIGIBLE": 445
+  }
+ }
+}

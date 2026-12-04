@@ -1,0 +1,136 @@
+{
+ "lane": "MOD-PER-v1 (MOD-13) NBA sub-period lines",
+ "scope": "NBA only, regular season, Q1 and 1H margins and totals",
+ "fit_window": "games before 2024-10-01: 2370",
+ "holdout": "games on/after 2024-10-01: 2359",
+ "pbp_team_game_final_agreement_rate": 0.9800190294957184,
+ "pbp_team_game_q3_agreement_rate": 0.5001941747572816,
+ "metrics_by_slice": {
+  "q1": {
+   "n": 2359,
+   "margin": {
+    "model_LL": 0.675455867228584,
+    "baseline_LL": 0.6732409059357108,
+    "improvement": -0.00221496129287313,
+    "literal_baseline_LL": 0.6784694103197361,
+    "ECE": 0.03342527638733085,
+    "slope": 0.9303432472540094,
+    "slope_before_calibration": 0.8778529754314421,
+    "bias": 0.026770205416060504,
+    "baseline_ECE": 0.03787983572838388
+   },
+   "total": {
+    "model_LL": 3.540664120842175,
+    "baseline_LL": 3.5584133363482824,
+    "improvement": 0.01774921550610742,
+    "literal_baseline_LL": 4.039752996945623,
+    "ECE_over": 0.04320148016219255,
+    "slope_over": 4.090241674147163,
+    "bias_over": -0.027306227045119914,
+    "mean_err": -0.756758789618344,
+    "baseline_mean_err": -0.8925008649599051
+   }
+  },
+  "h1": {
+   "n": 2359,
+   "margin": {
+    "model_LL": 0.6569872150046371,
+    "baseline_LL": 0.6576554829940436,
+    "improvement": 0.0006682679894065569,
+    "literal_baseline_LL": 0.6582265031766729,
+    "ECE": 0.025329155410474757,
+    "slope": 0.8555268477034921,
+    "slope_before_calibration": 0.8584156992936147,
+    "bias": 0.013731150539946583,
+    "baseline_ECE": 0.03242471838783245
+   },
+   "total": {
+    "model_LL": 3.932441438946364,
+    "baseline_LL": 3.9381436533778182,
+    "improvement": 0.0057022144314542444,
+    "literal_baseline_LL": 4.017281223256109,
+    "ECE_over": 0.030745327996876282,
+    "slope_over": 3.651403616211731,
+    "bias_over": -0.024185699594923605,
+    "mean_err": -0.9447638531105773,
+    "baseline_mean_err": -1.066900839712095
+   }
+  }
+ },
+ "pooled_LL": {
+  "model": 2.20138716050544,
+  "baseline": 2.206863344663964,
+  "improvement": 0.0054761841585238
+ },
+ "bootstrap": {
+  "pooled_diff_mean": 0.005476184158523829,
+  "pooled_SE": 0.0013232282435592909,
+  "pooled_CI95": [
+   0.0028196478948054357,
+   0.00797437984254352
+  ]
+ },
+ "per_slice_bootstrap": {
+  "q1_margin": {
+   "diff": -0.0022149612928730983,
+   "SE": 0.0015644709517720116
+  },
+  "q1_total": {
+   "diff": 0.01774921550610809,
+   "SE": 0.0027542586287358367
+  },
+  "h1_margin": {
+   "diff": 0.0006682679894066181,
+   "SE": 0.0020779842380542145
+  },
+  "h1_total": {
+   "diff": 0.005702214431453704,
+   "SE": 0.0023262024330069765
+  }
+ },
+ "bars": {
+  "q1": {
+   "margin_LL_pass": false,
+   "total_LL_pass": true,
+   "margin_ECE_pass": false,
+   "total_ECE_pass": false,
+   "margin_slope_pass": true,
+   "total_slope_pass": false
+  },
+  "h1": {
+   "margin_LL_pass": false,
+   "total_LL_pass": true,
+   "margin_ECE_pass": false,
+   "total_ECE_pass": false,
+   "margin_slope_pass": false,
+   "total_slope_pass": false
+  },
+  "pooled_LL_pass": true
+ },
+ "verdict": "PARTIAL",
+ "peak_rss_mb": 196.84765625,
+ "price_witness": {
+  "q1_spread": {
+   "matched": 0,
+   "note": "not gradeable: in the banked BettingPros spread feed, events carry a single side and books report the line with inconsistent sign conventions (the same book pair appears at both +L and -L at near-identical odds), so home/away devig pairing cannot be reconstructed reliably."
+  },
+  "q1_total": {
+   "matched_games": 689,
+   "pushes_dropped": 1,
+   "model_LL_at_market_line": 0.7207056045447787,
+   "market_LL_devigged": 0.6929911901657625,
+   "model_minus_market_LL": 0.027714414379016228
+  },
+  "h1_spread": {
+   "matched": 0,
+   "note": "not gradeable: in the banked BettingPros spread feed, events carry a single side and books report the line with inconsistent sign conventions (the same book pair appears at both +L and -L at near-identical odds), so home/away devig pairing cannot be reconstructed reliably."
+  },
+  "h1_total": {
+   "matched_games": 681,
+   "pushes_dropped": 9,
+   "model_LL_at_market_line": 0.7387679968765132,
+   "market_LL_devigged": 0.69254013859463,
+   "model_minus_market_LL": 0.04622785828188314
+  }
+ }
+}

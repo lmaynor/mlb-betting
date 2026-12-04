@@ -1,0 +1,28 @@
+[
+ {
+  "slot": "MOD-TPS-v1 (top point scorer)",
+  "baseline_LL": 2.3816190336189567,
+  "treatment_LL": 2.5279690942340305,
+  "paired_SE": 0.017374061498630373,
+  "baseline": "points-share climatology (no priced witness exists)",
+  "ece": 0.002322990047026384,
+  "brier_model": 0.7804862907399548,
+  "brier_baseline": 0.8344230041271458,
+  "argmax_hit_model": 0.4032520325203252,
+  "argmax_hit_baseline": 0.40284552845528454,
+  "verdict": "KILL - ECE passes and Brier beats the raw-share baseline, but multiclass log loss loses decisively to climatology (+0.146 +/- 0.017, P(model better) = 0.0); the joint-draw order statistic's tails are too thin at N=4,000."
+ },
+ {
+  "slot": "MOD-TPS-v1 (first basket)",
+  "baseline_LL": 2.2963089185376746,
+  "treatment_LL": 2.2975778293269298,
+  "paired_SE": 0.0013093901236013476,
+  "baseline": "starter usage-share climatology (no priced witness exists)",
+  "ece": 0.0008680365357019934,
+  "brier_model": 0.898837724309765,
+  "brier_baseline": 0.898668260951124,
+  "argmax_hit_model": 0.12939643942683457,
+  "argmax_hit_baseline": 0.11897524967433783,
+  "verdict": "KILL - built and graded (BT jump-ball + first-FG shares), but a statistical tie with climatology on LL/Brier (paired +0.0013 +/- 0.0013) and the fitted temperature sits at the bound (T=10): the raw probabilities carry no usable edge."
+ }
+]
