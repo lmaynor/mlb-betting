@@ -1,0 +1,295 @@
+"""BestBook prices for a contest: the price-only companion to contest.refresh.
+
+ESPN (contest.refresh / contest.sync) owns the slate: which games exist, the teams, the kickoff, the live state, and the
+grading. This pass owns nothing but prices. For every game the contest already has, still scheduled and not yet kicked
+off, it pulls the game's full-game spread / total / moneyline from BestBook's multi-book board, takes the best price
+across books for each side of the main line, and stores the quotes through the same store path the ESPN pass uses
+(store.write_quotes) with source "bestbook".
+
+Board semantics (store.write_quotes): one quote per (game, market, side), so a BestBook pass replaces the ESPN quote on
+every market it covers and leaves the ESPN quote standing on any market it does not. The main line is the ladder rung
+whose cross-book median prices de-vig closest to a coin flip; the stored price per side is the best (highest)
+American price any book posts at that rung. Only full-game markets feed the board; period markets and team totals
+are ignored.
+
+Matching is conservative by design: a BestBook event joins a contest game only when the date and BOTH team names agree
+after normalization. Anything else is logged, reported in the result's `unmatched`, and skipped; a match is never
+guessed. Dates are compared in both conventions (UTC and America/New_York), because an evening kickoff in the US falls
+on the next UTC date while BestBook dates its events by the US day. Home/away orientation is NOT part of the match and
+never taken from BestBook: the two feeds disagree on it for neutral-site games (for Army-Navy, Dec 12 2026, ESPN lists
+Army as the home team and BestBook lists Navy). Orientation comes from the contest's own record, which is ESPN's, and
+each BestBook price is mapped to a contest side through the team it was quoted for.
+
+The API key comes from the BESTBOOK_KEY environment variable only (the same name the BestBook recorder's supervisor
+uses); it travels as an Authorization header, never in a URL, never logged. A missing key or a dead feed makes the pass
+a no-op with the reason in the result, mirroring the ESPN pass's discipline that a failed fetch is skipped, not fatal.
+"""
+from __future__ import annotations
+
+import json
+import logging
+import os
+import statistics
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime, timezone
+from typing import Callable
+from zoneinfo import ZoneInfo
+
+from contest import store
+from contest.odds import american_to_decimal
+from contest.slips import Quote, parse_ts
+
+log = logging.getLogger("contest.bestbook")
+
+API = "https://api.bestbook.app"
+UA = "beezy-contest/1.0 (private play-money contest)"
+LEAGUES = {"ncaaf": "cfb", "ncaab": "cbb"}   # contest sport -> BestBook league board
+_ET = ZoneInfo("America/New_York")
+
+
+# ------------------------------------------------------------------------------------------------------------ fetch
+
+def _default_http(api_key: str) -> Callable[[str], object]:
+    """GET a BestBook API path as parsed JSON, with the key as a header. Retries twice, like the ESPN pass."""
+    def http(path: str):
+        req = urllib.request.Request(API + path, headers={"User-Agent": UA, "Authorization": f"Bearer {api_key}"})
+        for i in range(3):
+            try:
+                with urllib.request.urlopen(req, timeout=30) as r:
+                    return json.load(r)
+            except (urllib.error.HTTPError, urllib.error.URLError):
+                if i == 2:
+                    raise
+                time.sleep(2 ** (i + 1))
+        raise RuntimeError("unreachable")
+    return http
+
+
+def fetch_events(league: str, http: Callable) -> list[dict]:
+    d = http(f"/v1/events?league={urllib.parse.quote(league)}")
+    if isinstance(d, list):
+        return d
+    return d.get("events") or d.get("data") or []
+
+
+def fetch_lines(event_id: str, http: Callable) -> list[dict]:
+    d = http(f"/v1/events/{urllib.parse.quote(event_id, safe='')}/lines")
+    if isinstance(d, list):
+        return d
+    return d.get("lines") or d.get("data") or []
+
+
+# ------------------------------------------------------------------------------------------------------------ matching
+
+def _tokens(name: str) -> list[str]:
+    return "".join(ch if ch.isalnum() else " " for ch in (name or "").lower()).split()
+
+
+def names_match(a: str, b: str) -> bool:
+    """Equal after normalization, or one a token-prefix of the other ("Army" vs "Army Black Knights")."""
+    ta, tb = _tokens(a), _tokens(b)
+    if not ta or not tb:
+        return False
+    n = min(len(ta), len(tb))
+    return ta[:n] == tb[:n]
+
+
+def _game_dates(commence: datetime) -> set[str]:
+    return {commence.astimezone(timezone.utc).date().isoformat(),
+            commence.astimezone(_ET).date().isoformat()}
+
+
+def _event_date(ev: dict) -> str | None:
+    if ev.get("date"):
+        return str(ev["date"])[:10]
+    if ev.get("start"):
+        return str(ev["start"])[:10]
+    parts = str(ev.get("id") or "").split(":")
+    return parts[1] if len(parts) > 1 else None
+
+
+def match_event(game: dict, events: list[dict]) -> dict | None:
+    """The one BestBook event for a contest game, or None. The pair of team names (in either orientation) and the date
+    must agree, and when the event carries a start time it must sit within 90 minutes of the contest kickoff (two
+    games between the same teams on one day are told apart by their starts, never by a guess). Zero or 2+ candidates
+    both mean no match."""
+    commence = game["commence_time"]
+    if isinstance(commence, str):
+        commence = parse_ts(commence)
+    dates = _game_dates(commence)
+    pair = [game.get("away_team") or "", game.get("home_team") or ""]
+    out = []
+    for ev in events:
+        if _event_date(ev) not in dates:
+            continue
+        names = [(ev.get("away") or {}).get("name") or "", (ev.get("home") or {}).get("name") or ""]
+        if not all(any(names_match(p, n) for n in names) for p in pair):
+            continue
+        if ev.get("start"):
+            try:
+                start = parse_ts(str(ev["start"]))
+            except ValueError:
+                start = None
+            if start is not None and abs((start - commence).total_seconds()) > 90 * 60:
+                continue
+        out.append(ev)
+    return out[0] if len(out) == 1 else None
+
+
+def team_sides(game: dict, ev: dict) -> dict[str, str] | None:
+    """{BestBook team id: contest side} for a matched event, oriented by the CONTEST game's home/away names. None if a
+    BestBook team matches neither contest team (cannot happen after match_event, and stays a skip if it ever did)."""
+    out = {}
+    for slot in ("away", "home"):
+        team = ev.get(slot) or {}
+        tid, name = team.get("id"), team.get("name") or ""
+        if names_match(name, game.get("home_team") or ""):
+            out[tid] = "home"
+        elif names_match(name, game.get("away_team") or ""):
+            out[tid] = "away"
+        else:
+            return None
+    return out if len(out) == 2 else None
+
+
+# ------------------------------------------------------------------------------------------------------------ pricing
+
+def _valid(prices: list[dict], side: str) -> list[int]:
+    return [int(p["american"]) for p in prices
+            if p.get("side") == side and p.get("american") is not None and abs(int(p["american"])) >= 100]
+
+
+def _best(prices: list[dict], side: str) -> int | None:
+    """The best price for the bettor: the highest decimal return among the books quoting this side."""
+    vals = _valid(prices, side)
+    return max(vals, key=lambda a: american_to_decimal(a)) if vals else None
+
+
+def _main_rung(rows: list[dict]) -> dict | None:
+    """The main line: the ladder rung whose cross-book median prices de-vig to the fairest coin flip. A rung counts
+    only when BOTH sides carry a valid median price in coin-flip range (a rung priced like a near-certainty on both
+    sides is a stale ladder artifact, not a market). Ties go to the rung with more prices."""
+    best, best_key = None, None
+    for r in rows:
+        prices = r.get("prices") or []
+        med = {}
+        for side in ("yes", "no"):
+            probs = [1 / float(american_to_decimal(a)) for a in _valid(prices, side)]
+            med[side] = statistics.median(probs) if probs else None
+        if med["yes"] is None or med["no"] is None:
+            continue
+        if not (0.25 <= med["yes"] <= 0.75 and 0.25 <= med["no"] <= 0.75):
+            continue
+        fair = med["yes"] / (med["yes"] + med["no"])
+        key = (abs(fair - 0.5), -len(prices))
+        if best_key is None or key < best_key:
+            best, best_key = r, key
+    return best
+
+
+def quotes_from_lines(lines: list[dict], sides: dict[str, str], fetched_at: datetime) -> dict[tuple, Quote]:
+    """{(market, side): Quote} in the board's convention (see contest.sync.quotes_from_odds), from BestBook full-game
+    lines for one event. `sides` maps each BestBook team id to its CONTEST side ("home" / "away"), so every price lands
+    on the side the contest means regardless of BestBook's own orientation. A market with no usable rung or a side
+    with no valid price is simply absent."""
+    out: dict[tuple, Quote] = {}
+    full = [l for l in lines if l.get("period") == "full"]
+    other = {"home": "away", "away": "home"}
+
+    spreads = [l for l in full if l.get("type") == "spread" and l.get("team") in sides]
+    rung = _main_rung(spreads)
+    if rung is not None:
+        prices = rung.get("prices") or []
+        yes, no = _best(prices, "yes"), _best(prices, "no")
+        if yes is not None and no is not None:
+            side = sides[rung["team"]]
+            line = float(rung["line"])
+            out[("spread", side)] = Quote(line, yes, fetched_at)
+            out[("spread", other[side])] = Quote(-line, no, fetched_at)
+
+    totals = [l for l in full if l.get("type") == "total"]
+    rung = _main_rung(totals)
+    if rung is not None:
+        prices = rung.get("prices") or []
+        over, under = _best(prices, "yes"), _best(prices, "no")
+        if over is not None and under is not None:
+            line = float(rung["line"])
+            out[("total", "over")] = Quote(line, over, fetched_at)
+            out[("total", "under")] = Quote(line, under, fetched_at)
+
+    for l in full:
+        if l.get("type") != "moneyline":
+            continue
+        yes_team = next((o.get("name") for o in l.get("outcomes") or [] if o.get("side") == "yes"), None)
+        prices = l.get("prices") or []
+        yes, no = _best(prices, "yes"), _best(prices, "no")
+        if yes is None or no is None or yes_team not in sides:
+            continue
+        side = sides[yes_team]
+        out[("ml", side)] = Quote(None, yes, fetched_at)
+        out[("ml", other[side])] = Quote(None, no, fetched_at)
+    return out
+
+
+# ------------------------------------------------------------------------------------------------------------ the pass
+
+def bestbook_pass(engine, contest_id: int, now: datetime, http: Callable | None = None,
+                  api_key: str | None = None) -> dict:
+    """One BestBook price pass over a contest's scheduled games. Returns counts, unmatched games, and per-game errors;
+    one broken game never stops the pass."""
+    res = {"games": 0, "quotes": 0, "unmatched": [], "errors": []}
+    contest = store.contest_by_slug_id(engine, contest_id)
+    league = LEAGUES.get(contest["rules"].sport)
+    if league is None:
+        res["errors"].append({"error": f"no BestBook league for sport {contest['rules'].sport!r}"})
+        return res
+    if http is None:
+        key = api_key if api_key is not None else os.environ.get("BESTBOOK_KEY")
+        if not key:
+            res["errors"].append({"error": "BESTBOOK_KEY not set"})
+            return res
+        http = _default_http(key)
+    try:
+        events = fetch_events(league, http)
+    except Exception as exc:                                     # noqa: BLE001 - a dead feed skips the pass
+        res["errors"].append({"error": f"events fetch: {type(exc).__name__}: {exc}"})
+        return res
+    for game in store.games_of(engine, contest_id):
+        if game.get("status") != "scheduled":
+            continue
+        commence = game["commence_time"]
+        if isinstance(commence, str):
+            commence = parse_ts(commence)
+        if commence <= now:
+            continue                                             # pre-game only, like the ESPN quote rule
+        try:
+            ev = match_event(game, events)
+            if ev is None:
+                res["unmatched"].append({"game_id": game["id"], "away": game.get("away_team"), "home": game.get("home_team")})
+                log.info("bestbook: no event matched contest game %s (%s at %s)", game["id"], game.get("away_team"), game.get("home_team"))
+                continue
+            sides = team_sides(game, ev)
+            if sides is None:
+                res["errors"].append({"game_id": game["id"], "error": "matched event's teams do not orient to the contest game"})
+                continue
+            lines = fetch_lines(str(ev["id"]), http)
+            q = quotes_from_lines(lines, sides, now)
+            if q:
+                store.write_quotes(engine, game["id"], q, now, source="bestbook")
+                res["games"] += 1
+                res["quotes"] += len(q)
+        except Exception as exc:                                 # noqa: BLE001 - one bad game must not stop the pass
+            res["errors"].append({"game_id": game.get("id"), "error": f"{type(exc).__name__}: {exc}"})
+    return res
+
+
+def bestbook_refresh(engine, slug: str, now: datetime, http: Callable | None = None,
+                     api_key: str | None = None) -> dict:
+    """The scheduled-pass entry point, mirroring contest.refresh.refresh: resolve the contest by slug, run one pass."""
+    c = store.contest_by_slug(engine, slug)
+    if c is None:
+        raise ValueError(f"no contest {slug!r}")
+    return bestbook_pass(engine, c["id"], now, http=http, api_key=api_key)
