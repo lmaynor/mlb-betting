@@ -310,3 +310,245 @@ def test_edge_archive_republish_falls_back():
     store.put(arch_key, b'{"v": 2}')  # republished under the same key
     plan2 = IN.validate_and_plan(store, state, _FRAME_DAYS, now)
     assert plan2 == ("fallback", "archive_changed")
+
+
+# ---------------------------------------------------------------------------
+# Archive republication classification (OPS-67 B4 redesign). The board
+# republishes the current/forward archives every ~30 minutes; the guard now
+# classifies the change at the content level. One named test per class:
+# append-only ingest, value-change re-derivation, scored-row removal,
+# malformed archive, and state loss -- plus an end-to-end parity check.
+# ---------------------------------------------------------------------------
+
+import hashlib
+import os
+import tempfile
+
+from ev import res11_shadow as SH
+
+_ARCH_DAY = "2026-12-06"
+_ARCH_KEY = f"EVSweep/nba_props/archive/{_ARCH_DAY}.json"
+_NOW = datetime(2026, 12, 6, 18, 0, tzinfo=timezone.utc)
+
+
+def _arch_row(mu, p_over, player="Test Player", player_norm="test player",
+              line=14.5):
+    return {"stat": "points", "line": line, "p_over_model": p_over,
+            "proj_mean": mu, "commence": "2026-12-06T18:00:00Z",
+            "player_norm": player_norm, "player": player,
+            "team": "BOS", "opp": "MIA", "nba_model": "test"}
+
+
+def _archive_bytes(rows):
+    return json.dumps({"engine": "test-engine", "rows": rows}).encode()
+
+
+def _dists_from_archive(arch_bytes):
+    with tempfile.TemporaryDirectory() as td:
+        os.makedirs(os.path.join(td, "evs", "nhl"), exist_ok=True)
+        SH._write_local(td, f"evs/nba/{_ARCH_DAY}.json", arch_bytes)
+        dists, _meta = S1.build_distributions(td)
+    return dists
+
+
+def _seeded_republish_store(v1_rows=None):
+    """Fake store holding one NBA snapshot, the v1 archive, the v1 dists
+    parquet, and a state whose shard holds the snapshot's rows derived
+    under v1 -- the minimal production-shaped fixture for republication."""
+    store = _FakeStore()
+    if v1_rows is None:
+        v1_rows = {"k1": _arch_row(15.2, 0.52)}
+    arch_v1 = _archive_bytes(v1_rows)
+    store.put(_ARCH_KEY, arch_v1)
+    store.put(_snap_key("props_1230.json"), json.dumps(_payload()).encode())
+    dists = _dists_from_archive(arch_v1)
+    # fixture sanity: every v1 archive row survives the build (the
+    # record-appears fixture passes v1_rows={} and expects zero)
+    assert len(dists) == len(v1_rows)
+    dist = IN._build_dist_dict(dists)
+    ts = IN.snap_ts_of(_FEED, _DAY, "props_1230.json")
+    q, cons, modal, goalie = IN.derive_snapshot("nba", _payload(), dist, ts=ts)
+    assert len(q) == 2
+    fp = {"nba": {_ARCH_DAY: hashlib.sha1(arch_v1).hexdigest()}, "nhl": {}}
+    dfp12 = IN._dist_fp_hash(fp)[:12]
+    dists_key = f"{IN.PREFIX}/dists_{dfp12}.parquet"
+    store.put(dists_key, IN._df_to_bytes(dists))
+    sha8 = IN._fnames_sha8(["props_1230.json"])
+    skey = f"{IN.PREFIX}/shard_nba_{_DAY}_{dfp12}_{sha8}.parquet"
+    store.put(skey, IN._df_to_bytes(q))
+    store.put(IN._sidecar_key(skey, "cons"),
+              IN._df_to_bytes(IN._sidecar_df(cons, IN._CONS_COLS, IN._empty_cons_df)))
+    store.put(IN._sidecar_key(skey, "modal"),
+              IN._df_to_bytes(IN._sidecar_df(modal, IN._MODAL_COLS, IN._empty_modal_df)))
+    store.put(IN._sidecar_key(skey, "goalie"),
+              IN._df_to_bytes(IN._sidecar_df(goalie, IN._GOALIE_COLS, IN._empty_goalie_df)))
+    state = _mk_state(
+        shards={f"{_FEED}|{_DAY}": {"key": skey, "fnames": ["props_1230.json"]}},
+        watermark=ts.isoformat(), dist_fp=fp)
+    state["dists_key"] = dists_key
+    state["snap_counts"] = {"nba": 1, "nhl": 0}
+    return store, state, dists_key
+
+
+def test_republish_append_only_ingested():
+    """Append-only republication: the republished archive adds a
+    distribution record for a player with no scored rows in the frame.
+    No scored row's resolution changes, so the change is ingested and
+    the firing plans normally on the new distributions."""
+    store, state, _dk = _seeded_republish_store()
+    v2 = _archive_bytes({
+        "k1": _arch_row(15.2, 0.52),
+        "k2": _arch_row(10.0, 0.52, player="Other Player",
+                        player_norm="other player", line=9.5),
+    })
+    assert len(_dists_from_archive(v2)) == 2
+    store.put(_ARCH_KEY, v2)
+    plan = IN.validate_and_plan(store, state, _FRAME_DAYS, _NOW)
+    assert isinstance(plan, dict), f"expected a plan, got {plan}"
+    rep = plan["republish"]
+    assert rep is not None and rep["mode"] == "ingest"
+    assert rep["records_added"] == 1 and rep["records_changed"] == 0
+    assert rep["affected_snapshots"] == []
+
+
+def test_republish_value_change_marks_snapshot_for_rederive():
+    """Value republication: the republished archive changes the projection
+    behind a distribution record that scored rows in the frame resolve
+    to. The record persists, so the change is ingestible by re-deriving
+    the affected snapshot -- the plan names it for re-derivation."""
+    store, state, _dk = _seeded_republish_store()
+    v2 = _archive_bytes({"k1": _arch_row(15.9, 0.55)})
+    assert len(_dists_from_archive(v2)) == 1
+    store.put(_ARCH_KEY, v2)
+    plan = IN.validate_and_plan(store, state, _FRAME_DAYS, _NOW)
+    assert isinstance(plan, dict), f"expected a plan, got {plan}"
+    rep = plan["republish"]
+    assert rep is not None and rep["mode"] == "rederive"
+    assert rep["records_changed"] == 1
+    assert rep["affected_snapshots"] == [("nba", _FEED, _DAY, "props_1230.json")]
+
+
+def test_republish_scored_row_removed_falls_back():
+    """Removal republication: the republished archive deletes the
+    projection that scored rows resolve to -- the row is gone from the
+    archive outright, not merely filtered out of the rebuilt
+    distributions. Scored history removed is the fallback class."""
+    store, state, _dk = _seeded_republish_store()
+    store.put(_ARCH_KEY, _archive_bytes({}))
+    plan = IN.validate_and_plan(store, state, _FRAME_DAYS, _NOW)
+    assert plan == ("fallback", "archive_changed")
+
+
+def test_republish_filter_drop_rederived():
+    """Line-move republication (the Dec 7 Tatum case): the projection is
+    still published with the same mean and tip time, but its line moved
+    so the recovered dispersion falls under the plausibility floor and
+    the rebuilt distributions drop the record. The full path drops it
+    too, and re-derivation reproduces that exactly, so the affected
+    snapshot is marked for re-derivation instead of falling back."""
+    store, state, _dk = _seeded_republish_store()
+    v2 = _archive_bytes({"k1": _arch_row(15.2, 0.25, line=16.5)})
+    assert len(_dists_from_archive(v2)) == 0  # dropped by the floor
+    store.put(_ARCH_KEY, v2)
+    plan = IN.validate_and_plan(store, state, _FRAME_DAYS, _NOW)
+    assert isinstance(plan, dict), f"expected a plan, got {plan}"
+    rep = plan["republish"]
+    assert rep is not None and rep["mode"] == "rederive"
+    assert rep["records_removed"] == 1
+    assert rep["affected_snapshots"] == [("nba", _FEED, _DAY, "props_1230.json")]
+
+
+def test_republish_record_appears_rederived():
+    """Appear republication: the frame's scored rows had no distribution
+    under v1 (the archive carried no record for the player); the
+    republication adds the record. The full path would now score the
+    rows with it, so the snapshot is re-derived under the new
+    distributions rather than falling back."""
+    store, state, _dk = _seeded_republish_store(v1_rows={})
+    v2 = _archive_bytes({"k1": _arch_row(15.2, 0.52)})
+    assert len(_dists_from_archive(v2)) == 1
+    store.put(_ARCH_KEY, v2)
+    plan = IN.validate_and_plan(store, state, _FRAME_DAYS, _NOW)
+    assert isinstance(plan, dict), f"expected a plan, got {plan}"
+    rep = plan["republish"]
+    assert rep is not None and rep["mode"] == "rederive"
+    assert rep["records_added"] == 1
+    assert rep["affected_snapshots"] == [("nba", _FEED, _DAY, "props_1230.json")]
+
+
+def test_republish_malformed_archive_falls_back():
+    """Malformed republication: unparseable bytes, or a schema change
+    (rows no longer an object), cannot be classified -- doubt falls back."""
+    store, state, _dk = _seeded_republish_store()
+    store.put(_ARCH_KEY, b"{not json")
+    assert IN.validate_and_plan(store, state, _FRAME_DAYS, _NOW) == \
+        ("fallback", "archive_changed")
+    store2, state2, _dk2 = _seeded_republish_store()
+    store2.put(_ARCH_KEY, json.dumps({"rows": [1, 2, 3]}).encode())
+    assert IN.validate_and_plan(store2, state2, _FRAME_DAYS, _NOW) == \
+        ("fallback", "archive_changed")
+
+
+def test_republish_state_loss_falls_back():
+    """State loss: the republication itself is append-only and safe, but
+    the state's cached distributions object is gone, so there is no old
+    side to compare against. Doubt falls back; nothing is ingested."""
+    store, state, dists_key = _seeded_republish_store()
+    v2 = _archive_bytes({
+        "k1": _arch_row(15.2, 0.52),
+        "k2": _arch_row(10.0, 0.52, player="Other Player",
+                        player_norm="other player", line=9.5),
+    })
+    store.put(_ARCH_KEY, v2)
+    del store.objs[dists_key]
+    plan = IN.validate_and_plan(store, state, _FRAME_DAYS, _NOW)
+    assert plan == ("fallback", "archive_changed")
+
+
+def test_republish_rederive_end_to_end_parity(tmp_path):
+    """End to end: after a value-change republication, the incremental
+    firing re-derives the affected snapshot under the new distributions
+    and its outputs match a full-path firing over the same inputs."""
+    store, state, _dk = _seeded_republish_store()
+    # bank the state blob so run_incremental can load it, and an mpg cache
+    # so neither path needs the 68MB master for this fixture
+    store.put(f"{IN.PREFIX}/state_20261206T173000Z.json.gz",
+              gzip.compress(json.dumps(state, default=SH._json_default).encode()))
+    cache = {"built_at": "2026-12-06T17:00:00Z", "mpg": []}
+    store.put(f"{SH.PREFIX}/state/mpg_cache_2026120617.json.gz",
+              gzip.compress(json.dumps(cache).encode()))
+    v2 = _archive_bytes({"k1": _arch_row(15.9, 0.55)})
+    store.put(_ARCH_KEY, v2)
+
+    summary = IN.run_incremental(store, _NOW)
+    assert summary is not None and "incr_fallback" not in summary
+    assert summary["incr"]["republish"]["mode"] == "rederive"
+    assert summary["incr"]["republish"]["snapshots_rederived"] == 1
+
+    # Reference: the same source bank through the full path (no state ->
+    # SH.run takes the full reprocess, exactly as a production reseed).
+    from ev.novig.shadow_bank import DirStore
+    ref = DirStore(str(tmp_path))
+    for key, data in store.objs.items():
+        if key.startswith((f"{IN.PREFIX}/", f"{SH.PREFIX}/chunks")):
+            continue  # source banks only; the reference builds its own state
+        ref.put(key, data)
+    ref_summary = SH.run(ref, _NOW)
+
+    assert summary["quote_rows"] == ref_summary["quote_rows"] == 2
+    assert summary["candidates_primary_delta"] == \
+        ref_summary["candidates_primary_delta"]
+    assert summary["funnel_primary_delta"] == ref_summary["funnel_primary_delta"]
+    assert summary["banked_new"] == ref_summary["banked_new"]
+
+    # The carried shard now derives under the NEW distribution (mu 15.9),
+    # identical to the full path's reseeded shard.
+    def shard_mu(st):
+        loaded = IN.load_state(st)
+        assert loaded is not None
+        skey = loaded["shards"][f"{_FEED}|{_DAY}"]["key"]
+        return float(IN._bytes_to_df(st.read(skey))["mu"].iloc[0])
+
+    assert shard_mu(store) == shard_mu(ref) == 15.9
+    new_fp = {"nba": {_ARCH_DAY: hashlib.sha1(v2).hexdigest()}, "nhl": {}}
+    assert IN.load_state(store)["dist_fp"] == new_fp

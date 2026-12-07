@@ -10,6 +10,34 @@ Scoring logic (Engine.evaluate, Engine.build_triggers, guards, trigger_rows,
 _bank_and_finalize) is never altered or duplicated; full-path rebuild remains
 the seeder and fallback whenever invariants fail (frame slide, archive change,
 out-of-order/missing snapshot, out-of-order injury report).
+
+ARCHIVE REPUBLICATION (OPS-67 B4 redesign). The board republishes the current
+and forward-day EVSweep archives on a ~30-minute cycle, so a bare fingerprint
+change is the normal case, not an invariant break. When the fingerprint map
+differs, validate_and_plan classifies the change at the content level before
+deciding: it rebuilds the distributions from the republished archives and
+compares, for every quote row already scored into the shards, the distribution
+record that row resolves to under the old and new distribution sets.
+  - No scored row's resolution changes: the republication is ingested; the
+    firing proceeds on the new distributions (they are what the full path
+    would use, and every carried row derives identically under them).
+  - Some scored rows' resolutions change in a way the derivation can
+    absorb -- the record persists with changed values, a record appears
+    where the row had none, or a record drops out of the rebuilt set
+    while the board still publishes the underlying projection (same
+    player/stat/commence): those rows' snapshots are re-derived from
+    their raw payloads under the new distributions and their armed
+    candidates are dropped and re-evaluated, which is exact because
+    Engine.evaluate is a function of the row's own derived columns plus
+    distribution-independent frame context. (The drop-out case is the
+    pipeline's own build filters acting on a republished row -- a moved
+    line can push the recovered dispersion across the plausibility
+    floor; the full path drops the record too, and re-derivation
+    reproduces that exactly.)
+  - Anything else -- a scored row's projection removed from the archives
+    outright, an archive day vanishes, an archive is malformed, the
+    cached distributions cannot be loaded, a shard cannot be read -- is
+    doubt, and doubt falls back to the full reprocess exactly as before.
 """
 
 from __future__ import annotations
@@ -433,6 +461,244 @@ def load_state(store) -> dict | None:
         return None
 
 
+# --------------------------------------------------------------------------- 4b. republication classification
+from collections import namedtuple as _namedtuple
+
+_ResRow = _namedtuple("_ResRow", ["sport", "player_norm", "stat", "ct_day",
+                                  "et_day", "utc_day", "home", "away"])
+_RES_COLS = ["sport", "ts", "player_norm", "stat", "ct_day", "et_day",
+             "utc_day", "home", "away"]
+
+
+def _resolved_value(dist: dict, row) -> tuple | None:
+    """The distribution values a quote row derives from, or None."""
+    rec = _dist_get(dist, row)
+    if rec is None:
+        return None
+    if isinstance(rec, dict):
+        return (rec["mu"], rec["disp"], rec["family"], rec["team_full"])
+    return (rec.mu, rec.disp, rec.family, rec.team_full)
+
+
+def _num_eq(a, b) -> bool:
+    if a is None or b is None:
+        return a is b
+    a_nan = isinstance(a, float) and math.isnan(a)
+    b_nan = isinstance(b, float) and math.isnan(b)
+    if a_nan or b_nan:
+        return a_nan and b_nan
+    return a == b
+
+
+def _values_equal(a: tuple | None, b: tuple | None) -> bool:
+    if a is None or b is None:
+        return a is None and b is None
+    return (_num_eq(a[0], b[0]) and _num_eq(a[1], b[1])
+            and a[2] == b[2] and a[3] == b[3])
+
+
+def _resolved_record(dist: dict, row):
+    """The distribution record a scored row resolves to, or None."""
+    return _dist_get(dist, row)
+
+
+def _record_values(rec) -> tuple | None:
+    if rec is None:
+        return None
+    if isinstance(rec, dict):
+        return (rec["mu"], rec["disp"], rec["family"], rec["team_full"])
+    return (rec.mu, rec.disp, rec.family, rec.team_full)
+
+
+def _record_field(rec, name):
+    if rec is None:
+        return None
+    if isinstance(rec, dict):
+        return rec.get(name)
+    return getattr(rec, name, None)
+
+
+def _raw_archive_identities(archive_bytes: dict, sport: str) -> set:
+    """(player_norm, stat, commence) for every projection row the board
+    currently publishes for a sport, across all archive days in force.
+    Distinguishes a build-filter drop (the row is still published; the
+    pipeline's own filters stopped turning it into a distribution) from
+    a true removal (the projection itself is gone from the archives)."""
+    out: set = set()
+    for _day, data in (archive_bytes.get(sport) or {}).items():
+        try:
+            arch = json.loads(data)
+        except Exception:
+            continue
+        rows_obj = arch.get("rows") if isinstance(arch, dict) else None
+        if not isinstance(rows_obj, dict):
+            continue
+        for r in rows_obj.values():
+            if not isinstance(r, dict):
+                continue
+            pn = r.get("player_norm") or S1.norm_name(r.get("player") or "")
+            if pn and r.get("stat") and r.get("commence"):
+                try:
+                    comm = pd.Timestamp(R.utc(r["commence"]))
+                except Exception:
+                    continue
+                out.add((pn, r["stat"], comm))
+    return out
+
+
+def _dist_record_map(dists: pd.DataFrame) -> dict:
+    """(sport, player_norm, stat, ct_day, et_day, utc_day) -> values, for the
+    republication report's changed-record counts."""
+    out: dict = {}
+    if dists is None or not len(dists):
+        return out
+    for rec in dists.itertuples(index=False):
+        out[(rec.sport, rec.player_norm, rec.stat, rec.ct_day, rec.et_day,
+             rec.utc_day)] = (rec.mu, rec.disp, rec.family, rec.team_full)
+    return out
+
+
+def _classify_republish(store, state: dict, frame_days: list[str],
+                          archive_bytes: dict, new_fp: dict, old_fp: dict):
+    """Classify an archive fingerprint change at the content level.
+
+    Returns ("fallback", "archive_changed") on any doubt, else a dict:
+    {"mode": "ingest"|"rederive", "dists", "dist_meta", "changed_days",
+     "records_added", "records_removed", "records_changed", "rows_checked",
+     "affected_snapshots": [(sport, feed, day, fname), ...]}.
+    Read-only against the store; the caller persists the new distributions.
+    """
+    # An archive day that was fingerprinted into state and is now gone is a
+    # history removal, never an ingestible republication.
+    for sport, _feed in _FEED_ORDER:
+        for day in (old_fp.get(sport) or {}):
+            if day not in (new_fp.get(sport) or {}):
+                return ("fallback", "archive_changed")
+
+    # The state's cached distributions are the "old" side of the comparison;
+    # if they cannot be loaded there is nothing safe to compare against.
+    dists_key = state.get("dists_key")
+    if not dists_key:
+        return ("fallback", "archive_changed")
+    try:
+        old_dists = _bytes_to_df(store.read(dists_key))
+    except Exception:
+        return ("fallback", "archive_changed")
+
+    # Structural check on the changed archives themselves, then rebuild the
+    # distributions from the republished bytes exactly as the full path does.
+    changed_days: list[str] = []
+    for sport, _feed in _FEED_ORDER:
+        old_days = old_fp.get(sport) or {}
+        for day, sha in sorted((new_fp.get(sport) or {}).items()):
+            if old_days.get(day) != sha:
+                changed_days.append(f"{sport}:{day}")
+                try:
+                    arch = json.loads(archive_bytes[sport][day])
+                except Exception:
+                    return ("fallback", "archive_changed")
+                if not isinstance(arch, dict):
+                    return ("fallback", "archive_changed")
+                rows_obj = arch.get("rows")
+                if rows_obj is not None and not isinstance(rows_obj, dict):
+                    return ("fallback", "archive_changed")
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            for sport, _feed in _FEED_ORDER:
+                os.makedirs(os.path.join(td, "evs", sport), exist_ok=True)
+                for day, data in (archive_bytes.get(sport) or {}).items():
+                    SH._write_local(td, f"evs/{sport}/{day}.json", data)
+            new_dists, dist_meta = S1.build_distributions(td)
+    except Exception:
+        return ("fallback", "archive_changed")
+
+    old_map = _dist_record_map(old_dists)
+    new_map = _dist_record_map(new_dists)
+    records_added = sum(1 for k in new_map if k not in old_map)
+    records_removed = sum(1 for k in old_map if k not in new_map)
+    records_changed = sum(1 for k in old_map
+                          if k in new_map and not _values_equal(old_map[k], new_map[k]))
+
+    old_dict = _build_dist_dict(old_dists)
+    new_dict = _build_dist_dict(new_dists)
+
+    # Compare, per scored shard row, the record it resolves to old vs new.
+    # Any difference the derivation can absorb marks the row's snapshot for
+    # re-derivation under the new distributions: changed values on a
+    # persisting record, a record appearing where the row had none, and a
+    # record dropping out of the rebuilt set while the board still
+    # publishes the underlying projection (same player/stat/commence) --
+    # that last class is the pipeline's own build filters acting on a
+    # republished row (a moved line can push the recovered dispersion
+    # across the plausibility floor), which re-derivation reproduces
+    # exactly. A disappearance whose underlying projection is GONE from
+    # the archives is a removal of scored history: fallback, no exceptions.
+    shards_meta = state.get("shards") or {}
+    affected: dict[tuple[str, str, str], tuple[str, str, str, str]] = {}
+    raw_ids: dict[str, set] = {}
+    rows_checked = 0
+    for sport, feed in _FEED_ORDER:
+        for d in frame_days:
+            meta = shards_meta.get(f"{feed}|{d}") or {}
+            skey = meta.get("key")
+            if not skey:
+                continue
+            try:
+                raw = store.read(skey)
+                pruned = pd.read_parquet(io.BytesIO(raw), columns=_RES_COLS)
+            except Exception:
+                return ("fallback", "archive_changed")
+            if not len(pruned):
+                continue
+            fname_by_ts: dict[pd.Timestamp, str] = {}
+            for fn in (meta.get("fnames") or []):
+                fts = snap_ts_of(feed, d, fn)
+                if fts is not None:
+                    fname_by_ts[pd.Timestamp(fts)] = fn
+            uniq = pruned.drop_duplicates(
+                subset=["ts", "sport", "player_norm", "stat", "ct_day",
+                        "et_day", "utc_day", "home", "away"])
+            for rec in uniq.itertuples(index=False):
+                rows_checked += 1
+                row = _ResRow(rec.sport, rec.player_norm, rec.stat, rec.ct_day,
+                              rec.et_day, rec.utc_day, rec.home, rec.away)
+                rec_old = _resolved_record(old_dict, row)
+                rec_new = _resolved_record(new_dict, row)
+                v_old = _record_values(rec_old)
+                v_new = _record_values(rec_new)
+                if _values_equal(v_old, v_new):
+                    continue
+                if v_old is not None and v_new is None:
+                    if sport not in raw_ids:
+                        raw_ids[sport] = _raw_archive_identities(
+                            archive_bytes, sport)
+                    try:
+                        comm = pd.Timestamp(
+                            _record_field(rec_old, "commence"))
+                    except Exception:
+                        comm = None
+                    ident = (row.player_norm, row.stat, comm)
+                    if comm is None or ident not in raw_ids[sport]:
+                        return ("fallback", "archive_changed")
+                ts_pd = pd.Timestamp(rec.ts)
+                fname = fname_by_ts.get(ts_pd)
+                if fname is None:
+                    return ("fallback", "archive_changed")
+                affected[(feed, d, fname)] = (sport, feed, d, fname)
+
+    return {
+        "mode": "rederive" if affected else "ingest",
+        "dists": new_dists,
+        "dist_meta": dist_meta,
+        "changed_days": changed_days,
+        "records_added": records_added,
+        "records_removed": records_removed,
+        "records_changed": records_changed,
+        "rows_checked": rows_checked,
+        "affected_snapshots": [affected[k] for k in sorted(affected)],
+    }
+
+
 # --------------------------------------------------------------------------- 5. validate_and_plan
 def validate_and_plan(store, state: dict, frame_days: list[str], now_utc: datetime):
     """Validate cached incremental state against the current live bucket.
@@ -446,9 +712,11 @@ def validate_and_plan(store, state: dict, frame_days: list[str], now_utc: dateti
     injury_days = _injury_days_for(frame_days)
 
     dist_fp: dict = {}
+    archive_bytes: dict = {}
     mirror_counts: dict = {"read_errors": 0}
     for sport, _feed in _FEED_ORDER:
         arch_fp: dict = {}
+        archive_bytes[sport] = {}
         n_arch = 0
         for day in archive_days:
             try:
@@ -456,12 +724,18 @@ def validate_and_plan(store, state: dict, frame_days: list[str], now_utc: dateti
             except Exception:
                 continue
             arch_fp[day] = hashlib.sha1(data).hexdigest()
+            archive_bytes[sport][day] = data
             n_arch += 1
         dist_fp[sport] = arch_fp
         mirror_counts[f"archives_{sport}"] = n_arch
 
+    republish = None
     if dist_fp != state.get("dist_fp"):
-        return ("fallback", "archive_changed")
+        cls = _classify_republish(store, state, frame_days, archive_bytes,
+                                  dist_fp, state.get("dist_fp") or {})
+        if isinstance(cls, tuple):
+            return cls
+        republish = cls
 
     inj_state = state.get("injuries") or {}
     applied_max = inj_state.get("applied_max")
@@ -531,6 +805,7 @@ def validate_and_plan(store, state: dict, frame_days: list[str], now_utc: dateti
         "dist_fp": dist_fp,
         "dist_fp_hash": _dist_fp_hash(dist_fp),
         "mirror_counts": mirror_counts,
+        "republish": republish,
     }
 
 
@@ -717,6 +992,17 @@ def _load_or_build_dists(store, state: dict, dist_fp_hash: str,
     return dists, dist_meta
 
 
+def _splice_snapshot(df: pd.DataFrame, ts_pd: pd.Timestamp,
+                     new_df: pd.DataFrame, empty_fn) -> pd.DataFrame:
+    """Replace one snapshot's rows (identified by its ts) in a shard frame
+    with freshly derived rows, preserving the frame's other snapshots."""
+    kept = df[df["ts"] != ts_pd] if len(df) else df
+    parts = [p for p in (kept, new_df) if len(p)]
+    if not parts:
+        return empty_fn()
+    return pd.concat(parts, ignore_index=True)
+
+
 # --------------------------------------------------------------------------- 7. run_incremental
 def run_incremental(store, now_utc: datetime, dry_run: bool = False) -> dict | None:
     """Execute one incremental firing from banked state. Returns None if no
@@ -740,8 +1026,22 @@ def run_incremental(store, now_utc: datetime, dry_run: bool = False) -> dict | N
         mpg, mpg_source = SH.load_or_build_mpg(store, td, now_utc,
                                                allow_cache_write=not dry_run)
 
-    dists, dist_meta = _load_or_build_dists(
-        store, state, plan["dist_fp_hash"], _archive_days_for(frame_days), dry_run)
+    republish = plan.get("republish")
+    if republish is not None:
+        # The classification already rebuilt the distributions from the
+        # republished archives; persist them under the new fingerprint's key
+        # so the state's dists_key (written below) resolves, then use them.
+        dists, dist_meta = republish["dists"], republish["dist_meta"]
+        if not dry_run:
+            try:
+                store.write_new(
+                    f"{PREFIX}/dists_{plan['dist_fp_hash'][:12]}.parquet",
+                    _df_to_bytes(dists))
+            except Exception:
+                pass
+    else:
+        dists, dist_meta = _load_or_build_dists(
+            store, state, plan["dist_fp_hash"], _archive_days_for(frame_days), dry_run)
     dist_dict = _build_dist_dict(dists)
 
     # Load existing shards (quotes + sidecars) into memory
@@ -769,6 +1069,44 @@ def run_incremental(store, now_utc: datetime, dry_run: bool = False) -> dict | N
                 shard_modal[(feed, d)] = _empty_modal_df()
                 shard_goalie[(feed, d)] = _empty_goalie_df()
 
+    # Republication re-derivation: snapshots whose scored rows' distribution
+    # VALUES changed are re-derived from their raw payloads under the new
+    # distributions and spliced into their shards; their armed candidates
+    # are dropped below and re-evaluated with the new snapshots' rows.
+    touched_shards: set[tuple[str, str]] = set()
+    rederived_parts: list[pd.DataFrame] = []
+    affected_keys: set[tuple[str, pd.Timestamp]] = set()
+    if republish is not None and republish["mode"] == "rederive":
+        for sport, feed, d, fname in republish["affected_snapshots"]:
+            ts = snap_ts_of(feed, d, fname)
+            if ts is None:
+                return {"incr_fallback": "archive_changed"}
+            try:
+                payload = json.loads(store.read(f"OddsAccum/{feed}/raw/{d}/{fname}"))
+            except Exception:
+                return {"incr_fallback": "archive_changed"}
+            rdf, rcons, rmodal, rgoalie = derive_snapshot(
+                sport, payload, dist_dict, ts=ts)
+            ts_pd = pd.Timestamp(ts)
+            key_pair = (feed, d)
+            shard_q[key_pair] = _splice_snapshot(
+                shard_q[key_pair], ts_pd, rdf, _empty_quote_df)
+            shard_cons[key_pair] = _splice_snapshot(
+                shard_cons[key_pair], ts_pd,
+                _sidecar_df(rcons, _CONS_COLS, _empty_cons_df), _empty_cons_df)
+            shard_modal[key_pair] = _splice_snapshot(
+                shard_modal[key_pair], ts_pd,
+                _sidecar_df(rmodal, _MODAL_COLS, _empty_modal_df), _empty_modal_df)
+            shard_goalie[key_pair] = _splice_snapshot(
+                shard_goalie[key_pair], ts_pd,
+                _sidecar_df(rgoalie, _GOALIE_COLS, _empty_goalie_df), _empty_goalie_df)
+            touched_shards.add(key_pair)
+            if len(rdf):
+                rederived_parts.append(rdf)
+            affected_keys.add((sport, ts_pd))
+    rederived_q = (pd.concat(rederived_parts, ignore_index=True)
+                   if rederived_parts else _empty_quote_df())
+
     # Merge new injury reports into state
     inj_state = state.setdefault("injuries", {
         "applied_max": None, "applied_files": [],
@@ -784,7 +1122,6 @@ def run_incremental(store, now_utc: datetime, dry_run: bool = False) -> dict | N
     # Ingest new snapshots in build_quotes order (nba -> nhl, days asc, fnames asc)
     shard_accum: dict = {}
     new_q_parts: list[pd.DataFrame] = []
-    touched_shards: set[tuple[str, str]] = set()
     for sport, feed, d, fname in plan["new_snapshots"]:
         snap_df = ingest_snapshot_into_state(
             store, state, feed, d, fname, dist_dict, dists, shard_accum=shard_accum)
@@ -860,12 +1197,21 @@ def run_incremental(store, now_utc: datetime, dry_run: bool = False) -> dict | N
 
     armed_key = state.get("armed_key")
     state_armed = _bytes_to_df(store.read(armed_key)) if armed_key else _empty_cand_df()
+    if affected_keys and len(state_armed):
+        # Candidates scored from re-derived snapshots under the old
+        # distributions are stale; they are re-evaluated below from the
+        # re-derived rows and must not survive alongside their replacements.
+        keep = [(sp, pd.Timestamp(t)) not in affected_keys
+                for sp, t in zip(state_armed["sport"], state_armed["ts"])]
+        state_armed = state_armed[keep].reset_index(drop=True)
 
     if len(full_q):
         eng = build_engine(full_q, full_cons, full_modal, full_goalie, state, dists, mpg)
         cand_new = pd.DataFrame()
-        if len(new_q):
-            eng.q = new_q
+        eval_parts = [p for p in (new_q, rederived_q) if len(p)]
+        if eval_parts:
+            eng.q = (pd.concat(eval_parts, ignore_index=True)
+                     if len(eval_parts) > 1 else eval_parts[0])
             cand_new = eng.evaluate()
             eng.q = full_q
 
@@ -904,7 +1250,7 @@ def run_incremental(store, now_utc: datetime, dry_run: bool = False) -> dict | N
 
     state_key = f"{PREFIX}/state_{run_id}.json.gz"
     if not dry_run:
-        if armed_key is None or len(new_q_parts):
+        if armed_key is None or len(new_q_parts) or len(rederived_parts):
             armed_bytes = _df_to_bytes(armed_all)
             armed_sha8 = hashlib.sha1(armed_bytes).hexdigest()[:8]
             armed_key = f"{PREFIX}/armed_{run_id}_{armed_sha8}.parquet"
@@ -937,6 +1283,17 @@ def run_incremental(store, now_utc: datetime, dry_run: bool = False) -> dict | N
         "new_quote_rows": int(len(new_q)),
         "state_key": state_key if not dry_run else None,
     }
+    if republish is not None:
+        summary["incr"]["republish"] = {
+            "mode": republish["mode"],
+            "changed_days": republish["changed_days"],
+            "records_added": republish["records_added"],
+            "records_removed": republish["records_removed"],
+            "records_changed": republish["records_changed"],
+            "rows_checked": republish["rows_checked"],
+            "snapshots_rederived": len(republish["affected_snapshots"]),
+            "rows_rederived": int(len(rederived_q)),
+        }
     if not dry_run:
         store.write_new(f"{SH.PREFIX}/runs/{run_id}.json",
                         json.dumps(summary, indent=1, default=SH._json_default).encode())
