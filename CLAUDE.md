@@ -54,14 +54,14 @@ Rules:
 - Never state that something is merged, pushed, or deployed from memory. Check it: `gh pr view`, `git branch -r --contains <sha>`, `gcloud run ... describe`.
 
 **Before a PR.**
-- Run tests. For Cloud Run changes, the deploy script runs them: `./deploy/deploy_service.sh`.
+- Run tests.
 - PR body: what changed, what is deliberately NOT in it, deploy impact (undeployed, shadow-only, or OFF by default), and the test evidence.
 
 **What merging does.**
 - Pushing to `main` auto-deploys `beezy-vip` to Vercel. Treat a merge to `main` as a frontend deploy.
 - Vercel comments on every push to `main`. That is expected noise. Do not investigate those comments as failures unless the Vercel deployment status is an error.
 - The main Cloud Run service is deployed only through `deploy/deploy_service.sh`, never a bare `gcloud builds submit`, and only after the user approves.
-- Jobs and schedulers go through their `deploy/setup_*.sh` script. A job image is built as the FEEDS image only, with `gcloud builds submit --config=cloudbuild.yaml --substitutions=_IMAGE=<feeds image>` (use `_TAG` to avoid moving `:latest`). Never run `deploy/build_all_images.sh`: it retags prod `:latest` for other images.
+- Jobs and schedulers go through their `deploy/setup_*.sh` script. Never run `deploy/build_all_images.sh`: it retags prod `:latest` for other images.
 - Every new Cloud Run job needs `roles/run.invoker` bound for its scheduler's service account before the scheduler is created (this has broken three times). Check it after every job deploy.
 - Do not enable auto-merge unless asked.
 
@@ -79,8 +79,8 @@ Rules:
 - Engine or model changes need held-out walk-forward evidence before they touch serving. CLV against the close is the go/no-go, not ROI.
 - Label new outputs UNVALIDATED until there is forward evidence. A null or negative result is a valid deliverable: write it up in `docs/analysis/` and leave the feature OFF. Never claim an edge without forward CLV and a stated sample size.
 - If a gate or threshold is chosen after looking at results, say how many variants were tried and apply a multiple-testing penalty. Fix thresholds on a dev split, then score held-out data once.
-- New behaviour ships OFF behind an env flag unless the PR shows it is safe on. A kill switch must accept `0`, `false`, `off` and `no`.
-- Nothing places a real-money order. Execution code stays shadow or paper until a slice clears its forward-CLV gate (Novig: n >= 250 settled bets, positive mean, CI lower bound above zero) and the user turns it on in chat. Do not loosen risk caps outside demo.
+- New behaviour ships OFF behind an env flag unless the PR shows it is safe on.
+- Nothing places a real-money order. Execution code stays shadow or paper until a slice clears its forward-CLV gate and the user turns it on in chat. Do not loosen risk caps outside demo.
 - A new scraped source needs a recorded ToS or permission check (in CONTEXT.md) before it is built. Ruled out so far: 4codds, MoneyPuck / Natural Stat Trick / Evolving-Hockey (commercial-use terms). Keep to one polite request per refresh and cache.
 
 ## Code and test conventions
