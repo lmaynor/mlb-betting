@@ -66,7 +66,7 @@ describe('projections CDN cache (middleware)', () => {
     '/ev/projections?tier=STRONG',
     '/ev/projections?date=2026-11-05&game=nba:2026-11-18:BOS@DEN',
     '/ev/projections/',
-    '/ev',
+    '/ev/odds',
     '/ev/candidates',
   ])('does not cache %s', async (path) => {
     expect(await cacheControl(path)).not.toContain('s-maxage')

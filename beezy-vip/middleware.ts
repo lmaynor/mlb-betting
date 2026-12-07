@@ -183,10 +183,34 @@ function withGamesCdnCache(req: NextRequest, res: NextResponse): NextResponse {
   return res
 }
 
+// The bare addresses of the three remaining force-dynamic board pages get the same brief edge cache under
+// the same hard conditions (OPS-66, the Dec 8, 2026 free-tier deadline round): /ev (the odds screen: four
+// sports' boards cut and shipped in the initial render), /edge (the cockpit: predictions, slate, enrichment
+// and boards in one render) and /picks/games (the game picks board). Each page reads searchParams only for
+// query-carrying variants -- /ev redirects ?view=game_lines, /edge seeds its inspector from ?sport=/?prop=,
+// /picks/games filters through its board component -- so the no-query-string requirement keeps every one of
+// those variants unshared, exactly as withBoardCdnCache treats the picks boards. While tier gating is off
+// the anonymous render is identical for every viewer (the access cuts short-circuit or key off the viewer,
+// and a request carrying a Clerk session cookie is never served the shared copy), and the rule switches
+// itself off the moment tier enforcement turns on. The client pollers refresh the data through the /api
+// proxy routes afterwards, which stay per-viewer private and are NOT covered here. Both headers, for the
+// same reason as the other three rules: the force-dynamic render overwrites Cache-Control with a private
+// value, while Vercel's edge CDN obeys CDN-Cache-Control.
+const TERMINAL_CACHE_PATHS = new Set(['/ev', '/edge', '/picks/games'])
+
+function withTerminalCdnCache(req: NextRequest, res: NextResponse): NextResponse {
+  if (req.method !== 'GET' || gatingOn() || req.nextUrl.search) return res
+  if (!TERMINAL_CACHE_PATHS.has(req.nextUrl.pathname)) return res
+  if (req.cookies.get('__session')) return res
+  res.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300')
+  res.headers.set('CDN-Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300')
+  return res
+}
+
 // AUTH_DISABLED (lib/auth-mode.ts): no Clerk at all, geo-blocking still applies. Only the chosen branch is evaluated, so
 // clerkMiddleware() is never constructed when it is off.
 export default AUTH_DISABLED
-  ? (req: NextRequest) => geoRedirect(req) ?? withGamesCdnCache(req, withProjectionsCdnCache(req, withBoardCdnCache(req, NextResponse.next())))
+  ? (req: NextRequest) => geoRedirect(req) ?? withTerminalCdnCache(req, withGamesCdnCache(req, withProjectionsCdnCache(req, withBoardCdnCache(req, NextResponse.next()))))
   : clerkMiddleware(async (auth, req) => {
       const geo = geoRedirect(req)
       if (geo) return geo
@@ -208,7 +232,7 @@ export default AUTH_DISABLED
         }
       }
 
-      return withGamesCdnCache(req, withProjectionsCdnCache(req, withBoardCdnCache(req, NextResponse.next())))
+      return withTerminalCdnCache(req, withGamesCdnCache(req, withProjectionsCdnCache(req, withBoardCdnCache(req, NextResponse.next()))))
     })
 
 export const config = {

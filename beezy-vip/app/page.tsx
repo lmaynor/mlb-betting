@@ -10,7 +10,7 @@ import { PricingSummary } from '@/components/landing/pricing-summary'
 import { DiscordFollowCTA } from '@/components/landing/discord-follow-cta'
 import { getLedgerSummary } from '@/lib/ledger-summary'
 
-export const revalidate = 300
+export const revalidate = 1800 // OPS-66: lengthened from 300s; the data behind this page changes on a 30-minute-or-slower cadence, and every regeneration is a billed ISR write + origin render
 
 export const metadata: Metadata = {
   title: { absolute: 'beezy.fyi \u2014 Quantitative Sports Betting Analytics & +EV Scanner' },
