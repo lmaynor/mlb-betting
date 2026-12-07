@@ -15,6 +15,8 @@ every NEW trigger to
     RES11/shadow/runs/{run_id}.json                  (per-firing summary)
     RES11/shadow/finalized/{ET day}.jsonl.gz         (closes + fill linkage)
     RES11/shadow/state/mpg_cache_{hour}.json.gz      (derived G2 input cache)
+    RES11/shadow/state/qcache/{feed}/{day}-{sha12}.pkl.gz  (derived quote cache)
+    RES11/shadow/state/incr_{run_id}.json            (incremental firing state)
 
 G6 (stale opener) is a HARD VETO in shadow, per the ruling (it was flag-only
 in the Stage 1 replay): a trigger whose G6 flag evaluates True is banked
@@ -84,6 +86,7 @@ import gzip
 import hashlib
 import json
 import os
+import pickle
 import sys
 import tempfile
 import time
@@ -431,23 +434,522 @@ def finalize_day(store, eng, banked_rows: list, et_day: str, run_id: str,
     return key
 
 
-# --------------------------------------------------------------------------- one firing
-def run(store, now_utc: datetime, dry_run: bool = False) -> dict:
-    t_start = time.time()
-    run_id = now_utc.strftime("%Y%m%dT%H%M%SZ")
-    et_today = now_utc.astimezone(_ET).date()
-    day = timedelta(days=1)
-    frame_days = [(et_today - 5 * day + i * day).isoformat() for i in range(6)]
-    # Archives span the whole snapshot frame (plus 2 days forward): the
-    # engine's distribution day-fallback (ct -> et -> utc) will match a quote
-    # to the NEXT game's distribution if the true one is absent, so every
-    # game whose snapshots are in frame must have its archive in the set.
-    archive_days = [(et_today - 5 * day + i * day).isoformat() for i in range(8)]
-    # Injury folders span the frame's game days plus one: the injury book is
-    # keyed by GAME date, so a game in frame whose folder slid out would
-    # silently lose its G2 veto (verified in testing: 4 phantom triggers).
-    injury_days = [(et_today - 5 * day + i * day).isoformat() for i in range(7)]
+# --------------------------------------------------------------------------- incremental state & quote cache
+INCR_STATE_KIND = "res11_incr_state_v1"
 
+
+class _IncrFallback(Exception):
+    """Signal that incremental state or cache cannot be trusted; fall back to full."""
+
+
+def _mpg_fingerprint(mpg: dict) -> str:
+    """Deterministic sha1 fingerprint of the (player_norm, game_date) -> mpg table."""
+    rows = sorted([pn, day, v] for (pn, day), v in mpg.items())
+    return hashlib.sha1(json.dumps(rows, default=str).encode()).hexdigest()
+
+
+def _qcache_key(feed: str, day: str, files_sorted: list[str]) -> str:
+    sha12 = hashlib.sha1("\n".join(files_sorted).encode()).hexdigest()[:12]
+    return f"{PREFIX}/state/qcache/{feed}/{day}-{sha12}.pkl.gz"
+
+
+def _parse_single_snapshot(feed: str, day: str, fname: str, *,
+                           src_path: str | None = None,
+                           raw_bytes: bytes | None = None) -> pd.DataFrame:
+    """Parse one OddsAccum snapshot via a one-file mini mirror so each DataFrame
+    is identical to S1.build_quotes output (including empty sibling feed dir)."""
+    with tempfile.TemporaryDirectory() as mini:
+        for f in FEEDS.values():
+            os.makedirs(os.path.join(mini, "oddsaccum", f"{f}_raw"), exist_ok=True)
+        day_dir = os.path.join(mini, "oddsaccum", f"{feed}_raw", day)
+        os.makedirs(day_dir, exist_ok=True)
+        dst = os.path.join(day_dir, fname)
+        if src_path is not None:
+            os.symlink(src_path, dst)
+        elif raw_bytes is not None:
+            with open(dst, "wb") as fh:
+                fh.write(raw_bytes)
+        else:
+            raise ValueError("either src_path or raw_bytes must be provided")
+        df, _ = S1.build_quotes(mini)
+        return df
+
+
+def _write_qcache(store, feed: str, day: str, files_sorted: list[str],
+                  by_file: dict) -> str:
+    key = _qcache_key(feed, day, files_sorted)
+    payload = {"files": files_sorted, "by_file": by_file}
+    blob = gzip.compress(pickle.dumps(payload, protocol=pickle.HIGHEST_PROTOCOL))
+    store.write_new(key, blob)
+    return key
+
+
+def _load_qcache(store, key: str, expected_files: list[str]) -> dict:
+    """Read and validate one (feed, day) qcache object; raise _IncrFallback on mismatch."""
+    try:
+        payload = pickle.loads(gzip.decompress(store.read(key)))
+    except Exception as exc:
+        raise _IncrFallback(f"qcache read failed for {key}: {exc}") from exc
+    if not isinstance(payload, dict):
+        raise _IncrFallback(f"qcache payload not dict for {key}")
+    files = payload.get("files")
+    by_file = payload.get("by_file")
+    if (not isinstance(files, list) or not isinstance(by_file, dict)
+            or files != expected_files or set(files) != set(by_file.keys())):
+        raise _IncrFallback(f"qcache file list mismatch for {key}")
+    for df in by_file.values():
+        if not isinstance(df, pd.DataFrame):
+            raise _IncrFallback(f"qcache entry not DataFrame for {key}")
+        if len(df) and ("sport" not in df.columns or "event_id" not in df.columns):
+            raise _IncrFallback(f"qcache DataFrame missing key columns for {key}")
+    return by_file
+
+
+def _load_incr_state(store, et_today, frame_days: list[str]) -> dict | None:
+    """Load the latest incremental state object and validate its schema and window."""
+    try:
+        keys = [k for k in store.list(f"{PREFIX}/state/") if "/incr_" in k]
+        if not keys:
+            return None
+        state = json.loads(store.read(max(keys)))
+    except Exception:
+        return None
+    if not isinstance(state, dict):
+        return None
+    if state.get("kind") != INCR_STATE_KIND:
+        return None
+    if state.get("et_today") != et_today.isoformat():
+        return None
+    if state.get("frame_days") != frame_days:
+        return None
+    snap_files = state.get("snapshot_files")
+    qcache_keys = state.get("qcache_keys")
+    inj_files = state.get("injury_files")
+    arch_sha = state.get("archive_sha")
+    mpg_fp = state.get("mpg_fp")
+    if (not isinstance(snap_files, dict) or not isinstance(qcache_keys, dict)
+            or not isinstance(inj_files, list) or not isinstance(arch_sha, dict)
+            or not isinstance(mpg_fp, str)):
+        return None
+    if not all(isinstance(k, str) for k in inj_files):
+        return None
+    if not all(isinstance(k, str) and isinstance(v, str) for k, v in arch_sha.items()):
+        return None
+    for feed in FEEDS.values():
+        sf_feed = snap_files.get(feed)
+        qk_feed = qcache_keys.get(feed)
+        if not isinstance(sf_feed, dict) or not isinstance(qk_feed, dict):
+            return None
+        for day in frame_days:
+            files = sf_feed.get(day)
+            qkey = qk_feed.get(day)
+            if (not isinstance(files, list) or not all(isinstance(f, str) for f in files)
+                    or files != sorted(files) or not isinstance(qkey, str) or not qkey):
+                return None
+    return state
+
+
+def _write_incr_state(store, run_id: str, et_today, frame_days: list[str],
+                      snapshot_files: dict, qcache_keys: dict,
+                      injury_files: list[str], archive_sha: dict,
+                      mpg_fp: str) -> str:
+    state = {
+        "kind": INCR_STATE_KIND,
+        "run_id": run_id,
+        "et_today": et_today.isoformat(),
+        "frame_days": frame_days,
+        "snapshot_files": snapshot_files,
+        "qcache_keys": qcache_keys,
+        "injury_files": sorted(injury_files),
+        "archive_sha": archive_sha,
+        "mpg_fp": mpg_fp,
+    }
+    key = f"{PREFIX}/state/incr_{run_id}.json"
+    store.write_new(key, json.dumps(state, indent=1, sort_keys=True).encode())
+    return key
+
+
+def _populate_state_from_mirror(store, root: str, run_id: str, et_today,
+                                frame_days: list[str], archive_days: list[str],
+                                injury_days: list[str], mpg: dict) -> None:
+    """Populate qcache for every (feed, day) from an already-downloaded mirror
+    directory (no re-downloads) and write the incremental state."""
+    snapshot_files: dict = {}
+    qcache_keys: dict = {}
+    for feed in FEEDS.values():
+        snapshot_files[feed] = {}
+        qcache_keys[feed] = {}
+        for day in sorted(frame_days):
+            day_dir = os.path.join(root, "oddsaccum", f"{feed}_raw", day)
+            if os.path.isdir(day_dir):
+                files = sorted(
+                    f for f in os.listdir(day_dir)
+                    if f.startswith("props_") and f.endswith(".json")
+                )
+            else:
+                files = []
+            by_file = {
+                fname: _parse_single_snapshot(
+                    feed, day, fname, src_path=os.path.join(day_dir, fname)
+                )
+                for fname in files
+            }
+            qkey = _write_qcache(store, feed, day, files, by_file)
+            snapshot_files[feed][day] = files
+            qcache_keys[feed][day] = qkey
+
+    archive_sha: dict = {}
+    for sport in FEEDS:
+        for day in archive_days:
+            arch_path = os.path.join(root, "evs", sport, f"{day}.json")
+            if os.path.exists(arch_path):
+                with open(arch_path, "rb") as fh:
+                    archive_sha[f"EVSweep/{sport}_props/archive/{day}.json"] = (
+                        hashlib.sha1(fh.read()).hexdigest()
+                    )
+
+    injury_files: list[str] = []
+    for day in injury_days:
+        inj_dir = os.path.join(root, "injuries", day)
+        if os.path.isdir(inj_dir):
+            for fname in sorted(os.listdir(inj_dir)):
+                if fname.startswith("report_") and fname.endswith(".csv"):
+                    injury_files.append(f"NBA/injuries/official/{day}/{fname}")
+    injury_files.sort()
+
+    _write_incr_state(
+        store, run_id, et_today, frame_days, snapshot_files, qcache_keys,
+        injury_files, archive_sha, _mpg_fingerprint(mpg),
+    )
+
+
+def _needs_finalize(store, banked_rows: list, et_day: str, now_utc: datetime) -> bool:
+    """Pre-check matching finalize_day's gates so incremental runs avoid building
+    a full Engine when there is nothing ready to finalize."""
+    key = f"{PREFIX}/finalized/{et_day}.jsonl.gz"
+    if store.list(key):
+        return False
+    trig = [r for r in banked_rows
+            if r["et_day"] == et_day and r["disposition"] == "trigger"]
+    if not trig:
+        return False
+    if any(datetime.fromisoformat(r["commence"]) >= now_utc - timedelta(minutes=15)
+           for r in trig):
+        return False
+    return True
+
+
+def _score_and_bank(store, quotes_df: pd.DataFrame, dists: pd.DataFrame,
+                    mpg: dict, injuries, banked_keys: set, banked_rows: list,
+                    run_id: str, now_utc: datetime, dry_run: bool):
+    """Run S1.Engine on quotes_df, dedup against banked triggers, and write chunk."""
+    rows, new_rows, chunk_key = [], [], None
+    funnel, n_cand_primary, n_suppressed = {}, 0, 0
+    eng = S1.Engine(quotes_df, dists, {}, mpg, {}, injuries)
+    cand = eng.evaluate()
+    dser = eng.delta_series()
+    if len(cand):
+        trig = eng.build_triggers(cand, dser, DELTA, VARIANT)
+        rows = trigger_rows(eng, trig, run_id, now_utc)
+        sub = cand[cand["delta"] >= DELTA]
+        n_cand_primary = int(len(sub))
+        for i, stage in enumerate(S1.Engine.FUNNEL_STAGES):
+            funnel[stage] = int((sub["stage_reached"] >= i).sum())
+    banked_base: dict = {}
+    for r in banked_rows:
+        banked_base.setdefault(base_key(r), []).append(r)
+    for r in rows:
+        if natural_key(r) in banked_keys:
+            continue
+        if any(same_episode(dser, r, p)
+               for p in banked_base.get(base_key(r), [])):
+            n_suppressed += 1
+            continue
+        new_rows.append(r)
+    if new_rows and not dry_run:
+        chunk_key = write_chunk(store, new_rows, run_id)
+    return eng, rows, new_rows, chunk_key, funnel, n_cand_primary, n_suppressed
+
+
+def _try_prepare_incremental(store, et_today, frame_days: list[str],
+                             archive_days: list[str], injury_days: list[str]) -> dict | None:
+    """Validate incremental state, list inputs, update quotes from qcache, and
+    return the prepared context. Any state/cache error or inconsistency returns
+    None so the caller falls back to the full path before anything is banked."""
+    try:
+        state = _load_incr_state(store, et_today, frame_days)
+        if state is None:
+            return None
+
+        # List snapshot files per (feed, day) and injury files for injury_days.
+        snapshot_files_now: dict = {}
+        for feed in FEEDS.values():
+            snapshot_files_now[feed] = {}
+            for day in sorted(frame_days):
+                files = []
+                for key in store.list(f"OddsAccum/{feed}/raw/{day}/"):
+                    name = key.rsplit("/", 1)[-1]
+                    if name.startswith("props_") and name.endswith(".json"):
+                        files.append(name)
+                snapshot_files_now[feed][day] = sorted(files)
+
+        injury_files_now: list[str] = []
+        for day in injury_days:
+            for key in store.list(f"NBA/injuries/official/{day}/"):
+                name = key.rsplit("/", 1)[-1]
+                if name.startswith("report_") and name.endswith(".csv"):
+                    injury_files_now.append(key)
+        injury_files_now.sort()
+
+        # Read and hash archives; an existing archive changing sha invalidates incremental.
+        archive_bytes: dict = {}
+        archive_sha_now: dict = {}
+        for sport in FEEDS:
+            for day in archive_days:
+                key = f"EVSweep/{sport}_props/archive/{day}.json"
+                try:
+                    data = store.read(key)
+                except Exception:
+                    continue
+                archive_bytes[(sport, day)] = data
+                archive_sha_now[key] = hashlib.sha1(data).hexdigest()
+
+        for key, prev_sha in state["archive_sha"].items():
+            if archive_sha_now.get(key) != prev_sha:
+                raise _IncrFallback(f"archive sha changed or missing: {key}")
+
+        # Assemble quotes frame from qcache + parse only new snapshot files.
+        affected_events: set = set()
+        new_snapshot_files: dict = {}
+        new_qcache_keys: dict = {}
+        pending_qcaches: list = []
+        quote_parts: list = []
+        n_new_files = 0
+        n_removed_files = 0
+
+        for feed in FEEDS.values():
+            new_snapshot_files[feed] = {}
+            new_qcache_keys[feed] = {}
+            for day in sorted(frame_days):
+                cached_files = state["snapshot_files"][feed][day]
+                by_file = dict(_load_qcache(store, state["qcache_keys"][feed][day],
+                                            cached_files))
+                files_now = snapshot_files_now[feed][day]
+                cached_set = set(cached_files)
+                now_set = set(files_now)
+                removed_files = sorted(cached_set - now_set)
+                new_files = sorted(now_set - cached_set)
+
+                for fname in removed_files:
+                    df_rem = by_file.pop(fname)
+                    if len(df_rem):
+                        affected_events.update(zip(df_rem["sport"], df_rem["event_id"]))
+                    n_removed_files += 1
+
+                for fname in new_files:
+                    raw = store.read(f"OddsAccum/{feed}/raw/{day}/{fname}")
+                    df_new = _parse_single_snapshot(feed, day, fname, raw_bytes=raw)
+                    if len(df_new):
+                        affected_events.update(zip(df_new["sport"], df_new["event_id"]))
+                    by_file[fname] = df_new
+                    n_new_files += 1
+
+                if new_files or removed_files:
+                    files_sorted = sorted(by_file.keys())
+                    qkey = _qcache_key(feed, day, files_sorted)
+                    pending_qcaches.append((feed, day, files_sorted, by_file))
+                    new_snapshot_files[feed][day] = files_sorted
+                    new_qcache_keys[feed][day] = qkey
+                else:
+                    new_snapshot_files[feed][day] = cached_files
+                    new_qcache_keys[feed][day] = state["qcache_keys"][feed][day]
+
+                for fname in new_snapshot_files[feed][day]:
+                    df = by_file[fname]
+                    if len(df):
+                        quote_parts.append(df)
+
+        quotes = pd.concat(quote_parts, ignore_index=True) if quote_parts else pd.DataFrame()
+        return {
+            "state": state,
+            "archive_bytes": archive_bytes,
+            "archive_sha_now": archive_sha_now,
+            "injury_files_now": injury_files_now,
+            "quotes": quotes,
+            "affected_events": affected_events,
+            "new_snapshot_files": new_snapshot_files,
+            "new_qcache_keys": new_qcache_keys,
+            "pending_qcaches": pending_qcaches,
+            "n_new_files": n_new_files,
+            "n_removed_files": n_removed_files,
+        }
+    except Exception:
+        return None
+
+
+def _build_incremental_mirror(store, root: str, archive_days: list[str],
+                              archive_bytes: dict,
+                              injury_files_now: list[str]) -> tuple[dict, list[str]]:
+    """Build mirror for archives and injuries without downloading snapshot files."""
+    counts: dict = {"read_errors": 0}
+    for sport, feed in FEEDS.items():
+        counts[f"snapshots_{sport}"] = 0
+        os.makedirs(os.path.join(root, "oddsaccum", f"{feed}_raw"), exist_ok=True)
+        n_arch = 0
+        for day in archive_days:
+            data = archive_bytes.get((sport, day))
+            if data is not None:
+                _write_local(root, f"evs/{sport}/{day}.json", data)
+                n_arch += 1
+        counts[f"archives_{sport}"] = n_arch
+        os.makedirs(os.path.join(root, "evs", sport), exist_ok=True)
+
+    n_inj = 0
+    injury_files_written: list[str] = []
+    for key in injury_files_now:
+        _, _, _, day, name = key.split("/", 4)
+        try:
+            _write_local(root, f"injuries/{day}/{name}", store.read(key))
+            n_inj += 1
+            injury_files_written.append(key)
+        except Exception:
+            counts["read_errors"] += 1
+    counts["injury_reports"] = n_inj
+    os.makedirs(os.path.join(root, "injuries"), exist_ok=True)
+    os.makedirs(os.path.join(root, "masters"), exist_ok=True)
+    return counts, sorted(injury_files_written)
+
+
+def _run_incremental(store, ctx: dict, run_id: str, now_utc: datetime, et_today,
+                     frame_days: list[str], archive_days: list[str],
+                     t_start: float) -> dict:
+    """Execute the incremental scoring path using pre-validated qcache quotes."""
+    state = ctx["state"]
+    quotes = ctx["quotes"]
+    affected_events = set(ctx["affected_events"])
+    day = timedelta(days=1)
+
+    with tempfile.TemporaryDirectory() as td:
+        counts, injury_files_written = _build_incremental_mirror(
+            store, td, archive_days, ctx["archive_bytes"], ctx["injury_files_now"]
+        )
+        mpg, mpg_source = load_or_build_mpg(store, td, now_utc, allow_cache_write=True)
+        mpg_fp = _mpg_fingerprint(mpg)
+        dists, dist_meta = S1.build_distributions(td)
+        injuries = S1.InjuryBook(td)
+
+    # Invalidations from newly arrived injuries, new archive days, or changed mpg.
+    if len(quotes):
+        added_inj_days = {
+            k.rsplit("/", 2)[-2]
+            for k in (set(injury_files_written) - set(state["injury_files"]))
+        }
+        if added_inj_days:
+            mask = (quotes["sport"] == "nba") & quotes["et_day"].isin(added_inj_days)
+            affected_events.update(
+                zip(quotes.loc[mask, "sport"], quotes.loc[mask, "event_id"])
+            )
+
+        new_arch_keys = set(ctx["archive_sha_now"].keys()) - set(state["archive_sha"].keys())
+        new_arch_days = {
+            k.rsplit("/", 1)[-1].removesuffix(".json") for k in new_arch_keys
+        }
+        if new_arch_days:
+            mask = (
+                quotes["ct_day"].isin(new_arch_days)
+                | quotes["et_day"].isin(new_arch_days)
+                | quotes["utc_day"].isin(new_arch_days)
+            )
+            affected_events.update(
+                zip(quotes.loc[mask, "sport"], quotes.loc[mask, "event_id"])
+            )
+
+        if mpg_fp != state["mpg_fp"]:
+            mask = quotes["sport"] == "nba"
+            affected_events.update(
+                zip(quotes.loc[mask, "sport"], quotes.loc[mask, "event_id"])
+            )
+
+    if affected_events and len(quotes):
+        mask = [
+            (sp, eid) in affected_events
+            for sp, eid in zip(quotes["sport"], quotes["event_id"])
+        ]
+        quotes_sub = quotes.loc[mask].copy()
+    else:
+        quotes_sub = quotes.iloc[0:0].copy()
+
+    banked_keys, banked_rows = restore_bank(store)
+    rows, new_rows, chunk_key, finalized = [], [], None, []
+    funnel, n_cand_primary, n_suppressed = {}, 0, 0
+    if affected_events and len(quotes_sub):
+        (_, rows, new_rows, chunk_key, funnel,
+         n_cand_primary, n_suppressed) = _score_and_bank(
+            store, quotes_sub, dists, mpg, injuries, banked_keys, banked_rows,
+            run_id, now_utc, dry_run=False,
+        )
+
+    all_rows = banked_rows + new_rows
+    if len(quotes):
+        finalize_days = ((et_today - 2 * day).isoformat(), (et_today - day).isoformat())
+        need_finalize = [
+            fd for fd in finalize_days if _needs_finalize(store, all_rows, fd, now_utc)
+        ]
+        if need_finalize:
+            eng_full = S1.Engine(quotes.copy(), dists, {}, mpg, {}, injuries)
+            for fd in need_finalize:
+                res = finalize_day(store, eng_full, all_rows, fd, run_id,
+                                   now_utc, dry_run=False)
+                if res:
+                    finalized.append(res)
+
+    for feed, qday, files_sorted, by_file in ctx["pending_qcaches"]:
+        _write_qcache(store, feed, qday, files_sorted, by_file)
+
+    summary = {
+        "mode": "incremental",
+        "run_id": run_id, "ruling": RULING, "variant": VARIANT, "delta": DELTA,
+        "started_at": now_utc.isoformat(), "et_today": et_today.isoformat(),
+        "frame_days": frame_days, "mirror": counts, "mpg_source": mpg_source,
+        "dist_meta": dist_meta,
+        "quote_rows": int(len(quotes)),
+        "quote_rows_scored": int(len(quotes_sub)),
+        "events_scored": int(len(affected_events)),
+        "new_snapshot_files": int(ctx["n_new_files"]),
+        "removed_snapshot_files": int(ctx["n_removed_files"]),
+        "snapshots": {
+            sport: sum(len(ctx["new_snapshot_files"][feed][d]) for d in frame_days)
+            for sport, feed in FEEDS.items()
+        },
+        "candidates_primary_delta": n_cand_primary,
+        "funnel_primary_delta": funnel,
+        "armed_v2": int(len(rows)),
+        "g6_vetoed": int(sum(1 for r in rows if r["disposition"] == "g6_vetoed")),
+        "suppressed_same_episode": n_suppressed,
+        "banked_new": int(len(new_rows)),
+        "banked_new_triggers": int(sum(1 for r in new_rows
+                                       if r["disposition"] == "trigger")),
+        "banked_new_g6_vetoed": int(sum(1 for r in new_rows
+                                        if r["disposition"] == "g6_vetoed")),
+        "chunk": chunk_key, "finalized": finalized,
+        "bank_total_rows": int(len(banked_rows) + len(new_rows)),
+        "dry_run": False,
+        "elapsed_sec": round(time.time() - t_start, 1),
+    }
+    store.write_new(f"{PREFIX}/runs/{run_id}.json",
+                    json.dumps(summary, indent=1, default=_json_default).encode())
+    _write_incr_state(
+        store, run_id, et_today, frame_days, ctx["new_snapshot_files"],
+        ctx["new_qcache_keys"], injury_files_written, ctx["archive_sha_now"], mpg_fp,
+    )
+    return summary
+
+
+def _run_full(store, run_id: str, now_utc: datetime, et_today,
+              frame_days: list[str], archive_days: list[str],
+              injury_days: list[str], t_start: float, dry_run: bool) -> dict:
+    """Existing full-reprocess path; populates qcache and incr state when not dry-run."""
+    day = timedelta(days=1)
     with tempfile.TemporaryDirectory() as td:
         counts = build_mirror(store, td, frame_days, archive_days, injury_days)
         mpg, mpg_source = load_or_build_mpg(store, td, now_utc,
@@ -460,29 +962,11 @@ def run(store, now_utc: datetime, dry_run: bool = False) -> dict:
         rows, new_rows, chunk_key, finalized = [], [], None, []
         funnel, n_cand_primary, n_suppressed = {}, 0, 0
         if len(quotes):
-            eng = S1.Engine(quotes, dists, {}, mpg, {}, injuries)
-            cand = eng.evaluate()
-            dser = eng.delta_series()
-            if len(cand):
-                trig = eng.build_triggers(cand, dser, DELTA, VARIANT)
-                rows = trigger_rows(eng, trig, run_id, now_utc)
-                sub = cand[cand["delta"] >= DELTA]
-                n_cand_primary = int(len(sub))
-                for i, stage in enumerate(S1.Engine.FUNNEL_STAGES):
-                    funnel[stage] = int((sub["stage_reached"] >= i).sum())
-            banked_base: dict = {}
-            for r in banked_rows:
-                banked_base.setdefault(base_key(r), []).append(r)
-            for r in rows:
-                if natural_key(r) in banked_keys:
-                    continue
-                if any(same_episode(dser, r, p)
-                       for p in banked_base.get(base_key(r), [])):
-                    n_suppressed += 1
-                    continue
-                new_rows.append(r)
-            if new_rows and not dry_run:
-                chunk_key = write_chunk(store, new_rows, run_id)
+            (eng, rows, new_rows, chunk_key, funnel,
+             n_cand_primary, n_suppressed) = _score_and_bank(
+                store, quotes, dists, mpg, injuries, banked_keys, banked_rows,
+                run_id, now_utc, dry_run,
+            )
             # Finalize only on a healthy frame: an empty-feed firing must not
             # stamp a day finalized with no closes behind it.
             all_rows = banked_rows + new_rows
@@ -491,7 +975,14 @@ def run(store, now_utc: datetime, dry_run: bool = False) -> dict:
                 if res:
                     finalized.append(res)
 
+        if not dry_run:
+            _populate_state_from_mirror(
+                store, td, run_id, et_today, frame_days, archive_days,
+                injury_days, mpg,
+            )
+
         summary = {
+            "mode": "full",
             "run_id": run_id, "ruling": RULING, "variant": VARIANT, "delta": DELTA,
             "started_at": now_utc.isoformat(), "et_today": et_today.isoformat(),
             "frame_days": frame_days, "mirror": counts, "mpg_source": mpg_source,
@@ -516,6 +1007,39 @@ def run(store, now_utc: datetime, dry_run: bool = False) -> dict:
             store.write_new(f"{PREFIX}/runs/{run_id}.json",
                             json.dumps(summary, indent=1, default=_json_default).encode())
         return summary
+
+
+# --------------------------------------------------------------------------- one firing
+def run(store, now_utc: datetime, dry_run: bool = False) -> dict:
+    t_start = time.time()
+    run_id = now_utc.strftime("%Y%m%dT%H%M%SZ")
+    et_today = now_utc.astimezone(_ET).date()
+    day = timedelta(days=1)
+    frame_days = [(et_today - 5 * day + i * day).isoformat() for i in range(6)]
+    # Archives span the whole snapshot frame (plus 2 days forward): the
+    # engine's distribution day-fallback (ct -> et -> utc) will match a quote
+    # to the NEXT game's distribution if the true one is absent, so every
+    # game whose snapshots are in frame must have its archive in the set.
+    archive_days = [(et_today - 5 * day + i * day).isoformat() for i in range(8)]
+    # Injury folders span the frame's game days plus one: the injury book is
+    # keyed by GAME date, so a game in frame whose folder slid out would
+    # silently lose its G2 veto (verified in testing: 4 phantom triggers).
+    injury_days = [(et_today - 5 * day + i * day).isoformat() for i in range(7)]
+
+    if not dry_run:
+        incr_ctx = _try_prepare_incremental(
+            store, et_today, frame_days, archive_days, injury_days
+        )
+        if incr_ctx is not None:
+            return _run_incremental(
+                store, incr_ctx, run_id, now_utc, et_today, frame_days,
+                archive_days, t_start,
+            )
+
+    return _run_full(
+        store, run_id, now_utc, et_today, frame_days, archive_days,
+        injury_days, t_start, dry_run,
+    )
 
 
 def main(argv=None) -> int:
