@@ -14,6 +14,19 @@ benchmark bank. This extractor distills them daily:
   A quote whose last state was pulled carries "removed": true with the
   pulled quote's last values.
 
+RES-52 extension (Dec 7, 2026, owner direction: "Start the opener
+banking now"): the same scan also tracks, for spread and total
+full-game markets, the EARLIEST quote received at or before tip per
+book / market / side, and appends those rows (kind="open") to the
+companion bank bestbook_openers.jsonl (append-only, PERMANENT,
+excluded from retention by the same never-matched construction as the
+closes bank). The opener bank is never overwritten: a key already
+banked is skipped on every later run, whatever the tape then shows.
+Opener rows are banked only for event dates on or after
+OPENER_BANKING_START (the day the banking went live); earlier dates
+are the pre-registration's excluded population and are never
+backfilled (RES-52-MODERATE-DOG-FORWARD-PREREG-2026-12-07.md).
+
 Tip times and team names come from the BestBook event mapping
 (bestbook-eval/bestbook_mapping*.json, all dated snapshots merged, since
 finished events drop off the live mapping on rebuild). Events missing
@@ -42,7 +55,15 @@ HOME = os.path.expanduser("~")
 TAPE_DIR = os.path.join(HOME, "workspace/beezy/live-odds-measurement")
 EVAL_DIR = os.path.join(HOME, "workspace/beezy/bestbook-eval")
 OUT = os.path.join(HOME, "workspace/beezy/cbb/benchmark/bestbook_closes.jsonl")
+OPEN_OUT = os.path.join(HOME, "workspace/beezy/cbb/benchmark/bestbook_openers.jsonl")
 CT = ZoneInfo("America/Chicago")
+
+# RES-52 opener banking: markets/period banked as openers, and the first
+# event date in the forward population. Dates before the start are never
+# backfilled (pre-registration, RES-52, Dec 7, 2026).
+OPENER_MARKETS = {"spread", "total"}
+OPENER_PERIOD = "full"
+OPENER_BANKING_START = "2026-12-07"
 
 
 def load_event_meta():
@@ -76,10 +97,16 @@ def tape_files():
 
 
 def scan(date_str, meta):
-    """Return {key: {'at_tip': row|None, 'final': row|None}} and event set."""
+    """Return ({key: {'at_tip': row|None, 'final': row|None}}, events, first).
+
+    `first` is the RES-52 opener tracking: for spread/total full-game
+    keys, the earliest row received at or before tip (earliest overall
+    when the event has no known tip), keyed exactly like the closes.
+    """
     needle = f'"bb_event": "cbb:{date_str}-'
     state = {}   # key -> last row overall (receive order)
     at_tip = {}  # key -> last row with t <= tip
+    first = {}   # opener-eligible key -> earliest row (see docstring)
     events = set()
     for path in tape_files():
         opener = gzip.open if path.endswith(".gz") else open
@@ -97,12 +124,20 @@ def scan(date_str, meta):
                        r.get("team"), r.get("player"), r.get("side"))
                 state[key] = r
                 tip = parse_tip(meta.get(ev))
-                if tip is not None and (r.get("t") or 0) <= tip:
+                t = r.get("t") or 0
+                if tip is not None and t <= tip:
                     at_tip[key] = r
+                if (r.get("market") in OPENER_MARKETS
+                        and r.get("period") == OPENER_PERIOD
+                        and r.get("player") is None
+                        and (tip is None or t <= tip)):
+                    prev = first.get(key)
+                    if prev is None or t < (prev.get("t") or 0):
+                        first[key] = r
     out = {}
     for key, row in state.items():
         out[key] = {"final": row, "at_tip": at_tip.get(key)}
-    return out, events
+    return out, events, first
 
 
 def out_row(key, src, kind, meta):
@@ -141,7 +176,7 @@ def main():
         date_str = (datetime.now(CT) - timedelta(days=1)).strftime("%Y-%m-%d")
 
     meta = load_event_meta()
-    closes, events = scan(date_str, meta)
+    closes, events, first = scan(date_str, meta)
     rows = []
     for key in sorted(closes, key=lambda k: tuple(str(x) for x in k)):
         if closes[key]["at_tip"] is not None:
@@ -151,7 +186,17 @@ def main():
     print(f"cbb closes {date_str}: {len(events)} event(s), {len(rows)} row(s) "
           f"({n_tip} at_tip, {len(rows) - n_tip} final)")
 
+    open_rows = [out_row(key, first[key], "open", meta)
+                 for key in sorted(first, key=lambda k: tuple(str(x) for x in k))]
+    n_open_events = len({r["event"] for r in open_rows})
+    print(f"cbb openers {date_str}: {n_open_events} event(s), "
+          f"{len(open_rows)} earliest-quote row(s) (spread/total, full game)")
+
     if dry:
+        if date_str < OPENER_BANKING_START:
+            print(f"note: {date_str} predates opener banking start "
+                  f"{OPENER_BANKING_START}; these rows are measurement "
+                  f"only and would NOT be banked")
         print("dry-run: nothing written")
         return 0
 
@@ -170,16 +215,42 @@ def main():
             existing = [json.loads(l) for l in f if l.strip()]
     if any(r.get("event_date") == date_str for r in existing) and not force:
         print(f"skip: {date_str} already present in {OUT} (use --force to rewrite)")
-        return 0
-    if force:
-        existing = [r for r in existing if r.get("event_date") != date_str]
-        with open(OUT, "w") as f:
-            for r in existing:
+    else:
+        if force:
+            existing = [r for r in existing if r.get("event_date") != date_str]
+            with open(OUT, "w") as f:
+                for r in existing:
+                    f.write(json.dumps(r) + "\n")
+        with open(OUT, "a") as f:
+            for r in rows:
                 f.write(json.dumps(r) + "\n")
-    with open(OUT, "a") as f:
-        for r in rows:
-            f.write(json.dumps(r) + "\n")
-    print(f"appended {len(rows)} row(s) to {OUT}")
+        print(f"appended {len(rows)} row(s) to {OUT}")
+
+    # RES-52 opener banking: append-only, never overwritten. Runs even
+    # when the closes for this date were already banked (skip above),
+    # but never for dates before the banking start (no backfill).
+    if date_str < OPENER_BANKING_START:
+        print(f"openers: {date_str} predates banking start "
+              f"{OPENER_BANKING_START}; not banked (no backfill, RES-52)")
+    else:
+        banked_keys = set()
+        if os.path.exists(OPEN_OUT):
+            with open(OPEN_OUT) as f:
+                for l in f:
+                    if l.strip():
+                        r = json.loads(l)
+                        banked_keys.add((r.get("event"), r.get("book"),
+                                         r.get("market"), r.get("period"),
+                                         r.get("team"), r.get("player"),
+                                         r.get("side")))
+        new_rows = [r for r in open_rows
+                    if (r["event"], r["book"], r["market"], r["period"],
+                        r["team"], r["player"], r["side"]) not in banked_keys]
+        with open(OPEN_OUT, "a") as f:
+            for r in new_rows:
+                f.write(json.dumps(r) + "\n")
+        print(f"openers: appended {len(new_rows)} new row(s) to {OPEN_OUT} "
+              f"({len(open_rows) - len(new_rows)} already banked, kept as-is)")
     return 0
 
 
