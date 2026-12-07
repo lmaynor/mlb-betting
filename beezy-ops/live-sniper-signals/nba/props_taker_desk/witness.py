@@ -17,17 +17,19 @@ Source hierarchy (consumer cutover, Nov 30, 2026 — see
     the market's own anchor, not a model input); the panel value is
     the weighted mean across books under the owner-adopted
     blend_weights.json (the median is still reported for comparison).
-  - FALLBACK (live): the desk's previous source, the BettingPros
-    panel's fair open probability (bp_open_witness below), engaged
-    automatically per player-strike when the BestBook panel has no
-    fresh entry — BestBook tape absent, feed dark (tape not appended
-    within FEED_DARK_S), or every row for the player older than
-    ROW_MAX_AGE_S. Every decision's witness summary names the source
-    that served it ("bestbook" or "bp_panel_open_fallback"), and the
-    desk's cycle counts log the split.
+  - NO LIVE FALLBACK (retired Dec 3, 2026, owner decision): the
+    desk's previous second source, the BettingPros panel's fair open
+    probability (bp_open_witness below), used to engage per
+    player-strike when the BestBook panel had no fresh entry. It was
+    a bridge-era artifact: in the live-model era its p_open input
+    does not exist at decision time (the BP panel for a slate lands
+    the day after the slate, and the live generator emits p_open as
+    null on every row), so it could never engage live. The desk now
+    has exactly one witness, the BestBook panel; a player-strike
+    with no panel witness is refused FIRE_NO_WITNESS.
   - REPLAY: bp_open_witness only. This is the market anchor the
-    shadow's own sizing uses, so replay witness and live fallback are
-    the same construction on the data each era actually has.
+    shadow's own sizing uses, on historical rows that genuinely
+    carry p_open. Replay is that function's only remaining caller.
 
 BestBook `size` figures are never read here (semantics unproven; no
 depth gating from them anywhere).
@@ -36,6 +38,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -47,6 +50,7 @@ from modeling.build1 import rebounds_shadow as RS  # noqa: E402
 
 NBA_DIR = Path("/home/hatch/workspace/beezy/live-sniper-signals/nba")
 BESTBOOK_TAPE = NBA_DIR / "bestbook_books.jsonl"
+BESTBOOK_MAPPING = Path("/home/hatch/workspace/beezy/bestbook-eval/bestbook_mapping.json")
 TAIL_BYTES = 48 * 1024 * 1024
 
 # Staleness policy for the primary source. The normalized tape is
@@ -57,6 +61,16 @@ TAIL_BYTES = 48 * 1024 * 1024
 # throughout the day, so no append for FEED_DARK_S means dark.
 ROW_MAX_AGE_S = 4 * 3600
 FEED_DARK_S = 1800
+
+# OPS-62 (Dec 6, 2026) integrity bounds for load_bestbook_panel:
+#   INV-05: quote simultaneity & pre-tip/live staleness cap;
+#   INV-11: upstream raw stream, mapping, and writer freshness.
+QUOTE_MAX_AGE_S = 900
+RAW_STREAM_PATH = Path("/home/hatch/workspace/beezy/bestbook-eval/bestbook_stream.jsonl")
+WRITER_STATE_PATH = Path("/home/hatch/workspace/beezy/bestbook-eval/bestbook_witness_state.json")
+RAW_STREAM_MAX_AGE_S = 120
+MAPPING_MAX_AGE_S = 6 * 3600
+WRITER_STATE_MAX_AGE_S = 30
 
 # BestBook tape book codes -> the book names used as keys in
 # blend_weights.json (owner-adopted set, version adopted-2026-11-29).
@@ -91,16 +105,256 @@ def _reprice(p_at_line: float, line: float, strike: float, phi_table: dict) -> f
         return None
 
 
+# --- Read-time game resolution (Dec 3, 2026; extended OPS-61, -------
+# --- Dec 6, 2026) ----------------------------------------------------
+# The tape's game stamp is written once, from the BestBook mapping as
+# it stood at write time, and the tape is change-only: an unmoved line
+# is never re-stamped. Whenever the mapping lagged the board, rows
+# were stamped game: null (Dec 3, 2026: the mapping's Kalshi side came
+# from the expired poller meta bank, so every event coded to null;
+# Dec 6, 2026: five slate games' events never entered the mapping
+# while their prices flowed, starving 7,703 FIRE spots to
+# FIRE_NO_WITNESS). The panel therefore resolves each row's game at
+# READ time, conservatively, in this order:
+#   (a) the row's stamp, with the mapping's canonical->desk alias
+#       table applied to the stamp itself (a brief Dec 3 window
+#       stamped Kalshi-canonical codes instead of the desk dialect);
+#   (b) the CURRENT mapping's by_bb_event entry for the row's
+#       bb_event (recovers rows whose event has since been matched);
+#   (c) a direct parse of the bb_event id (nba:YYYY-MM-DD-AWAY-HOME),
+#       with team codes normalized through the same alias convention
+#       bestbook_query uses (canonicalize via ALIASES, then desk form
+#       via DESK_ALIASES: WAS-NYK -> WSHNY, UTA-POR -> UTAHPOR). This
+#       path needs no mapping entry at all, which is the point: it is
+#       immune to mapping lag.
+# The stamp WINS on conflict: if (b) or (c) resolves a stamped row to
+# a different game than its stamp, the alternative resolution is
+# discarded and the disagreement is counted in
+# meta['rows_conflict_excluded']. An unstamped row whose (b) and (c)
+# resolutions disagree is likewise excluded and counted. A row that
+# resolves under no path stays excluded. The raw tape is never
+# modified, and every panel filter (staleness, latest-per-key,
+# pairing, devig) applies to a recovered row exactly as to a stamped
+# row. Recovery is counted per path in meta
+# (rows_recovered_via_mapping / rows_recovered_via_parse;
+# rows_rekeyed remains their sum for the desk's older diagnostics).
+_mapping_cache: tuple[float, int, dict, dict] | None = None
+
+
+def _mapping_game_codes() -> tuple[dict[str, str], dict[str, str]]:
+    """(bb_event -> desk game code, canonical code -> desk game code)
+    from the repaired BestBook mapping, cached on the mapping file's
+    mtime/size. Empty dicts when the mapping is unreadable: the panel
+    then behaves exactly as before the backfill (stamped rows only)."""
+    global _mapping_cache
+    try:
+        st = BESTBOOK_MAPPING.stat()
+    except OSError:
+        return {}, {}
+    if (_mapping_cache is not None and _mapping_cache[0] == st.st_mtime
+            and _mapping_cache[1] == st.st_size):
+        return _mapping_cache[2], _mapping_cache[3]
+    by_event: dict[str, str] = {}
+    canonical: dict[str, str] = {}
+    try:
+        m = json.loads(BESTBOOK_MAPPING.read_text())
+        for ev, e in (m.get("by_bb_event") or {}).items():
+            if not isinstance(e, dict):
+                continue
+            desk = e.get("desk_code") or e.get("our_code")
+            if desk:
+                by_event[ev] = desk
+            if e.get("our_code") and e.get("desk_code"):
+                canonical[e["our_code"]] = e["desk_code"]
+    except Exception:
+        by_event, canonical = {}, {}
+    _mapping_cache = (st.st_mtime, st.st_size, by_event, canonical)
+    return by_event, canonical
+
+
+# Team-code dialect normalization for the bb_event parse path, using
+# bestbook_query's own tables (the Dec 3 repair's convention): a raw
+# BestBook team token is first canonicalized through ALIASES
+# (GS -> GSW, UTAH -> UTA), then rendered in the desk's dialect
+# through DESK_ALIASES (GSW -> GS, WAS -> WSH, UTA -> UTAH). If the
+# bestbook-eval import is unavailable the panel must not die with it:
+# fall back to local copies of the NBA rows of both tables.
+_BESTBOOK_EVAL_DIR = Path("/home/hatch/workspace/beezy/bestbook-eval")
+if str(_BESTBOOK_EVAL_DIR) not in sys.path:
+    sys.path.insert(0, str(_BESTBOOK_EVAL_DIR))
+try:
+    from bestbook_query import ALIASES as _BQ_ALIASES  # noqa: E402
+    from bestbook_query import DESK_ALIASES as _BQ_DESK_ALIASES  # noqa: E402
+except Exception:  # pragma: no cover - import guard
+    _BQ_ALIASES = {"nba": {"GSW": ["GS"], "NYK": ["NY"], "NOP": ["NO"],
+                           "SAS": ["SA"], "UTA": ["UTAH"], "WAS": ["WSH"]}}
+    _BQ_DESK_ALIASES = {"nba": {"GSW": "GS", "NYK": "NY", "NOP": "NO",
+                                "SAS": "SA", "UTA": "UTAH", "WAS": "WSH"}}
+
+# OPS-64 (Dec 6, 2026): incremental tape reads. The byte-offset
+# cursor in tape_cursor.py caches the parsed candidate rows for a
+# market and parses only appended bytes per call; _panel_rows falls
+# back to the legacy full tail scan whenever the cursor is disabled
+# (BEEZY_TAPE_CURSOR=0), unimportable, or raises. The row sequence
+# either way is identical (proven by test_cursor_replay.py on the
+# live tape), and every per-call filter below is unchanged.
+try:
+    import tape_cursor as _tape_cursor  # noqa: E402
+except Exception:  # pragma: no cover - import guard
+    _tape_cursor = None
+
+
+def _panel_rows(market: str, tail_bytes: int) -> list[dict]:
+    """Parsed candidate rows for one market from the normalized
+    tape, in file order: the loaders' shared input."""
+    if _tape_cursor is not None:
+        try:
+            return _tape_cursor.get_cursor(
+                BESTBOOK_TAPE, market, tail_bytes,
+                (b'"bestbook"',)).rows()
+        except Exception:
+            pass
+    # Legacy full tail scan (the pre-OPS-64 read path, kept whole).
+    size = BESTBOOK_TAPE.stat().st_size
+    with open(BESTBOOK_TAPE, "rb") as f:
+        f.seek(max(0, size - tail_bytes))
+        chunk = f.read().decode("utf-8", "ignore")
+    rows: list[dict] = []
+    for line in chunk.splitlines():
+        if '"bestbook"' not in line or market not in line:
+            continue
+        try:
+            r = json.loads(line)
+        except Exception:
+            continue
+        if isinstance(r, dict) and r.get("market") == market:
+            rows.append(r)
+    return rows
+
+
+def _canon_team(code: str | None) -> str | None:
+    """bestbook_query._norm for the NBA: raw token -> canonical code."""
+    if not code:
+        return code
+    for canon, variants in _BQ_ALIASES.get("nba", {}).items():
+        if code == canon or code in variants:
+            return canon
+    return code
+
+
+def _desk_team(code: str | None) -> str | None:
+    """bestbook_query._desk for the NBA: canonical -> desk dialect."""
+    if not code:
+        return code
+    return _BQ_DESK_ALIASES.get("nba", {}).get(code, code)
+
+
+_BB_EVENT_RE = re.compile(r"^nba:(\d{4}-\d{2}-\d{2})-([A-Za-z0-9]+)-([A-Za-z0-9]+)$")
+
+
+def _parse_bb_event(ev: str | None) -> str | None:
+    """Desk game code parsed straight from a BestBook event id
+    (nba:YYYY-MM-DD-AWAY-HOME -> desk(AWAY)+desk(HOME)), or None when
+    the id does not have exactly that shape. Only the NBA league is
+    parsed: this tape and panel are NBA-only, and another league's
+    codes must never resolve into an NBA desk game."""
+    if not ev:
+        return None
+    m = _BB_EVENT_RE.match(ev.strip())
+    if not m:
+        return None
+    return (_desk_team(_canon_team(m.group(2)))
+            + _desk_team(_canon_team(m.group(3))))
+
+
+def resolve_row_game(r: dict, games: set[str], by_event: dict,
+                     canonical: dict) -> tuple[str | None, str | None]:
+    """Resolve one tape row to a requested game at read time.
+
+    Returns (code, path): code is the requested game the row belongs
+    to (None when the row is not usable for any requested game) and
+    path is 'stamp' | 'mapping' | 'parse' | 'conflict' | None.
+    'conflict' is returned (with the stamp's code when the stamp names
+    a requested game, else None) when a mapping/parse resolution
+    disagrees with a non-null stamp, or when an unstamped row's
+    mapping and parse resolutions disagree with each other; the
+    caller counts it and never lets the alternative resolution move
+    the row. The stamp wins: a stamped row is usable only under its
+    stamp's own game (canonical alias resolved to desk form)."""
+    stamp = r.get("game")
+    ev = r.get("bb_event")
+    via_map = by_event.get(ev) if ev else None
+    via_parse = _parse_bb_event(ev)
+    if stamp:
+        identity = canonical.get(stamp, stamp)
+        disagree = {c for c in (via_map, via_parse)
+                    if c and c != identity}
+        if disagree and (identity in games
+                         or any(c in games for c in disagree)):
+            return (identity if identity in games else None), "conflict"
+        return (identity if identity in games else None), "stamp"
+    cands: dict[str, str] = {}
+    if via_map:
+        cands.setdefault(via_map, "mapping")
+    if via_parse:
+        cands.setdefault(via_parse, "parse")
+    if len(cands) > 1:
+        if any(c in games for c in cands):
+            return None, "conflict"
+        return None, None
+    if cands:
+        code, path = next(iter(cands.items()))
+        return (code if code in games else None), path
+    return None, None
+
+
 def load_bestbook_panel(games: set[str], market: str = "player_rebounds",
                         tail_bytes: int = TAIL_BYTES,
-                        now: float | None = None) -> tuple[dict, dict]:
+                        now: float | None = None,
+                        first_tip_ts: float | None = None) -> tuple[dict, dict]:
     """(panel, meta) built from the freshest rows in the normalized
     BestBook tape. panel: {(game, player_norm): {'by_line': {line:
     {book: p_fair_over}}, 'books': {book: line}}}. meta names the
     outcome: {'source': 'bestbook' | 'bestbook_absent' |
-    'bestbook_dark', 'rows_used': int, 'rows_stale_dropped': int,
-    'tape_age_s': float | None}. An absent or dark feed yields an
-    empty panel and the caller falls back per player-strike.
+    'STALE_WITNESS' | 'bestbook_dark' | 'DARK_NO_WITNESS',
+    'rows_used': int, 'rows_stale_dropped': int, 'rows_rekeyed': int,
+    'rows_recovered_via_mapping': int, 'rows_recovered_via_parse': int,
+    'rows_conflict_excluded': int, 'tape_age_s': float | None,
+    'per_game_rows_used': dict[str, int], 'dark_games': list[str],
+    'rows_resolved': int, 'fallback_recovered_share': float,
+    'healthy': bool, 'total_pairs_evaluated': int,
+    'rejected_bad_pairs': int, 'rejected_stale_pairs': int,
+    'pair_rejection_by_game': dict[str, dict],
+    'raw_stream_age_s': float | None, 'mapping_age_s': float | None,
+    'writer_bytes_behind': int | None,
+    'writer_state_age_s': float | None, 'stale_reasons': list[str]}.
+    Each row's game is resolved at read time by resolve_row_game
+    (stamp, then current mapping, then a direct bb_event parse; the
+    stamp wins on conflict) — see the read-time resolution block above
+    — and recoveries are counted per path (rows_rekeyed is their sum).
+    An absent, stale, or dark feed yields an empty panel and the caller
+    refuses the spot (no witness; the live fallback was retired Dec 3,
+    2026 — see the header).
+
+    Three in-component integrity assertions gate the panel (OPS-62,
+    Dec 6, 2026):
+      - INV-11 (consumption freshness): checked after the tape-exists
+        check and before FEED_DARK_S/reading the tape. Flags
+        raw_stream_missing_or_stale (> RAW_STREAM_MAX_AGE_S),
+        mapping_stale (> MAPPING_MAX_AGE_S), or writer_lagging
+        (writer_bytes_behind > 0 and writer_state_age_s >
+        WRITER_STATE_MAX_AGE_S); any reason returns ({}, meta) with
+        source 'STALE_WITNESS' and healthy=False.
+      - INV-04 (per-game resolution truth): counts rows_resolved before
+        staleness drops, computes fallback_recovered_share, counts
+        per_game_rows_used and dark_games from latest keys, sets
+        healthy=(len(dark_games) == 0) on every return path, and marks
+        zero rows_used after reading the tape as 'DARK_NO_WITNESS'.
+      - INV-05 (quote simultaneity & staleness): pairs retain (prob, t)
+        per side and reject any pair with over+under > 1.25 or
+        abs(t_over - t_under) > 300 (rejected_bad_pairs), or either
+        side older than age_cap (QUOTE_MAX_AGE_S by default, 300s once
+        within 1800s of first_tip_ts; rejected_stale_pairs).
 
     All books on the tape enter the panel, exchanges included: the
     owner-adopted weights (adopted-2026-11-29) give Kalshi and Novig
@@ -109,43 +363,156 @@ def load_bestbook_panel(games: set[str], market: str = "player_rebounds",
     sportsbooks-only filter, which also leaked ProphetX/Novig under
     their tape codes 'px'/'novigp', was removed in the cutover.)"""
     import time as _time
+    from datetime import datetime, timezone
     now = _time.time() if now is None else now
-    meta = {"source": "bestbook", "rows_used": 0,
-            "rows_stale_dropped": 0, "tape_age_s": None}
+    req_games = sorted(games) if games else []
+    meta = {
+        "source": "bestbook",
+        "rows_used": 0,
+        "rows_stale_dropped": 0,
+        "rows_rekeyed": 0,
+        "rows_recovered_via_mapping": 0,
+        "rows_recovered_via_parse": 0,
+        "rows_conflict_excluded": 0,
+        "tape_age_s": None,
+        "per_game_rows_used": {g: 0 for g in req_games},
+        "dark_games": list(req_games),
+        "rows_resolved": 0,
+        "fallback_recovered_share": 0.0,
+        "healthy": False,
+        "total_pairs_evaluated": 0,
+        "rejected_bad_pairs": 0,
+        "rejected_stale_pairs": 0,
+        "pair_rejection_by_game": {
+            g: {"evaluated": 0, "rejected": 0, "share": 0.0}
+            for g in req_games
+        },
+        "raw_stream_age_s": None,
+        "mapping_age_s": None,
+        "writer_bytes_behind": None,
+        "writer_state_age_s": None,
+        "stale_reasons": [],
+        # OPS-100 (Dec 7, 2026): per-cycle panel composition for the
+        # desk's panel log — {game: {player_norm: {"books": [...],
+        # "n_books": int, "lines": [...], "n_pairs": int,
+        # "freshest_pair_age_s": float, "stalest_pair_age_s": float}}}
+        # over the pairs that SURVIVE INV-05 below. Informational
+        # only; no decision path reads it.
+        "panel_composition": {},
+    }
     if not BESTBOOK_TAPE.exists() or not games:
         meta["source"] = "bestbook_absent"
+        meta["healthy"] = False
         return {}, meta
     st = BESTBOOK_TAPE.stat()
     meta["tape_age_s"] = round(now - st.st_mtime, 1)
+
+    # INV-11: consumption freshness (raw stream, mapping, writer lag),
+    # evaluated before FEED_DARK and before reading the tape.
+    raw_stream_age_s: float | None = None
+    raw_size: int | None = None
+    try:
+        raw_st = RAW_STREAM_PATH.stat()
+        raw_stream_age_s = now - raw_st.st_mtime
+        raw_size = raw_st.st_size
+    except OSError:
+        pass
+    mapping_age_s: float | None = None
+    try:
+        mapping_age_s = now - BESTBOOK_MAPPING.stat().st_mtime
+    except OSError:
+        pass
+    writer_bytes_behind: int | None = None
+    writer_state_age_s: float | None = None
+    try:
+        state = json.loads(WRITER_STATE_PATH.read_text())
+    except Exception:
+        state = None
+    if isinstance(state, dict):
+        try:
+            pos = state.get("pos") or {}
+            if isinstance(pos, dict) and pos.get("key") == "LIVE" and raw_size is not None:
+                writer_bytes_behind = max(0, raw_size - int(pos.get("offset") or 0))
+        except Exception:
+            writer_bytes_behind = None
+        try:
+            ts_raw = state.get("ts")
+            if isinstance(ts_raw, str) and ts_raw:
+                dt = datetime.fromisoformat(ts_raw.strip())
+                if dt.tzinfo is None:
+                    dt = dt.replace(tzinfo=timezone.utc)
+                writer_state_age_s = now - dt.timestamp()
+        except Exception:
+            writer_state_age_s = None
+    stale_reasons: list[str] = []
+    if raw_stream_age_s is None or raw_stream_age_s > RAW_STREAM_MAX_AGE_S:
+        stale_reasons.append("raw_stream_missing_or_stale")
+    if mapping_age_s is None or mapping_age_s > MAPPING_MAX_AGE_S:
+        stale_reasons.append("mapping_stale")
+    if (writer_bytes_behind not in (None, 0)
+            and writer_state_age_s is not None
+            and writer_state_age_s > WRITER_STATE_MAX_AGE_S):
+        stale_reasons.append("writer_lagging")
+    meta["raw_stream_age_s"] = raw_stream_age_s
+    meta["mapping_age_s"] = mapping_age_s
+    meta["writer_bytes_behind"] = writer_bytes_behind
+    meta["writer_state_age_s"] = writer_state_age_s
+    meta["stale_reasons"] = stale_reasons
+    if stale_reasons:
+        meta["source"] = "STALE_WITNESS"
+        meta["healthy"] = False
+        return {}, meta
+
     if now - st.st_mtime > FEED_DARK_S:
         meta["source"] = "bestbook_dark"
+        meta["healthy"] = False
         return {}, meta
-    size = st.st_size
-    with open(BESTBOOK_TAPE, "rb") as f:
-        f.seek(max(0, size - tail_bytes))
-        chunk = f.read().decode("utf-8", "ignore")
+    by_event, canonical = _mapping_game_codes()
     latest: dict[tuple, dict] = {}
-    for line in chunk.splitlines():
-        if '"bestbook"' not in line or market not in line:
-            continue
-        try:
-            r = json.loads(line)
-        except Exception:
-            continue
+    for r in _panel_rows(market, tail_bytes):
         if r.get("market") != market or r.get("period") not in ("full", None):
             continue
-        if r.get("game") not in games:
+        game, path = resolve_row_game(r, games, by_event, canonical)
+        if path == "conflict":
+            meta["rows_conflict_excluded"] += 1
+        if game is None:
             continue
+        meta["rows_resolved"] += 1
+        if path == "mapping":
+            meta["rows_recovered_via_mapping"] += 1
+            meta["rows_rekeyed"] += 1
+        elif path == "parse":
+            meta["rows_recovered_via_parse"] += 1
+            meta["rows_rekeyed"] += 1
         if now - float(r.get("t") or 0) > ROW_MAX_AGE_S:
             meta["rows_stale_dropped"] += 1
             continue
-        key = (r["game"], norm_name(r.get("player") or ""), r.get("book"),
+        key = (game, norm_name(r.get("player") or ""), r.get("book"),
                float(r["line"]), r.get("side"))
         prev = latest.get(key)
         if prev is None or r["t"] >= prev["t"]:
             latest[key] = r
     meta["rows_used"] = len(latest)
-    pairs: dict[tuple, dict[str, float]] = {}
+
+    # INV-04: per-game resolution truth.
+    per_game_counts = {g: 0 for g in req_games}
+    for key in latest:
+        per_game_counts[key[0]] += 1
+    dark_games = [g for g in req_games if per_game_counts[g] == 0]
+    meta["per_game_rows_used"] = per_game_counts
+    meta["dark_games"] = dark_games
+    meta["fallback_recovered_share"] = (
+        round(meta["rows_rekeyed"] / meta["rows_resolved"], 6)
+        if meta["rows_resolved"] else 0.0
+    )
+    meta["healthy"] = (len(dark_games) == 0)
+    if meta["rows_used"] == 0:
+        meta["source"] = "DARK_NO_WITNESS"
+
+    # INV-05: quote simultaneity & staleness in pairing.
+    age_cap = (300 if first_tip_ts is not None and now >= first_tip_ts - 1800
+               else QUOTE_MAX_AGE_S)
+    pairs: dict[tuple, dict[str, tuple[float, float]]] = {}
     for (game, player, book, ln, side), r in latest.items():
         # The normalized tape speaks yes/no (yes = over the line for
         # player props); the devig below speaks over/under. Before the
@@ -155,17 +522,69 @@ def load_bestbook_panel(games: set[str], market: str = "player_rebounds",
              "no": "under", "under": "under"}.get(side or "")
         if s is None:
             continue
-        pairs.setdefault((game, player, book, ln), {})[s] = float(r["prob"])
+        pairs.setdefault((game, player, book, ln), {})[s] = (
+            float(r["prob"]), float(r.get("t") or 0))
     panel: dict[tuple, dict] = {}
+    composition: dict[str, dict[str, dict]] = {}
+    pair_counts = {g: [0, 0] for g in req_games}
     for (game, player, book, ln), sides in pairs.items():
         if "over" not in sides or "under" not in sides:
             continue
-        tot = sides["over"] + sides["under"]
+        p_over, t_over = sides["over"]
+        p_under, t_under = sides["under"]
+        tot = p_over + p_under
+        meta["total_pairs_evaluated"] += 1
+        pair_counts[game][0] += 1
+        if tot > 1.25 or abs(t_over - t_under) > 300:
+            meta["rejected_bad_pairs"] += 1
+            pair_counts[game][1] += 1
+            continue
+        if now - t_over > age_cap or now - t_under > age_cap:
+            meta["rejected_stale_pairs"] += 1
+            pair_counts[game][1] += 1
+            continue
         if tot <= 0:
             continue
         entry = panel.setdefault((game, player), {"by_line": {}, "books": {}})
-        entry["by_line"].setdefault(ln, {})[book] = sides["over"] / tot
+        entry["by_line"].setdefault(ln, {})[book] = p_over / tot
         entry["books"][book] = ln
+        # OPS-100: composition bookkeeping (see meta init). A pair's
+        # freshest side age is now - max(t_over, t_under) (when the
+        # pair completed); its stalest side age is now - min(...).
+        comp = composition.setdefault(game, {}).setdefault(player, {
+            "books": set(), "lines": set(), "n_pairs": 0,
+            "freshest_pair_age_s": None, "stalest_pair_age_s": None})
+        comp["books"].add(book)
+        comp["lines"].add(ln)
+        comp["n_pairs"] += 1
+        fresh = now - max(t_over, t_under)
+        stale = now - min(t_over, t_under)
+        comp["freshest_pair_age_s"] = (fresh if comp["freshest_pair_age_s"]
+                                       is None else
+                                       min(comp["freshest_pair_age_s"], fresh))
+        comp["stalest_pair_age_s"] = (stale if comp["stalest_pair_age_s"]
+                                      is None else
+                                      max(comp["stalest_pair_age_s"], stale))
+    meta["panel_composition"] = {
+        g: {p: {"books": sorted(c["books"]), "n_books": len(c["books"]),
+                "lines": sorted(c["lines"]), "n_pairs": c["n_pairs"],
+                "freshest_pair_age_s": (round(c["freshest_pair_age_s"], 1)
+                                        if c["freshest_pair_age_s"] is not None
+                                        else None),
+                "stalest_pair_age_s": (round(c["stalest_pair_age_s"], 1)
+                                       if c["stalest_pair_age_s"] is not None
+                                       else None)}
+            for p, c in players.items()}
+        for g, players in composition.items()
+    }
+    meta["pair_rejection_by_game"] = {
+        g: {
+            "evaluated": ev,
+            "rejected": rej,
+            "share": round(rej / ev, 6) if ev else 0.0,
+        }
+        for g, (ev, rej) in pair_counts.items()
+    }
     return panel, meta
 
 
@@ -221,7 +640,12 @@ def witness_at_strike(entry: dict | None, strike: float, phi_table: dict,
 
 def bp_open_witness(prob_row: dict, strike: float, phi_table: dict) -> tuple[float | None, dict | None]:
     """Replay witness: the BP panel's fair open prob repriced to the
-    strike (the shadow sizing's own market anchor)."""
+    strike (the shadow sizing's own market anchor).
+
+    REPLAY ONLY since Dec 3, 2026: the live desk's fallback use of
+    this function was retired by owner decision that day (its p_open
+    input does not exist at decision time in the live-model era).
+    Kept because replay's historical rows genuinely carry p_open."""
     p_open = prob_row.get("p_open")
     if p_open is None:
         return None, None
