@@ -380,9 +380,12 @@ class StreamShadow:
 
     def catch_up(self) -> None:
         self._read_new(rebuild=False)
+        # Emit a snapshot for every tracked date, even an empty one:
+        # the batch path's artifact set has a (possibly empty) feed +
+        # manifest per built slate, and the stream's should too, so
+        # "no feed file" never has to be interpreted downstream.
         for date in sorted(self.dates):
-            if self.pools[date]:
-                self.rebuild_date(date)
+            self.rebuild_date(date)
         self.journal("CATCHUP_COMPLETE", offset=self.offset,
                      pools={d: len(self.pools[d]) for d in self.dates})
 
@@ -438,8 +441,7 @@ def run_tail(args) -> int:
         shadow.catch_up()
     else:
         for date in sorted(dates):
-            if shadow.pools[date]:
-                shadow.rebuild_date(date)
+            shadow.rebuild_date(date)
     shadow.save_state()
     stop_file = os.path.join(args.work_dir, "STOP")
     deadline = time.time() + args.max_runtime_s
