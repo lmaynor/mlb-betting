@@ -88,47 +88,69 @@ def _fnames_sha8(fnames: list[str]) -> str:
     return hashlib.sha1(joined.encode()).hexdigest()[:8]
 
 
-def _empty_quote_df() -> pd.DataFrame:
-    df = pd.DataFrame(columns=_QUOTE_COLS)
-    df["ts"] = pd.to_datetime(df["ts"], utc=True)
-    df["commence"] = pd.to_datetime(df["commence"], utc=True)
-    for c in ("line", "over_am", "under_am", "age_sec", "q_over", "q_under",
-              "hold", "fair_over", "mu", "disp", "p_dist_over", "delta_over",
-              "delta_under", "mins_to_start", "peer_med_over", "peer_mad"):
+def _empty_df(
+    cols: list[str],
+    float_cols: tuple[str, ...] = (),
+    int_cols: tuple[str, ...] = (),
+    bool_cols: tuple[str, ...] = (),
+    ts_cols: tuple[str, ...] = ("ts",),
+) -> pd.DataFrame:
+    df = pd.DataFrame(columns=cols)
+    for c in ts_cols:
+        df[c] = pd.to_datetime(df[c], utc=True)
+    for c in float_cols:
         df[c] = df[c].astype("float64")
-    for c in ("n_peers", "n_sharp"):
+    for c in int_cols:
         df[c] = df[c].astype("int64")
-    df["alt"] = df["alt"].astype("bool")
+    for c in bool_cols:
+        df[c] = df[c].astype("bool")
     return df
+
+
+def _empty_quote_df() -> pd.DataFrame:
+    return _empty_df(
+        _QUOTE_COLS,
+        float_cols=(
+            "line", "over_am", "under_am", "age_sec", "q_over", "q_under",
+            "hold", "fair_over", "mu", "disp", "p_dist_over", "delta_over",
+            "delta_under", "mins_to_start", "peer_med_over", "peer_mad",
+        ),
+        int_cols=("n_peers", "n_sharp"),
+        bool_cols=("alt",),
+        ts_cols=("ts", "commence"),
+    )
 
 
 def _empty_cons_df() -> pd.DataFrame:
-    df = pd.DataFrame(columns=_CONS_COLS)
-    df["ts"] = pd.to_datetime(df["ts"], utc=True)
-    df["line"] = df["line"].astype("float64")
-    df["fair_over"] = df["fair_over"].astype("float64")
-    return df
+    return _empty_df(_CONS_COLS, float_cols=("line", "fair_over"))
 
 
 def _empty_modal_df() -> pd.DataFrame:
-    df = pd.DataFrame(columns=_MODAL_COLS)
-    df["ts"] = pd.to_datetime(df["ts"], utc=True)
-    df["modal_line"] = df["modal_line"].astype("float64")
-    return df
+    return _empty_df(_MODAL_COLS, float_cols=("modal_line",))
 
 
 def _empty_goalie_df() -> pd.DataFrame:
-    df = pd.DataFrame(columns=_GOALIE_COLS)
-    df["ts"] = pd.to_datetime(df["ts"], utc=True)
-    return df
+    return _empty_df(_GOALIE_COLS)
 
 
 def _empty_cand_df() -> pd.DataFrame:
-    df = pd.DataFrame(columns=_CAND_COLS)
+    return _empty_df(_CAND_COLS, bool_cols=("armed",), ts_cols=("ts", "commence"))
+
+
+def _sidecar_df(rows, cols: list[str], empty_fn) -> pd.DataFrame:
+    if not rows:
+        return empty_fn()
+    df = pd.DataFrame(rows, columns=cols)
     df["ts"] = pd.to_datetime(df["ts"], utc=True)
-    df["commence"] = pd.to_datetime(df["commence"], utc=True)
-    df["armed"] = df["armed"].astype("bool")
     return df
+
+
+def _merge_sidecar(existing_df: pd.DataFrame, new_rows, cols: list[str]) -> pd.DataFrame:
+    if not new_rows:
+        return existing_df
+    new_df = _sidecar_df(new_rows, cols, lambda: existing_df)
+    parts = [p for p in (existing_df, new_df) if len(p)]
+    return pd.concat(parts, ignore_index=True)
 
 
 def _build_dist_dict(dists: pd.DataFrame) -> dict:
@@ -784,21 +806,10 @@ def run_incremental(store, now_utc: datetime, dry_run: bool = False) -> dict | N
                 if acc and acc["quotes"]:
                     q_parts = [p for p in (shard_q[key_pair], *acc["quotes"]) if len(p)]
                     shard_q[key_pair] = pd.concat(q_parts, ignore_index=True) if q_parts else _empty_quote_df()
-                if acc and acc["cons"]:
-                    c_new = pd.DataFrame(acc["cons"], columns=_CONS_COLS)
-                    c_new["ts"] = pd.to_datetime(c_new["ts"], utc=True)
-                    c_parts = [p for p in (shard_cons[key_pair], c_new) if len(p)]
-                    shard_cons[key_pair] = pd.concat(c_parts, ignore_index=True)
-                if acc and acc["modal"]:
-                    m_new = pd.DataFrame(acc["modal"], columns=_MODAL_COLS)
-                    m_new["ts"] = pd.to_datetime(m_new["ts"], utc=True)
-                    m_parts = [p for p in (shard_modal[key_pair], m_new) if len(p)]
-                    shard_modal[key_pair] = pd.concat(m_parts, ignore_index=True)
-                if acc and acc["goalie"]:
-                    g_new = pd.DataFrame(acc["goalie"], columns=_GOALIE_COLS)
-                    g_new["ts"] = pd.to_datetime(g_new["ts"], utc=True)
-                    g_parts = [p for p in (shard_goalie[key_pair], g_new) if len(p)]
-                    shard_goalie[key_pair] = pd.concat(g_parts, ignore_index=True)
+                if acc:
+                    shard_cons[key_pair] = _merge_sidecar(shard_cons[key_pair], acc.get("cons"), _CONS_COLS)
+                    shard_modal[key_pair] = _merge_sidecar(shard_modal[key_pair], acc.get("modal"), _MODAL_COLS)
+                    shard_goalie[key_pair] = _merge_sidecar(shard_goalie[key_pair], acc.get("goalie"), _GOALIE_COLS)
                 sha8 = _fnames_sha8(fnames)
                 skey = f"{PREFIX}/shard_{sport}_{d}_{dfp12}_{sha8}.parquet"
                 if not dry_run:
@@ -1009,26 +1020,9 @@ def seed_state(store, ctx: dict, run_id: str) -> bool:
                 if q_df is None or len(q_df) == 0:
                     q_df = _empty_quote_df()
 
-                c_list = cons_by_shard.get((feed, d))
-                if c_list:
-                    c_df = pd.DataFrame(c_list, columns=_CONS_COLS)
-                    c_df["ts"] = pd.to_datetime(c_df["ts"], utc=True)
-                else:
-                    c_df = _empty_cons_df()
-
-                m_list = modal_by_shard.get((feed, d))
-                if m_list:
-                    m_df = pd.DataFrame(m_list, columns=_MODAL_COLS)
-                    m_df["ts"] = pd.to_datetime(m_df["ts"], utc=True)
-                else:
-                    m_df = _empty_modal_df()
-
-                g_list = goalie_by_shard.get((feed, d))
-                if g_list:
-                    g_df = pd.DataFrame(g_list, columns=_GOALIE_COLS)
-                    g_df["ts"] = pd.to_datetime(g_df["ts"], utc=True)
-                else:
-                    g_df = _empty_goalie_df()
+                c_df = _sidecar_df(cons_by_shard.get((feed, d)), _CONS_COLS, _empty_cons_df)
+                m_df = _sidecar_df(modal_by_shard.get((feed, d)), _MODAL_COLS, _empty_modal_df)
+                g_df = _sidecar_df(goalie_by_shard.get((feed, d)), _GOALIE_COLS, _empty_goalie_df)
 
                 store.write_new(shard_key, _df_to_bytes(q_df))
                 store.write_new(_sidecar_key(shard_key, "cons"), _df_to_bytes(c_df))
