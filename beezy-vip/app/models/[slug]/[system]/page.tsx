@@ -1,4 +1,4 @@
-export const revalidate = 600
+export const revalidate = 1800 // OPS-66: lengthened from 600s; the data behind this page changes on a 30-minute-or-slower cadence, and every regeneration is a billed ISR write + origin render
 
 import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'

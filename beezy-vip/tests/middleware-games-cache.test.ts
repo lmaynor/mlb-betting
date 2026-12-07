@@ -71,7 +71,7 @@ describe('games CDN cache (middleware)', () => {
     '/ev/games?view=table&day=yesterday',
     '/ev/games?sport=nba&sort=edge',
     '/ev/games/',
-    '/ev',
+    '/ev/odds',
     '/ev/candidates',
   ])('does not cache %s', async (path) => {
     expect(await cacheControl(path)).not.toContain('s-maxage')
