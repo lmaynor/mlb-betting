@@ -32,6 +32,18 @@ observation the Stage 2 drift bars need, so the Dec 13, 2026 judgment
 computes closing price-ratio CLV, retention, drift, settled ROI and
 calibration straight from the bank plus the outcome masters.
 
+INCREMENTAL PATH (OPS-67 B4). run() first tries ev.res11_shadow_incr: the
+derived frame, consensus/modal/goalie sidecars, first-seen state, injury
+book, and armed candidates are carried forward in versioned state under
+RES11/shadow/state/incr/, and a firing ingests and scores only sightings
+banked since the previous firing's high-water mark. Any invariant failure
+(frame slide, archive republish, out-of-order or missing snapshot, corrupt
+state) falls back to the full rebuild below, which also reseeds the state.
+Scoring is untouched either way: the same Engine.evaluate /
+Engine.build_triggers / trigger_rows code produces the rows, and banked
+rows are always restored from the chunks (never from state) before the
+banking filter runs. RES11_SHADOW_INCREMENTAL=0 forces the full path.
+
 WHY REBUILD-PER-FIRING. The bank is the only state. Every firing recomputes
 the frame from the raw banks and banks only trigger keys not already banked
 (natural key: sport|event|player|stat|line|book|side|t0). Trigger
@@ -113,6 +125,7 @@ VARIANT = 2                                # 2-snapshot persistence is the firin
 ARM_ENV = "RES11_SHADOW_ARMED"
 FEEDS = {"nba": "basketball_nba", "nhl": "icehockey_nhl"}   # sport -> OddsAccum feed key
 MPG_CACHE_MAX_AGE = timedelta(hours=12)
+MIRROR_META: dict = {}
 
 
 # --------------------------------------------------------------------------- small helpers
@@ -184,41 +197,53 @@ def build_mirror(store, root: str, frame_days, archive_days, injury_days) -> dic
     """Download the live banks into the local layout the Stage 1 builders read.
     Source keys are the production bucket layout; missing days/files are
     skipped (off-days and not-yet-published archives are normal)."""
+    MIRROR_META.clear()
+    MIRROR_META["archive_sha1"] = {}
+    MIRROR_META["fnames"] = {}
     counts: dict = {"read_errors": 0}
     for sport, feed in FEEDS.items():
         n = 0
         for day in frame_days:
+            day_fnames = []
             for key in store.list(f"OddsAccum/{feed}/raw/{day}/"):
                 name = key.rsplit("/", 1)[-1]
                 if name.startswith("props_") and name.endswith(".json"):
                     try:
                         _write_local(root, f"oddsaccum/{feed}_raw/{day}/{name}",
                                      store.read(key))
+                        day_fnames.append(name)
                         n += 1
                     except Exception:
                         counts["read_errors"] += 1
+            MIRROR_META["fnames"][f"{feed}|{day}"] = sorted(day_fnames)
         counts[f"snapshots_{sport}"] = n
         os.makedirs(os.path.join(root, "oddsaccum", f"{feed}_raw"), exist_ok=True)
         n_arch = 0
+        arch_fp: dict = {}
         for day in archive_days:
             try:
                 data = store.read(f"EVSweep/{sport}_props/archive/{day}.json")
             except Exception:
                 continue
+            arch_fp[day] = hashlib.sha1(data).hexdigest()
             _write_local(root, f"evs/{sport}/{day}.json", data)
             n_arch += 1
+        MIRROR_META["archive_sha1"][sport] = arch_fp
         counts[f"archives_{sport}"] = n_arch
         os.makedirs(os.path.join(root, "evs", sport), exist_ok=True)
     n_inj = 0
+    inj_files = []
     for day in injury_days:
         for key in store.list(f"NBA/injuries/official/{day}/"):
             name = key.rsplit("/", 1)[-1]
             if name.startswith("report_") and name.endswith(".csv"):
                 try:
                     _write_local(root, f"injuries/{day}/{name}", store.read(key))
+                    inj_files.append([day, name])
                     n_inj += 1
                 except Exception:
                     counts["read_errors"] += 1
+    MIRROR_META["injury_files"] = sorted(inj_files)
     counts["injury_reports"] = n_inj
     os.makedirs(os.path.join(root, "injuries"), exist_ok=True)
     os.makedirs(os.path.join(root, "masters"), exist_ok=True)
@@ -281,18 +306,27 @@ def load_or_build_mpg(store, root: str, now_utc: datetime,
 
 
 # --------------------------------------------------------------------------- bank restore / write
-def restore_bank(store) -> tuple[set, list]:
+def _restore_bank_with_chunks(store) -> tuple[set, list, dict]:
     keys: set = set()
     rows: list = []
+    chunk_rows: dict = {}
     for key in store.list(f"{PREFIX}/chunks/"):
         if not key.endswith(".jsonl.gz"):
             continue
+        n_chunk = 0
         for line in gzip.decompress(store.read(key)).decode().splitlines():
             if not line.strip():
                 continue
             row = json.loads(line)
             keys.add(natural_key(row))
             rows.append(row)
+            n_chunk += 1
+        chunk_rows[key] = n_chunk
+    return keys, rows, chunk_rows
+
+
+def restore_bank(store) -> tuple[set, list]:
+    keys, rows, _ = _restore_bank_with_chunks(store)
     return keys, rows
 
 
@@ -431,8 +465,56 @@ def finalize_day(store, eng, banked_rows: list, et_day: str, run_id: str,
     return key
 
 
+def _bank_and_finalize(store, eng, trig, banked_rows: list, now_utc: datetime,
+                       run_id: str, summary: dict, dser: dict | None = None) -> tuple[list, str | None]:
+    """Filter new triggers against the existing bank (natural key + same-episode
+    suppression), write a new chunk when non-empty, finalize prior ET days, and
+    populate banking/finalization counters on `summary`."""
+    dry_run = bool(summary.get("dry_run", False))
+    et_today = now_utc.astimezone(_ET).date()
+    day = timedelta(days=1)
+    if dser is None:
+        dser = eng.delta_series()
+    rows = trigger_rows(eng, trig, run_id, now_utc) if (trig is not None and len(trig)) else []
+    banked_keys = {natural_key(r) for r in banked_rows}
+    banked_base: dict = {}
+    for r in banked_rows:
+        banked_base.setdefault(base_key(r), []).append(r)
+    new_rows, chunk_key, finalized, n_suppressed = [], None, [], 0
+    for r in rows:
+        if natural_key(r) in banked_keys:
+            continue
+        if any(same_episode(dser, r, p) for p in banked_base.get(base_key(r), [])):
+            n_suppressed += 1
+            continue
+        new_rows.append(r)
+    if new_rows and not dry_run:
+        chunk_key = write_chunk(store, new_rows, run_id)
+    # Finalize only on a healthy frame: an empty-feed firing must not
+    # stamp a day finalized with no closes behind it.
+    all_rows = list(banked_rows) + new_rows
+    for fd in ((et_today - 2 * day).isoformat(), (et_today - day).isoformat()):
+        res = finalize_day(store, eng, all_rows, fd, run_id, now_utc, dry_run)
+        if res:
+            finalized.append(res)
+    summary.update({
+        "armed_v2": int(len(rows)),
+        "g6_vetoed": int(sum(1 for r in rows if r["disposition"] == "g6_vetoed")),
+        "suppressed_same_episode": n_suppressed,
+        "banked_new": int(len(new_rows)),
+        "banked_new_triggers": int(sum(1 for r in new_rows
+                                       if r["disposition"] == "trigger")),
+        "banked_new_g6_vetoed": int(sum(1 for r in new_rows
+                                        if r["disposition"] == "g6_vetoed")),
+        "chunk": chunk_key,
+        "finalized": finalized,
+        "bank_total_rows": int(len(all_rows)),
+    })
+    return all_rows, chunk_key
+
+
 # --------------------------------------------------------------------------- one firing
-def run(store, now_utc: datetime, dry_run: bool = False) -> dict:
+def _run_full(store, now_utc: datetime, dry_run: bool = False) -> tuple[dict, dict]:
     t_start = time.time()
     run_id = now_utc.strftime("%Y%m%dT%H%M%SZ")
     et_today = now_utc.astimezone(_ET).date()
@@ -456,66 +538,78 @@ def run(store, now_utc: datetime, dry_run: bool = False) -> dict:
         quotes, inv = S1.build_quotes(td)
         injuries = S1.InjuryBook(td)
 
-        banked_keys, banked_rows = restore_bank(store)
-        rows, new_rows, chunk_key, finalized = [], [], None, []
-        funnel, n_cand_primary, n_suppressed = {}, 0, 0
-        if len(quotes):
-            eng = S1.Engine(quotes, dists, {}, mpg, {}, injuries)
-            cand = eng.evaluate()
-            dser = eng.delta_series()
-            if len(cand):
-                trig = eng.build_triggers(cand, dser, DELTA, VARIANT)
-                rows = trigger_rows(eng, trig, run_id, now_utc)
-                sub = cand[cand["delta"] >= DELTA]
-                n_cand_primary = int(len(sub))
-                for i, stage in enumerate(S1.Engine.FUNNEL_STAGES):
-                    funnel[stage] = int((sub["stage_reached"] >= i).sum())
-            banked_base: dict = {}
-            for r in banked_rows:
-                banked_base.setdefault(base_key(r), []).append(r)
-            for r in rows:
-                if natural_key(r) in banked_keys:
-                    continue
-                if any(same_episode(dser, r, p)
-                       for p in banked_base.get(base_key(r), [])):
-                    n_suppressed += 1
-                    continue
-                new_rows.append(r)
-            if new_rows and not dry_run:
-                chunk_key = write_chunk(store, new_rows, run_id)
-            # Finalize only on a healthy frame: an empty-feed firing must not
-            # stamp a day finalized with no closes behind it.
-            all_rows = banked_rows + new_rows
-            for fd in ((et_today - 2 * day).isoformat(), (et_today - day).isoformat()):
-                res = finalize_day(store, eng, all_rows, fd, run_id, now_utc, dry_run)
-                if res:
-                    finalized.append(res)
-
+        _banked_keys, banked_rows, chunk_rows = _restore_bank_with_chunks(store)
         summary = {
             "run_id": run_id, "ruling": RULING, "variant": VARIANT, "delta": DELTA,
             "started_at": now_utc.isoformat(), "et_today": et_today.isoformat(),
             "frame_days": frame_days, "mirror": counts, "mpg_source": mpg_source,
             "dist_meta": dist_meta,
             "quote_rows": int(len(quotes)), "snapshots": inv["snapshots"],
-            "candidates_primary_delta": n_cand_primary,
-            "funnel_primary_delta": funnel,
-            "armed_v2": int(len(rows)),
-            "g6_vetoed": int(sum(1 for r in rows if r["disposition"] == "g6_vetoed")),
-            "suppressed_same_episode": n_suppressed,
-            "banked_new": int(len(new_rows)),
-            "banked_new_triggers": int(sum(1 for r in new_rows
-                                           if r["disposition"] == "trigger")),
-            "banked_new_g6_vetoed": int(sum(1 for r in new_rows
-                                            if r["disposition"] == "g6_vetoed")),
-            "chunk": chunk_key, "finalized": finalized,
-            "bank_total_rows": int(len(banked_rows) + len(new_rows)),
+            "candidates_primary_delta": 0, "funnel_primary_delta": {},
+            "armed_v2": 0, "g6_vetoed": 0, "suppressed_same_episode": 0,
+            "banked_new": 0, "banked_new_triggers": 0, "banked_new_g6_vetoed": 0,
+            "chunk": None, "finalized": [],
+            "bank_total_rows": int(len(banked_rows)),
             "dry_run": dry_run,
-            "elapsed_sec": round(time.time() - t_start, 1),
         }
+        eng, cand, all_rows = None, pd.DataFrame(), banked_rows
+        if len(quotes):
+            eng = S1.Engine(quotes, dists, {}, mpg, {}, injuries)
+            cand = eng.evaluate()
+            dser = eng.delta_series()
+            trig = pd.DataFrame()
+            if len(cand):
+                trig = eng.build_triggers(cand, dser, DELTA, VARIANT)
+                sub = cand[cand["delta"] >= DELTA]
+                summary["candidates_primary_delta"] = int(len(sub))
+                summary["funnel_primary_delta"] = {
+                    stage: int((sub["stage_reached"] >= i).sum())
+                    for i, stage in enumerate(S1.Engine.FUNNEL_STAGES)
+                }
+            all_rows, chunk_key = _bank_and_finalize(
+                store, eng, trig, banked_rows, now_utc, run_id, summary, dser=dser)
+            if chunk_key is not None:
+                chunk_rows[chunk_key] = summary["banked_new"]
+
+        summary["elapsed_sec"] = round(time.time() - t_start, 1)
         if not dry_run:
             store.write_new(f"{PREFIX}/runs/{run_id}.json",
                             json.dumps(summary, indent=1, default=_json_default).encode())
+        ctx = {
+            "eng": eng, "cand": cand, "dists": dists,
+            "dist_meta": dist_meta,
+            "dist_fp": dict(MIRROR_META.get("archive_sha1", {})),
+            "fnames": dict(MIRROR_META.get("fnames", {})),
+            "injury_files": list(MIRROR_META.get("injury_files", [])),
+            "frame_days": frame_days,
+            "banked_rows": all_rows, "chunk_rows": chunk_rows,
+            "snap_counts": inv["snapshots"], "mirror_counts": counts,
+            "injuries": injuries,
+        }
+        return summary, ctx
+
+
+def run(store, now_utc: datetime, dry_run: bool = False) -> dict:
+    if dry_run or os.environ.get("RES11_SHADOW_INCREMENTAL") == "0":
+        summary, _ctx = _run_full(store, now_utc, dry_run=dry_run)
         return summary
+    from ev import res11_shadow_incr
+    incr_summary = None
+    try:
+        incr_summary = res11_shadow_incr.run_incremental(store, now_utc, dry_run)
+    except Exception as exc:  # incremental path must never break the firing:
+        # any state/IO surprise degrades to the proven full reprocess + reseed.
+        print(f"res11_shadow: incremental path failed ({exc}); "
+              "falling back to full reprocess", file=sys.stderr)
+    if incr_summary is not None and "incr_fallback" not in incr_summary:
+        return incr_summary
+    summary, ctx = _run_full(store, now_utc, dry_run=dry_run)
+    if not dry_run:
+        try:
+            res11_shadow_incr.seed_state(store, ctx, summary["run_id"])
+        except Exception as exc:
+            print(f"res11_shadow: seed_state failed: {exc}", file=sys.stderr)
+    return summary
 
 
 def main(argv=None) -> int:
