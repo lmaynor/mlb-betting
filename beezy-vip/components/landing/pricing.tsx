@@ -150,7 +150,7 @@ export function PricingSection() {
         <div className={cx(CARD, 'mt-5 px-4.5 py-4')}>
           <div className="ui-heading mb-1.5 text-mini text-text-secondary">Launch waitlist</div>
           <p className="mb-3.5 max-w-[560px] text-body-regular text-text-secondary">
-            Paid access opens when the first system clears the 200-bet gate. Leave your email and we will tell you the
+            Paid access opens when the first system logs 200 settled paper bets. Leave your email and we will tell you the
             day it does, at the prices above.
           </p>
           <div className="max-w-[480px]">

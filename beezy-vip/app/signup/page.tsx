@@ -26,13 +26,12 @@ export default async function SignupPage() {
     return (
       <div className="flex min-h-[70vh] items-center justify-center px-4 py-16">
         <div className="w-full max-w-[440px] text-center">
-          <p className="ui-heading mb-4 text-text-secondary">Pre-Launch</p>
           <h1 className="ui-display mb-4 text-[30px]">
             Join the waitlist
           </h1>
           <p className="times mx-auto mb-7 max-w-[360px] text-headline-regular text-text-secondary">
-            Models are in paper mode. Join Discord to get picks now &mdash; free, no account needed.
-            Paid access opens once the first system clears a 200-bet validation gate.
+            All systems are currently paper-tracked. Join Discord for free picks now, no account needed.
+            Paid access opens once the first system logs 200 settled paper bets.
           </p>
           <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer"
             className="btn btn-primary mb-2.5 w-full">
@@ -48,7 +47,7 @@ export default async function SignupPage() {
           {/* Live gate progress */}
           <div className="rounded-2xl border border-separator-border bg-background-primary-default p-5.5 text-left shadow-md">
             <p className="ui-heading mb-4.5 text-text-secondary">
-              200-Bet Gate Progress
+              200-Bet Sample Progress
             </p>
             {SYSTEMS.map(s => {
               const stat = bySystem.find(b => b.system === s.system)
