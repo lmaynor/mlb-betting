@@ -15,7 +15,11 @@ every NEW trigger to
     RES11/shadow/runs/{run_id}.json                  (per-firing summary)
     RES11/shadow/finalized/{ET day}.jsonl.gz         (closes + fill linkage)
     RES11/shadow/state/mpg_cache_{hour}.json.gz      (derived G2 input cache)
-    RES11/shadow/state/qcache/{feed}/{day}-{sha12}.pkl.gz  (derived quote cache)
+    RES11/shadow/state/qcache/{feed}/{day}-{sha12}.zip  (derived quote cache:
+        one zip per (feed, day) holding a JSON manifest plus one parquet blob
+        per snapshot file, each blob sha256-pinned in the manifest; replaces
+        the round-1 gzip-pickle cache, which required unpickling derived data
+        on every read)
     RES11/shadow/state/incr_{run_id}.json            (incremental firing state)
 
 G6 (stale opener) is a HARD VETO in shadow, per the ruling (it was flag-only
@@ -84,12 +88,13 @@ from __future__ import annotations
 import argparse
 import gzip
 import hashlib
+import io
 import json
 import os
-import pickle
 import sys
 import tempfile
 import time
+import zipfile
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -448,9 +453,12 @@ def _mpg_fingerprint(mpg: dict) -> str:
     return hashlib.sha1(json.dumps(rows, default=str).encode()).hexdigest()
 
 
+QCACHE_KIND = "res11_qcache_v2"
+
+
 def _qcache_key(feed: str, day: str, files_sorted: list[str]) -> str:
     sha12 = hashlib.sha1("\n".join(files_sorted).encode()).hexdigest()[:12]
-    return f"{PREFIX}/state/qcache/{feed}/{day}-{sha12}.pkl.gz"
+    return f"{PREFIX}/state/qcache/{feed}/{day}-{sha12}.zip"
 
 
 def _parse_single_snapshot(feed: str, day: str, fname: str, *,
@@ -475,40 +483,130 @@ def _parse_single_snapshot(feed: str, day: str, fname: str, *,
         return df
 
 
+def _write_new_atomic(store, key: str, data: bytes) -> bool:
+    """Create-only write that never leaves a truncated object behind.
+
+    Root cause of the round-1 storeB incident: DirStore.write_new creates
+    the target file and streams the bytes in place, so when the writer died
+    mid-write (VM reboot), incr_20261207T050700Z.json was left truncated at
+    8,207 bytes of invalid JSON and the next firing had to fall back to a
+    full reprocess. For a DirStore this writes a temp sibling and
+    os.replace()s it into place: a crash leaves at most the temp file,
+    which the state listing ignores (it only accepts *.json), and the
+    previous complete state stays readable. Object stores (GCS) put an
+    object atomically in a single request, so the plain create-only write
+    is already atomic there and is used unchanged."""
+    path_of = getattr(store, "_p", None)
+    if path_of is None:
+        return store.write_new(key, data)
+    if store.list(key):
+        return False
+    path = path_of(key)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = f"{path}.tmp-{os.getpid()}"
+    with open(tmp, "wb") as fh:
+        fh.write(data)
+        fh.flush()
+        os.fsync(fh.fileno())
+    os.replace(tmp, path)
+    return True
+
+
 def _write_qcache(store, feed: str, day: str, files_sorted: list[str],
                   by_file: dict) -> str:
+    """Write one (feed, day) quote cache as a zip: a JSON manifest plus one
+    parquet blob per non-empty snapshot file. The manifest pins every blob's
+    sha256 and row count, so a reader can verify integrity before trusting a
+    single row (see _load_qcache). Empty frames are recorded in the manifest
+    by column list only; they contribute no rows at concat time."""
     key = _qcache_key(feed, day, files_sorted)
-    payload = {"files": files_sorted, "by_file": by_file}
-    blob = gzip.compress(pickle.dumps(payload, protocol=pickle.HIGHEST_PROTOCOL))
-    store.write_new(key, blob)
+    entries: dict = {}
+    blobs: dict = {}
+    for i, fname in enumerate(files_sorted):
+        df = by_file[fname]
+        meta = {"rows": int(len(df)), "columns": [str(c) for c in df.columns],
+                "entry": None, "sha256": None}
+        if not len(df):
+            # an empty frame's only content is its schema; pin the dtypes so
+            # the round-trip is exact, not just column-deep
+            meta["dtypes"] = {str(c): str(df[c].dtype) for c in df.columns}
+        if len(df):
+            buf = io.BytesIO()
+            df.to_parquet(buf, engine="pyarrow")
+            raw = buf.getvalue()
+            meta["entry"] = f"f{i}.parquet"
+            meta["sha256"] = hashlib.sha256(raw).hexdigest()
+            blobs[meta["entry"]] = raw
+        entries[fname] = meta
+    manifest = {"kind": QCACHE_KIND, "files": files_sorted, "entries": entries}
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("manifest.json", json.dumps(manifest, sort_keys=True))
+        for name in sorted(blobs):
+            zf.writestr(name, blobs[name])
+    _write_new_atomic(store, key, out.getvalue())
     return key
 
 
 def _load_qcache(store, key: str, expected_files: list[str]) -> dict:
-    """Read and validate one (feed, day) qcache object; raise _IncrFallback on mismatch."""
+    """Read and verify one (feed, day) qcache object; raise _IncrFallback on
+    any mismatch. Verification, in order: zip parses, manifest kind matches,
+    manifest file list equals the state's expected list, every non-empty
+    file's parquet blob matches its pinned sha256 and row count, and every
+    frame carries the key columns the incremental path relies on."""
     try:
-        payload = pickle.loads(gzip.decompress(store.read(key)))
+        with zipfile.ZipFile(io.BytesIO(store.read(key))) as zf:
+            manifest = json.loads(zf.read("manifest.json"))
+            blobs = {name: zf.read(name) for name in zf.namelist()
+                     if name != "manifest.json"}
     except Exception as exc:
         raise _IncrFallback(f"qcache read failed for {key}: {exc}") from exc
-    if not isinstance(payload, dict):
-        raise _IncrFallback(f"qcache payload not dict for {key}")
-    files = payload.get("files")
-    by_file = payload.get("by_file")
-    if (not isinstance(files, list) or not isinstance(by_file, dict)
-            or files != expected_files or set(files) != set(by_file.keys())):
+    if not isinstance(manifest, dict) or manifest.get("kind") != QCACHE_KIND:
+        raise _IncrFallback(f"qcache manifest kind mismatch for {key}")
+    files = manifest.get("files")
+    entries = manifest.get("entries")
+    if (not isinstance(files, list) or not isinstance(entries, dict)
+            or files != expected_files or set(files) != set(entries.keys())):
         raise _IncrFallback(f"qcache file list mismatch for {key}")
-    for df in by_file.values():
-        if not isinstance(df, pd.DataFrame):
-            raise _IncrFallback(f"qcache entry not DataFrame for {key}")
-        if len(df) and ("sport" not in df.columns or "event_id" not in df.columns):
+    by_file: dict = {}
+    for fname in files:
+        meta = entries[fname]
+        if not isinstance(meta, dict) or not isinstance(meta.get("rows"), int):
+            raise _IncrFallback(f"qcache entry malformed for {key}:{fname}")
+        if meta["rows"] == 0:
+            cols = meta.get("columns") or None
+            empty = pd.DataFrame(columns=cols)
+            dtypes = meta.get("dtypes")
+            if dtypes:
+                try:
+                    empty = empty.astype(dtypes)
+                except Exception as exc:
+                    raise _IncrFallback(
+                        f"qcache empty-frame dtypes bad for {key}:{fname}") from exc
+            by_file[fname] = empty
+            continue
+        raw = blobs.get(meta.get("entry") or "")
+        if raw is None:
+            raise _IncrFallback(f"qcache blob missing for {key}:{fname}")
+        if hashlib.sha256(raw).hexdigest() != meta.get("sha256"):
+            raise _IncrFallback(f"qcache sha256 mismatch for {key}:{fname}")
+        try:
+            df = pd.read_parquet(io.BytesIO(raw), engine="pyarrow")
+        except Exception as exc:
+            raise _IncrFallback(f"qcache parquet unreadable for {key}:{fname}: {exc}") from exc
+        if len(df) != meta["rows"]:
+            raise _IncrFallback(f"qcache row count mismatch for {key}:{fname}")
+        if "sport" not in df.columns or "event_id" not in df.columns:
             raise _IncrFallback(f"qcache DataFrame missing key columns for {key}")
+        by_file[fname] = df
     return by_file
 
 
 def _load_incr_state(store, et_today, frame_days: list[str]) -> dict | None:
     """Load the latest incremental state object and validate its schema and window."""
     try:
-        keys = [k for k in store.list(f"{PREFIX}/state/") if "/incr_" in k]
+        keys = [k for k in store.list(f"{PREFIX}/state/")
+                if "/incr_" in k and k.endswith(".json")]
         if not keys:
             return None
         state = json.loads(store.read(max(keys)))
@@ -565,7 +663,7 @@ def _write_incr_state(store, run_id: str, et_today, frame_days: list[str],
         "mpg_fp": mpg_fp,
     }
     key = f"{PREFIX}/state/incr_{run_id}.json"
-    store.write_new(key, json.dumps(state, indent=1, sort_keys=True).encode())
+    _write_new_atomic(store, key, json.dumps(state, indent=1, sort_keys=True).encode())
     return key
 
 
