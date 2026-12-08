@@ -45,20 +45,23 @@ describe('/signup/contest', () => {
     expect(signup).toBeInTheDocument()
     expect(signup).toHaveAttribute('data-fallback', '/api/contest-bridge/start?code=bakla')
     expect(screen.queryByLabelText('Email address')).not.toBeInTheDocument()
+    expect(screen.getByText('Your invite code unlocks your $5,000 contest entry.')).toBeInTheDocument()
+    expect(screen.queryByText(/unlocks account creation/)).not.toBeInTheDocument()
   })
 
-  it('falls back to the waitlist for an invalid invite code', async () => {
+  it('shows the invite-only notice for an invalid invite code', async () => {
     checkInviteCodeMock.mockResolvedValue({ status: 200, body: { valid: false } })
 
     const el = await ContestSignupPage({ searchParams: Promise.resolve({ code: 'bogus' }) })
     render(el)
 
     expect(screen.queryByTestId('clerk-signup')).not.toBeInTheDocument()
-    expect(screen.getByLabelText('Email address')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Create an account' })).toHaveAttribute('href', '/signup')
+    expect(screen.queryByText(/waitlist/i)).not.toBeInTheDocument()
     expect(screen.getByText(/That invite code is invalid or already used up/)).toBeInTheDocument()
   })
 
-  it('an exhausted code does not open the flow', async () => {
+  it('shows the invite-only notice when an invite code is exhausted', async () => {
     // Backend /invite-check collapses an exhausted code (uses >= max_uses) into { valid: false },
     // so the gated page treats it identically to an invalid code.
     checkInviteCodeMock.mockResolvedValue({ status: 200, body: { valid: false } })
@@ -67,7 +70,8 @@ describe('/signup/contest', () => {
     render(el)
 
     expect(screen.queryByTestId('clerk-signup')).not.toBeInTheDocument()
-    expect(screen.getByLabelText('Email address')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Create an account' })).toHaveAttribute('href', '/signup')
+    expect(screen.queryByText(/waitlist/i)).not.toBeInTheDocument()
     expect(screen.getByText(/That invite code is invalid or already used up/)).toBeInTheDocument()
   })
 
@@ -83,33 +87,38 @@ describe('/signup/contest', () => {
     expect(link).toHaveAttribute('href', '/api/contest-bridge/start?code=bakla')
   })
 
-  it('falls back to the waitlist without calling checkInviteCode when code is missing', async () => {
+  it('shows the invite-only notice without calling checkInviteCode when code is missing', async () => {
     const el = await ContestSignupPage({ searchParams: Promise.resolve({}) })
     render(el)
 
     expect(screen.queryByTestId('clerk-signup')).not.toBeInTheDocument()
-    expect(screen.getByLabelText('Email address')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Create an account' })).toHaveAttribute('href', '/signup')
+    expect(screen.queryByText(/waitlist/i)).not.toBeInTheDocument()
+    expect(screen.getByText(/A valid invite code is the only way into the contest/)).toBeInTheDocument()
     expect(checkInviteCodeMock).not.toHaveBeenCalled()
   })
 
-  it('falls back to the waitlist without calling checkInviteCode when the contest is disabled', async () => {
+  it('shows the invite-only notice without calling checkInviteCode when the contest is disabled', async () => {
     process.env.CONTEST_ENABLED = '0'
 
     const el = await ContestSignupPage({ searchParams: Promise.resolve({ code: 'bakla' }) })
     render(el)
 
     expect(screen.queryByTestId('clerk-signup')).not.toBeInTheDocument()
-    expect(screen.getByLabelText('Email address')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Create an account' })).toHaveAttribute('href', '/signup')
+    expect(screen.queryByText(/waitlist/i)).not.toBeInTheDocument()
+    expect(screen.getByText(/A valid invite code is the only way into the contest/)).toBeInTheDocument()
     expect(checkInviteCodeMock).not.toHaveBeenCalled()
   })
 
-  it('leaves direct /signup unchanged as waitlist-only', async () => {
+  it('opens direct /signup to everyone with the Clerk SignUp form', async () => {
     apiGetStatsMock.mockResolvedValue({ bySystem: [] })
 
     const el = await SignupPage()
     render(el)
 
-    expect(screen.getByRole('heading', { name: 'Join the waitlist' })).toBeInTheDocument()
-    expect(screen.queryByTestId('clerk-signup')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument()
+    expect(screen.getByTestId('clerk-signup')).toBeInTheDocument()
+    expect(screen.queryByText(/waitlist/i)).not.toBeInTheDocument()
   })
 })

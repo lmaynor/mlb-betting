@@ -42,7 +42,7 @@ export default async function ContestPage({ searchParams }: { searchParams?: Pro
   const slug = (process.env.CONTEST_SLUG ?? '').trim()
   if (slug) {
     const user = await contestUser()
-    if (!user) return <Notice title="Bankroll Challenge">This contest is invite only. <Link href="/login?redirect_url=/contest" style={{ color: 'var(--signal)' }}>Sign in</Link> with your beezy.fyi account to enter your invite code and join, or to place your bets. New accounts are waitlist-only right now, so an invite code works once you have an account.</Notice>
+    if (!user) return <Notice title="Bankroll Challenge">This contest is invite only. <Link href="/login?redirect_url=/contest" style={{ color: 'var(--signal)' }}>Sign in</Link> with your beezy.fyi account to enter your invite code and join, or to place your bets. Sign-up is open to everyone: if you do not have an account yet, create one first, then enter your invite code.</Notice>
     const r = await fetchFeed(slug, user.id, user.suggestedName)
     if (r.status === 404) return <Notice title="Bankroll Challenge">This contest is not open.</Notice>
     if (r.status !== 200) return <Notice title="Bankroll Challenge">The contest could not be loaded right now. Try again in a minute.</Notice>
