@@ -85,6 +85,18 @@ def create_invite(engine, contest_id: int, code: str, max_uses: int, now: dateti
                   {"c": code, "i": contest_id, "m": max_uses, "n": iso(now)})
 
 
+def invite_valid(engine, contest_id: int, code: str) -> bool:
+    """Return True if `code` exists for `contest_id` and still has remaining uses."""
+    if not code:
+        return False
+    with engine.connect() as c:
+        row = c.execute(
+            text("SELECT 1 FROM contest_invite WHERE code = :k AND contest_id = :c AND uses < max_uses"),
+            {"k": code, "c": contest_id},
+        ).first()
+        return row is not None
+
+
 def upsert_game(engine, contest_id: int, espn_event_id: str, commence_time: datetime, away_team: str | None = None,
                 home_team: str | None = None, bp_key: str | None = None, round_label: str | None = None) -> int:
     """Insert the game or refresh its schedule fields (never its status or score). Keyed by (contest, ESPN event id)."""

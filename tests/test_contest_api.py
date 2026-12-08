@@ -144,3 +144,44 @@ def test_setup_creates_the_contest_and_invite_once_and_never_changes_them(tmp_pa
     got = store.contest_by_slug(engine, "new")
     assert got["name"] == "New" and got["rules"].sport == "ncaab" and got["rules"].min_stake_cents == 5_000
     assert store.invites_of(engine, first["contest_id"]) == [{"code": "GO", "max_uses": 7, "uses": 0}]
+
+
+def test_public_board_requires_api_key_only_and_hides_pool_and_user_data(client):
+    assert client.get("/api/contest/bowls/board").status_code == 401
+    # Join and place a bet as u1 so pool/leaderboard have real data
+    client.post("/api/contest/bowls/join", json={"inviteCode": "WELCOME", "displayName": "Alex"}, headers=H)
+    pick = {"gameId": 1, "market": "spread", "side": "home", "line": 5.5, "price": -112}
+    client.post("/api/contest/bowls/place", json={"kind": "straight", "picks": [pick], "stakeCents": 10_000, "key": "k1"}, headers=H)
+
+    r = client.get("/api/contest/bowls/board", headers={"X-API-Key": KEY})
+    assert r.status_code == 200
+    body = r.json
+    assert body["name"] == "Bowl Bankroll"
+    assert len(body["games"]) == 1
+    assert "pool" not in body and "myBets" not in body and "me" not in body and "history" not in body
+    assert len(body["leaderboard"]) == 1
+    row = body["leaderboard"][0]
+    assert row["name"] == "Alex" and row["bankrollCents"] == 500_000 and row["deltaCents"] == 0
+    assert "openRiskCents" not in row and "mine" not in row
+    assert client.get("/api/contest/missing/board", headers={"X-API-Key": KEY}).status_code == 404
+
+
+def test_public_invite_check_validates_and_rate_limits(tmp_path, monkeypatch):
+    from contest.ratelimit import RateLimiter
+    monkeypatch.setenv("CONTEST_ENABLED", "1")
+    engine = make_engine(tmp_path)
+    from contest.schema import ensure_schema
+    ensure_schema(engine)
+    cid = store.create_contest(engine, "bowls", "Bowl Bankroll", ContestRules(sport="ncaaf"), NOW)
+    store.create_invite(engine, cid, "WELCOME", 1, NOW)
+    app = Flask("ic")
+    register_contest_api(app, lambda: engine, lambda req: None if req.headers.get("X-API-Key") == KEY else (jsonify({"error": "Unauthorized"}), 401), lambda req: None, RateLimiter({"join": (4, 600), "read": (10, 60)}))
+    c = app.test_client()
+    assert c.post("/api/contest/bowls/invite-check", json={"code": "WELCOME"}).status_code == 401
+    assert c.post("/api/contest/bowls/invite-check", data="bad", headers={"X-API-Key": KEY}).status_code == 400
+    assert c.post("/api/contest/bowls/invite-check", json={"code": "WELCOME"}, headers={"X-API-Key": KEY}).json == {"valid": True}
+    assert c.post("/api/contest/bowls/invite-check", json={"code": "NOPE"}, headers={"X-API-Key": KEY}).json == {"valid": False}
+    assert c.post("/api/contest/bowls/invite-check", json={"code": ""}, headers={"X-API-Key": KEY}).json == {"valid": False}
+    # 5th call in join bucket rate-limits
+    r = c.post("/api/contest/bowls/invite-check", json={"code": "WELCOME"}, headers={"X-API-Key": KEY})
+    assert r.status_code == 429 and r.json["error"]["code"] == "RATE_LIMITED"
