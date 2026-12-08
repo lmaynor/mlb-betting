@@ -56,7 +56,7 @@ export function StoryBlock({ summary, framing = HOMEPAGE_FRAMING }: StoryBlockPr
           {framing === 'A' ? (
             'Get started immediately on the free $0 Explorer tier, or subscribe to a paid plan for full projections, +EV boards, and annual Closing Line Value (CLV) data exports.'
           ) : (
-            'beezy is currently in pre-launch: use the free $0 Explorer boards now and join the waitlist to lock in launch pricing when paid tiers open.'
+            'beezy is pre-launch for paid plans: use the free $0 Explorer boards now. Sign-up is open, and the free content will go behind a paywall eventually.'
           )}
         </p>
 
@@ -67,7 +67,7 @@ export function StoryBlock({ summary, framing = HOMEPAGE_FRAMING }: StoryBlockPr
             </Link>
           ) : (
             <Link href="/signup" className="text-signal hover:underline">
-              {'Join the Waitlist \u2192'}
+              {'Create an Account \u2192'}
             </Link>
           )}
           <span className="text-text-secondary" aria-hidden>{' \u00b7 '}</span>

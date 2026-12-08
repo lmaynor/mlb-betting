@@ -10,7 +10,6 @@ import { SITE_CONFIG } from '@/lib/site-config'
 import { SPORT_PILLARS } from '@/lib/sports'
 import { cx } from '@/utils/cx'
 import { LEAGUES, type League } from '@/lib/tiers'
-import { WaitlistForm } from '@/components/ui/waitlist-form'
 
 const CheckoutButton = dynamic(
   () => import('@/components/ui/checkout-button').then(m => m.CheckoutButton),
@@ -70,9 +69,8 @@ function Plan({ name, price, period, note, featured, children }: {
 
 function Cta({ tier, sport, label, featured }: { tier: 'single_sport' | 'pro_monthly' | 'pro_annual'; sport?: League; label: string; featured?: boolean }) {
   if (PRE_LAUNCH) {
-    // Pre-launch the CTA is the waitlist: /signup carries the opt-in form
-    // (and the Discord link for picks in the meantime).
-    return <Link href="/signup" className={cx('w-full', featured ? 'btn btn-primary' : 'btn btn-ghost')}>Join waitlist</Link>
+    // Sign-up is open: the CTA creates a free account; paid checkout opens with the paid launch.
+    return <Link href="/signup" className={cx('w-full', featured ? 'btn btn-primary' : 'btn btn-ghost')}>Create an account</Link>
   }
   return <CheckoutButton tier={tier} sport={sport} label={label} featured={featured} />
 }
@@ -148,14 +146,14 @@ export function PricingSection() {
 
       {PRE_LAUNCH && (
         <div className={cx(CARD, 'mt-5 px-4.5 py-4')}>
-          <div className="ui-heading mb-1.5 text-mini text-text-secondary">Launch waitlist</div>
+          <div className="ui-heading mb-1.5 text-mini text-text-secondary">Paid plans are not open yet</div>
           <p className="mb-3.5 max-w-[560px] text-body-regular text-text-secondary">
-            Paid access opens when the first system clears the 200-bet gate. Leave your email and we will tell you the
-            day it does, at the prices above.
+            Paid access opens when the first system clears the 200-bet gate. Accounts are open now, and the picks
+            and content are free to read until the paywall arrives.
           </p>
-          <div className="max-w-[480px]">
-            <WaitlistForm source="pricing" />
-          </div>
+          <Link href="/signup" className="btn btn-ghost">
+            Create an account
+          </Link>
         </div>
       )}
 

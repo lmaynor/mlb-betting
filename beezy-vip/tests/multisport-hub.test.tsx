@@ -242,9 +242,9 @@ describe('pricing', () => {
     expect(screen.getByText(/#nhl-card/)).toBeInTheDocument()
     expect(screen.queryByText(/#nfl-card/)).toBeNull()
   })
-  it('stays pre-launch (waitlist CTAs) and the card styling has no glow or gradient', () => {
+  it('stays pre-launch for paid plans (account CTAs) and the card styling has no glow or gradient', () => {
     render(<PricingSection />)
-    expect(screen.getAllByText('Join waitlist')).toHaveLength(3)
+    expect(screen.getAllByText('Create an account')).toHaveLength(4)
     const src = fs.readFileSync(path.resolve(__dirname, '../components/landing/pricing.tsx'), 'utf8')
     expect(src).not.toMatch(/linear-gradient|glow|boxShadow: [^']*rgba\((?!0, 0, 0)/)
   })

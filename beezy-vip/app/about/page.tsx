@@ -39,8 +39,8 @@ export default function AboutPage() {
           <li>All-Access Pro Annual: ${PLANS.annual.price} per year</li>
         </ul>
         <p>
-          {PRE_LAUNCH ? 'beezy.fyi is pre-launch: join the waitlist on the ' : 'Details and checkout are on the '}
-          <a href="/pricing">pricing page</a>{PRE_LAUNCH ? ' to lock these prices.' : '.'}
+          {PRE_LAUNCH ? 'Paid plans are not open yet. Accounts are open, and the content is free for now. Details are on the ' : 'Details and checkout are on the '}
+          <a href="/pricing">pricing page</a>.
         </p>
 
         <h2>Contact</h2>
