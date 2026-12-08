@@ -354,7 +354,7 @@ def admin_state(engine, slug: str) -> dict:
 
 
 def admin_action(engine, slug: str, actor: str, op: str, body: dict, now: datetime) -> dict:
-    """An organiser action. `op`: rename | adjust | void-game | settle-game | invite | status. Each is logged with who did it."""
+    """An organiser action. `op`: rename | adjust | void-game | settle-game | invite | status | remove-entry. Each is logged with who did it."""
     c = contest_or_404(engine, slug)
     cid = c["id"]
     try:
@@ -383,6 +383,9 @@ def admin_action(engine, slug: str, actor: str, op: str, body: dict, now: dateti
         elif op == "status":
             _wrap(store.set_status, engine, cid, str(body["status"]))
             detail = {"status": str(body["status"])}
+        elif op == "remove-entry":
+            res = _wrap(store.remove_entry, engine, cid, int(body["entryId"]), str(body.get("inviteCode") or ""), now)
+            detail = {"entry": res["entry_id"], "user": res["user_id"], "name": res["display_name"], "invite_restored": res["invite_restored"]}
         else:
             raise RequestError(404, "NO_ROUTE", f"no organiser action {op!r}")
     except (KeyError, TypeError, ValueError) as e:
