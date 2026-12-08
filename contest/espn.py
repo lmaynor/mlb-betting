@@ -21,6 +21,21 @@ from datetime import datetime, timezone
 
 _UNRANKED = 99
 
+# Names harvested verbatim from ESPN scoreboard payloads (2026-12-08); keyed by the conferenceId ESPN puts on each team.
+CONFERENCES: dict[str, tuple[str, str]] = {
+    "1": ("Atlantic Coast Conference", "ACC"),
+    "4": ("Big 12 Conference", "Big 12"),
+    "5": ("Big Ten Conference", "Big Ten"),
+    "8": ("Southeastern Conference", "SEC"),
+    "9": ("Pac-12 Conference", "Pac-12"),
+    "12": ("Conference USA", "CUSA"),
+    "15": ("Mid-American Conference", "MAC"),
+    "17": ("Mountain West Conference", "Mountain West"),
+    "18": ("FBS Independents", "Independent"),
+    "37": ("Sun Belt Conference", "Sun Belt"),
+    "151": ("American Conference", "American"),
+}
+
 
 def _num(x) -> float | None:
     try:
@@ -37,7 +52,12 @@ def _american(x) -> int | None:
 def _team(c: dict) -> dict:
     t = c.get("team") or {}
     rank = (c.get("curatedRank") or {}).get("current")
+    cid = t.get("conferenceId")
+    conf = CONFERENCES.get(str(cid)) if cid is not None else None
     return {"abbr": t.get("abbreviation") or "", "name": t.get("shortDisplayName") or t.get("displayName") or "",
+            "full": t.get("displayName") or "",
+            "conference": conf[0] if conf else None,
+            "conference_short": conf[1] if conf else None,
             "espn_id": int(t["id"]) if str(t.get("id", "")).isdigit() else None,
             "rank": int(rank) if isinstance(rank, int) and 0 < rank < _UNRANKED else None}
 

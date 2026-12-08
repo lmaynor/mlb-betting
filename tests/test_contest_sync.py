@@ -36,7 +36,9 @@ def event(eid="1", state="pre", name="STATUS_SCHEDULED", completed=False, scores
 
 def test_pre_game_odds_parse_into_home_handicap_and_prices():
     ev = parse_event(event())
-    assert ev["status"] == "scheduled" and ev["home"] == {"abbr": "KU", "name": "Kansas", "espn_id": 2305, "rank": None}
+    assert ev["status"] == "scheduled" and ev["home"] == {
+        "abbr": "KU", "name": "Kansas", "full": "", "conference": None, "conference_short": None, "espn_id": 2305, "rank": None,
+    }
     assert ev["away"]["rank"] == 10 and ev["round"] == "Regular Season"
     assert ev["odds"]["spread"] == {"line": 5.5, "home": -112, "away": -108}
     assert ev["odds"]["total"] == {"line": 47.5, "over": -108, "under": -112} and ev["odds"]["ml"] == {"home": 185, "away": -225}
@@ -165,3 +167,23 @@ def test_the_live_football_payloads_seen_on_2026_11_17():
     assert _live({**on_down, "down": 2, "downDistanceText": "2nd & 3 at EMU 5", "isRedZone": True})["red_zone"] is True
     # when ESPN does send the possession team id it is used (home id 2305 in this fixture)
     assert _live({**on_down, "possession": "2305"})["possession"] == "home"
+
+
+def test_team_parses_full_name_and_conference_and_tbd_gets_none():
+    ev = event()
+    comps = ev["competitions"][0]["competitors"]
+    comps[0]["team"].update({"displayName": "Georgia Bulldogs", "conferenceId": "8"})
+    comps[1]["team"].update({"displayName": "Notre Dame Fighting Irish", "conferenceId": "18"})
+    parsed = parse_event(ev)
+    assert parsed["home"]["full"] == "Georgia Bulldogs"
+    assert parsed["home"]["conference"] == "Southeastern Conference"
+    assert parsed["home"]["conference_short"] == "SEC"
+    assert parsed["away"]["full"] == "Notre Dame Fighting Irish"
+    assert parsed["away"]["conference"] == "FBS Independents"
+    assert parsed["away"]["conference_short"] == "Independent"
+
+    tbd_ev = event()
+    tbd_ev["competitions"][0]["competitors"][0]["team"] = {"id": "-1", "abbreviation": "TBD", "shortDisplayName": "TBD"}
+    tbd_parsed = parse_event(tbd_ev)
+    assert tbd_parsed["home"]["conference"] is None
+    assert tbd_parsed["home"]["conference_short"] is None

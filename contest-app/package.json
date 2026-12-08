@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:search": "tsc lib/contest/search.ts lib/contest/search.test.ts --outDir .test-build --module commonjs --target es2022 --skipLibCheck && node --test .test-build/search.test.js ; STATUS=$?; rm -rf .test-build; exit $STATUS"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.3.4",

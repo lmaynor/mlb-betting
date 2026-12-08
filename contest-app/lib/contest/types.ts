@@ -10,6 +10,12 @@ export type BetStatus = 'pending' | 'won' | 'lost' | 'push' | 'void' | 'cashed_o
 export interface TeamRef {
   abbr: string
   name: string
+  /** Full display name from ESPN (e.g. "Notre Dame Fighting Irish"). */
+  full?: string
+  /** Full conference name from ESPN (e.g. "Southeastern Conference"), or null when unknown/TBD. */
+  conference?: string | null
+  /** Short conference label (e.g. "SEC"), or null when unknown/TBD. */
+  conferenceShort?: string | null
   /** ESPN team id: drives the logo (a.espncdn.com/i/teamlogos/ncaa/500-dark/{id}.png). Null when unmapped: the monogram is shown. */
   espnId: number | null
   rank?: number | null
