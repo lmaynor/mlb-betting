@@ -20,8 +20,8 @@ export function DiscordFollowCTA() {
               Join the Discord
             </div>
             <p className="times max-w-[52ch] text-body-regular text-text-secondary">
-              The free community lives in our Discord: +EV alerts, the daily card, model notes and
-              discussion, whether you have an account or not.
+              Get +EV alerts, the daily card, and model notes in our Discord. It is free to join,
+              no account required.
             </p>
           </div>
         </div>

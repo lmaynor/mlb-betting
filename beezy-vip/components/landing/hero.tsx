@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { HeroCtas } from '@/components/landing/hero-ctas'
 
 /**
  * OPS-136: tightened hero. One line saying what beezy is, the Create
@@ -7,7 +7,7 @@ import Link from 'next/link'
  * chart that used to sit beside the headline is gone: the proof lives
  * on the Results page, one tile away.
  */
-export function Hero() {
+export function Hero({ authDisabled = false }: { authDisabled?: boolean }) {
   return (
     <section className="reveal mt-7">
       <div className="overflow-hidden rounded-xl border border-separator-border bg-background-primary-default shadow-card">
@@ -25,14 +25,11 @@ export function Hero() {
             beats the book&apos;s price, and grades every pick in public.
           </p>
 
-          <div className="mb-3.5 flex flex-wrap gap-2.5">
-            <Link href="/signup" className="btn btn-primary">Create account</Link>
-            <Link href="/picks" className="btn btn-ghost">Today&apos;s picks</Link>
-          </div>
+          <HeroCtas authDisabled={authDisabled} />
 
           <span className="mono text-mini text-text-secondary">
-            Free to read for now. The content goes behind a paywall eventually, and the free
-            community lives in our Discord.
+            Everything on the site is free right now. Paid plans are coming later, and the free
+            community stays in our Discord.
           </span>
         </div>
       </div>

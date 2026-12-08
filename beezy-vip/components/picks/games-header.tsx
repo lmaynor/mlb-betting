@@ -89,7 +89,7 @@ export function GamesHeader({
   return (
     <section aria-labelledby="games-header-heading" className="mb-4 rounded-xl border border-separator-border bg-background-primary-default p-4 shadow-card" data-testid="games-header">
       <HeadingTag id="games-header-heading" className="text-[16px] font-bold text-text-primary m-0 mb-1">
-        Daily Model Game Projections &mdash; {todayLong}
+        Daily Model Game Projections: {todayLong}
       </HeadingTag>
 
       <p className="mono text-caption-2 text-text-secondary m-0 mb-2.5">
@@ -97,7 +97,7 @@ export function GamesHeader({
       </p>
 
       <p className="mb-2 max-w-[90ch] text-body-2-regular text-text-primary">
-        This board compares beezy&apos;s quantitative game probabilities against current sportsbook prices across today&apos;s active slates ({activeLeagues}), listing matchups where the model price sits above the market. Rows tagged &quot;Unvalidated&quot; come from leagues or models running live for research and preview that are not yet settled in beezy&apos;s public results ledger&mdash;see Methodology (<Link href="/models" className="text-link hover:underline">/models</Link>) for each sport&apos;s current validation status.
+        This board compares beezy&apos;s quantitative game probabilities against current sportsbook prices across today&apos;s active slates ({activeLeagues}), listing matchups where the model price sits above the market. Rows tagged &quot;Unvalidated&quot; come from leagues or models running live for research and preview that are not yet settled in beezy&apos;s public results ledger. See Methodology (<Link href="/models" className="text-link hover:underline">/models</Link>) for each sport&apos;s current validation status.
       </p>
 
       {summary && (

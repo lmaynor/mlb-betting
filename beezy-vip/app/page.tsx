@@ -9,11 +9,12 @@ import { RecentPicksTable } from '@/components/landing/recent-picks-table'
 import { PricingSummary } from '@/components/landing/pricing-summary'
 import { DiscordFollowCTA } from '@/components/landing/discord-follow-cta'
 import { getLedgerSummary } from '@/lib/ledger-summary'
+import { AUTH_DISABLED } from '@/lib/auth-mode'
 
 export const revalidate = 1800 // OPS-66: lengthened from 300s; the data behind this page changes on a 30-minute-or-slower cadence, and every regeneration is a billed ISR write + origin render
 
 export const metadata: Metadata = {
-  title: { absolute: 'beezy.fyi \u2014 Quantitative Sports Betting Analytics & +EV Scanner' },
+  title: { absolute: 'beezy.fyi: Quantitative Sports Betting Analytics & +EV Scanner' },
   description:
     'Find mispriced sportsbook lines with beezy.fyi. Market-derived +EV alerts, player prop projections and a public paper-tracked results ledger for NFL, NBA, NHL and MLB.',
 }
@@ -26,11 +27,11 @@ export default async function HomePage() {
       <Suspense fallback={
         <div style={{ marginTop: "28px" }} className="reveal h-[320px] rounded-control border border-separator-border bg-background-primary-default" />
       }>
-        <Hero />
+        <Hero authDisabled={AUTH_DISABLED} />
       </Suspense>
       <FeatureTiles />
       <Suspense fallback={null}>
-        <StoryBlock summary={summary} />
+        <StoryBlock summary={summary} authDisabled={AUTH_DISABLED} />
       </Suspense>
       <Suspense fallback={null}>
         <CommandCenter />

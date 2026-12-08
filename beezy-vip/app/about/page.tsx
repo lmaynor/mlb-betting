@@ -39,7 +39,7 @@ export default function AboutPage() {
           <li>All-Access Pro Annual: ${PLANS.annual.price} per year</li>
         </ul>
         <p>
-          {PRE_LAUNCH ? 'Paid plans are not open yet. Accounts are open, and the content is free for now. Details are on the ' : 'Details and checkout are on the '}
+          {PRE_LAUNCH ? 'Paid plans launch later, so accounts and all content are free for now. See the ' : 'Details and checkout are on the '}
           <a href="/pricing">pricing page</a>.
         </p>
 

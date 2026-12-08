@@ -10,6 +10,9 @@ import type { EvBookOutlierRow, SportProjectionRow, SportProjections } from '../
 
 jest.mock('next/link', () => ({ __esModule: true, default: ({ children, href, 'aria-current': current }: { children: React.ReactNode; href: string; 'aria-current'?: 'page' }) => <a href={href} aria-current={current}>{children}</a> }))
 jest.mock('next/dynamic', () => ({ __esModule: true, default: () => () => <button>checkout</button> }))
+jest.mock('@clerk/nextjs', () => ({
+  useUser: () => ({ isSignedIn: false, isLoaded: true }),
+}))
 
 import { MarketPrices } from '../components/picks/market-prices'
 import { SportProjectionsBoard } from '../components/picks/sport-projections-board'

@@ -3,7 +3,7 @@ import type { MetadataRoute } from 'next'
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: '/',
-    name: 'beezy.fyi \u2014 Quantitative Sports Betting Terminal',
+    name: 'beezy.fyi: Quantitative Sports Betting Terminal',
     short_name: 'beezy.fyi',
     description: 'Real-time +EV scanner, arbitrage, middles, and player prop projections across NFL, NBA, NHL, and MLB.',
     start_url: '/ev?source=pwa',
