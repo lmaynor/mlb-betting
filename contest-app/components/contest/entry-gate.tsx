@@ -4,7 +4,8 @@
  * - Renders over the read-only Board and Standings (no Pool, no slip, no pick selection).
  * - States that the contest is invite-only and main-site sign-ups are waitlist-only, with Sign In and Join Waitlist actions.
  * - Code-first entry: validates the invite code via POST /api/contest/<slug>/invite-check before sending the visitor
- *   to sign-in (existing account) or main-site sign-up with ?code= carried through.
+ *   to sign-in (existing account, with redirect_url) or the code-gated sign-up on the main site (?code=), which
+ *   returns the player through the sign-in bridge with the code carried to the join step.
  */
 import { useState } from 'react'
 
@@ -171,7 +172,7 @@ export function EntryGate({
           </span>
           <div className="flex items-center gap-2">
             <a
-              href={withRedirectCode(signUpUrl, validatedCode)}
+              href={`${signUpUrl}?code=${encodeURIComponent(validatedCode)}`}
               className="btn-primary inline-flex items-center justify-center no-underline"
               style={{ minHeight: 44, padding: '0 12px', fontSize: 12, fontWeight: 600 }}
             >
