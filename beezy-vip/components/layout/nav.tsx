@@ -116,8 +116,8 @@ function NavShell({ isSignedIn, userButton, signIn }: {
             ) : (
               <>
                 {signIn}
-                <Link href="/pricing" className="whitespace-nowrap rounded-md bg-signal px-3 py-2 text-caption-1-bold text-background-secondary-default no-underline hover:bg-[#7bf5a4]">
-                  {PRE_LAUNCH ? 'Join waitlist' : 'Upgrade to Pro'}
+                <Link href={PRE_LAUNCH ? '/signup' : '/pricing'} className="whitespace-nowrap rounded-md bg-signal px-3 py-2 text-caption-1-bold text-background-secondary-default no-underline hover:bg-[#7bf5a4]">
+                  {PRE_LAUNCH ? 'Create account' : 'Upgrade to Pro'}
                 </Link>
               </>
             )}
@@ -166,8 +166,8 @@ function NavShell({ isSignedIn, userButton, signIn }: {
               ) : (
                 <>
                   {signIn}
-                  <Link href="/pricing" className="rounded-lg bg-signal text-caption-1-bold text-background-secondary-default no-underline">
-                    {PRE_LAUNCH ? 'Join waitlist' : 'Upgrade to Pro'}
+                  <Link href={PRE_LAUNCH ? '/signup' : '/pricing'} className="rounded-lg bg-signal text-caption-1-bold text-background-secondary-default no-underline">
+                    {PRE_LAUNCH ? 'Create account' : 'Upgrade to Pro'}
                   </Link>
                 </>
               )}

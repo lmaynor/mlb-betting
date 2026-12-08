@@ -83,8 +83,8 @@ describe('AEO-02 Item 2: StoryBlock component', () => {
     })
   })
 
-  describe('Variant B (waitlist framing)', () => {
-    it('renders Variant B closing sentence and waitlist CTA when framing="B"', () => {
+  describe('Variant B (pre-launch framing)', () => {
+    it('renders Variant B closing sentence and account CTA when framing="B"', () => {
       render(<StoryBlock summary={fixtureSummary} framing="B" />)
 
       const block = screen.getByTestId('story-block')
@@ -94,12 +94,12 @@ describe('AEO-02 Item 2: StoryBlock component', () => {
       expect(block).toHaveTextContent(/7,367 graded plays at \+7.70%/i)
 
       // Variant B closing sentence
-      expect(block).toHaveTextContent(/beezy is currently in pre-launch: use the free \$0 Explorer boards now and join the waitlist to lock in launch pricing when paid tiers open\./i)
+      expect(block).toHaveTextContent(/beezy is pre-launch for paid plans: use the free \$0 Explorer boards now\. Sign-up is open, and the free content will go behind a paywall eventually\./i)
       expect(block).not.toHaveTextContent(/Get started immediately on the free \$0 Explorer tier/i)
 
       // Variant B CTA links
-      const waitlistLink = screen.getByRole('link', { name: /Join the Waitlist →/i })
-      expect(waitlistLink).toHaveAttribute('href', '/signup')
+      const accountLink = screen.getByRole('link', { name: /Create an Account →/i })
+      expect(accountLink).toHaveAttribute('href', '/signup')
 
       const ledgerLink = screen.getByRole('link', { name: /Public Ledger \(7,367 graded\) →/i })
       expect(ledgerLink).toHaveAttribute('href', '/results')
