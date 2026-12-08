@@ -1,0 +1,72 @@
+{
+ "features": {
+  "season_decay_lambda": 0.8,
+  "shrink": {
+   "concede": 70,
+   "early": 75,
+   "fg_pct": 180,
+   "first": 35,
+   "ft_pct": 100,
+   "ftr": 150,
+   "open": 35,
+   "paint": 150,
+   "poss": 400,
+   "stint": 20,
+   "team_first": 50,
+   "volume_minutes": 300
+  }
+ },
+ "injury_play_rates": {
+  "Available": 0.7776,
+  "Doubtful": 0.0112,
+  "Out": 0.0014,
+  "Probable": 0.9096,
+  "Questionable": 0.5053
+ },
+ "locked_on": "2026-12-07",
+ "model_version": "bottom_up_v1",
+ "not_built": [
+  "possession-by-possession simulator (no measured need; stage-2 closed form carries it)",
+  "exact five-man-unit shot pools (data too thin per unit)",
+  "body-measurement jump-ball model (height fork measured no usable gain)",
+  "referee term (OPS-95 measured the referee x height interaction null, p=0.29)"
+ ],
+ "projection": {
+  "bench_split": "equal",
+  "floor": 0.0001
+ },
+ "stage2": {
+  "form": "B"
+ },
+ "stage3": {
+  "features": [
+   "log_early_share",
+   "log_first_share",
+   "log_fg_pct",
+   "log_ftr",
+   "log_ft_pct",
+   "log_fga36",
+   "log_pts36",
+   "is_top_ft",
+   "log_tfb_fg",
+   "is_jumper",
+   "is_spot"
+  ],
+  "l2": 1.0,
+  "lam_ft": 5.0,
+  "lam_shared": 50.0,
+  "variant_form": "stacked"
+ },
+ "tip": {
+  "form": "bradley_terry_logit",
+  "h2h_residual": true,
+  "height_cold_start": false,
+  "home_intercept": true,
+  "l2": 1.0,
+  "season_decay": 0.85
+ },
+ "training_window": {
+  "end": "2026-10-20",
+  "start": "2021-10-19"
+ }
+}
