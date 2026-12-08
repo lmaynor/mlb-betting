@@ -96,6 +96,9 @@ def games_json(engine, contest_id: int, now: datetime) -> list[dict]:
     for g in store.games_of(engine, contest_id):
         teams = json.loads(g["teams_json"]) if g["teams_json"] else {}
         team = lambda side: {"abbr": (teams.get(side) or {}).get("abbr") or (g[f"{side}_team"] or "")[:4].upper(), "name": g[f"{side}_team"] or "",
+                             "full": (teams.get(side) or {}).get("full") or (g[f"{side}_team"] or ""),
+                             "conference": (teams.get(side) or {}).get("conference"),
+                             "conferenceShort": (teams.get(side) or {}).get("conference_short"),
                              "espnId": (teams.get(side) or {}).get("espn_id"), "rank": (teams.get(side) or {}).get("rank")}
         q = lambda m, s: board.get((g["id"], m, s))
         sh, sa_ = q("spread", "home"), q("spread", "away")

@@ -10,6 +10,7 @@
 import { Fragment, useEffect, useState } from 'react'
 import { HorizontalPillStrip } from '@/components/ui/mobile-sheet'
 import { fmtLineSigned } from '@/lib/contest/odds'
+import { filterGames } from '@/lib/contest/search'
 import { periodFirst } from '@/lib/contest/state'
 import { gameClosed, makePick, samePick } from '@/lib/contest/slip'
 import type { BoardGame, ContestRules, Market, Pick, Side } from '@/lib/contest/types'
@@ -209,8 +210,11 @@ export function Board({
   stickyTop?: number
   onToggle: (p: Pick) => void
 }) {
+  const [query, setQuery] = useState('')
+  const visible = filterGames(games, query)
+
   const sections: { id: string; chip: string; label: string; games: BoardGame[] }[] = []
-  const ordered = [...games].sort((a, b) => Number(a.status !== 'scheduled') - Number(b.status !== 'scheduled') || Date.parse(a.commence) - Date.parse(b.commence))
+  const ordered = [...visible].sort((a, b) => Number(a.status !== 'scheduled') - Number(b.status !== 'scheduled') || Date.parse(a.commence) - Date.parse(b.commence))
   for (const g of ordered) {
     const day = dayLabel(g.commence)
     const label = `${g.round} \u00b7 ${day}`
@@ -264,96 +268,147 @@ export function Board({
         </div>
       )}
 
-      {hasStrip && (
-        <div
+      <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
+        <input
+          type="text"
+          inputMode="search"
+          autoComplete="off"
+          placeholder="Search teams or conferences"
+          aria-label="Search teams or conferences"
+          value={query}
+          onChange={e => setQuery(e.target.value)}
           style={{
-            position: 'sticky',
-            top: stickyTop,
-            zIndex: 20,
-            height: 40,
-            display: 'flex',
-            alignItems: 'center',
-            background: '#090a0f',
-            borderBottom: '1px solid #1e2230',
+            flex: 1,
+            minWidth: 0,
+            height: 44,
+            fontSize: 16,
+            background: '#171a24',
+            border: '1px solid #1e2230',
+            borderRadius: 6,
+            color: '#f3f4f6',
+            padding: '0 12px',
           }}
-        >
-          <HorizontalPillStrip gap={6} padding="0 2px">
-            {sections.map(s => {
-              const active = activeId === s.id
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => jumpTo(s.id)}
-                  className="contest-chip"
-                  style={{
-                    height: 30,
-                    padding: '0 10px',
-                    borderRadius: 6,
-                    border: `1px solid ${active ? '#57f287' : '#1e2230'}`,
-                    background: active ? '#171a24' : '#11131a',
-                    color: active ? '#f3f4f6' : '#9ca3af',
-                    fontSize: 12,
-                    fontWeight: active ? 600 : 500,
-                    whiteSpace: 'nowrap',
-                    flexShrink: 0,
-                  }}
-                >
-                  {s.chip}
-                </button>
-              )
-            })}
-          </HorizontalPillStrip>
-        </div>
-      )}
+        />
+        {query.length > 0 && (
+          <button
+            type="button"
+            aria-label="Clear search"
+            onClick={() => setQuery('')}
+            style={{
+              height: 44,
+              padding: '0 14px',
+              background: '#11131a',
+              border: '1px solid #1e2230',
+              borderRadius: 6,
+              color: '#f3f4f6',
+              fontSize: 13,
+              fontWeight: 600,
+              flexShrink: 0,
+            }}
+          >
+            Clear
+          </button>
+        )}
+      </div>
 
-      <div style={{ background: '#11131a', border: '1px solid #1e2230', borderRadius: 8 }}>
-        <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: 0, tableLayout: 'fixed' }} aria-label="Odds board">
-          <colgroup>
-            <col />
-            <col className="contest-col" />
-            <col className="contest-col" />
-            <col className="contest-col" />
-          </colgroup>
-          <thead>
-            <tr>
-              <th scope="col" style={{ ...thStyle, textAlign: 'left', paddingLeft: 12, borderTopLeftRadius: 8 }}>Matchup</th>
-              <th scope="col" style={thStyle}>Spread</th>
-              <th scope="col" style={thStyle}>Total</th>
-              <th scope="col" style={{ ...thStyle, borderTopRightRadius: 8 }}>Money</th>
-            </tr>
-          </thead>
-          <tbody>
-            {sections.map(s => (
-              <Fragment key={s.id}>
-                <tr id={s.id} style={{ scrollMarginTop: stickyTop + (hasStrip ? 76 : 36) }}>
-                  <td colSpan={4} style={{ padding: '10px 12px', fontSize: 14, fontWeight: 600, color: '#f3f4f6', background: '#171a24', borderBottom: '1px solid #1e2230' }}>
-                    {s.label}
-                  </td>
-                </tr>
-                {s.games.map(g => {
-                  const c = gameClosed(g, now, rules)
-                  const closedReason = g.status === 'live' ? 'Closed at kickoff' : c.reason
+      {query.trim().length > 0 && visible.length === 0 ? (
+        <div style={{ background: '#11131a', border: '1px solid #1e2230', borderRadius: 8, padding: '16px 12px', fontSize: 13, color: '#9ca3af' }}>
+          No games match that search.
+        </div>
+      ) : (
+        <>
+          {hasStrip && (
+            <div
+              style={{
+                position: 'sticky',
+                top: stickyTop,
+                zIndex: 20,
+                height: 40,
+                display: 'flex',
+                alignItems: 'center',
+                background: '#090a0f',
+                borderBottom: '1px solid #1e2230',
+              }}
+            >
+              <HorizontalPillStrip gap={6} padding="0 2px">
+                {sections.map(s => {
+                  const active = activeId === s.id
                   return (
-                    <tr key={g.id} data-game={g.id} className="contest-row">
-                      <td style={{ ...TD, paddingLeft: 12 }}>
-                        <div className="grid gap-1">
-                          <Team g={g} side="away" />
-                          <Team g={g} side="home" />
-                        </div>
-                        <StateLine g={g} closed={c.closed} reason={closedReason} eliminated={eliminated} />
-                      </td>
-                      {(['spread', 'total', 'ml'] as const).map(m => (
-                        <Cell key={m} g={g} market={m} picks={picks} now={now} rules={rules} eliminated={eliminated} readOnly={readOnly} onToggle={onToggle} />
-                      ))}
-                    </tr>
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => jumpTo(s.id)}
+                      className="contest-chip"
+                      style={{
+                        height: 30,
+                        padding: '0 10px',
+                        borderRadius: 6,
+                        border: `1px solid ${active ? '#57f287' : '#1e2230'}`,
+                        background: active ? '#171a24' : '#11131a',
+                        color: active ? '#f3f4f6' : '#9ca3af',
+                        fontSize: 12,
+                        fontWeight: active ? 600 : 500,
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0,
+                      }}
+                    >
+                      {s.chip}
+                    </button>
                   )
                 })}
-              </Fragment>
-            ))}
-          </tbody>
-        </table>
-      </div>
+              </HorizontalPillStrip>
+            </div>
+          )}
+
+          <div style={{ background: '#11131a', border: '1px solid #1e2230', borderRadius: 8 }}>
+            <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: 0, tableLayout: 'fixed' }} aria-label="Odds board">
+              <colgroup>
+                <col />
+                <col className="contest-col" />
+                <col className="contest-col" />
+                <col className="contest-col" />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th scope="col" style={{ ...thStyle, textAlign: 'left', paddingLeft: 12, borderTopLeftRadius: 8 }}>Matchup</th>
+                  <th scope="col" style={thStyle}>Spread</th>
+                  <th scope="col" style={thStyle}>Total</th>
+                  <th scope="col" style={{ ...thStyle, borderTopRightRadius: 8 }}>Money</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sections.map(s => (
+                  <Fragment key={s.id}>
+                    <tr id={s.id} style={{ scrollMarginTop: stickyTop + (hasStrip ? 76 : 36) }}>
+                      <td colSpan={4} style={{ padding: '10px 12px', fontSize: 14, fontWeight: 600, color: '#f3f4f6', background: '#171a24', borderBottom: '1px solid #1e2230' }}>
+                        {s.label}
+                      </td>
+                    </tr>
+                    {s.games.map(g => {
+                      const c = gameClosed(g, now, rules)
+                      const closedReason = g.status === 'live' ? 'Closed at kickoff' : c.reason
+                      return (
+                        <tr key={g.id} data-game={g.id} className="contest-row">
+                          <td style={{ ...TD, paddingLeft: 12 }}>
+                            <div className="grid gap-1">
+                              <Team g={g} side="away" />
+                              <Team g={g} side="home" />
+                            </div>
+                            <StateLine g={g} closed={c.closed} reason={closedReason} eliminated={eliminated} />
+                          </td>
+                          {(['spread', 'total', 'ml'] as const).map(m => (
+                            <Cell key={m} g={g} market={m} picks={picks} now={now} rules={rules} eliminated={eliminated} readOnly={readOnly} onToggle={onToggle} />
+                          ))}
+                        </tr>
+                      )
+                    })}
+                  </Fragment>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
     </div>
   )
 }

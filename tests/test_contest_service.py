@@ -54,7 +54,9 @@ def test_the_feed_before_joining_shows_the_board_and_no_money(w):
     assert f["me"] == {"joined": False, "displayName": "", "suggestedName": "alex", "renamesLeft": 3}
     assert f["balanceCents"] == 0 and f["myBets"] == [] and f["sample"] is False
     g = f["games"][0]
-    assert g["status"] == "scheduled" and g["home"] == {"abbr": "KU", "name": "Kansas", "espnId": 2305, "rank": None} and g["away"]["rank"] == 10
+    assert g["status"] == "scheduled" and g["home"] == {
+        "abbr": "KU", "name": "Kansas", "full": "Kansas", "conference": None, "conferenceShort": None, "espnId": 2305, "rank": None,
+    } and g["away"]["rank"] == 10
     assert g["spread"] == {"line": 5.5, "away": -108, "home": -112} and g["total"] == {"line": 47.5, "over": -108, "under": -112} and g["ml"] == {"away": -225, "home": 185}
     assert f["rules"]["teaser"]["6.0"]["2"] == -120 and f["rules"]["cashoutSigma"] == {"spread": 15.0, "total": 15.5} and f["rules"]["keyWeights"] == {"3": 2.5, "7": 1.9}
 
@@ -229,3 +231,33 @@ def test_a_lost_bet_is_a_step_down_by_the_stake(w):
     assert [p["cents"] for p in h] == [500_000, 490_000]
     f = service.feed(engine, SLUG, "u1", KICK + timedelta(hours=4))
     assert f["balanceCents"] == h[-1]["cents"]                      # nothing at risk, so bankroll equals balance
+
+
+def test_games_json_passes_conference_and_full_and_handles_legacy_teams_json(tmp_path):
+    import json
+    engine = make_engine(tmp_path)
+    ensure_schema(engine)
+    cid = store.create_contest(engine, SLUG, "Bowl Bankroll", ContestRules(sport="ncaaf"), NOW)
+    ev1 = espn_event("1")
+    ev1["home"].update({"full": "Georgia Bulldogs", "conference": "Southeastern Conference", "conference_short": "SEC"})
+    ev1["away"].update({"full": "Notre Dame Fighting Irish", "conference": "FBS Independents", "conference_short": "Independent"})
+    sync_events(engine, cid, [ev1, espn_event("2", kick=KICK + timedelta(hours=3))], NOW)
+    # Simulate a legacy row whose teams_json predates full/conference/conference_short.
+    legacy = json.dumps({"home": {"abbr": "KU", "name": "Kansas", "espn_id": 2305, "rank": None},
+                         "away": {"abbr": "BYU", "name": "BYU", "espn_id": 252, "rank": 10}})
+    with engine.begin() as conn:
+        conn.execute(sa.text("UPDATE contest_game SET teams_json = :tj WHERE espn_event_id = '2'"), {"tj": legacy})
+
+    games = service.games_json(engine, cid, NOW)
+    g1, g2 = games[0], games[1]
+    assert g1["home"]["full"] == "Georgia Bulldogs"
+    assert g1["home"]["conference"] == "Southeastern Conference"
+    assert g1["home"]["conferenceShort"] == "SEC"
+    assert g1["away"]["conference"] == "FBS Independents"
+    assert g1["away"]["conferenceShort"] == "Independent"
+
+    assert g2["home"]["full"] == "Kansas"
+    assert g2["home"]["conference"] is None
+    assert g2["home"]["conferenceShort"] is None
+    assert g2["away"]["full"] == "BYU"
+    assert g2["away"]["conference"] is None
