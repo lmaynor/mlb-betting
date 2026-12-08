@@ -5,7 +5,7 @@
  *
  * P(leg) is the de-vigged two-sided price on the CURRENT board, moved from the current line to the line the player holds with the
  * contest's margin model (lib/contest/margin.ts: placeholders, UNVALIDATED), so a line that moved in the player's favour can cash out above the stake.
- * The server re-prices and refuses if the number moved. Straights and parlays only; teasers are not offered, and nothing is offered
+ * The server re-prices and refuses if the number moved. Straights and parlays only; teasers and same-game parlays are not offered, and nothing is offered
  * once a game is closed to betting (in-game cash out waits for live prices).
  */
 import { americanToDecimal, devig, parlayDecimal, payoutCents } from './odds'
@@ -40,11 +40,11 @@ export function legProbability(leg: Leg, g: BoardGame, rules: ContestRules): num
   return fairProbAt(leg.market, leg.side, p, q.line, leg.line, sigma, leg.market === 'spread' ? rules.keyWeights : undefined)
 }
 
-export type CashoutReason = 'settled' | 'disabled' | 'teaser' | 'closed' | 'no_quote'
+export type CashoutReason = 'settled' | 'disabled' | 'teaser' | 'sgp' | 'closed' | 'no_quote'
 export type CashoutResult = { ok: true; cents: number; payoutCents: number; winProb: number } | { ok: false; reason: CashoutReason }
 
 export const CASHOUT_REASON_TEXT: Record<CashoutReason, string> = {
-  settled: '', disabled: 'Cash out is off', teaser: 'Not offered on teasers', closed: 'Closed for cash out', no_quote: 'No price to cash out against',
+  settled: '', disabled: 'Cash out is off', teaser: 'Not offered on teasers', sgp: 'Not offered on same-game parlays', closed: 'Closed for cash out', no_quote: 'No price to cash out against',
 }
 
 /** What cashing out one open bet pays right now, or why it cannot be cashed out. */
@@ -52,6 +52,7 @@ export function cashoutOffer(bet: PlacedBet, games: ReadonlyMap<number, BoardGam
   if (bet.status !== 'pending') return { ok: false, reason: 'settled' }
   if (!rules.cashoutEnabled) return { ok: false, reason: 'disabled' }
   if (bet.kind === 'teaser') return { ok: false, reason: 'teaser' }
+  if (bet.kind === 'sgp') return { ok: false, reason: 'sgp' }
   const probs: number[] = []
   for (const leg of bet.legs) {
     const g = games.get(leg.gameId)
