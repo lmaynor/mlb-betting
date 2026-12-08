@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { SignedIn, SignedOut } from '@clerk/nextjs'
+import { useUser } from '@clerk/nextjs'
 
 function SignedOutFooterAccountBlock() {
   return (
@@ -17,20 +17,20 @@ function SignedOutFooterAccountBlock() {
   )
 }
 
-function ClerkFooterAccountBlock() {
+function SignedInFooterAccountBlock() {
   return (
     <>
-      <SignedOut>
-        <SignedOutFooterAccountBlock />
-      </SignedOut>
-      <SignedIn>
-        <div className="ui-heading mb-2 text-mini text-text-secondary">Your account</div>
-        <Link href="/dashboard" className="btn btn-primary">
-          Open your dashboard
-        </Link>
-      </SignedIn>
+      <div className="ui-heading mb-2 text-mini text-text-secondary">Your account</div>
+      <Link href="/dashboard" className="btn btn-primary">
+        Open your dashboard
+      </Link>
     </>
   )
+}
+
+function ClerkFooterAccountBlock() {
+  const { isSignedIn } = useUser()
+  return isSignedIn ? <SignedInFooterAccountBlock /> : <SignedOutFooterAccountBlock />
 }
 
 /** `authDisabled` (lib/auth-mode.ts) renders the signed-out block with no Clerk components, so it works without a ClerkProvider. */
