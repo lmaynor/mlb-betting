@@ -1,11 +1,11 @@
 export const dynamic = 'force-dynamic'
 
 import type { Metadata } from 'next'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import Link from 'next/link'
 import { ContestClient } from '@/components/contest/contest-client'
 import { fetchFeed } from '@/lib/contest/backend'
-import { contestEnabled } from '@/lib/contest/flag'
+import { contestAppUrl, contestEnabled } from '@/lib/contest/flag'
 import { sampleFeed } from '@/lib/contest/fixture'
 import { contestUser } from '@/lib/contest/identity'
 import './contest.css'
@@ -35,6 +35,10 @@ function Notice({ title, children }: { title: string; children: React.ReactNode 
  */
 export default async function ContestPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> } = {}) {
   if (!contestEnabled()) notFound()
+  // The contest now lives in the standalone app at contest.beezy.fyi. CONTEST_APP_URL is set on this project only
+  // once that app is deployed and verified; until then this page keeps serving the contest in-shell as before.
+  const appUrl = contestAppUrl()
+  if (appUrl) redirect(appUrl)
   const slug = (process.env.CONTEST_SLUG ?? '').trim()
   if (slug) {
     const user = await contestUser()

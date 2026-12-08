@@ -20,9 +20,22 @@ describe('/contest page', () => {
       await expect(ContestPage()).rejects.toThrow()               // next/navigation notFound() throws NEXT_HTTP_ERROR_FALLBACK;404
     }
     process.env.CONTEST_ENABLED = '1'
+    delete process.env.CONTEST_APP_URL
     await expect(ContestPage()).resolves.toBeTruthy()
     const broke = await ContestPage({ searchParams: Promise.resolve({ preview: 'broke' }) }) as { props: { feed: { balanceCents: number } } }
     expect(broke.props.feed.balanceCents).toBe(4_000)                // the hidden lifeline preview
+  })
+
+  it('redirects to the standalone contest app once CONTEST_APP_URL is set (the door opens only when the app is live)', async () => {
+    const { default: ContestPage } = await import('@/app/contest/page')
+    const OLD_URL = process.env.CONTEST_APP_URL
+    process.env.CONTEST_ENABLED = '1'
+    process.env.CONTEST_APP_URL = 'https://contest.beezy.fyi'
+    let err: { digest?: string; message?: string } | undefined
+    try { await ContestPage() } catch (e) { err = e as { digest?: string; message?: string } }
+    expect(err).toBeTruthy()                                       // next/navigation redirect() throws
+    expect(String(err?.digest ?? err?.message ?? '')).toContain('https://contest.beezy.fyi')
+    if (OLD_URL === undefined) delete process.env.CONTEST_APP_URL; else process.env.CONTEST_APP_URL = OLD_URL
   })
 
   describe('live mode (CONTEST_SLUG set)', () => {
