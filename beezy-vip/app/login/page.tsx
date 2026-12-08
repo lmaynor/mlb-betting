@@ -53,7 +53,17 @@ export default async function LoginPage({ searchParams }: { searchParams?: Promi
       <div className="grid w-full max-w-[400px] justify-items-center gap-4">
         <h1 className="text-title-2-bold text-text-primary">Sign in</h1>
         {/* The Clerk form only exists when Clerk is on (never under AUTH_DISABLED, which has no ClerkProvider). */}
-        {!AUTH_DISABLED && <SignIn routing="hash" signUpUrl={signUpUrl} fallbackRedirectUrl={redirect} />}
+        {/* On a bridge visit the sign-up pair is set too: a sign-in attempt with an unknown email is transferred by
+            Clerk to sign-up, and that completion follows the signUp* URLs. Without them (OPS-140) a transferred
+            sign-up fell through to the instance's after-sign-up URL (the home page) and the bridge was lost. */}
+        {!AUTH_DISABLED && (
+          <SignIn
+            routing="hash"
+            signUpUrl={signUpUrl}
+            fallbackRedirectUrl={redirect}
+            {...(bridge ? { signUpForceRedirectUrl: redirect, signUpFallbackRedirectUrl: redirect } : {})}
+          />
+        )}
         {!bridge && (redirect ? (
           <div className="w-full rounded-xl border border-separator-border bg-background-primary-default px-4.5 py-4 text-center shadow-card">
             <p className="mb-3 text-body-2-regular text-text-secondary">

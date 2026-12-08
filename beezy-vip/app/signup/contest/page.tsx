@@ -44,7 +44,18 @@ export default async function ContestSignupPage({
           <p className="text-body-2-regular text-text-secondary">
             Your invite code unlocks your $5,000 contest entry.
           </p>
-          <SignUp routing="hash" signInUrl={loginUrl} forceRedirectUrl={bridgeStart} fallbackRedirectUrl={bridgeStart} />
+          {/* Both flow pairs are set: an OAuth attempt whose email already has an account is transferred by Clerk
+              from sign-up to sign-in, and that completion follows the signIn* URLs, not the sign-up pair. With only
+              the sign-up pair set (OPS-137), a transferred Google sign-in fell through to the instance's
+              after-sign-in URL (the beezy.fyi home page) and the contest return never fired (OPS-140). */}
+          <SignUp
+            routing="hash"
+            signInUrl={loginUrl}
+            forceRedirectUrl={bridgeStart}
+            fallbackRedirectUrl={bridgeStart}
+            signInForceRedirectUrl={bridgeStart}
+            signInFallbackRedirectUrl={bridgeStart}
+          />
           <p className="text-body-2-regular text-text-secondary">
             Already have a beezy.fyi account?{' '}
             <a href={bridgeStart} className="font-medium text-text-primary underline underline-offset-4">
