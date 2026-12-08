@@ -16,34 +16,46 @@ const TABS = [
   { label: 'Daily Card', href: '/picks',   Icon: ListChecks, prefixes: ['/picks', '/cheat-sheet', '/sports'] },
   { label: 'Results',    href: '/results', Icon: Trophy,     prefixes: ['/results', '/analytics', '/models'] },
 ]
-const CONTEST_TAB = { label: 'Contest', href: '/contest', Icon: PiggyBank, prefixes: ['/contest'] }
+// The Contest tab is a door to the standalone contest app once CONTEST_APP_URL is set on this project (the layout
+// passes it as `contestUrl`); until then it points at the in-shell /contest page, so the tab never leads anywhere dead.
+const contestTab = (contestUrl?: string) => ({ label: 'Contest', href: contestUrl || '/contest', Icon: PiggyBank, prefixes: ['/contest'], external: Boolean(contestUrl) })
 
 const ITEM_CLASS = 'flex flex-1 flex-col items-center justify-center gap-1 py-2 no-underline'
 
-export function BottomNav({ contest = false }: { contest?: boolean }) {
+export function BottomNav({ contest = false, contestUrl }: { contest?: boolean; contestUrl?: string }) {
   const pathname = usePathname()
-  const tabs = contest ? [...TABS.slice(0, 3), CONTEST_TAB, ...TABS.slice(3)] : TABS
+  const tabs = contest ? [...TABS.slice(0, 3), contestTab(contestUrl), ...TABS.slice(3)] : TABS
 
   return (
     <nav
       className="mobile-only fixed inset-x-0 bottom-0 z-[60] h-[calc(60px+env(safe-area-inset-bottom))] items-stretch justify-around border-t border-separator-border bg-[color-mix(in_oklab,var(--color-background-primary-default)_92%,transparent)] pb-[env(safe-area-inset-bottom)] backdrop-blur-[12px]"
     >
       {tabs.map(tab => {
-        const active = tab.href === '/' ? pathname === '/' : tab.prefixes.some(p => pathname === p || pathname.startsWith(p + '/'))
+        const external = 'external' in tab && tab.external
+        const active = !external && (tab.href === '/' ? pathname === '/' : tab.prefixes.some(p => pathname === p || pathname.startsWith(p + '/')))
         const color = active ? 'var(--signal)' : 'var(--color-text-secondary)'
-        return (
-          <Link
-            key={tab.href}
-            href={tab.href}
-            className={ITEM_CLASS}
-            style={{ color }}
-          >
+        const inner = (
+          <>
             <span className={cx('inline-flex h-[26px] w-9 items-center justify-center rounded-full transition-colors', active ? 'bg-[var(--win-wash)]' : 'bg-transparent')}>
               <tab.Icon size={18} strokeWidth={active ? 2.3 : 1.9} color={color} />
             </span>
             <span className="ui-heading">
               {tab.label}
             </span>
+          </>
+        )
+        return external ? (
+          <a key={tab.href} href={tab.href} className={ITEM_CLASS} style={{ color }}>
+            {inner}
+          </a>
+        ) : (
+          <Link
+            key={tab.href}
+            href={tab.href}
+            className={ITEM_CLASS}
+            style={{ color }}
+          >
+            {inner}
           </Link>
         )
       })}
