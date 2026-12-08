@@ -286,6 +286,11 @@ class PricerConfig:
     # market at the pre-game fair price instead of NO. That only hurts the LAY on a YES leg (a NO leg is already the favourable side), so the pad
     # goes on YES legs of *PROT tickers only. A flat add is the simplest bound for the small p of a longshot leg. UNVALIDATED.
     prot_yes_pad: float = 0.008
+    # OPS-134: market-implied SGP correlation blend (ev.sgp_market_blend, v1 mined in OPS-128). PREPARED, NOT ACTIVATED:
+    # default-off until shadow/tape calibration promotes it; when False, pricing and notes are byte-identical to pre-OPS-134.
+    sgp_market_blend_enabled: bool = False
+    sgp_market_table_path: str | None = None
+    sgp_market_disagreement_rho: float = 0.05
 
 
 @dataclass(frozen=True)
@@ -558,28 +563,45 @@ def _reject(rfq_id: str, kind: str, reason: str, **notes) -> QuoteDecision:
 SIGNED_RHO_BOUNDS = (-0.5, 0.75)
 
 
-def _pair_rho(a: LegFairValue, da: int, b: LegFairValue, db: int, cfg: PricerConfig, signed: bool = False) -> float | None:
+def _pair_rho(a: LegFairValue, da: int, b: LegFairValue, db: int, cfg: PricerConfig, signed: bool = False,
+              audit: list | None = None) -> float | None:
     """Pairwise copula rho for a same-game pair, keyed by (relation, stat_a, stat_b) via sgp_relation + lookup_sgp_rho (Workstream G
     section 3.2 taxonomy). Default: floored at 0 (ignoring a negative correlation only overprices the lay: the safe side for p_cons).
     signed=True keeps the sign (bounded) for the unbiased p_true.
     Returns None when the pair has NO priceable rho -- an unmeasured same-player pair, which gets no default and fails closed."""
-    rho = lookup_sgp_rho(sgp_relation(a, b), a.stat, b.stat, cfg)
+    relation = sgp_relation(a, b)
+    rho = lookup_sgp_rho(relation, a.stat, b.stat, cfg)
     if rho is None:
         return None
+    if cfg.sgp_market_blend_enabled:
+        from ev.sgp_market_blend import blend_rho, market_read_for
+        read = market_read_for(a.sport, a, b, relation, cfg.sgp_market_table_path)
+        if read is not None:
+            blended = blend_rho(rho, read)
+            if audit is not None:
+                audit.append({"sport": read.sport, "leg_family": read.leg_family,
+                              "pair_type": read.pair_type, "scope": read.scope,
+                              "rho_derived": rho, "rho_market": read.rho_market,
+                              "rho_blend": blended, "weight_market": read.weight,
+                              "n_market": read.n_market,
+                              "allowance_market": read.allowance_market, "capped": False})
+            rho = blended
     base = rho * da * db
     if signed:
         return min(SIGNED_RHO_BOUNDS[1], max(SIGNED_RHO_BOUNDS[0], base))
     return max(0.0, base)
 
 
-def pair_rho_true(a: LegFairValue, da: int, b: LegFairValue, db: int, cfg: PricerConfig) -> float | None:
+def pair_rho_true(a: LegFairValue, da: int, b: LegFairValue, db: int, cfg: PricerConfig,
+                  audit: list | None = None) -> float | None:
     """Thin wrapper over _pair_rho(..., signed=True) for unbiased p_true."""
-    return _pair_rho(a, da, b, db, cfg, signed=True)
+    return _pair_rho(a, da, b, db, cfg, signed=True, audit=audit)
 
 
-def pair_rho_cons(a: LegFairValue, da: int, b: LegFairValue, db: int, cfg: PricerConfig) -> float | None:
+def pair_rho_cons(a: LegFairValue, da: int, b: LegFairValue, db: int, cfg: PricerConfig,
+                  audit: list | None = None) -> float | None:
     """Thin wrapper over _pair_rho(..., signed=False) for conservative strike ceiling."""
-    return _pair_rho(a, da, b, db, cfg, signed=False)
+    return _pair_rho(a, da, b, db, cfg, signed=False, audit=audit)
 
 
 def _copula_joint(ps: list[float], R: np.ndarray, draws: int) -> float:
@@ -705,13 +727,23 @@ class KalshiRFQPricer:
                         if lookup_sgp_rho(SGP_RELATION_SAME_PLAYER, fv_i.stat, fv_j.stat, cfg) is None:
                             return _reject(rfq.rfq_id, "combo", REJ_SGP_SAME_PLAYER, **notes)
 
-        p_true = self._joint(groups, pad=0.0, conservative=False)
+        audit_true: list = []
+        p_true = self._joint(groups, pad=0.0, conservative=False, audit=audit_true)
         p_cons = self._joint(groups, pad=cfg.leg_safety_pad)
         if p_true is None or p_cons is None:
             # Fail closed: a pair in the joint has no priceable rho (an unmeasured same-player pair -- no default may price it).
             # Unreachable today because the duplicate-player check above already rejects every same-player group; this is the
             # defence in depth that keeps the joint fail-closed if that gate ever changes (Argon Candidate 2 owns those cells).
             return _reject(rfq.rfq_id, "combo", REJ_SGP_SAME_PLAYER, why="unmeasured same-player pair has no rho", **notes)
+        if audit_true:
+            from ev.sgp_market_blend import TABLE_VERSION
+            pairs = [{**e, "disagreement_rho": abs(e["rho_derived"] - e["rho_market"])} for e in audit_true]
+            notes["sgp_market_blend"] = {
+                "table_version": TABLE_VERSION,
+                "pairs": pairs,
+                "disagreement_rho_max": max(p["disagreement_rho"] for p in pairs),
+                "flagged": any(p["disagreement_rho"] >= cfg.sgp_market_disagreement_rho or p["capped"] for p in pairs),
+            }
         if p_cons > cfg.longshot_max_p:
             return _reject(rfq.rfq_id, "combo", REJ_COMBO_NOT_LONGSHOT, p_cons=round(p_cons, 4), **notes)
         edge = min(cfg.max_combo_edge, max(cfg.min_combo_edge, k * cfg.per_leg_edge))
@@ -736,7 +768,7 @@ class KalshiRFQPricer:
         """A leg's win probability as priced into the joint: a YES leg on a *PROT ticker carries the void-asymmetry pad."""
         return min(0.995, p + self.cfg.prot_yes_pad) if (fv.protected and side == "yes") else p
 
-    def _joint(self, groups: dict, pad: float, conservative: bool = True) -> float | None:
+    def _joint(self, groups: dict, pad: float, conservative: bool = True, audit: list | None = None) -> float | None:
         """P(every leg wins). Independent across games; Gaussian copula inside a game. Returns None when any same-game pair has no
         priceable rho (an unmeasured same-player pair): the joint fails closed rather than pricing that pair off a default.
 
@@ -752,15 +784,26 @@ class KalshiRFQPricer:
             m = len(g)
             dirs = [1 if side == "yes" else -1 for _, side, _ in g]
             R = np.eye(m)
+            audit_start = len(audit) if audit is not None else 0
             for i in range(m):
                 for j in range(i + 1, m):
-                    rho = (pair_rho_cons(g[i][0], dirs[i], g[j][0], dirs[j], cfg)
+                    rho = (pair_rho_cons(g[i][0], dirs[i], g[j][0], dirs[j], cfg, audit=audit)
                            if conservative
-                           else pair_rho_true(g[i][0], dirs[i], g[j][0], dirs[j], cfg))
+                           else pair_rho_true(g[i][0], dirs[i], g[j][0], dirs[j], cfg, audit=audit))
                     if rho is None:
                         return None
                     R[i, j] = R[j, i] = rho
             pj = _copula_joint(ps, R, cfg.sgp_mc_draws)
+            if cfg.sgp_market_blend_enabled and m == 2:
+                from ev.sgp_market_blend import market_read_for
+                read = market_read_for(g[0][0].sport, g[0][0], g[1][0],
+                                       sgp_relation(g[0][0], g[1][0]), cfg.sgp_market_table_path)
+                if read is not None:
+                    cap = read.allowance_market * ps[0] * ps[1]
+                    if pj > cap:
+                        pj = cap
+                        if audit is not None and len(audit) > audit_start:
+                            audit[audit_start]["capped"] = True
             if conservative:
                 pairs = m * (m - 1) // 2
                 pj = min(min(ps), pj + min(cfg.sgp_buffer_cap, cfg.sgp_pair_buffer * pairs))
