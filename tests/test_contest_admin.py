@@ -117,3 +117,32 @@ def test_feature_switches_show_in_the_state_and_flip_with_a_log_entry(w):
         service.admin_action(engine, SLUG, "boss", "rules", {"start_bankroll_cents": 1}, NOW)             # numbers are never edited here
     with pytest.raises(RequestError):
         service.admin_action(engine, SLUG, "boss", "rules", {"halftime_enabled": "yes"}, NOW)
+
+
+def test_remove_entry_deletes_the_entry_and_restores_the_invite_use(w):
+    engine, cid = w
+    store.create_invite(engine, cid, "TESTCODE", 1, NOW)
+    service.join(engine, SLUG, "u2", {"inviteCode": "TESTCODE", "displayName": "Bob"}, NOW)
+    before = service.admin_state(engine, SLUG)
+    assert {"code": "TESTCODE", "max_uses": 1, "uses": 1} in before["invites"]
+    eid = next(e["entry_id"] for e in before["entries"] if e["user_id"] == "u2")
+    s = service.admin_action(engine, SLUG, "boss", "remove-entry", {"entryId": eid, "inviteCode": "TESTCODE"}, NOW)
+    assert all(e["entry_id"] != eid for e in s["entries"])
+    assert {"code": "TESTCODE", "max_uses": 1, "uses": 0} in s["invites"]
+    assert s["log"][0]["action"] == "remove-entry" and s["log"][0]["actor"] == "boss" and s["log"][0]["detail"]["invite_restored"] is True
+
+
+def test_remove_entry_refuses_an_entry_with_a_bet(w):
+    engine, _ = w
+    service.place(engine, SLUG, "u1", {"kind": "straight", "picks": [pick()], "stakeCents": 10_000, "key": "k"}, NOW)
+    with pytest.raises(RequestError) as e:
+        service.admin_action(engine, SLUG, "boss", "remove-entry", {"entryId": 1, "inviteCode": "WELCOME"}, NOW)
+    assert e.value.code == "HAS_BETS"
+    assert any(ent["entry_id"] == 1 for ent in service.admin_state(engine, SLUG)["entries"])
+
+
+def test_remove_entry_unknown_entry_is_no_entry(w):
+    engine, _ = w
+    with pytest.raises(RequestError) as e:
+        service.admin_action(engine, SLUG, "boss", "remove-entry", {"entryId": 999}, NOW)
+    assert e.value.code == "NO_ENTRY"

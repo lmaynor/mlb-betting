@@ -225,6 +225,39 @@ def join_contest(engine, contest_id: int, user_id: str, display_name: str, invit
         return int(eid)
 
 
+def remove_entry(engine, contest_id: int, entry_id: int, restore_code: str, now: datetime) -> dict:
+    """Organiser repair tool for test or disavowed joins. Removes the entry and its ledger rows in one transaction
+    (the ledger rows go with the entry because the entry is being un-happened, and the deletion itself is recorded in
+    the admin log by the caller). Refuses if the entry has any bets or blackjack hands."""
+    with engine.begin() as c:
+        row = c.execute(
+            text("SELECT id, user_id, display_name FROM contest_entry WHERE contest_id = :c AND id = :e"),
+            {"c": contest_id, "e": entry_id},
+        ).first()
+        if row is None:
+            raise ContestError("NO_ENTRY", f"entry {entry_id} not found")
+        bets = c.execute(text("SELECT COUNT(*) FROM contest_bet WHERE entry_id = :e"), {"e": entry_id}).scalar_one()
+        bj = c.execute(text("SELECT COUNT(*) FROM contest_blackjack WHERE entry_id = :e"), {"e": entry_id}).scalar_one()
+        if int(bets) > 0 or int(bj) > 0:
+            raise ContestError("HAS_BETS", "entry has bets or blackjack hands and cannot be removed")
+        c.execute(text("DELETE FROM contest_ledger WHERE entry_id = :e"), {"e": entry_id})
+        c.execute(text("DELETE FROM contest_entry WHERE id = :e"), {"e": entry_id})
+        k = (restore_code or "").strip().upper()
+        invite_restored = False
+        if k:
+            rc = c.execute(
+                text("UPDATE contest_invite SET uses = CASE WHEN uses > 0 THEN uses - 1 ELSE 0 END WHERE upper(code) = :k AND contest_id = :c"),
+                {"k": k, "c": contest_id},
+            ).rowcount
+            invite_restored = rc == 1
+        return {
+            "entry_id": int(row[0]),
+            "user_id": str(row[1]),
+            "display_name": str(row[2]),
+            "invite_restored": invite_restored,
+        }
+
+
 # ------------------------------------------------------------------------------------------------------------ placing
 
 def _bet_dict(c, bet_id: int) -> dict:
