@@ -157,6 +157,41 @@ def feed(engine, slug: str, user_id: str, now: datetime, suggested_name: str = "
     }
 
 
+def board(engine, slug: str, now: datetime) -> dict:
+    """Public read-only board and standings for signed-out or non-member preview. Contains no pool or per-user data."""
+    c = contest_or_404(engine, slug)
+    cid, rules = c["id"], c["rules"]
+    start = rules.start_bankroll_cents
+    lb = store.leaderboard(engine, cid)
+    return {
+        "name": c["name"],
+        "sample": False,
+        "rules": rules_json(rules),
+        "nowIso": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "games": games_json(engine, cid, now),
+        "leaderboard": [
+            {
+                "rank": r["rank"],
+                "name": r["display_name"],
+                "bankrollCents": r["bankroll_cents"],
+                "deltaCents": r["bankroll_cents"] - start,
+                "won": r["won"],
+                "lost": r["lost"],
+                "pushed": r["pushed"],
+                "status": r["status"],
+                **({"tied": True} if r["tied"] else {}),
+            }
+            for r in lb
+        ],
+    }
+
+
+def invite_check(engine, slug: str, code: str) -> dict:
+    """Check whether an invite code is valid and has remaining uses for `slug`."""
+    c = contest_or_404(engine, slug)
+    return {"valid": store.invite_valid(engine, c["id"], (code or "").strip())}
+
+
 # ------------------------------------------------------------------------------------------------------------ actions
 
 def _legs(body: dict) -> list[Leg]:

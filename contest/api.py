@@ -42,6 +42,14 @@ def register_contest_api(app, get_engine, auth_required, scheduler_auth_required
         resp = jsonify({"error": {"code": "RATE_LIMITED", "message": f"Too many requests. Try again in {int(wait) + 1} seconds.", "detail": {"retry_after": int(wait) + 1}}})
         return resp, 429, {"Retry-After": str(int(wait) + 1)}
 
+    def public_limited(bucket):
+        key = (request.headers.get("X-Forwarded-For") or request.remote_addr or "public").split(",")[0].strip()
+        wait = limiter.check(f"pub:{key}", bucket)
+        if not wait:
+            return None
+        resp = jsonify({"error": {"code": "RATE_LIMITED", "message": f"Too many requests. Try again in {int(wait) + 1} seconds.", "detail": {"retry_after": int(wait) + 1}}})
+        return resp, 429, {"Retry-After": str(int(wait) + 1)}
+
     def engine():
         e = get_engine()
         if not state["schema"]:
@@ -65,6 +73,29 @@ def register_contest_api(app, get_engine, auth_required, scheduler_auth_required
         except Exception:                                          # noqa: BLE001
             logger.exception("contest request failed")
             return jsonify({"error": {"code": "SERVER", "message": "something went wrong"}}), 500
+
+    @bp.route("/api/contest/<slug>/board", methods=["GET"])
+    def board_route(slug):
+        err = gate()
+        if err:
+            return err
+        slow = public_limited("read")
+        if slow:
+            return slow
+        return run(lambda: service.board(engine(), slug, datetime.now(timezone.utc)))
+
+    @bp.route("/api/contest/<slug>/invite-check", methods=["POST"])
+    def invite_check_route(slug):
+        err = gate()
+        if err:
+            return err
+        slow = public_limited("join")
+        if slow:
+            return slow
+        body = request.get_json(silent=True)
+        if not isinstance(body, dict):
+            return jsonify({"error": {"code": "BAD_REQUEST", "message": "a JSON object body is required"}}), 400
+        return run(lambda: service.invite_check(engine(), slug, str(body.get("code") or "")))
 
     @bp.route("/api/contest/<slug>/feed", methods=["GET"])
     def feed_route(slug):
