@@ -223,7 +223,12 @@ export default AUTH_DISABLED
 
         // Redirect authenticated users away from auth pages
         if (isAuthRoute(req) && userId) {
-          return NextResponse.redirect(new URL('/dashboard', req.url))
+          const rawRedirect = req.nextUrl.searchParams.get('redirect_url')
+          const safeRedirect =
+            rawRedirect && rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') && !rawRedirect.includes('\\')
+              ? rawRedirect
+              : '/dashboard'
+          return NextResponse.redirect(new URL(safeRedirect, req.url))
         }
 
         // Protect dashboard and member routes

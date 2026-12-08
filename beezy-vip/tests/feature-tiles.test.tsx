@@ -1,5 +1,14 @@
 import '@testing-library/jest-dom'
 import { render, screen } from '@testing-library/react'
+
+let mockSignedIn = false
+
+jest.mock('@clerk/nextjs', () => ({
+  SignedIn: ({ children }: { children: React.ReactNode }) => (mockSignedIn ? <>{children}</> : null),
+  SignedOut: ({ children }: { children: React.ReactNode }) => (!mockSignedIn ? <>{children}</> : null),
+  useUser: () => ({ isSignedIn: mockSignedIn, isLoaded: true }),
+}))
+
 import { FeatureTiles } from '@/components/landing/feature-tiles'
 import { Hero } from '@/components/landing/hero'
 import { DiscordFollowCTA } from '@/components/landing/discord-follow-cta'
@@ -28,13 +37,27 @@ describe('OPS-136: landing feature tiles', () => {
 })
 
 describe('OPS-136: tightened hero', () => {
+  beforeEach(() => {
+    mockSignedIn = false
+  })
+
   it('leads with Create account and the standing framing', () => {
     render(<Hero />)
 
     expect(screen.getByRole('link', { name: 'Create account' })).toHaveAttribute('href', '/signup')
-    expect(screen.getByText(/Free to read for now/)).toBeInTheDocument()
-    expect(screen.getByText(/goes behind a paywall eventually/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: "Today's picks" })).toHaveAttribute('href', '/picks')
+    expect(screen.getByText(/Everything on the site is free right now/)).toBeInTheDocument()
+    expect(screen.getByText(/Paid plans are coming later/)).toBeInTheDocument()
     expect(screen.queryByText(/From \$\d+/)).not.toBeInTheDocument()
+  })
+
+  it('shows Today\'s picks and Your dashboard when signed in', () => {
+    mockSignedIn = true
+    render(<Hero />)
+
+    expect(screen.queryByRole('link', { name: 'Create account' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: "Today's picks" })).toHaveAttribute('href', '/picks')
+    expect(screen.getByRole('link', { name: 'Your dashboard' })).toHaveAttribute('href', '/dashboard')
   })
 })
 
@@ -44,8 +67,8 @@ describe('OPS-136: Discord band', () => {
 
     const join = screen.getByRole('link', { name: /Join the Discord/ })
     expect(join).toHaveAttribute('href', DISCORD_URL)
-    expect(screen.getByText(/free community lives in our Discord/)).toBeInTheDocument()
-    expect(screen.getByText(/whether you have an account or not/)).toBeInTheDocument()
+    expect(screen.getByText(/Get \+EV alerts, the daily card, and model notes in our Discord/)).toBeInTheDocument()
+    expect(screen.getByText(/no account required/)).toBeInTheDocument()
     expect(container.textContent).not.toContain('\u2014')
     expect(container.textContent).not.toMatch(/waitlist/i)
   })

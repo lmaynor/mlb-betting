@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { PricingSection } from '@/components/landing/pricing'
 import { jsonLdString, pricingLd } from '@/lib/seo'
+import { AUTH_DISABLED } from '@/lib/auth-mode'
 
 export const metadata: Metadata = {
   title: 'Pricing: $19/mo single-sport, $39/mo all-access',
@@ -12,7 +13,7 @@ export default function PricingPage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(pricingLd()) }} />
-      <PricingSection />
+      <PricingSection authDisabled={AUTH_DISABLED} />
     </>
   )
 }

@@ -35,7 +35,7 @@ export function NameEditor({ name, renamesLeft, onRename }: { name: string; rena
       <button type="submit" disabled={!check.ok} className="btn-primary" style={{ minHeight: 44, minWidth: 64, fontSize: 12, fontWeight: 600, opacity: check.ok ? 1 : 0.45 }}>Save</button>
       <button type="button" onClick={() => setEditing(false)} className="btn-ghost" style={{ minHeight: 44, minWidth: 64, fontSize: 12, fontWeight: 600 }}>Cancel</button>
       <span role="status" style={{ fontSize: 12, color: '#facc15', flexBasis: '100%' }}>
-        {error ?? (!check.ok ? check.message : `${renamesLeft} ${renamesLeft === 1 ? 'rename' : 'renames'} left. Changing the name changes it everywhere.`)}
+        {error ?? (!check.ok ? check.message : `${renamesLeft} ${renamesLeft === 1 ? 'rename' : 'renames'} left. Updates your name everywhere.`)}
       </span>
     </form>
   )

@@ -116,9 +116,9 @@ describe('AEO-02 Item 3: Rendered Compare Page with Live Ledger Summary', () => 
 
     // Free Tier
     expect(
-      screen.getByText('No permanent free tier — 7-day free trial on all plans')
+      screen.getByText('No permanent free tier (7-day free trial on all plans)')
     ).toBeInTheDocument()
-    expect(screen.getByText('Yes — free account and app')).toBeInTheDocument()
+    expect(screen.getByText('Yes (free account and app)')).toBeInTheDocument()
 
     // Core Method / Projection
     expect(
@@ -128,7 +128,7 @@ describe('AEO-02 Item 3: Rendered Compare Page with Live Ledger Summary', () => 
 
     // EV Scanner
     expect(
-      screen.getByText('Yes — Positive EV screen (Platinum plan; also a standalone app subscription)')
+      screen.getByText('Yes: Positive EV screen (Platinum plan; also a standalone app subscription)')
     ).toBeInTheDocument()
     expect(
       screen.getByText('Market EV ratings included on Plus/Elite; not a live +EV odds scanner')
@@ -140,7 +140,7 @@ describe('AEO-02 Item 3: Rendered Compare Page with Live Ledger Summary', () => 
     ).toBeInTheDocument()
     expect(
       screen.getByText(
-        "Yes — shows CLV (per-bet CLV in its Bet Tracker, tracked against the sharpest book's closing line)"
+        "Yes: shows CLV (per-bet CLV in its Bet Tracker, tracked against the sharpest book's closing line)"
       )
     ).toBeInTheDocument()
 

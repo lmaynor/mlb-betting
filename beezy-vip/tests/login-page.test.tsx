@@ -48,7 +48,7 @@ describe('LoginPage', () => {
   it('renders the open-sign-up card for a non-bridge redirect_url', async () => {
     const el = await LoginPage({ searchParams: Promise.resolve({ redirect_url: '/contest' }) })
     const html = renderToStaticMarkup(el)
-    expect(html).toContain('Sign-up is open')
+    expect(html).toContain('Already have an account?')
     expect(html).toContain('Create an account')
     expect(html).not.toMatch(/waitlist/i)
     expect(lastSignInProps?.signUpUrl).toBe('/signup')
@@ -59,7 +59,7 @@ describe('LoginPage', () => {
     const html = renderToStaticMarkup(el)
     expect(html).toContain('Create an account')
     expect(html).toContain('Join the Discord')
-    expect(html).toContain('go behind a paywall eventually')
+    expect(html).toContain('while paid plans are in the works')
     expect(html).not.toMatch(/waitlist/i)
     expect(html).not.toContain('Paid plans are not open yet')
     expect(lastSignInProps?.signUpUrl).toBe('/signup')

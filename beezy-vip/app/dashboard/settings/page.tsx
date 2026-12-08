@@ -7,7 +7,7 @@ import type { Metadata } from 'next'
 import { DISCORD_URL } from '@/lib/links'
 import { SITE_CONFIG } from '@/lib/site-config'
 
-export const metadata: Metadata = { title: 'Settings — Dashboard' }
+export const metadata: Metadata = { title: 'Settings | Dashboard' }
 
 export default async function DashboardSettingsPage() {
   const [user, tier] = await Promise.all([

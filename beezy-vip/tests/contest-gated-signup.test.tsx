@@ -5,8 +5,21 @@ const checkInviteCodeMock = jest.fn()
 const apiGetStatsMock = jest.fn()
 
 jest.mock('@clerk/nextjs', () => ({
-  SignUp: ({ fallbackRedirectUrl, signInUrl }: { fallbackRedirectUrl?: string; signInUrl?: string }) => (
-    <div data-testid="clerk-signup" data-fallback={fallbackRedirectUrl} data-signin={signInUrl} />
+  SignUp: ({
+    fallbackRedirectUrl,
+    forceRedirectUrl,
+    signInUrl,
+  }: {
+    fallbackRedirectUrl?: string
+    forceRedirectUrl?: string
+    signInUrl?: string
+  }) => (
+    <div
+      data-testid="clerk-signup"
+      data-fallback={fallbackRedirectUrl}
+      data-force={forceRedirectUrl}
+      data-signin={signInUrl}
+    />
   ),
 }))
 
@@ -43,6 +56,7 @@ describe('/signup/contest', () => {
 
     const signup = screen.getByTestId('clerk-signup')
     expect(signup).toBeInTheDocument()
+    expect(signup).toHaveAttribute('data-force', '/api/contest-bridge/start?code=bakla')
     expect(signup).toHaveAttribute('data-fallback', '/api/contest-bridge/start?code=bakla')
     expect(screen.queryByLabelText('Email address')).not.toBeInTheDocument()
     expect(screen.getByText('Your invite code unlocks your $5,000 contest entry.')).toBeInTheDocument()
@@ -58,7 +72,7 @@ describe('/signup/contest', () => {
     expect(screen.queryByTestId('clerk-signup')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Create an account' })).toHaveAttribute('href', '/signup')
     expect(screen.queryByText(/waitlist/i)).not.toBeInTheDocument()
-    expect(screen.getByText(/That invite code is invalid or already used up/)).toBeInTheDocument()
+    expect(screen.getByText(/That invite code is invalid or already used\./)).toBeInTheDocument()
   })
 
   it('shows the invite-only notice when an invite code is exhausted', async () => {
@@ -72,7 +86,7 @@ describe('/signup/contest', () => {
     expect(screen.queryByTestId('clerk-signup')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Create an account' })).toHaveAttribute('href', '/signup')
     expect(screen.queryByText(/waitlist/i)).not.toBeInTheDocument()
-    expect(screen.getByText(/That invite code is invalid or already used up/)).toBeInTheDocument()
+    expect(screen.getByText(/That invite code is invalid or already used\./)).toBeInTheDocument()
   })
 
   it('carries the code through both the SignUp fallback and the existing-account link', async () => {
@@ -94,7 +108,7 @@ describe('/signup/contest', () => {
     expect(screen.queryByTestId('clerk-signup')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Create an account' })).toHaveAttribute('href', '/signup')
     expect(screen.queryByText(/waitlist/i)).not.toBeInTheDocument()
-    expect(screen.getByText(/A valid invite code is the only way into the contest/)).toBeInTheDocument()
+    expect(screen.getByText(/You need a valid invite code to enter the contest/)).toBeInTheDocument()
     expect(checkInviteCodeMock).not.toHaveBeenCalled()
   })
 
@@ -107,7 +121,7 @@ describe('/signup/contest', () => {
     expect(screen.queryByTestId('clerk-signup')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Create an account' })).toHaveAttribute('href', '/signup')
     expect(screen.queryByText(/waitlist/i)).not.toBeInTheDocument()
-    expect(screen.getByText(/A valid invite code is the only way into the contest/)).toBeInTheDocument()
+    expect(screen.getByText(/You need a valid invite code to enter the contest/)).toBeInTheDocument()
     expect(checkInviteCodeMock).not.toHaveBeenCalled()
   })
 

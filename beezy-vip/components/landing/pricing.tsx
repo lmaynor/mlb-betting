@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
+import { useUser } from '@clerk/nextjs'
 import { PRE_LAUNCH } from '@/lib/launch'
 import { PLANS, ANNUAL_PER_MONTH, ANNUAL_SAVINGS_PCT } from '@/lib/plans'
 import { DISCORD_URL } from '@/lib/links'
@@ -67,15 +68,31 @@ function Plan({ name, price, period, note, featured, children }: {
   )
 }
 
-function Cta({ tier, sport, label, featured }: { tier: 'single_sport' | 'pro_monthly' | 'pro_annual'; sport?: League; label: string; featured?: boolean }) {
+function Cta({ tier, sport, label, featured, isSignedIn }: { tier: 'single_sport' | 'pro_monthly' | 'pro_annual'; sport?: League; label: string; featured?: boolean; isSignedIn: boolean }) {
   if (PRE_LAUNCH) {
+    if (isSignedIn) {
+      return <Link href="/dashboard" className={cx('w-full', featured ? 'btn btn-primary' : 'btn btn-ghost')}>Go to your dashboard</Link>
+    }
     // Sign-up is open: the CTA creates a free account; paid checkout opens with the paid launch.
     return <Link href="/signup" className={cx('w-full', featured ? 'btn btn-primary' : 'btn btn-ghost')}>Create an account</Link>
   }
   return <CheckoutButton tier={tier} sport={sport} label={label} featured={featured} />
 }
 
-export function PricingSection() {
+/** `authDisabled` (lib/auth-mode.ts) renders pricing with no Clerk hooks, so it works without a ClerkProvider. */
+export function PricingSection({ authDisabled = false }: { authDisabled?: boolean }) {
+  if (authDisabled) {
+    return <PricingSectionShell isSignedIn={false} />
+  }
+  return <ClerkPricingSection />
+}
+
+function ClerkPricingSection() {
+  const { isSignedIn } = useUser()
+  return <PricingSectionShell isSignedIn={!!isSignedIn} />
+}
+
+function PricingSectionShell({ isSignedIn: signedIn }: { isSignedIn: boolean }) {
   const [league, setLeague] = useState<League>('nfl')
   const lc = league
   return (
@@ -121,7 +138,7 @@ export function PricingSection() {
             `L5 / L10 game-log and opportunity research cockpit (/edge) for ${LEAGUE_LABEL[league]}`,
             `${LEAGUE_LABEL[league]} Discord role and channel access (#${lc}-card)`,
           ]} />
-          <Cta tier="single_sport" sport={league} label={`Get ${LEAGUE_LABEL[league]} Pass`} />
+          <Cta tier="single_sport" sport={league} label={`Get ${LEAGUE_LABEL[league]} Pass`} isSignedIn={signedIn} />
         </Plan>
 
         <Plan name="All-Access Pro Monthly" price={`$${PLANS.monthly.price}`} period={PLANS.monthly.period} note="Most complete plan, billed monthly" featured>
@@ -131,7 +148,7 @@ export function PricingSection() {
             'Multi-book line-shopping drawer and dynamic 1/4-Kelly bankroll sizing',
             'Full VIP Discord access (#ev-sportsbooks, #ev-exchanges, all 4 sport cards)',
           ]} />
-          <Cta tier="pro_monthly" label="Get All-Access Pro" featured />
+          <Cta tier="pro_monthly" label="Get All-Access Pro" featured isSignedIn={signedIn} />
         </Plan>
 
         <Plan name="All-Access Pro Annual" price={`$${PLANS.annual.price}`} period={PLANS.annual.period} note={`$${ANNUAL_PER_MONTH.toFixed(2)}/mo, save ${ANNUAL_SAVINGS_PCT}%`}>
@@ -140,19 +157,18 @@ export function PricingSection() {
             'Full CSV and closing-line value (CLV) data exports',
             'Priority access to exchange execution tools when they are released',
           ]} />
-          <Cta tier="pro_annual" label="Get Annual Pro" />
+          <Cta tier="pro_annual" label="Get Annual Pro" isSignedIn={signedIn} />
         </Plan>
       </div>
 
       {PRE_LAUNCH && (
         <div className={cx(CARD, 'mt-5 px-4.5 py-4')}>
-          <div className="ui-heading mb-1.5 text-mini text-text-secondary">Paid plans are not open yet</div>
+          <div className="ui-heading mb-1.5 text-mini text-text-secondary">Paid plans launch later</div>
           <p className="mb-3.5 max-w-[560px] text-body-regular text-text-secondary">
-            Paid access opens when the first system clears the 200-bet gate. Accounts are open now, and the picks
-            and content are free to read until the paywall arrives.
+            Paid plans open once the first system clears the 200-bet gate. Until then, accounts are free and all picks and tools remain open.
           </p>
-          <Link href="/signup" className="btn btn-ghost">
-            Create an account
+          <Link href={signedIn ? '/dashboard' : '/signup'} className="btn btn-ghost">
+            {signedIn ? 'Go to your dashboard' : 'Create an account'}
           </Link>
         </div>
       )}

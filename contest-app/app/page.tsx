@@ -26,7 +26,7 @@ export default async function ContestPage({
         return <FeedErrorCard message="This contest is not open." />
       }
       if (r.status !== 200) {
-        return <FeedErrorCard message="The board could not be loaded right now. Check your connection and try again." />
+        return <FeedErrorCard message="Could not load the board right now. Check your connection and try again." />
       }
       const previewFeed: ContestFeed = {
         name: r.body.name,

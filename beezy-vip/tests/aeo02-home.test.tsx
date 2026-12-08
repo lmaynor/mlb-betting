@@ -1,5 +1,12 @@
 import '@testing-library/jest-dom'
 import { render, screen } from '@testing-library/react'
+
+jest.mock('@clerk/nextjs', () => ({
+  SignedIn: () => null,
+  SignedOut: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  useUser: () => ({ isSignedIn: false, isLoaded: true }),
+}))
+
 import { StoryBlock } from '@/components/landing/story-block'
 import { PricingSummary } from '@/components/landing/pricing-summary'
 import { PricingSection } from '@/components/landing/pricing'
@@ -94,7 +101,7 @@ describe('AEO-02 Item 2: StoryBlock component', () => {
       expect(block).toHaveTextContent(/7,367 graded plays at \+7.70%/i)
 
       // Variant B closing sentence
-      expect(block).toHaveTextContent(/beezy is pre-launch for paid plans: use the free \$0 Explorer boards now\. Sign-up is open, and the free content will go behind a paywall eventually\./i)
+      expect(block).toHaveTextContent(/Paid plans launch later, so the \$0 Explorer boards are open to everyone now\. Create a free account while full access is still open\./i)
       expect(block).not.toHaveTextContent(/Get started immediately on the free \$0 Explorer tier/i)
 
       // Variant B CTA links

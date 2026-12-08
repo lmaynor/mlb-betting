@@ -44,7 +44,7 @@ export default async function ContestSignupPage({
           <p className="text-body-2-regular text-text-secondary">
             Your invite code unlocks your $5,000 contest entry.
           </p>
-          <SignUp routing="hash" signInUrl={loginUrl} fallbackRedirectUrl={bridgeStart} />
+          <SignUp routing="hash" signInUrl={loginUrl} forceRedirectUrl={bridgeStart} fallbackRedirectUrl={bridgeStart} />
           <p className="text-body-2-regular text-text-secondary">
             Already have a beezy.fyi account?{' '}
             <a href={bridgeStart} className="font-medium text-text-primary underline underline-offset-4">
@@ -62,8 +62,8 @@ export default async function ContestSignupPage({
         <h1 className="text-title-2-bold text-text-primary">Contest entry is invite-only</h1>
         <p className="text-body-2-regular text-text-secondary">
           {code
-            ? 'That invite code is invalid or already used up. A valid invite code is the only way into the contest. If you do not have one, you can still make a beezy.fyi account: sign-up is open to everyone, and the free community lives in our Discord.'
-            : 'A valid invite code is the only way into the contest. If you do not have one, you can still make a beezy.fyi account: sign-up is open to everyone, and the free community lives in our Discord.'}
+            ? 'That invite code is invalid or already used. You need a valid invite code to enter the contest, or you can create a free beezy.fyi account and join our Discord.'
+            : 'You need a valid invite code to enter the contest. Without one, you can still create a free beezy.fyi account or join our Discord.'}
         </p>
         <a href="/signup" className="btn btn-primary w-full">
           Create an account

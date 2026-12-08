@@ -57,7 +57,7 @@ export default async function LoginPage({ searchParams }: { searchParams?: Promi
         {!bridge && (redirect ? (
           <div className="w-full rounded-xl border border-separator-border bg-background-primary-default px-4.5 py-4 text-center shadow-card">
             <p className="mb-3 text-body-2-regular text-text-secondary">
-              Sign-up is open. If you already have a beezy.fyi account, sign in above and you will head straight back. If you do not have an account yet, create one and then come back here.
+              Already have an account? Sign in above to go straight back. New here? Create a free account below.
             </p>
             <a href="/signup" className="btn btn-primary w-full">
               Create an account
@@ -66,7 +66,7 @@ export default async function LoginPage({ searchParams }: { searchParams?: Promi
         ) : (
           <div className="w-full rounded-xl border border-separator-border bg-background-primary-default px-4.5 py-4 text-center shadow-card">
             <p className="mb-3 text-body-2-regular text-text-secondary">
-              The picks, +EV alerts and results are free to read for now, and they will go behind a paywall eventually. Sign-up is open if you want an account. The free community lives in our Discord.
+              Picks, +EV alerts, and results are open to everyone while paid plans are in the works. Create a free account below, or join the community in Discord.
             </p>
             <a href="/signup" className="btn btn-primary mb-2.5 w-full">
               Create an account

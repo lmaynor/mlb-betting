@@ -73,7 +73,7 @@ describe('AEO-02 Item 5: GamesHeader component', () => {
 
     // Heading: h2 by default, contains long date
     const heading = screen.getByRole('heading', { level: 2 })
-    expect(heading).toHaveTextContent(/Daily Model Game Projections — November 23, 2026/i)
+    expect(heading).toHaveTextContent(/Daily Model Game Projections: November 23, 2026/i)
 
     // Date line: short date, 11:00 AM CT publish time, no updated-at fragment
     expect(header).toHaveTextContent(/Date: Nov 23, 2026 · Daily card publishes: 11:00 AM CT/i)
@@ -81,7 +81,7 @@ describe('AEO-02 Item 5: GamesHeader component', () => {
 
     // Explainer paragraph: mentions active slates and Unvalidated disclosure
     expect(header).toHaveTextContent(/This board compares beezy's quantitative game probabilities against current sportsbook prices across today's active slates \(NBA and NHL\), listing matchups where the model price sits above the market/i)
-    expect(header).toHaveTextContent(/Rows tagged "Unvalidated" come from leagues or models running live for research and preview that are not yet settled in beezy's public results ledger—see Methodology \(\/models\) for each sport's current validation status/i)
+    expect(header).toHaveTextContent(/Rows tagged "Unvalidated" come from leagues or models running live for research and preview that are not yet settled in beezy's public results ledger\. See Methodology \(\/models\) for each sport's current validation status/i)
 
     // Link to /models
     const modelsLink = screen.getByRole('link', { name: /\/models/i })
@@ -109,7 +109,7 @@ describe('AEO-02 Item 5: GamesHeader component', () => {
     const header = screen.getByTestId('games-header')
 
     // Heading and date line still present
-    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(/Daily Model Game Projections — November 23, 2026/i)
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(/Daily Model Game Projections: November 23, 2026/i)
     expect(header).toHaveTextContent(/Date: Nov 23, 2026 · Daily card publishes: 11:00 AM CT/i)
 
     // Explainer and reading the table still present
