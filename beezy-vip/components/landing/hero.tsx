@@ -1,17 +1,17 @@
 import Link from 'next/link'
-import { apiGetAnalyticsDeepDive } from '@/lib/betting-api'
-import { HeroPerfCard } from '@/components/landing/hero-perf-card'
-import { PLANS } from '@/lib/plans'
 
-export async function Hero() {
-  const deep = await apiGetAnalyticsDeepDive('EV').catch(() => null)
-  const h = deep?.ev_headline ?? null
-
+/**
+ * OPS-136: tightened hero. One line saying what beezy is, the Create
+ * account call to action, and the standing framing (free to read for
+ * now, paywall eventually, free community in the Discord). The perf
+ * chart that used to sit beside the headline is gone: the proof lives
+ * on the Results page, one tile away.
+ */
+export function Hero() {
   return (
     <section className="reveal mt-7">
-      <div className="hero-grid overflow-hidden rounded-xl border border-separator-border bg-background-primary-default shadow-card">
-
-        <div className="hero-left flex flex-col justify-center border-r border-separator-border p-9">
+      <div className="overflow-hidden rounded-xl border border-separator-border bg-background-primary-default shadow-card">
+        <div className="flex flex-col justify-center p-9">
           <span className="mono mb-4 self-start rounded-full border border-[rgba(87,242,135,0.35)] px-2.5 py-1 text-micro font-semibold text-signal">
             NFL &middot; NBA &middot; NHL &middot; MLB
           </span>
@@ -21,22 +21,20 @@ export async function Hero() {
           </h1>
 
           <p className="mb-5 max-w-[56ch] text-body-regular text-text-secondary">
-            A 15-minute +EV scanner compares sportsbooks, Kalshi and Novig against de-vigged consensus, alongside
-            walk-forward prop models for NFL, NBA, NHL and MLB. Every signal is graded overnight on a public ledger.
+            beezy builds its own number for every tracked market, flags the lines where that number
+            beats the book&apos;s price, and grades every pick in public.
           </p>
 
           <div className="mb-3.5 flex flex-wrap gap-2.5">
-            <Link href="/ev" className="btn btn-primary">Open Odds Screen &rarr;</Link>
+            <Link href="/signup" className="btn btn-primary">Create account</Link>
             <Link href="/picks" className="btn btn-ghost">Today&apos;s picks</Link>
           </div>
 
           <span className="mono text-mini text-text-secondary">
-            Verified public ledger &middot; 1/4 Kelly sizing
-            {h ? ` \u00b7 ${h.graded.toLocaleString()} graded` : ''} &middot; From ${PLANS.single.price}/mo
+            Free to read for now. The content goes behind a paywall eventually, and the free
+            community lives in our Discord.
           </span>
         </div>
-
-        <HeroPerfCard headline={h} curve={deep?.bankroll_curve ?? []} />
       </div>
     </section>
   )

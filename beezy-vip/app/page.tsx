@@ -1,10 +1,10 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { Hero }             from '@/components/landing/hero'
+import { FeatureTiles }     from '@/components/landing/feature-tiles'
 import { StoryBlock }       from '@/components/landing/story-block'
 import { CommandCenter }     from '@/components/landing/command-center'
 import { HowItWorks } from '@/components/landing/how-it-works'
-import { ModelsGrid }       from '@/components/landing/models-grid'
 import { RecentPicksTable } from '@/components/landing/recent-picks-table'
 import { PricingSummary } from '@/components/landing/pricing-summary'
 import { DiscordFollowCTA } from '@/components/landing/discord-follow-cta'
@@ -28,6 +28,7 @@ export default async function HomePage() {
       }>
         <Hero />
       </Suspense>
+      <FeatureTiles />
       <Suspense fallback={null}>
         <StoryBlock summary={summary} />
       </Suspense>
@@ -36,9 +37,6 @@ export default async function HomePage() {
       </Suspense>
       <Suspense fallback={null}>
         <RecentPicksTable />
-      </Suspense>
-      <Suspense fallback={null}>
-        <ModelsGrid />
       </Suspense>
       <HowItWorks />
       <PricingSummary />
