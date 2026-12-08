@@ -180,6 +180,13 @@ export function SlipPanel({
           {n > 0 && <span className="mono" style={{ fontSize: 12, color: '#7d8596', fontWeight: 500 }}>{n}</span>}
           <span className="mono" title="Contest bets use play money. Nothing is wagered." style={{ fontSize: 11, color: '#9ca3af', border: '1px solid #2e3446', borderRadius: 4, padding: '1px 6px' }}>Play money</span>
         </div>
+        <span
+          className="mono"
+          aria-label={`Available balance ${fmtMoney(balanceCents)}`}
+          style={{ fontSize: 12, color: '#9ca3af', marginLeft: 'auto', whiteSpace: 'nowrap', flexShrink: 0, paddingLeft: 8 }}
+        >
+          {fmtMoney(balanceCents)}
+        </span>
         {n > 0 && (
           <button
             type="button"
