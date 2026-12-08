@@ -8,7 +8,8 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test:search": "tsc lib/contest/search.ts lib/contest/search.test.ts --outDir .test-build --module commonjs --target es2022 --skipLibCheck && node --test .test-build/search.test.js ; STATUS=$?; rm -rf .test-build; exit $STATUS",
-    "test:cashout": "tsc lib/contest/cashout.ts lib/contest/cashout.test.ts --outDir .test-build --module commonjs --target es2022 --strict --skipLibCheck && node --test .test-build/cashout.test.js ; STATUS=$?; rm -rf .test-build; exit $STATUS"
+    "test:cashout": "tsc lib/contest/cashout.ts lib/contest/cashout.test.ts --outDir .test-build --module commonjs --target es2022 --strict --skipLibCheck && node --test .test-build/cashout.test.js ; STATUS=$?; rm -rf .test-build; exit $STATUS",
+    "test:links": "tsc lib/clerk-config.ts lib/contest/links.test.ts --outDir .test-build --module commonjs --target es2022 --skipLibCheck && node --test .test-build/contest/links.test.js ; STATUS=$?; rm -rf .test-build; exit $STATUS"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.3.4",

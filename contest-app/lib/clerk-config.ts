@@ -12,3 +12,8 @@ export function contestSignInHref(inviteCode = ''): string {
 export function contestWaitlistHref(): string {
   return `${MAIN_ORIGIN}/signup`
 }
+
+/** The code-gated sign-up on beezy.fyi. The code itself rides as ?code=, appended by the entry gate. */
+export function contestSignUpHref(): string {
+  return `${MAIN_ORIGIN}/signup/contest`
+}

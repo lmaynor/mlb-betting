@@ -44,6 +44,10 @@ export interface BridgeProfile { suggestedName: string; emailVerified: boolean; 
 export const mintBridgeCode = (userId: string, profile: BridgeProfile) =>
   call<{ code: string; expiresIn: number }>('/api/contest/bridge/mint', '', { method: 'POST', body: { userId, ...profile } })
 
+/** Pre-auth invite check for the gated sign-up page. Read-only: validates without consuming a use. */
+export const checkInviteCode = (slug: string, code: string) =>
+  call<{ valid: boolean }>(`/api/contest/${encodeURIComponent(slug)}/invite-check`, '', { method: 'POST', body: { code } })
+
 /** Organiser calls. The caller must already have checked the Clerk organiser role: this sets the header the service trusts. */
 export const fetchAdmin = (slug: string, userId: string) => call<AdminState>(`/api/contest/${encodeURIComponent(slug)}/admin`, userId, { method: 'GET', admin: true })
 export const postAdmin = (slug: string, op: string, userId: string, body: unknown) =>

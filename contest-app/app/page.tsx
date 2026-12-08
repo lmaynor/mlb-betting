@@ -3,7 +3,7 @@ export const dynamic = 'force-dynamic'
 import { ContestClient } from '@/components/contest/contest-client'
 import { FeedErrorCard } from '@/components/contest/feed-error'
 import { AUTH_DISABLED } from '@/lib/auth-mode'
-import { contestSignInHref, contestWaitlistHref } from '@/lib/clerk-config'
+import { contestSignInHref, contestSignUpHref, contestWaitlistHref } from '@/lib/clerk-config'
 import { fetchFeed, fetchPublicBoard } from '@/lib/contest/backend'
 import { sampleFeed } from '@/lib/contest/fixture'
 import { contestUser, isContestAdmin } from '@/lib/contest/identity'
@@ -52,7 +52,7 @@ export default async function ContestPage({
           authDisabled={AUTH_DISABLED}
           signedOutPreview={{
             signInUrl: contestSignInHref(initialCode),
-            signUpUrl: contestWaitlistHref(),
+            signUpUrl: contestSignUpHref(),
             waitlistUrl: contestWaitlistHref(),
           }}
         />

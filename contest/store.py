@@ -88,7 +88,7 @@ def ensure_contest(engine, slug: str, name: str, sport: str, invite_code: str | 
     invite_created = False
     if invite_code:
         with engine.connect() as c:
-            have = c.execute(text("SELECT 1 FROM contest_invite WHERE code = :k"), {"k": invite_code}).first() is not None
+            have = c.execute(text("SELECT 1 FROM contest_invite WHERE upper(code) = :k"), {"k": invite_code.strip().upper()}).first() is not None
         if not have:
             create_invite(engine, cid, invite_code, invite_uses, now)
             invite_created = True
@@ -103,12 +103,13 @@ def create_invite(engine, contest_id: int, code: str, max_uses: int, now: dateti
 
 def invite_valid(engine, contest_id: int, code: str) -> bool:
     """Return True if `code` exists for `contest_id` and still has remaining uses."""
-    if not code:
+    k = (code or "").strip().upper()
+    if not k:
         return False
     with engine.connect() as c:
         row = c.execute(
-            text("SELECT 1 FROM contest_invite WHERE code = :k AND contest_id = :c AND uses < max_uses"),
-            {"k": code, "c": contest_id},
+            text("SELECT 1 FROM contest_invite WHERE upper(code) = :k AND contest_id = :c AND uses < max_uses"),
+            {"k": k, "c": contest_id},
         ).first()
         return row is not None
 
@@ -209,8 +210,8 @@ def join_contest(engine, contest_id: int, user_id: str, display_name: str, invit
         row = c.execute(text("SELECT id FROM contest_entry WHERE contest_id = :c AND user_id = :u"), {"c": contest_id, "u": user_id}).first()
         if row:
             return int(row[0])
-        used = c.execute(text("UPDATE contest_invite SET uses = uses + 1 WHERE code = :k AND contest_id = :c AND uses < max_uses"),
-                         {"k": invite_code, "c": contest_id}).rowcount
+        used = c.execute(text("UPDATE contest_invite SET uses = uses + 1 WHERE upper(code) = :k AND contest_id = :c AND uses < max_uses"),
+                         {"k": (invite_code or "").strip().upper(), "c": contest_id}).rowcount
         if used != 1:
             raise ContestError("INVITE_INVALID", "invite code is wrong or used up")
         display, key = _valid_name(c, contest_id, display_name, exclude_entry=None)     # raises (and rolls the invite use back) on a bad or taken name

@@ -103,6 +103,29 @@ def test_invite_must_be_valid_and_has_a_use_limit(world):
         store.join_contest(engine, cid, "b", "Bea", "ONCE", NOW)
 
 
+def test_invite_valid_is_case_insensitive(world):
+    engine, cid, _ = world
+    store.create_invite(engine, cid, "bakla", 5, NOW)
+    assert store.invite_valid(engine, cid, "BAKLA") is True
+    assert store.invite_valid(engine, cid, "  BaKlA ") is True
+    assert store.invite_valid(engine, cid, "welcome") is True   # stored uppercase in _world
+
+
+def test_join_consumes_invite_regardless_of_case(world):
+    engine, cid, _ = world
+    store.create_invite(engine, cid, "bakla", 2, NOW)
+    store.join_contest(engine, cid, "u1", "Alex", "BAKLA", NOW)
+    store.join_contest(engine, cid, "u2", "Blake", "bakla", NOW)
+    with engine.connect() as c:
+        assert c.execute(text("SELECT uses FROM contest_invite WHERE code = 'bakla'")).scalar_one() == 2
+    assert store.invite_valid(engine, cid, "bakla") is False
+    assert store.invite_valid(engine, cid, "BAKLA") is False
+    for uid, name, code in (("u3", "Casey", "BAKLA"), ("u4", "Dana", "bakla")):
+        with pytest.raises(store.ContestError) as e:
+            store.join_contest(engine, cid, uid, name, code, NOW)
+        assert e.value.code == "INVITE_INVALID"
+
+
 # ------------------------------------------------------------------------------------------------------------------ place
 
 def test_place_debits_and_records_the_quote(world):
