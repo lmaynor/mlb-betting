@@ -2,7 +2,7 @@
  * Bet-slip math and validation: a TypeScript mirror of contest/slips.py so the slip can preview exactly what the server will price
  * and refuse. The server re-validates everything; this only keeps the UI honest and fast.
  */
-import { americanToDecimal, parlayDecimal, payoutCents } from './odds'
+import { americanToDecimal, boostedPayoutCents, parlayDecimal, payoutCents } from './odds'
 import { sgpPairOk, sgpPrice } from './sgp'
 import type { BetKind, BoardGame, ContestRules, Market, Pick, Side } from './types'
 
@@ -49,32 +49,46 @@ export const robinBreakdown = (n: number, sizes: readonly number[]): { k: number
 export interface Preview { riskCents: number; payoutCents: number; toWinCents: number }
 const mk = (risk: number, payout: number): Preview => ({ riskCents: risk, payoutCents: payout, toWinCents: payout - risk })
 
-export const previewStraight = (p: Pick, stake: number): Preview => mk(stake, payoutCents(stake, americanToDecimal(p.price)))
-export const previewParlay = (picks: readonly Pick[], stake: number): Preview => mk(stake, payoutCents(stake, parlayDecimal(picks.map(p => p.price))))
+export const previewStraight = (p: Pick, stake: number, boostBp = 0): Preview => {
+  const payout = payoutCents(stake, americanToDecimal(p.price))
+  return mk(stake, boostBp > 0 ? boostedPayoutCents(payout, stake, boostBp) : payout)
+}
+export const previewParlay = (picks: readonly Pick[], stake: number, boostBp = 0): Preview => {
+  const payout = payoutCents(stake, parlayDecimal(picks.map(p => p.price)))
+  return mk(stake, boostBp > 0 ? boostedPayoutCents(payout, stake, boostBp) : payout)
+}
 
-export function previewTeaser(picks: readonly Pick[], stake: number, points: number, rules: ContestRules): Preview | null {
+export function previewTeaser(picks: readonly Pick[], stake: number, points: number, rules: ContestRules, boostBp = 0): Preview | null {
   const price = teaserPrice(rules, points, picks.length)
-  return price == null ? null : mk(stake, payoutCents(stake, americanToDecimal(price)))
+  if (price == null) return null
+  const payout = payoutCents(stake, americanToDecimal(price))
+  return mk(stake, boostBp > 0 ? boostedPayoutCents(payout, stake, boostBp) : payout)
 }
 
 /** A same-game parlay pays its quoted ticket price, not the product of its legs. */
-export function previewSgp(picks: readonly Pick[], game: BoardGame | undefined, stake: number, rules: ContestRules): Preview | null {
+export function previewSgp(picks: readonly Pick[], game: BoardGame | undefined, stake: number, rules: ContestRules, boostBp = 0): Preview | null {
   const price = sgpPrice(picks, game, rules)
-  return price == null ? null : mk(stake, payoutCents(stake, americanToDecimal(price)))
+  if (price == null) return null
+  const payout = payoutCents(stake, americanToDecimal(price))
+  return mk(stake, boostBp > 0 ? boostedPayoutCents(payout, stake, boostBp) : payout)
 }
 
 /** Total at risk and the all-win payout of a round robin: the sum over every parlay (each at `unit`). */
-export function previewRobin(picks: readonly Pick[], sizes: readonly number[], unit: number): Preview {
+export function previewRobin(picks: readonly Pick[], sizes: readonly number[], unit: number, boostBp = 0): Preview {
   let payout = 0
   let count = 0
   for (const k of [...new Set(sizes)]) {
-    for (const combo of combinations(picks.length, k)) { payout += payoutCents(unit, parlayDecimal(combo.map(i => picks[i].price))); count += 1 }
+    for (const combo of combinations(picks.length, k)) {
+      const p = payoutCents(unit, parlayDecimal(combo.map(i => picks[i].price)))
+      payout += boostBp > 0 ? boostedPayoutCents(p, unit, boostBp) : p
+      count += 1
+    }
   }
   return mk(unit * count, payout)
 }
 
 /** `chosen`: the player picked a bet type themselves; until then the slip follows the picks (one price is a straight, two or more a parlay). */
-export interface SlipState { kind: BetKind; picks: Pick[]; teaserPoints: number; robinSizes: number[]; chosen?: boolean }
+export interface SlipState { kind: BetKind; picks: Pick[]; teaserPoints: number; robinSizes: number[]; chosen?: boolean; boost: boolean }
 
 export interface Closed { closed: boolean; reason: string }
 /** Betting closes `closeBufferMin` before kickoff and never opens on a started game. `now` is the server render time, ticked on the client. */

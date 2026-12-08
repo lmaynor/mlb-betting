@@ -51,7 +51,7 @@ def pick(gid=1, market="spread", side="home", line=5.5, price=-112):
 def test_the_feed_before_joining_shows_the_board_and_no_money(w):
     engine, _ = w
     f = service.feed(engine, SLUG, "u1", NOW, suggested_name="alex")
-    assert f["me"] == {"joined": False, "displayName": "", "suggestedName": "alex", "renamesLeft": 3}
+    assert f["me"] == {"joined": False, "displayName": "", "suggestedName": "alex", "renamesLeft": 3, "boostsRemaining": 5}
     assert f["balanceCents"] == 0 and f["myBets"] == [] and f["sample"] is False
     g = f["games"][0]
     assert g["status"] == "scheduled" and g["home"] == {

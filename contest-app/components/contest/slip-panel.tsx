@@ -11,7 +11,7 @@
 import { useEffect, useState } from 'react'
 import { stepLine } from '@/lib/contest/margin'
 import { sgpPairOk, sgpPrice } from '@/lib/contest/sgp'
-import { fmtLineSigned, fmtMoney, parseDollars } from '@/lib/contest/odds'
+import { boostedDecimal, decimalToAmerican, fmtLineSigned, fmtMoney, parseDollars } from '@/lib/contest/odds'
 import { useFmtPrice } from './odds-format'
 import {
   makePick, previewParlay, previewRobin, previewSgp, previewStraight, previewTeaser, robinBreakdown, robinCount, slipIssue, teaserPointOptions, teasedLine, type Preview, type SlipState,
@@ -78,6 +78,9 @@ export function SlipPanel({
   movedKeys,
   busy,
   placeLocked = false,
+  boostsRemaining,
+  joined,
+  onBoost,
 }: {
   slip: SlipState
   games: BoardGame[]
@@ -99,6 +102,9 @@ export function SlipPanel({
   movedKeys?: ReadonlySet<string>
   busy?: boolean
   placeLocked?: boolean
+  boostsRemaining: number
+  joined: boolean
+  onBoost: (on: boolean) => void
 }) {
   const fmtPrice = useFmtPrice()
   const byId = new Map(games.map(g => [g.id, g]))
@@ -145,26 +151,33 @@ export function SlipPanel({
   const quick = slip.kind === 'round_robin' ? QUICK_ROBIN : QUICK
   const addStake = (c: number) => onStakeRaw(toInput((stake ?? 0) + c))
 
-  let preview: Preview | null = null
-  let bets = 1
-  if (stake != null && n > 0) {
+  const boostBp = slip.boost ? rules.profitBoostBp : 0
+  const computePreview = (bp: number): Preview | null => {
+    if (stake == null || n === 0) return null
+    let pv: Preview | null = null
     if (slip.kind === 'straight') {
-      bets = n
-      preview = n === 1
-        ? previewStraight(slip.picks[0], stake)
-        : { riskCents: stake * n, payoutCents: slip.picks.reduce((s, p) => s + previewStraight(p, stake).payoutCents, 0), toWinCents: 0 }
+      pv = n === 1
+        ? previewStraight(slip.picks[0], stake, bp)
+        : { riskCents: stake * n, payoutCents: slip.picks.reduce((s, p) => s + previewStraight(p, stake, bp).payoutCents, 0), toWinCents: 0 }
     } else if (slip.kind === 'parlay') {
-      preview = previewParlay(slip.picks, stake)
+      pv = previewParlay(slip.picks, stake, bp)
     } else if (slip.kind === 'teaser') {
-      preview = previewTeaser(slip.picks, stake, slip.teaserPoints, rules)
+      pv = previewTeaser(slip.picks, stake, slip.teaserPoints, rules, bp)
     } else if (slip.kind === 'sgp') {
-      preview = previewSgp(slip.picks, byId.get(slip.picks[0].gameId), stake, rules)
+      pv = previewSgp(slip.picks, byId.get(slip.picks[0].gameId), stake, rules, bp)
     } else {
-      bets = robinCount(n, slip.robinSizes)
-      preview = previewRobin(slip.picks, slip.robinSizes, stake)
+      pv = previewRobin(slip.picks, slip.robinSizes, stake, bp)
     }
-    if (preview && preview.toWinCents === 0) preview = { ...preview, toWinCents: preview.payoutCents - preview.riskCents }
+    if (pv && pv.toWinCents === 0) pv = { ...pv, toWinCents: pv.payoutCents - pv.riskCents }
+    return pv
   }
+  const bets = slip.kind === 'straight' ? n : slip.kind === 'round_robin' ? robinCount(n, slip.robinSizes) : 1
+  const preview = computePreview(boostBp)
+  const isSingleBetKind = (slip.kind === 'straight' && n === 1) || slip.kind === 'parlay' || slip.kind === 'teaser' || slip.kind === 'sgp'
+  const basePreview = slip.boost && isSingleBetKind ? computePreview(0) : null
+  const boostedOdds = basePreview && basePreview.riskCents > 0
+    ? fmtPrice(decimalToAmerican(boostedDecimal(basePreview.payoutCents / basePreview.riskCents, rules.profitBoostBp)))
+    : null
   const ready = !issue && stake != null && preview != null && !busy && !placeLocked
 
   if (receipt) return <section aria-label="Bet Slip" style={PANEL}><BetReceipt receipt={receipt} games={games} onDone={onDoneReceipt} onViewBets={onViewBets} /></section>
@@ -179,6 +192,7 @@ export function SlipPanel({
           <h2 style={{ fontSize: 15, fontWeight: 700, margin: 0 }}>{headerTitle}</h2>
           {n > 0 && <span className="mono" style={{ fontSize: 12, color: '#7d8596', fontWeight: 500 }}>{n}</span>}
           <span className="mono" title="Contest bets use play money. Nothing is wagered." style={{ fontSize: 11, color: '#9ca3af', border: '1px solid #2e3446', borderRadius: 4, padding: '1px 6px' }}>Play money</span>
+          {joined && <span className="mono" style={{ fontSize: 11, color: '#9ca3af' }}>{boostsRemaining} {boostsRemaining === 1 ? 'boost' : 'boosts'} left</span>}
         </div>
         <span
           className="mono"
@@ -482,9 +496,46 @@ export function SlipPanel({
             )}
           </div>
 
+          {joined && (() => {
+            const pctRaw = rules.profitBoostBp / 100
+            const pct = Number.isInteger(pctRaw) ? String(pctRaw) : pctRaw.toFixed(1)
+            const disabled = boostsRemaining === 0 && !slip.boost
+            const label = disabled ? 'Profit boost \u00b7 none left' : `Profit boost +${pct}% \u00b7 ${boostsRemaining} left`
+            return (
+              <div style={{ marginTop: 12 }}>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={slip.boost}
+                  disabled={disabled}
+                  onClick={() => { if (!disabled) onBoost(!slip.boost) }}
+                  className="mono contest-chip flex items-center justify-between w-full"
+                  style={{
+                    minHeight: 44,
+                    padding: '0 12px',
+                    fontSize: 12,
+                    fontWeight: 600,
+                    borderRadius: 6,
+                    border: `1px solid ${slip.boost ? 'var(--signal)' : '#1e2230'}`,
+                    background: slip.boost ? 'var(--win-wash)' : '#171a24',
+                    color: slip.boost ? 'var(--signal)' : '#f3f4f6',
+                    opacity: disabled ? 0.45 : 1,
+                    cursor: disabled ? 'not-allowed' : 'pointer',
+                  }}
+                >
+                  <span>{label}</span>
+                  <span>{slip.boost ? 'ON' : 'OFF'}</span>
+                </button>
+              </div>
+            )
+          })()}
+
           <dl className="mono" style={{ margin: '14px 0 0', display: 'grid', gridTemplateColumns: '1fr auto', rowGap: 6, fontSize: 13 }}>
             {(slip.kind === 'round_robin' || (slip.kind === 'straight' && n > 1)) && (
               <><dt style={{ color: '#7d8596' }}>{slip.kind === 'round_robin' ? 'Parlays' : 'Bets'}</dt><dd style={{ margin: 0, textAlign: 'right' }}>{bets}</dd></>
+            )}
+            {boostedOdds && (
+              <><dt style={{ color: '#7d8596' }}>Boosted odds</dt><dd style={{ margin: 0, textAlign: 'right', color: 'var(--signal)' }}>{boostedOdds}</dd></>
             )}
             <dt style={{ color: '#7d8596' }}>{slip.kind === 'round_robin' ? 'Total risk' : 'Risk'}</dt><dd style={{ margin: 0, textAlign: 'right' }}>{preview ? fmtMoney(preview.riskCents) : '--'}</dd>
             <dt style={{ color: '#7d8596' }}>{slip.kind === 'round_robin' ? 'To win (all picks)' : 'To win'}</dt><dd style={{ margin: 0, textAlign: 'right', color: preview ? 'var(--signal)' : undefined }}>{preview ? fmtMoney(preview.toWinCents) : '--'}</dd>

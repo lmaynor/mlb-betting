@@ -102,6 +102,8 @@ export interface ContestRules {
   keyWeights: Record<string, number>
   cashoutMarginBp: number
   cashoutSigma: { spread: number; total: number }
+  profitBoostsPerPlayer: number
+  profitBoostBp: number
   /** {points: {legs: American price}}. PLACEHOLDERS until the real rulebook is supplied (see contest/rules.py). */
   teaser: Record<string, Record<string, number>>
 }
@@ -119,6 +121,8 @@ export interface PlacedBet {
   teaserPoints: number
   /** A same-game parlay's American ticket price. */
   ticketPrice?: number | null
+  boosted?: boolean
+  boostBp?: number
   legs: { gameId: number; market: Market; side: Side; line: number | null; price: number; result: 'win' | 'loss' | 'push' | 'void' | null }[]
 }
 
@@ -140,6 +144,7 @@ export interface PoolBet {
   legs: ({ gameId: number; market: Market; side: Side; line: number | null; price: number } | null)[]
   /** Null while any leg is hidden. */
   stakeCents: number | null
+  boosted?: boolean
 }
 
 export interface LeaderRow {
@@ -162,6 +167,7 @@ export interface MeState {
   displayName: string
   renamesLeft: number
   suggestedName: string
+  boostsRemaining: number
 }
 
 export interface ContestFeed {

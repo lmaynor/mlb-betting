@@ -33,7 +33,7 @@ export default async function ContestPage({
         sample: false,
         rules: r.body.rules,
         nowIso: r.body.nowIso,
-        me: { joined: false, displayName: '', renamesLeft: 3, suggestedName: '' },
+        me: { joined: false, displayName: '', renamesLeft: 3, suggestedName: '', boostsRemaining: r.body.rules.profitBoostsPerPlayer },
         balanceCents: 0,
         history: [],
         games: r.body.games,

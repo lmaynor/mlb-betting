@@ -202,7 +202,17 @@ export function MyBets({
             {rows.map(r => (
               <Fragment key={r.key}>
                 <tr className="contest-row" onClick={r.children ? () => setOpen(open === r.key ? null : r.key) : undefined} style={{ cursor: r.children ? 'pointer' : 'default' }}>
-                  <td style={{ ...TD, whiteSpace: 'nowrap' }}>{r.label}{r.children && <span className="mono" style={{ color: '#7d8596', marginLeft: 6 }}>{open === r.key ? '-' : '+'}</span>}</td>
+                  <td style={{ ...TD, whiteSpace: 'nowrap' }}>
+                    {r.label}
+                    {(() => {
+                      const boostedBet = r.bets.find(b => b.boosted)
+                      if (!boostedBet) return null
+                      const pctRaw = (boostedBet.boostBp ?? rules.profitBoostBp) / 100
+                      const pct = Number.isInteger(pctRaw) ? String(pctRaw) : pctRaw.toFixed(1)
+                      return <span className="mono" style={{ fontSize: 11, color: 'var(--signal)', marginLeft: 6 }}>Boosted +{pct}%</span>
+                    })()}
+                    {r.children && <span className="mono" style={{ color: '#7d8596', marginLeft: 6 }}>{open === r.key ? '-' : '+'}</span>}
+                  </td>
                   <td style={TD}>{r.legs.map((l, i) => <div key={i} className="mono" style={{ fontSize: 12, color: '#d1d5db' }}>{legText(l, byId, format)}</div>)}</td>
                   <td className="mono" style={{ ...TD, textAlign: 'right' }}>{fmtMoney(r.stake)}</td>
                   <td className="mono" style={{ ...TD, textAlign: 'right', color: r.status === 'cashed_out' ? '#7d8596' : '#57f287' }}>{r.status === 'cashed_out' ? '--' : fmtMoney(r.toWin)}</td>
