@@ -16,7 +16,10 @@ derived, join-ready form. One row per book-side price state:
 
   t, ts      OUR UTC receive time (epoch + ISO), from the raw record
   source     "bestbook"
-  game       our game code (LVCLE, MINSAC) or null if unmapped
+  game       the desk-dialect game code (ESPN form, e.g. WSHMIA):
+             the mapping entry's desk_code when the mapping resolves
+             the event, else the code parsed from the bb_event id
+             itself (OPS-61 part 2), else null
   ev, tk     our Kalshi event / market tickers where the mapping
              resolves them (moneyline always; totals when the strike
              matches exactly; spreads null — Kalshi's spread series
@@ -61,10 +64,19 @@ bestbook_query.build_mapping) at startup and every ~20h when
 BESTBOOK_KEY is in the environment, so the persisted mapping stays
 daily-fresh. State persists to bestbook_witness_state.json — the
 fleet watchdog's freshness proof, rewritten at least every 10s.
+Board line definitions persist alongside it to
+bestbook_state_cache.json (OPS-140, at most every 15 min): the board
+used to live only in memory, so a restart after a VM reboot resumed
+from a saved stream position with an empty board and silently dropped
+every price for a line it no longer held (Dec 8, 2026: 3.5h frozen
+while the process looked healthy). The cache is written by
+BoardState.save_cache() in bestbook_query and reloaded at startup;
+any doubt about it falls back to the old behaviour.
 """
 import gzip
 import json
 import os
+import re
 import shutil
 import sys
 import threading
@@ -83,6 +95,12 @@ OUT_NBA = os.path.expanduser(
 MAPPING_MAX_AGE_S = 20 * 3600
 POLL_S = 2.0
 ROLL_BYTES = 512 * 1024 * 1024   # roll + gzip an output at this size
+# OPS-140: persist the board at most this often, and never trust a
+# board cache older than this. A save interval bounds the replay a
+# restart re-runs to re-acquire prices (Dec 8's manual fix replayed
+# one whole segment, ~18 min; a 15-min cache bounds it to ~15 min).
+BOARD_CACHE_SAVE_S = 900
+BOARD_CACHE_MAX_AGE_S = 3600
 
 
 def _gzip_file(path):
@@ -101,6 +119,31 @@ def price_identity(p):
             p.get("fee"))
 
 
+_dumps = json.dumps
+
+
+_BB_EVENT_RE = re.compile(
+    r"^([a-z]+):(\d{4}-\d{2}-\d{2})-([A-Za-z0-9]+)-([A-Za-z0-9]+)$")
+
+
+def parse_game_code(bb_event):
+    """Desk game code parsed straight from a BestBook event id
+    (league:YYYY-MM-DD-AWAY-HOME -> desk(norm(AWAY)) +
+    desk(norm(HOME))), with team codes normalized through
+    bestbook_query's ALIASES then DESK_ALIASES — the exact convention
+    the props desk's read-time resolver (OPS-61 part 1) uses, so a
+    writer stamp and a reader resolution agree by construction.
+    Returns None when the id does not have exactly that shape."""
+    if not bb_event:
+        return None
+    m = _BB_EVENT_RE.match(bb_event.strip())
+    if not m:
+        return None
+    league = m.group(1)
+    return (bq._desk(league, bq._norm(league, m.group(3)))
+            + bq._desk(league, bq._norm(league, m.group(4))))
+
+
 class Witness:
     def __init__(self):
         self.state = bq.BoardState()
@@ -112,12 +155,24 @@ class Witness:
         self.last_seq = None
         self.started = time.time()
         self.last_state_write = 0.0
+        self.last_board_save = self.started
+        self.board_cache_saved_utc = None
         self.last_mapping_check = 0.0
         self.by_bb = {}
+        self._tk_cache = {}
+        self._parse_cache = {}
+        self._tmpl_cache = {}
+        self.stamp_parse_misses = 0
         self.load_persisted()
+        self.load_board_cache()
         self.refresh_mapping(force=True)
-        self.out_all = open(OUT_ALL, "a", buffering=1)
-        self.out_nba = open(OUT_NBA, "a", buffering=1)
+        # Large buffered writes, flushed in write_state before the
+        # position is persisted (flush-before-pos keeps the tapes and
+        # the saved position consistent across a crash, exactly as
+        # the old line-buffered writes did). Contents are unchanged;
+        # only the write granularity differs.
+        self.out_all = open(OUT_ALL, "a", buffering=1024 * 1024)
+        self.out_nba = open(OUT_NBA, "a", buffering=1024 * 1024)
 
     # ---------------------------------------------------------- mapping
     def refresh_mapping(self, force=False):
@@ -135,11 +190,50 @@ class Witness:
             except Exception as e:  # noqa: BLE001 - never fatal
                 print(f"[witness] mapping build failed: {e}", flush=True)
         self.by_bb = bq.load_mapping().get("by_bb_event") or {}
+        self._tk_cache.clear()
+        self._parse_cache.clear()
 
     def entry(self, bb_event):
         return self.by_bb.get(bb_event) or {}
 
+    def stamp_game(self, e, bb_event):
+        """The row's game stamp. The mapping's stamp (desk_code, else
+        the canonical our_code) always wins and is never overridden;
+        the bb_event parse (parse_game_code) only fills a stamp the
+        mapping leaves empty, so rows for mapped events stay
+        byte-identical and rows for unmapped events now carry the
+        same code the desk's read-time resolver derives for them.
+        Parse results are cached per event (cleared with the mapping
+        reload); a distinct unparseable event is counted once in
+        stamp_parse_misses instead of crashing or spamming."""
+        g = e.get("desk_code") or e.get("our_code")
+        if g:
+            return g
+        if bb_event in self._parse_cache:
+            return self._parse_cache[bb_event]
+        g = parse_game_code(bb_event)
+        if g is None and bb_event:
+            self.stamp_parse_misses += 1
+        self._parse_cache[bb_event] = g
+        return g
+
     def resolve_tk(self, line, side):
+        """Cached wrapper: resolution depends only on the line's
+        identity (event/type/strike via its id) and side, plus the
+        mapping table; the table is reloaded at most hourly and
+        clears this cache (see refresh_mapping)."""
+        lid = line.get("id")
+        if lid is None:
+            return self._resolve_tk(line, side)
+        key = (lid, side)
+        try:
+            return self._tk_cache[key]
+        except KeyError:
+            tk = self._resolve_tk(line, side)
+            self._tk_cache[key] = tk
+            return tk
+
+    def _resolve_tk(self, line, side):
         """Our Kalshi market ticker for a BestBook line+side, or None.
         Moneyline: the game event's ticker for the winning team
         (yes = away, no = home). Totals: the TOTAL-series ticker
@@ -183,6 +277,59 @@ class Witness:
             except Exception:
                 pass
 
+    def load_board_cache(self):
+        """OPS-140: restore the board from the last persisted cache.
+
+        The board (line definitions) used to live only in memory, so
+        a restart after a VM reboot resumed from a saved stream
+        position with an empty board and silently dropped every price
+        for a line it no longer held (Dec 8, 2026: board 12,143 lines
+        vs a full 72,363; BOSATL rebounds frozen for ~3.5h while the
+        process and its state file looked healthy). The cache is the
+        BoardState.save_cache() file in bestbook_query, written by
+        maybe_save_board_cache() below at most every
+        BOARD_CACHE_SAVE_S. Loading it restores the definitions and
+        rewinds the position to the cache's own position, so the
+        witness replays at most one save interval of stream — the same
+        replay the Dec 8 manual fix ran, at small scale, with rows
+        re-emitted byte-identical to the first pass (same record
+        timestamps, same values; tape readers take latest-per-key).
+
+        Any doubt about the cache (missing, unparseable, stale, or
+        its segment rotated away) falls back to the old behaviour:
+        empty board, resume from the saved witness position. A stale
+        or partial board is never trusted over a clean replay.
+        """
+        path = bq.CACHE_PATH
+        try:
+            age = time.time() - os.path.getmtime(path)
+        except OSError:
+            return
+        if age > BOARD_CACHE_MAX_AGE_S:
+            print(f"[witness] board cache ignored: {age:.0f}s old",
+                  flush=True)
+            return
+        try:
+            with open(path) as f:
+                c = json.load(f)
+            lines = c.get("lines") or {}
+            pos = c.get("pos") or {}
+            if not isinstance(lines, dict) or not isinstance(pos, dict) \
+                    or "key" not in pos:
+                raise ValueError("cache missing lines/pos")
+            if pos["key"] != "LIVE":
+                keys = [k for k, _, _ in bq.tape_files()]
+                if pos["key"] not in keys:
+                    raise ValueError(
+                        f"cache segment {pos['key']} rotated away")
+        except Exception as e:  # noqa: BLE001 - fall back to empty board
+            print(f"[witness] board cache ignored: {e}", flush=True)
+            return
+        self.state.lines = lines
+        self.pos = pos
+        print(f"[witness] board cache loaded: {len(lines)} lines, "
+              f"pos={pos}", flush=True)
+
     def maybe_roll(self):
         """Roll an output past ROLL_BYTES to <name>.<UTC stamp>.jsonl
         and gzip it in the background (the recorder's segment pattern
@@ -200,11 +347,22 @@ class Witness:
             os.replace(path, rolled)
             threading.Thread(target=_gzip_file, args=(rolled,),
                              daemon=True).start()
-            setattr(self, attr, open(path, "a", buffering=1))
+            setattr(self, attr, open(path, "a", buffering=1024 * 1024))
             print(f"[witness] rolled {path} -> {rolled}", flush=True)
 
     def write_state(self):
+        # Flush the tapes BEFORE persisting the position that says
+        # their records were consumed (and before maybe_roll sizes
+        # the files): the saved pos must never run ahead of the rows
+        # on disk.
+        self.out_all.flush()
+        self.out_nba.flush()
         self.maybe_roll()
+        # Save the board cache BEFORE the state file, so the stamp
+        # below reports this save, not the previous one. The cache pos
+        # still never runs ahead of the flushed tape: the flush above
+        # already happened, and the save reuses the same self.pos.
+        self.maybe_save_board_cache()
         tmp = STATE_PATH + ".tmp"
         with open(tmp, "w") as f:
             json.dump({"ts": iso(time.time()), "pos": self.pos,
@@ -212,37 +370,77 @@ class Witness:
                        "emitted_nba": self.emitted_nba,
                        "seq_resets": self.seq_resets,
                        "resyncs": self.resyncs,
+                       "stamp_parse_misses": self.stamp_parse_misses,
                        "lines_in_state": len(self.state.lines),
                        "live": self.state.live,
+                       "board_cache_saved_utc": self.board_cache_saved_utc,
                        "started_utc": iso(self.started)}, f, indent=1)
         os.replace(tmp, STATE_PATH)
         self.last_state_write = time.time()
 
+    def maybe_save_board_cache(self):
+        """OPS-140: persist the board (line definitions) alongside
+        the position, at most every BOARD_CACHE_SAVE_S and only once
+        the board holds lines. The dump is synchronous and atomic
+        (tmp + os.replace inside BoardState.save_cache); a failure is
+        logged and never breaks the witness loop — the next save
+        retries, and the worst case is the old behaviour (empty board
+        on restart, replay from the saved position). The cache pos
+        never runs ahead of the flushed tape: write_state flushes the
+        tapes before calling this, and the save reuses the same
+        self.pos."""
+        if not self.state.lines:
+            return
+        if time.time() - self.last_board_save < BOARD_CACHE_SAVE_S:
+            return
+        try:
+            self.state.pos = self.pos
+            self.state.save_cache()
+            self.last_board_save = time.time()
+            self.board_cache_saved_utc = iso(self.last_board_save)
+        except Exception as e:  # noqa: BLE001 - never fatal
+            print(f"[witness] board cache save failed: {e}", flush=True)
+
     # ---------------------------------------------------------- emit
     def emit_price(self, rec_t, rec_utc, line, p, removed=False):
-        e = self.entry(line.get("event"))
+        ev_id = line.get("event")
+        e = self.entry(ev_id)
+        # Stamped in the DESK's dialect (ESPN codes, e.g. WSHMIA),
+        # not the Kalshi-canonical our_code: the desk asks the
+        # panel in the codes its probability rows carry, and the
+        # join is a plain equality (Dec 3, 2026 repair). When the
+        # mapping has no stamp for the event, stamp_game falls
+        # back to the code parsed from the event id (OPS-61
+        # part 2); ev/tk still come only from the mapping.
+        game = self.stamp_game(e, ev_id)
+        # OPS-64 (L5): the row dict is the old one, field for field
+        # and in the old order (json.dumps output byte-identical);
+        # the only change is bound .get methods and the player id
+        # resolved once instead of twice.
+        lget = line.get
+        pget = p.get
+        pl = lget("player")
         row = {
             "t": rec_t, "ts": rec_utc, "source": "bestbook",
-            "game": e.get("our_code"),
+            "game": game,
             "ev": e.get("kalshi_event"),
-            "tk": self.resolve_tk(line, p.get("side")),
-            "bb_event": line.get("event"), "bb_line": line.get("id"),
-            "book": p.get("book"), "market": line.get("type"),
-            "period": line.get("period"), "team": line.get("team"),
-            "player": (line.get("player") or {}).get("id")
-            if line.get("player") else None,
-            "line": line.get("line"), "side": p.get("side"),
-            "prob": p.get("prob"), "american": p.get("american"),
-            "decimal": p.get("decimal"), "size": p.get("size"),
-            "fee": p.get("fee"), "book_ts": p.get("book_ts"),
+            "tk": self.resolve_tk(line, pget("side")),
+            "bb_event": ev_id, "bb_line": lget("id"),
+            "book": pget("book"), "market": lget("type"),
+            "period": lget("period"), "team": lget("team"),
+            "player": pl.get("id") if pl else None,
+            "line": lget("line"), "side": pget("side"),
+            "prob": pget("prob"), "american": pget("american"),
+            "decimal": pget("decimal"), "size": pget("size"),
+            "fee": pget("fee"), "book_ts": pget("book_ts"),
         }
         if removed:
             row["removed"] = True
-        s = json.dumps(row)
-        self.out_all.write(s + "\n")
+        s = _dumps(row) + "\n"
+        self.out_all.write(s)
         self.emitted += 1
-        if (line.get("event") or "").startswith("nba:"):
-            self.out_nba.write(s + "\n")
+        if (ev_id or "").startswith("nba:"):
+            self.out_nba.write(s)
             self.emitted_nba += 1
 
     def flush_all(self, rec):
@@ -253,6 +451,11 @@ class Witness:
         for line in list(self.state.lines.values()):
             for p in line.get("prices") or []:
                 self.emit_price(rec_t, rec_utc, line, p, removed=True)
+        # The resync that follows drops every held line; the emit
+        # templates keyed to those line objects go with them.
+        tc = self.__dict__.get("_tmpl_cache")
+        if tc is not None:
+            tc.clear()
 
     def process(self, rec):
         msg = rec.get("msg") or {}
@@ -271,43 +474,60 @@ class Witness:
             self.state.apply(msg)
             return
         affected, seen = [], set()
+        seen_add = seen.add
+        affected_append = affected.append
         for line in msg.get("lines") or []:
-            if line["id"] not in seen:
-                seen.add(line["id"])
-                affected.append(line["id"])
-        for p in (msg.get("prices") or []) + (msg.get("removed_prices")
-                                              or []):
-            lid = p.get("line")
-            if lid and lid not in seen:
-                seen.add(lid)
-                affected.append(lid)
+            lid = line["id"]
+            if lid not in seen:
+                seen_add(lid)
+                affected_append(lid)
+        for prices in (msg.get("prices"), msg.get("removed_prices")):
+            for p in prices or []:
+                lid = p.get("line")
+                if lid and lid not in seen:
+                    seen_add(lid)
+                    affected_append(lid)
         for lid in msg.get("removed") or []:
             if lid not in seen:
-                seen.add(lid)
-                affected.append(lid)
+                seen_add(lid)
+                affected_append(lid)
+        lines_get = self.state.lines.get
         old = {}
         for lid in affected:
-            line = self.state.lines.get(lid)
+            line = lines_get(lid)
             if line:
                 for p in line.get("prices") or []:
-                    old[(lid, p.get("book"), p.get("side"))] = (line, p)
+                    pget = p.get
+                    old[(lid, pget("book"), pget("side"))] = (line, p)
         self.state.apply(msg)
         rec_t, rec_utc = rec.get("recv_t"), rec.get("recv_utc")
         new_keys = set()
+        new_add = new_keys.add
+        emit = self.emit_price
         for lid in affected:
-            line = self.state.lines.get(lid)
+            line = lines_get(lid)
             if line is None:
                 continue
             for p in line.get("prices") or []:
-                k = (lid, p.get("book"), p.get("side"))
-                new_keys.add(k)
+                pget = p.get
+                k = (lid, pget("book"), pget("side"))
+                new_add(k)
                 prev = old.get(k)
-                if prev is None \
-                        or price_identity(prev[1]) != price_identity(p):
-                    self.emit_price(rec_t, rec_utc, line, p)
+                if prev is None:
+                    emit(rec_t, rec_utc, line, p)
+                else:
+                    # price_identity(prev) != price_identity(p),
+                    # inlined: same tuples, same comparison.
+                    pp = prev[1]
+                    ppget = pp.get
+                    if (ppget("american"), ppget("decimal"),
+                            ppget("prob"), ppget("fee")) != \
+                            (pget("american"), pget("decimal"),
+                             pget("prob"), pget("fee")):
+                        emit(rec_t, rec_utc, line, p)
         for k, (line, p) in old.items():
             if k not in new_keys:
-                self.emit_price(rec_t, rec_utc, line, p, removed=True)
+                emit(rec_t, rec_utc, line, p, removed=True)
 
     # ---------------------------------------------------------- loop
     def run(self):

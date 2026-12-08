@@ -156,6 +156,126 @@ def proof_mtime(entry):
         return 0
 
 
+# --- OPS-140: deep proof for the witness ---------------------------------
+# The Dec 8, 2026 stall proved state-file freshness is not a health
+# proof: the witness was alive, its state file updated every ~10s, and
+# this check said OK for ~3.5h while the board held 12,143 of 72,363
+# lines and whole markets froze. Two legs, both cheap enough for a
+# 5-minute cycle:
+#   (1) lines_in_state floor — the board must hold a plausible number
+#       of lines once the process has had its grace period to rebuild.
+#       Calibrated Dec 8: broken 12,143; healthy 64,085-74,032.
+#   (2) tape freshness vs stream flow — if the raw stream carried
+#       price updates in the last minute but the normalized tape's
+#       newest row is older than the stale threshold, the witness is
+#       dropping prices. The upstream-flow gate matters: overnight,
+#       with no games anywhere, the tape legitimately stalls while the
+#       recorder stays fresh on heartbeats, so the leg is skipped when
+#       the stream is quiet. Applied only to bestbook-witness, by name.
+WITNESS_LINES_FLOOR = 20000
+WITNESS_GRACE_S = 1800
+WITNESS_TAPE_STALE_S = 900
+WITNESS_TAIL_BYTES = 2 * 1024 * 1024
+WITNESS_TAPE_PATH = ("/home/hatch/workspace/beezy/live-odds-measurement/"
+                     "bestbook_books.jsonl")
+WITNESS_HEALTH_PATH = ("/home/hatch/workspace/beezy/bestbook-eval/"
+                       "bestbook_feed_health.log")
+DEEP_PROOF_NAMES = {"bestbook-witness"}
+
+
+def _tail_newest_ts(path, tail_bytes):
+    """Newest row timestamp (epoch `t`) in the last tail_bytes of a
+    JSONL tape, or None when the tail holds no parseable rows."""
+    try:
+        size = os.path.getsize(path)
+    except OSError:
+        return None
+    newest = None
+    try:
+        with open(path, "rb") as f:
+            f.seek(max(0, size - tail_bytes))
+            f.readline()  # drop a possibly partial first line
+            for raw in f:
+                try:
+                    row = json.loads(raw)
+                except Exception:
+                    continue
+                t = row.get("t")
+                if isinstance(t, (int, float)) \
+                        and (newest is None or t > newest):
+                    newest = t
+    except OSError:
+        return None
+    return newest
+
+
+def _stream_update_delta(health_path):
+    """Price-update records the recorder banked between its last two
+    60s stats lines, or None when fewer than two stats lines are in
+    the tail (not enough evidence to judge flow)."""
+    try:
+        with open(health_path, "rb") as f:
+            f.seek(0, os.SEEK_END)
+            size = f.tell()
+            f.seek(max(0, size - 8192))
+            tail = f.read().decode(errors="ignore")
+    except OSError:
+        return None
+    stats = []
+    for line in tail.splitlines():
+        try:
+            rec = json.loads(line)
+        except Exception:
+            continue
+        if rec.get("kind") == "stats":
+            stats.append(rec)
+    if len(stats) < 2:
+        return None
+
+    def updates(rec):
+        return (rec.get("by_type") or {}).get("update", 0)
+
+    return updates(stats[-1]) - updates(stats[-2])
+
+
+def deep_proof_ok(entry):
+    """(ok, reason) for a deep-proof entry. Only bestbook-witness
+    carries one today. Fail-open on missing or old-format evidence;
+    fail-closed on positive evidence of a frozen board."""
+    state_path = entry["proof"]["path"]
+    try:
+        with open(state_path) as f:
+            s = json.load(f)
+    except Exception:
+        return False, "witness state file unreadable"
+    lines = s.get("lines_in_state")
+    started = s.get("started_utc")
+    if isinstance(lines, int) and started:
+        try:
+            age = now() - datetime.fromisoformat(started).timestamp()
+        except Exception:
+            age = None
+        if age is not None and age > WITNESS_GRACE_S \
+                and lines < WITNESS_LINES_FLOOR:
+            return False, (f"lines_in_state {lines} < floor "
+                           f"{WITNESS_LINES_FLOOR} {age / 60:.0f} min "
+                           f"after start (thin board: prices for "
+                           f"unheld lines drop)")
+    delta = _stream_update_delta(WITNESS_HEALTH_PATH)
+    if delta is None or delta <= 0:
+        return True, "upstream quiet, freshness leg skipped"
+    newest = _tail_newest_ts(WITNESS_TAPE_PATH, WITNESS_TAIL_BYTES)
+    if newest is None:
+        return False, ("tape tail holds no rows while the stream "
+                       "carries updates")
+    stale = now() - newest
+    if stale > WITNESS_TAPE_STALE_S:
+        return False, (f"tape newest row {stale:.0f}s old while the "
+                       f"stream carried {delta} updates in the last "
+                       f"minute")
+    return True, ""
+
+
 def parse_stop(s):
     if not s:
         return None
@@ -197,6 +317,15 @@ def main():
 
         is_alive = alive(entry, plist)
         fresh = proof_fresh(entry) if is_alive else False
+        deep_reason = None
+        if is_alive and fresh and name in DEEP_PROOF_NAMES:
+            # OPS-140: a fresh state file is not proof the witness is
+            # working (Dec 8 stall). A failed deep proof counts the
+            # process as stale, so the existing restart + verify +
+            # alert machinery applies unchanged.
+            ok, deep_reason = deep_proof_ok(entry)
+            if not ok:
+                fresh = False
         if is_alive and fresh:
             st["consecutive_failures"] = 0
             results.append({"name": name, "status": "OK",
@@ -206,6 +335,8 @@ def main():
         status = "STALE" if is_alive else "DOWN"
         rec = {"name": name, "status": status,
                "proof_age_s": None if not is_alive else round(proof_age(entry), 1)}
+        if deep_reason:
+            rec["deep_fail"] = deep_reason
         if dry:
             rec["action"] = "would_restart"
             results.append(rec)
@@ -278,7 +409,8 @@ def main():
         if r["status"] not in ("OK", "EXPIRED"):
             print(f"  {r['name']}: {r['status']}"
                   f"{' restarted, verified=' + str(r['verified']) if r.get('restarted') else ''}"
-                  f"{' (dry run)' if r.get('action') else ''}")
+                  f"{' (dry run)' if r.get('action') else ''}"
+                  f"{' deep_fail=' + r['deep_fail'] if r.get('deep_fail') else ''}")
     for name in alerts:
         print(f"ALERT: {name} failed to recover (restart verification failed or repeated failed checks)")
     return 0
