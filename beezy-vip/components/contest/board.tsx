@@ -26,7 +26,7 @@ function OddsButton({ pick, line, price, selected, disabled, label, onToggle }: 
   return (
     <button type="button" disabled={off} aria-pressed={selected} aria-label={label} onClick={() => pick && onToggle(pick)}
       className="mono contest-odds" style={{
-        width: '100%', minWidth: 0, height: 40, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 1,
+        width: '100%', minWidth: 0, height: 44, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 1,
         position: 'relative', borderRadius: 6, cursor: off ? 'default' : 'pointer', lineHeight: 1.15,
         background: selected ? 'var(--win-wash)' : '#171a24', border: `1px solid ${selected ? 'var(--signal)' : '#1e2230'}`,
         color: off ? '#4b5469' : '#f3f4f6',

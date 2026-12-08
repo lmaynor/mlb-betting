@@ -113,3 +113,16 @@ def test_matching_needs_the_pair_and_never_guesses():
     wrong_team = [dict(PA_EVENTS[0], home_team="Utah Utes")]
     assert parlayseed.match_event(game, wrong_team) is None
     assert parlayseed.match_event(game, PA_EVENTS + PA_EVENTS) is None   # ambiguous is a skip
+
+
+def test_the_name_rule_handles_parlayapis_spelled_out_schools():
+    m = parlayseed.names_match
+    assert m("Army", "Army Black Knights") and m("Navy", "Navy Midshipmen")
+    assert m("Boise St", "Boise State Broncos") and m("San Diego St", "San Diego State Aztecs")
+    assert m("App State", "Appalachian State Mountaineers") and m("W Michigan", "Western Michigan Broncos")
+    assert m("MTSU", "Middle Tennessee Blue Raiders") and m("Jax State", "Jacksonville State Gamecocks")
+    assert m("Pitt", "Pittsburgh Panthers") and m("UConn", "Connecticut Huskies")
+    assert m("Miami", "Miami Hurricanes") and m("Miami", "Miami (OH) RedHawks")
+    # ^ both Miamis match by name on purpose: the pair + 90-minute window + unique-candidate rule do the
+    # disambiguating, and a collision inside one window is refused, never guessed (see match_event).
+    assert not m("Kansas", "Kentucky Wildcats") and not m("Army", "Navy Midshipmen")
