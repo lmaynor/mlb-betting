@@ -6,7 +6,6 @@ import { AUTH_DISABLED } from '@/lib/auth-mode'
 import { checkInviteCode } from '@/lib/contest/backend'
 import { contestEnabled } from '@/lib/contest/flag'
 import { DISCORD_URL } from '@/lib/links'
-import { WaitlistForm } from '@/components/ui/waitlist-form'
 
 export const metadata: Metadata = { title: 'Create your account' }
 
@@ -43,7 +42,7 @@ export default async function ContestSignupPage({
         <div className="grid w-full max-w-[400px] justify-items-center gap-4 text-center">
           <h1 className="text-title-2-bold text-text-primary">Create your account</h1>
           <p className="text-body-2-regular text-text-secondary">
-            Your invite code unlocks account creation and your $5,000 contest entry.
+            Your invite code unlocks your $5,000 contest entry.
           </p>
           <SignUp routing="hash" signInUrl={loginUrl} fallbackRedirectUrl={bridgeStart} />
           <p className="text-body-2-regular text-text-secondary">
@@ -60,17 +59,17 @@ export default async function ContestSignupPage({
   return (
     <div className="flex min-h-[60vh] items-center justify-center px-4 py-12">
       <div className="grid w-full max-w-[400px] justify-items-center gap-4 text-center">
-        <h1 className="text-title-2-bold text-text-primary">Join the waitlist</h1>
+        <h1 className="text-title-2-bold text-text-primary">Contest entry is invite-only</h1>
         <p className="text-body-2-regular text-text-secondary">
           {code
-            ? 'That invite code is invalid or already used up. Contest entry is invite-only, and new accounts are issued from the waitlist.'
-            : 'Contest entry is invite-only. New accounts are issued from the waitlist.'}
+            ? 'That invite code is invalid or already used up. A valid invite code is the only way into the contest. If you do not have one, you can still make a beezy.fyi account: sign-up is open to everyone, and the free community lives in our Discord.'
+            : 'A valid invite code is the only way into the contest. If you do not have one, you can still make a beezy.fyi account: sign-up is open to everyone, and the free community lives in our Discord.'}
         </p>
-        <div className="w-full text-left">
-          <WaitlistForm source="contest-signup" />
-        </div>
-        <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" className="btn btn-primary w-full">
-          Join Discord (free picks now)
+        <a href="/signup" className="btn btn-primary w-full">
+          Create an account
+        </a>
+        <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" className="btn btn-ghost w-full">
+          Join the Discord
         </a>
       </div>
     </div>

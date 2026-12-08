@@ -246,7 +246,7 @@ export function OnboardingModal({
             </span>
           </div>
           <p style={{ fontSize: 13, color: '#d1d5db', margin: '0 0 14px' }}>
-            Your invite code unlocks account creation and your {figures.bankrollLabel} contest entry.
+            Your invite code unlocks your {figures.bankrollLabel} contest entry.
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <a
