@@ -1,8 +1,5 @@
 import type { Metadata } from 'next'
-import { ClerkProvider } from '@clerk/nextjs'
 import { IBM_Plex_Mono, Plus_Jakarta_Sans, Space_Grotesk } from 'next/font/google'
-import { AUTH_DISABLED } from '@/lib/auth-mode'
-import { clerkSatelliteConfig } from '@/lib/clerk-config'
 import './globals.css'
 import './contest.css'
 
@@ -28,36 +25,9 @@ export const metadata: Metadata = {
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  const sat = clerkSatelliteConfig()
-  const doc = (
+  return (
     <html lang="en" className={`dark ${uiSans.variable} ${displaySans.variable} ${plexMono.variable}`}>
       <body>{children}</body>
     </html>
-  )
-
-  if (AUTH_DISABLED) return doc
-
-  if (sat.isSatellite) {
-    return (
-      <ClerkProvider
-        isSatellite
-        domain={sat.domain}
-        signInUrl={sat.signInUrl}
-        signUpUrl={sat.signUpUrl}
-        afterSignOutUrl="/"
-      >
-        {doc}
-      </ClerkProvider>
-    )
-  }
-
-  return (
-    <ClerkProvider
-      signInUrl={sat.signInUrl}
-      signUpUrl={sat.signUpUrl}
-      afterSignOutUrl="/"
-    >
-      {doc}
-    </ClerkProvider>
   )
 }

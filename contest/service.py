@@ -17,7 +17,7 @@ from typing import Any
 
 import sqlalchemy.exc as sa_exc
 
-from contest import halftime, store
+from contest import bridge as bridge_mod, halftime, store
 from contest.cashout import CashoutRefused
 from contest.names import MAX_RENAMES
 from contest.rules import ContestRules
@@ -190,6 +190,75 @@ def invite_check(engine, slug: str, code: str) -> dict:
     """Check whether an invite code is valid and has remaining uses for `slug`."""
     c = contest_or_404(engine, slug)
     return {"valid": store.invite_valid(engine, c["id"], (code or "").strip())}
+
+
+# ------------------------------------------------------------------------------------------------------------ bridge
+
+_BRIDGE_ROLES = {"participant", "admin"}
+
+
+def _bridge_profile(body: dict) -> dict:
+    roles_raw = body.get("roles")
+    roles = (
+        {str(k)[:64]: v for k, v in roles_raw.items() if v in _BRIDGE_ROLES}
+        if isinstance(roles_raw, dict)
+        else {}
+    )
+    return {
+        "suggestedName": str(body.get("suggestedName") or "")[:40],
+        "emailVerified": bool(body.get("emailVerified")),
+        "roles": roles,
+    }
+
+
+def _bridge_session_json(user_id: str, profile: dict) -> dict:
+    return {
+        "userId": user_id,
+        "suggestedName": profile.get("suggestedName", ""),
+        "emailVerified": bool(profile.get("emailVerified")),
+        "roles": profile.get("roles") or {},
+    }
+
+
+def bridge_mint(engine, body: dict, now: datetime) -> dict:
+    """Mint a one-time bridge code for a user id verified by beezy.fyi."""
+    user_id = str(body.get("userId") or "").strip()
+    if not user_id:
+        raise RequestError(400, "BAD_REQUEST", "userId is required")
+    code = bridge_mod.mint_code(engine, user_id, _bridge_profile(body), now)
+    return {"code": code, "expiresIn": bridge_mod.CODE_TTL_SECONDS}
+
+
+def bridge_exchange(engine, body: dict, now: datetime) -> dict:
+    """Exchange a one-time bridge code for a 60-day sliding session token."""
+    code = str(body.get("code") or "").strip()
+    if not code:
+        raise RequestError(400, "BAD_REQUEST", "code is required")
+    got = bridge_mod.exchange_code(engine, code, now)
+    if got is None:
+        raise RequestError(401, "BRIDGE_CODE_INVALID", "that sign-in link has expired; start again from beezy.fyi")
+    token, user_id, profile = got
+    return {"token": token, **_bridge_session_json(user_id, profile)}
+
+
+def bridge_validate(engine, body: dict, now: datetime) -> dict:
+    """Validate a bridge session token and return the bound player profile."""
+    token = str(body.get("token") or "").strip()
+    if not token:
+        raise RequestError(400, "BAD_REQUEST", "token is required")
+    got = bridge_mod.validate_session(engine, token, now)
+    if got is None:
+        raise RequestError(401, "SESSION_INVALID", "sign in first")
+    user_id, profile = got
+    return _bridge_session_json(user_id, profile)
+
+
+def bridge_revoke(engine, body: dict, now: datetime) -> dict:
+    """Revoke a bridge session token."""
+    token = str(body.get("token") or "").strip()
+    if not token:
+        raise RequestError(400, "BAD_REQUEST", "token is required")
+    return {"revoked": bridge_mod.revoke_session(engine, token)}
 
 
 # ------------------------------------------------------------------------------------------------------------ actions

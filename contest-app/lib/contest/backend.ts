@@ -35,6 +35,17 @@ export const fetchPublicBoard = (slug: string) =>
 export const checkInviteCode = (slug: string, code: string) =>
   call<{ valid: boolean }>(`/api/contest/${encodeURIComponent(slug)}/invite-check`, '', { method: 'POST', body: { code } })
 
+export interface BridgeSessionBody { userId: string; suggestedName: string; emailVerified: boolean; roles: Record<string, string> }
+
+export const exchangeBridgeCode = (code: string) =>
+  call<BridgeSessionBody & { token: string }>('/api/contest/bridge/exchange', '', { method: 'POST', body: { code } })
+
+export const validateBridgeSession = (token: string) =>
+  call<BridgeSessionBody>('/api/contest/bridge/validate', '', { method: 'POST', body: { token } })
+
+export const revokeBridgeSession = (token: string) =>
+  call<{ revoked: boolean }>('/api/contest/bridge/revoke', '', { method: 'POST', body: { token } })
+
 export const fetchFeed = (slug: string, userId: string, suggestedName = '') =>
   call<ContestFeed>(`/api/contest/${encodeURIComponent(slug)}/feed${suggestedName ? `?name=${encodeURIComponent(suggestedName)}` : ''}`, userId, { method: 'GET' })
 

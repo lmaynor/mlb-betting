@@ -146,6 +146,21 @@ TABLES = [
         balance_after_cents BIGINT NOT NULL,
         note                TEXT
     )""",
+    """CREATE TABLE IF NOT EXISTS contest_bridge_code (
+        code_hash           TEXT PRIMARY KEY,
+        user_id             TEXT NOT NULL,
+        profile_json        TEXT,
+        created_at          TEXT NOT NULL,
+        expires_at          TEXT NOT NULL
+    )""",
+    """CREATE TABLE IF NOT EXISTS contest_bridge_session (
+        token_hash          TEXT PRIMARY KEY,
+        user_id             TEXT NOT NULL,
+        profile_json        TEXT,
+        created_at          TEXT NOT NULL,
+        last_seen_at        TEXT NOT NULL,
+        expires_at          TEXT NOT NULL
+    )""",
 ]
 
 INDEXES = [
@@ -160,6 +175,7 @@ INDEXES = [
     "CREATE INDEX IF NOT EXISTS idx_contest_invite_contest ON contest_invite (contest_id, created_at, code)",
     "CREATE INDEX IF NOT EXISTS idx_contest_admin_log_contest ON contest_admin_log (contest_id, id DESC)",
     "CREATE INDEX IF NOT EXISTS idx_contest_bet_entry_settled ON contest_bet (entry_id, settled_at, id)",
+    "CREATE INDEX IF NOT EXISTS idx_contest_bridge_session_user ON contest_bridge_session (user_id)",
 ]
 
 

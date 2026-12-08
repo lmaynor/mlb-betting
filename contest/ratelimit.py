@@ -11,7 +11,16 @@ from collections import defaultdict, deque
 from typing import Callable
 
 # bucket -> (calls, window seconds). Joins are the guessable surface (an invite code), so they are the tightest.
-DEFAULT_LIMITS = {"place": (20, 60), "cashout": (20, 60), "join": (6, 600), "rename": (6, 600), "read": (60, 60)}
+# bridge_mint and bridge_exchange are keyed by caller IP (the two Next servers), so limits are generous per IP but stop code guessing.
+DEFAULT_LIMITS = {
+    "place": (20, 60),
+    "cashout": (20, 60),
+    "join": (6, 600),
+    "rename": (6, 600),
+    "read": (60, 60),
+    "bridge_mint": (20, 60),
+    "bridge_exchange": (20, 60),
+}
 
 
 class RateLimiter:

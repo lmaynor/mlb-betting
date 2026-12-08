@@ -1,40 +1,14 @@
-export interface ClerkSatelliteConfig {
-  isSatellite: boolean
-  domain: string
-  signInUrl: string
-  signUpUrl: string
-}
-
-const DEFAULT_DOMAIN = 'contest.beezy.fyi'
-const DEFAULT_SIGN_IN_URL = 'https://beezy.fyi/login'
-const DEFAULT_SIGN_UP_URL = 'https://beezy.fyi/signup'
-
 /**
- * Env-driven Clerk satellite configuration.
- * When NEXT_PUBLIC_CLERK_IS_SATELLITE=true, passes satellite props to ClerkProvider and clerkMiddleware.
- * When false/unset (preview/standalone), satellite mode is off and sign-in links point at the main site's /login with redirect_url.
+ * Where sign-in lives for the contest app: beezy.fyi. The app has no accounts of its own; its Sign In link starts the
+ * sign-in bridge on the main site, which verifies the player's Clerk session there and hands back a one-time code.
  */
-export function clerkSatelliteConfig(): ClerkSatelliteConfig {
-  const isSatellite = (process.env.NEXT_PUBLIC_CLERK_IS_SATELLITE ?? '').trim().toLowerCase() === 'true'
-  const domain = (process.env.NEXT_PUBLIC_CLERK_DOMAIN ?? '').trim() || DEFAULT_DOMAIN
-  const signInUrl = (process.env.NEXT_PUBLIC_CLERK_SIGN_IN_URL ?? '').trim() || DEFAULT_SIGN_IN_URL
-  const signUpUrl = (process.env.NEXT_PUBLIC_CLERK_SIGN_UP_URL ?? '').trim() || DEFAULT_SIGN_UP_URL
-  return { isSatellite, domain, signInUrl, signUpUrl }
-}
+const MAIN_ORIGIN = ((process.env.NEXT_PUBLIC_MAIN_ORIGIN ?? '').trim().replace(/\/+$/, '') || 'https://beezy.fyi')
 
-/**
- * Builds the sign-in href for the entry gate.
- * Always points to the main site's /login (or NEXT_PUBLIC_CLERK_SIGN_IN_URL) with redirect_url back to the contest app.
- */
-export function contestSignInHref(returnTo = '/'): string {
-  const { isSatellite, domain, signInUrl } = clerkSatelliteConfig()
-  const base = signInUrl || DEFAULT_SIGN_IN_URL
-  const target = isSatellite ? `https://${domain}${returnTo.startsWith('/') ? returnTo : `/${returnTo}`}` : returnTo
-  const sep = base.includes('?') ? '&' : '?'
-  return `${base}${sep}redirect_url=${encodeURIComponent(target)}`
+/** The bridge start on beezy.fyi. Carries a contest invite code through when the visitor arrived with one. */
+export function contestSignInHref(inviteCode = ''): string {
+  return `${MAIN_ORIGIN}/api/contest-bridge/start${inviteCode ? `?code=${encodeURIComponent(inviteCode)}` : ''}`
 }
 
 export function contestWaitlistHref(): string {
-  const { signUpUrl } = clerkSatelliteConfig()
-  return signUpUrl || DEFAULT_SIGN_UP_URL
+  return `${MAIN_ORIGIN}/signup`
 }

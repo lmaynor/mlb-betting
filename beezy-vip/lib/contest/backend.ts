@@ -35,6 +35,15 @@ export const fetchFeed = (slug: string, userId: string, suggestedName = '') =>
 export const postAction = (slug: string, action: ContestAction, userId: string, body: unknown) =>
   call<ContestFeed>(`/api/contest/${encodeURIComponent(slug)}/${action}`, userId, { method: 'POST', body })
 
+export interface BridgeProfile { suggestedName: string; emailVerified: boolean; roles: Record<string, string> }
+
+/**
+ * Mint a one-time bridge code for a Clerk user this server has already verified. The user id travels in the body of this one
+ * call (not the X-Contest-User header): the backend trusts it only because the site API key authorizes the caller.
+ */
+export const mintBridgeCode = (userId: string, profile: BridgeProfile) =>
+  call<{ code: string; expiresIn: number }>('/api/contest/bridge/mint', '', { method: 'POST', body: { userId, ...profile } })
+
 /** Organiser calls. The caller must already have checked the Clerk organiser role: this sets the header the service trusts. */
 export const fetchAdmin = (slug: string, userId: string) => call<AdminState>(`/api/contest/${encodeURIComponent(slug)}/admin`, userId, { method: 'GET', admin: true })
 export const postAdmin = (slug: string, op: string, userId: string, body: unknown) =>
