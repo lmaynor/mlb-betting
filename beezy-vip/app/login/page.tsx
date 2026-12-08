@@ -3,7 +3,6 @@ export const dynamic = 'force-dynamic'
 import type { Metadata } from 'next'
 import { SignIn } from '@clerk/nextjs'
 import { AUTH_DISABLED } from '@/lib/auth-mode'
-import { PRE_LAUNCH } from '@/lib/launch'
 import { DISCORD_URL } from '@/lib/links'
 
 export const metadata: Metadata = { title: 'Sign in' }
@@ -16,10 +15,9 @@ export const metadata: Metadata = { title: 'Sign in' }
  *
  * Below the form, the page handles three cases:
  * - Bridge visit (redirect === '/api/contest-bridge/start'): bare form only, no card under it, because the
- *   visitor is mid-crossing to the standalone contest app; the waitlist regime itself is unchanged and still
- *   governs account creation.
- * - Any other redirect_url: renders the waitlist card pointing to /signup.
- * - No redirect: renders the Discord card (with PRE_LAUNCH copy when applicable).
+ *   visitor is mid-crossing to the standalone contest app.
+ * - Any other redirect_url: renders the open-sign-up card pointing to /signup.
+ * - No redirect: renders the framing card (sign-up open, free for now, paywall eventually, Discord).
  */
 function localRedirect(raw: string | string[] | undefined): string | undefined {
   const v = Array.isArray(raw) ? raw[0] : raw
@@ -39,18 +37,21 @@ export default async function LoginPage({ searchParams }: { searchParams?: Promi
         {!bridge && (redirect ? (
           <div className="w-full rounded-xl border border-separator-border bg-background-primary-default px-4.5 py-4 text-center shadow-card">
             <p className="mb-3 text-body-2-regular text-text-secondary">
-              New accounts are waitlist-only for now. If you already have a beezy.fyi account, sign in above and you will head straight back. If you were invited but do not have an account yet, join the waitlist and accounts are issued from it.
+              Sign-up is open. If you already have a beezy.fyi account, sign in above and you will head straight back. If you do not have an account yet, create one and then come back here.
             </p>
             <a href="/signup" className="btn btn-primary w-full">
-              Join the waitlist
+              Create an account
             </a>
           </div>
         ) : (
           <div className="w-full rounded-xl border border-separator-border bg-background-primary-default px-4.5 py-4 text-center shadow-card">
             <p className="mb-3 text-body-2-regular text-text-secondary">
-              {PRE_LAUNCH ? 'Paid plans are not open yet. Picks, +EV alerts and results are free to read; join the Discord for updates.' : 'Need an account? Create one on the sign-up page.'}
+              The picks, +EV alerts and results are free to read for now, and they will go behind a paywall eventually. Sign-up is open if you want an account. The free community lives in our Discord.
             </p>
-            <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" className="btn btn-primary w-full">
+            <a href="/signup" className="btn btn-primary mb-2.5 w-full">
+              Create an account
+            </a>
+            <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" className="btn btn-ghost w-full">
               Join the Discord
             </a>
           </div>

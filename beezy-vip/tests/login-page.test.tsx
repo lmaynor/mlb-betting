@@ -16,15 +16,21 @@ describe('LoginPage', () => {
     expect(html).not.toMatch(/join the waitlist/i)
   })
 
-  it('renders the waitlist card for a non-bridge redirect_url', async () => {
+  it('renders the open-sign-up card for a non-bridge redirect_url', async () => {
     const el = await LoginPage({ searchParams: Promise.resolve({ redirect_url: '/contest' }) })
     const html = renderToStaticMarkup(el)
-    expect(html).toContain('New accounts are waitlist-only')
+    expect(html).toContain('Sign-up is open')
+    expect(html).toContain('Create an account')
+    expect(html).not.toMatch(/waitlist/i)
   })
 
-  it('renders the Discord card when no redirect_url is provided', async () => {
+  it('renders the framing card when no redirect_url is provided', async () => {
     const el = await LoginPage({ searchParams: Promise.resolve({}) })
     const html = renderToStaticMarkup(el)
+    expect(html).toContain('Create an account')
     expect(html).toContain('Join the Discord')
+    expect(html).toContain('go behind a paywall eventually')
+    expect(html).not.toMatch(/waitlist/i)
+    expect(html).not.toContain('Paid plans are not open yet')
   })
 })
