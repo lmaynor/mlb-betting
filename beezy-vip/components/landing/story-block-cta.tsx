@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { SignedIn, SignedOut } from '@clerk/nextjs'
+import { useUser } from '@clerk/nextjs'
 
 function SignedOutStoryBlockAccountCta() {
   return (
@@ -11,19 +11,17 @@ function SignedOutStoryBlockAccountCta() {
   )
 }
 
-function ClerkStoryBlockAccountCta() {
+function SignedInStoryBlockAccountCta() {
   return (
-    <>
-      <SignedOut>
-        <SignedOutStoryBlockAccountCta />
-      </SignedOut>
-      <SignedIn>
-        <Link href="/picks" className="text-signal hover:underline">
-          {"Today's picks \u2192"}
-        </Link>
-      </SignedIn>
-    </>
+    <Link href="/picks" className="text-signal hover:underline">
+      {"Today's picks \u2192"}
+    </Link>
   )
+}
+
+function ClerkStoryBlockAccountCta() {
+  const { isSignedIn } = useUser()
+  return isSignedIn ? <SignedInStoryBlockAccountCta /> : <SignedOutStoryBlockAccountCta />
 }
 
 /** `authDisabled` (lib/auth-mode.ts) renders the signed-out link with no Clerk components, so it works without a ClerkProvider. */

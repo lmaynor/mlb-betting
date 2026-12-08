@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { SignedIn, SignedOut } from '@clerk/nextjs'
+import { useUser } from '@clerk/nextjs'
 
 function SignedOutHeroCtas() {
   return (
@@ -12,18 +12,18 @@ function SignedOutHeroCtas() {
   )
 }
 
-function ClerkHeroCtas() {
+function SignedInHeroCtas() {
   return (
     <>
-      <SignedOut>
-        <SignedOutHeroCtas />
-      </SignedOut>
-      <SignedIn>
-        <Link href="/picks" className="btn btn-primary">Today&apos;s picks</Link>
-        <Link href="/dashboard" className="btn btn-ghost">Your dashboard</Link>
-      </SignedIn>
+      <Link href="/picks" className="btn btn-primary">Today&apos;s picks</Link>
+      <Link href="/dashboard" className="btn btn-ghost">Your dashboard</Link>
     </>
   )
+}
+
+function ClerkHeroCtas() {
+  const { isSignedIn } = useUser()
+  return isSignedIn ? <SignedInHeroCtas /> : <SignedOutHeroCtas />
 }
 
 /** `authDisabled` (lib/auth-mode.ts) renders the signed-out CTAs with no Clerk components, so it works without a ClerkProvider. */
