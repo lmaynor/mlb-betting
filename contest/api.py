@@ -162,6 +162,17 @@ def register_contest_api(app, get_engine, auth_required, scheduler_auth_required
             else:
                 res = refresh_mod.refresh(engine(), slug, datetime.now(timezone.utc), include=body.get("include") or None,
                                           days_back=int(body.get("days_back", 2)), days_ahead=int(body.get("days_ahead", 14)))
+                # Price passes, in supersession order (OPS-110): BestBook first (its quotes replace unconditionally),
+                # then the ParlayAPI seed, which fills only markets BestBook does not carry. Each is guarded: a dead
+                # price feed never fails the slate refresh, and each reports into the response like the ESPN pass.
+                for name, mod, fn in (("bestbook", "contest.bestbook", "bestbook_refresh"),
+                                      ("parlay_seed", "contest.parlayseed", "parlay_seed_refresh")):
+                    try:
+                        import importlib
+                        res[name] = getattr(importlib.import_module(mod), fn)(engine(), slug, datetime.now(timezone.utc))
+                    except Exception as exc:  # noqa: BLE001 - prices are a companion, never a reason to fail the refresh
+                        logger.exception("contest %s pass failed", name)
+                        res[name] = {"error": f"{type(exc).__name__}: {exc}"}
         except ValueError as e:
             return jsonify({"error": {"code": "NO_CONTEST", "message": str(e)}}), 404
         except Exception:                                          # noqa: BLE001
