@@ -15,6 +15,20 @@ export function payoutCents(stakeCents: number, decimalOdds: number): number {
   return Math.floor(stakeCents * decimalOdds + 0.5 + 1e-7)
 }
 
+/** Total return of a winning bet whose profit is boosted by boostBp basis points: stake + profit x (1 + bp / 10_000), half-up. */
+export function boostedPayoutCents(payout: number, stake: number, boostBp: number): number {
+  const profit = payout - stake
+  if (profit <= 0 || boostBp <= 0) return payout
+  return stake + Math.floor((profit * (10_000 + boostBp) + 5_000) / 10_000)
+}
+
+export const boostedDecimal = (decimal: number, boostBp: number): number => 1 + (decimal - 1) * (1 + boostBp / 10_000)
+
+export function decimalToAmerican(decimal: number): number {
+  if (!(decimal > 1)) return 0
+  return decimal >= 2 ? Math.round((decimal - 1) * 100) : Math.round(-100 / (decimal - 1))
+}
+
 export const fmtPrice = (p: number | null | undefined): string => (p == null ? '--' : p > 0 ? `+${p}` : `${p}`)
 
 export const fmtLineSigned = (l: number | null | undefined): string => (l == null ? '' : l > 0 ? `+${l}` : l === 0 ? 'PK' : `${l}`)

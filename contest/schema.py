@@ -8,6 +8,8 @@ from __future__ import annotations
 import sqlalchemy as sa
 from sqlalchemy import text
 
+from contest.rules import ContestRules
+
 _PK = "{PK}"
 
 TABLES = [
@@ -40,6 +42,7 @@ TABLES = [
         status        TEXT NOT NULL DEFAULT 'active',
         joined_at     TEXT NOT NULL,
         eliminated_at TEXT,
+        boosts_remaining INTEGER,
         UNIQUE (contest_id, user_id),
         UNIQUE (contest_id, name_key)
     )""",
@@ -107,6 +110,8 @@ TABLES = [
         phase           TEXT NOT NULL DEFAULT 'pregame',
         group_id        TEXT,
         ticket_price    INTEGER,
+        boost_bp        INTEGER NOT NULL DEFAULT 0,
+        boosted_payout_cents BIGINT,
         placed_at       TEXT NOT NULL,
         settled_at      TEXT,
         UNIQUE (entry_id, idempotency_key)
@@ -184,8 +189,31 @@ def ddl(dialect: str) -> list[str]:
     return [t.replace(_PK, pk) for t in TABLES] + INDEXES
 
 
+_ADDED_COLUMNS = (
+    ("contest_entry", "boosts_remaining", "INTEGER"),
+    ("contest_bet", "boost_bp", "INTEGER NOT NULL DEFAULT 0"),
+    ("contest_bet", "boosted_payout_cents", "BIGINT"),
+)
+
+
+def _columns(c, table: str) -> set[str]:
+    if c.dialect.name == "sqlite":
+        return {row[1] for row in c.execute(text(f"PRAGMA table_info({table})")).all()}
+    return {row[0] for row in c.execute(text("SELECT column_name FROM information_schema.columns WHERE table_name = :t AND table_schema = current_schema()"), {"t": table}).all()}
+
+
 def ensure_schema(engine: sa.engine.Engine) -> None:
     """Create every table and index if missing. Idempotent; safe at every start-up."""
     with engine.begin() as c:
         for stmt in ddl(engine.dialect.name):
             c.execute(text(stmt))
+        cols_cache: dict[str, set[str]] = {}
+        for table, col, col_ddl in _ADDED_COLUMNS:
+            cols = cols_cache.setdefault(table, _columns(c, table))
+            if col not in cols:
+                c.execute(text(f"ALTER TABLE {table} ADD COLUMN {col} {col_ddl}"))
+                cols.add(col)
+        for cid, raw_rules in c.execute(text("SELECT id, rules_json FROM contest")).all():
+            grant = ContestRules.from_json(raw_rules).profit_boosts_per_player
+            c.execute(text("UPDATE contest_entry SET boosts_remaining = :g WHERE contest_id = :c AND boosts_remaining IS NULL"),
+                      {"g": grant, "c": cid})

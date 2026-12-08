@@ -36,6 +36,8 @@ export const SAMPLE_RULES: ContestRules = {
   keyWeights: { '3': 2.5, '7': 1.9 },
   cashoutMarginBp: 500,
   cashoutSigma: { spread: 15, total: 15.5 },
+  profitBoostsPerPlayer: 5,
+  profitBoostBp: 1000,
   teaser: { '6.0': { '2': -120, '3': 160, '4': 260 }, '6.5': { '2': -130, '3': 140, '4': 240 }, '7.0': { '2': -140, '3': 120, '4': 200 } },
 }
 
@@ -107,7 +109,7 @@ export function sampleFeed(nowIso: string, opts: { broke?: boolean } = {}): Cont
     sample: true,
     rules: SAMPLE_RULES,
     nowIso,
-    me: { joined: true, displayName: 'Alex', renamesLeft: 3, suggestedName: 'Alex' },
+    me: { joined: true, displayName: 'Alex', renamesLeft: 3, suggestedName: 'Alex', boostsRemaining: 5 },
     balanceCents: opts.broke ? 4_000 : 508_182,
     history: opts.broke ? HISTORY.map(p => ({ ...p, cents: Math.min(p.cents, 4_000) })).concat([{ ts: '2026-11-16T22:00:00Z', cents: 4_000 }]) : HISTORY,
     games: GAMES,

@@ -46,6 +46,7 @@ class Slip:
     stake_cents: int
     idempotency_key: str
     ticket_price: int | None = None  # sgp only: the American price of the whole ticket, as quoted to the bettor
+    boost: bool = False
 
 
 @dataclass(frozen=True)

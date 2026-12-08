@@ -34,6 +34,7 @@ export function AccountSheet({
   onClose,
   displayName,
   renamesLeft,
+  boostsRemaining,
   onRename,
   rules,
   eliminated = false,
@@ -43,6 +44,7 @@ export function AccountSheet({
   onClose: () => void
   displayName: string
   renamesLeft: number
+  boostsRemaining: number
   onRename: (next: string) => Promise<JoinResult> | JoinResult
   rules: ContestRules
   eliminated?: boolean
@@ -66,6 +68,10 @@ export function AccountSheet({
           <p style={{ fontSize: 12, color: '#7d8596', margin: '8px 0 0', lineHeight: 1.4 }}>
             Shown on Standings and next to your bets once their games kick off.
           </p>
+          <div className="flex items-center justify-between" style={{ marginTop: 12, fontSize: 13, color: '#f3f4f6' }}>
+            <span style={{ color: '#9ca3af' }}>Profit boosts</span>
+            <span className="mono">{boostsRemaining} left</span>
+          </div>
         </section>
 
         {/* 2. Odds format */}

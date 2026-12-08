@@ -91,6 +91,7 @@ function ContestBody({
     picks: [],
     teaserPoints: teaserPointOptions(rules)[0] ?? 6,
     robinSizes: [2],
+    boost: false,
   })
   const [stakeRaw, setStakeRaw] = useState('')
   const [me, setMe] = useState(feed.me)
@@ -250,6 +251,7 @@ function ContestBody({
     const body = {
       kind: slip.kind, stakeCents: stake, teaserPoints: slip.teaserPoints, robinSizes: slip.robinSizes,
       picks: slip.picks.map(p => ({ gameId: p.gameId, market: p.market, side: p.side, line: p.line, price: p.price })),
+      boost: slip.boost === true,
       ...(slip.kind === 'sgp' ? { ticketPrice: sgpPrice(slip.picks, game, rules) } : {}),
     }
     const sig = JSON.stringify(body)
@@ -262,7 +264,7 @@ function ContestBody({
       applyFeed(f)
       dismissStarter()
       attempt.current = null
-      setSlip(s => ({ ...s, picks: [], chosen: false }))
+      setSlip(s => ({ ...s, picks: [], chosen: false, boost: false }))
       setReceipt({ kind: slip.kind, bets: fresh, riskCents: fresh.reduce((a, x) => a + x.stakeCents, 0), payoutCents: fresh.reduce((a, x) => a + x.stakeCents + x.toWinCents, 0), placedAt: f.nowIso })
       setPlacing(false)
       return true
@@ -304,33 +306,36 @@ function ContestBody({
   const place = useCallback((stake: number): void | Promise<boolean> => {
     if (live) return placeLive(stake)
     const at = new Date(now).toISOString()
+    const boostBp = slip.boost && me.boostsRemaining > 0 ? rules.profitBoostBp : 0
     const mk = (id: string, kind: BetKind, picks: Pick[], risk: number, payout: number, groupId: string | null = null): PlacedBet => ({
       id, kind, groupId, stakeCents: risk, toWinCents: payout - risk, status: 'pending', placedAt: at, teaserPoints: kind === 'teaser' ? slip.teaserPoints : 0,
+      ...(boostBp > 0 ? { boosted: true, boostBp } : {}),
       legs: picks.map(p => ({ gameId: p.gameId, market: p.market, side: p.side, line: p.line, price: p.price, result: null })),
     })
     const out: PlacedBet[] = []
-    if (slip.kind === 'straight') slip.picks.forEach((p, i) => out.push(mk(`s${seq}-${i}`, 'straight', [p], stake, previewStraight(p, stake).payoutCents)))
-    else if (slip.kind === 'parlay') out.push(mk(`s${seq}`, 'parlay', slip.picks, stake, previewParlay(slip.picks, stake).payoutCents))
-    else if (slip.kind === 'teaser') { const pv = previewTeaser(slip.picks, stake, slip.teaserPoints, rules); if (pv) out.push(mk(`s${seq}`, 'teaser', slip.picks, stake, pv.payoutCents)) }
+    if (slip.kind === 'straight') slip.picks.forEach((p, i) => out.push(mk(`s${seq}-${i}`, 'straight', [p], stake, previewStraight(p, stake, boostBp).payoutCents)))
+    else if (slip.kind === 'parlay') out.push(mk(`s${seq}`, 'parlay', slip.picks, stake, previewParlay(slip.picks, stake, boostBp).payoutCents))
+    else if (slip.kind === 'teaser') { const pv = previewTeaser(slip.picks, stake, slip.teaserPoints, rules, boostBp); if (pv) out.push(mk(`s${seq}`, 'teaser', slip.picks, stake, pv.payoutCents)) }
     else if (slip.kind === 'sgp') {
       const game = feed.games.find(x => x.id === slip.picks[0]?.gameId)
-      const pv = previewSgp(slip.picks, game, stake, rules)
+      const pv = previewSgp(slip.picks, game, stake, rules, boostBp)
       if (pv) out.push({ ...mk(`s${seq}`, 'sgp', slip.picks, stake, pv.payoutCents), ticketPrice: sgpPrice(slip.picks, game, rules) })
     } else {
       let i = 0
       for (const k of slip.robinSizes) for (const c of combinations(slip.picks.length, k)) {
         const ps = c.map(ix => slip.picks[ix])
-        out.push(mk(`s${seq}-${i++}`, 'parlay', ps, stake, previewRobin(ps, [ps.length], stake).payoutCents, `rr${seq}`))
+        out.push(mk(`s${seq}-${i++}`, 'parlay', ps, stake, previewRobin(ps, [ps.length], stake, boostBp).payoutCents, `rr${seq}`))
       }
     }
     if (out.length === 0) return
     setBets(b => [...out, ...b])
     setBalance(b => b - out.reduce((a, x) => a + x.stakeCents, 0))
-    setSlip(s => ({ ...s, picks: [], chosen: false }))
+    if (boostBp > 0) setMe(m => ({ ...m, boostsRemaining: m.boostsRemaining - 1 }))
+    setSlip(s => ({ ...s, picks: [], chosen: false, boost: false }))
     setSeq(n => n + 1)
     dismissStarter()
     setReceipt({ kind: slip.kind, bets: out, riskCents: out.reduce((a, x) => a + x.stakeCents, 0), payoutCents: out.reduce((a, x) => a + x.stakeCents + x.toWinCents, 0), placedAt: at })
-  }, [live, placeLive, now, rules, seq, slip, feed.games, dismissStarter])
+  }, [live, placeLive, now, rules, seq, slip, me.boostsRemaining, feed.games, dismissStarter])
 
   const boardRows = useMemo(() => feed.leaderboard.map(r => r.mine ? { ...r, name: me.displayName } : r), [feed.leaderboard, me.displayName])
   const taken = (key: string) => feed.leaderboard.some(r => !r.mine && nameKey(r.name) === key)
@@ -420,6 +425,9 @@ function ContestBody({
       movedKeys={movedKeys}
       busy={placing}
       placeLocked={placeLocked}
+      boostsRemaining={me.boostsRemaining}
+      joined={me.joined}
+      onBoost={boost => setSlip(s => ({ ...s, boost }))}
     />
   )
 
@@ -789,6 +797,7 @@ function ContestBody({
         onClose={() => setAccountOpen(false)}
         displayName={me.displayName}
         renamesLeft={me.renamesLeft}
+        boostsRemaining={me.boostsRemaining}
         onRename={rename}
         rules={rules}
         eliminated={eliminated}

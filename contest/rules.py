@@ -51,6 +51,8 @@ class ContestRules:
     cashout_enabled: bool = True
     cashout_margin_bp: int = 500                 # PLACEHOLDER: 5% off the fair value of the bet, taken once
     cashout_sigmas: dict = field(default_factory=dict)  # {"spread": pts, "total": pts}; empty -> the sport's placeholder (UNVALIDATED)
+    profit_boosts_per_player: int = 5            # boosts granted once per player per contest
+    profit_boost_bp: int = 1000                  # the boost: +10% profit, in basis points
     halftime_enabled: bool = False               # the halftime window (contest/halftime.py): OFF until the owner turns it on after the rehearsals
     halftime_max_stake_bp: int = 10_000          # owner 2026-11-17: no stake limits (100% of balance); lower it to cap halftime bets on their own
     halftime_quote_max_age_s: int = 90           # a halftime quote older than this closes the window
