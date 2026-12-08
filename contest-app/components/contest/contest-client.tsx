@@ -23,9 +23,10 @@ import { MyBets, Pool } from './bets-table'
 import { BlackjackTable } from './blackjack-table'
 import { Board } from './board'
 import { EntryGate } from './entry-gate'
-import { JoinPanel, type JoinResult } from './join-panel'
+import { type JoinResult } from './join-panel'
 import { Leaderboard } from './leaderboard'
 import { OddsFormatProvider } from './odds-format'
+import { OnboardingModal } from './onboarding-modal'
 import { SlipPanel } from './slip-panel'
 
 type Tab = 'board' | 'bets' | 'pool' | 'leaders'
@@ -100,6 +101,7 @@ function ContestBody({
   const [sheet, setSheet] = useState(false)
   const [blackjackOpen, setBlackjackOpen] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
+  const [onboardingOpen, setOnboardingOpen] = useState(false)
   const [receipt, setReceipt] = useState<Receipt | null>(null)
   const [now, setNow] = useState(() => Date.parse(feed.nowIso))
   const [bgError, setBgError] = useState(false)
@@ -367,6 +369,14 @@ function ContestBody({
   const eliminated = mine?.status === 'eliminated' || (me.joined && balance < rules.minStakeCents && atRisk === 0)
   const preSlate = feed.games.length === 0
   const archived = feed.games.length > 0 && feed.games.every(g => g.status === 'final' || g.status === 'void')
+  const autoOpenedOnboarding = useRef(false)
+  useEffect(() => {
+    if (autoOpenedOnboarding.current) return
+    if (initialCode.trim() && !me.joined && !archived) {
+      autoOpenedOnboarding.current = true
+      setOnboardingOpen(true)
+    }
+  }, [initialCode, me.joined, archived])
   const seasonSpan = useMemo(() => formatSeasonSpan(feed, archived), [feed, archived])
   const anyBettable = feed.games.some(g => !gameClosed(g, now, rules).closed)
   const nextScheduled = useMemo(
@@ -563,24 +573,32 @@ function ContestBody({
         {signedOutPreview && (
           <EntryGate
             contestName={contestName}
-            slug={slug}
-            initialCode={initialCode}
             signInUrl={signedOutPreview.signInUrl}
-            signUpUrl={signedOutPreview.signUpUrl}
-            waitlistUrl={signedOutPreview.waitlistUrl}
             startBankrollLabel={fmtMoney(rules.startBankrollCents)}
+            onOpenOnboarding={() => setOnboardingOpen(true)}
           />
         )}
 
         {!signedOutPreview && !me.joined && (
-          <div className="mb-4 flex justify-center">
-            <JoinPanel
-              contestName={contestName}
-              suggested={me.suggestedName}
-              initialCode={initialCode}
-              onJoin={join}
-              note={feed.sample ? 'Sample mode: any invite code works here. The real server checks it.' : undefined}
-            />
+          <div className="mb-4">
+            <div
+              role="region"
+              aria-label="Join contest"
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3"
+              style={{ minHeight: 44, background: '#11131a', border: '1px solid #1e2230', borderRadius: 8 }}
+            >
+              <p style={{ fontSize: 13, color: '#d1d5db', margin: 0, lineHeight: 1.4 }}>
+                You&apos;re signed in. Join {contestName} with your invite code to claim your {fmtMoney(rules.startBankrollCents)} bankroll and {rules.profitBoostsPerPlayer} profit boosts.
+              </p>
+              <button
+                type="button"
+                onClick={() => setOnboardingOpen(true)}
+                className="btn-primary shrink-0 inline-flex items-center justify-center"
+                style={{ minHeight: 44, padding: '0 16px', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}
+              >
+                Join the contest
+              </button>
+            </div>
           </div>
         )}
 
@@ -791,6 +809,24 @@ function ContestBody({
           )
         })}
       </nav>
+
+      <OnboardingModal
+        open={onboardingOpen}
+        onClose={() => setOnboardingOpen(false)}
+        contestName={contestName}
+        slug={slug}
+        signInUrl={signedOutPreview?.signInUrl ?? ''}
+        signUpUrl={signedOutPreview?.signUpUrl ?? ''}
+        initialCode={initialCode}
+        signedIn={!signedOutPreview}
+        suggestedName={me.suggestedName}
+        startBankrollCents={rules.startBankrollCents}
+        profitBoostsPerPlayer={rules.profitBoostsPerPlayer}
+        onJoin={join}
+        fundedBalanceCents={balance}
+        fundedBoosts={me.boostsRemaining}
+        joined={me.joined}
+      />
 
       <AccountSheet
         open={accountOpen}
