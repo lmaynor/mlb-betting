@@ -15,12 +15,14 @@ export function JoinPanel({
   suggested,
   initialCode = '',
   note,
+  bare = false,
   onJoin,
 }: {
   contestName: string
   suggested: string
   initialCode?: string
   note?: string
+  bare?: boolean
   onJoin: (input: { inviteCode: string; displayName: string }) => Promise<JoinResult> | JoinResult
 }) {
   const [code, setCode] = useState(initialCode.toUpperCase())
@@ -61,9 +63,21 @@ export function JoinPanel({
   }
 
   return (
-    <form onSubmit={submit} aria-label={`Join ${contestName}`} style={{ width: '100%', maxWidth: 420, background: '#11131a', border: '1px solid #1e2230', borderRadius: 8, padding: 18 }}>
-      <h2 style={{ fontSize: 18, fontWeight: 700, margin: '0 0 4px' }}>Join {contestName}</h2>
-      <p style={{ fontSize: 13, color: '#9ca3af', margin: '0 0 14px' }}>Enter your invite code to unlock your starting bankroll. Play money only.</p>
+    <form
+      onSubmit={submit}
+      aria-label={`Join ${contestName}`}
+      style={
+        bare
+          ? { width: '100%' }
+          : { width: '100%', maxWidth: 420, background: '#11131a', border: '1px solid #1e2230', borderRadius: 8, padding: 18 }
+      }
+    >
+      {!bare && (
+        <>
+          <h2 style={{ fontSize: 18, fontWeight: 700, margin: '0 0 4px' }}>Join {contestName}</h2>
+          <p style={{ fontSize: 13, color: '#9ca3af', margin: '0 0 14px' }}>Enter your invite code to unlock your starting bankroll. Play money only.</p>
+        </>
+      )}
 
       <label htmlFor="join-code" style={{ fontSize: 12, color: '#7d8596', display: 'block', marginBottom: 6 }}>Invite code</label>
       <input id="join-code" value={code} onChange={e => { setCode(e.target.value.toUpperCase()); setServerError(null) }} autoComplete="off" autoCapitalize="characters" className="mono" style={FIELD} />
