@@ -3,7 +3,7 @@ export const dynamic = 'force-dynamic'
 import { ContestClient } from '@/components/contest/contest-client'
 import { FeedErrorCard } from '@/components/contest/feed-error'
 import { AUTH_DISABLED } from '@/lib/auth-mode'
-import { clerkSatelliteConfig, contestSignInHref, contestWaitlistHref } from '@/lib/clerk-config'
+import { contestSignInHref, contestWaitlistHref } from '@/lib/clerk-config'
 import { fetchFeed, fetchPublicBoard } from '@/lib/contest/backend'
 import { sampleFeed } from '@/lib/contest/fixture'
 import { contestUser, isContestAdmin } from '@/lib/contest/identity'
@@ -28,7 +28,6 @@ export default async function ContestPage({
       if (r.status !== 200) {
         return <FeedErrorCard message="The board could not be loaded right now. Check your connection and try again." />
       }
-      const sat = clerkSatelliteConfig()
       const previewFeed: ContestFeed = {
         name: r.body.name,
         sample: false,
@@ -52,8 +51,8 @@ export default async function ContestPage({
           initialCode={initialCode}
           authDisabled={AUTH_DISABLED}
           signedOutPreview={{
-            signInUrl: contestSignInHref(initialCode ? `/?code=${encodeURIComponent(initialCode)}` : '/'),
-            signUpUrl: sat.signUpUrl,
+            signInUrl: contestSignInHref(initialCode),
+            signUpUrl: contestWaitlistHref(),
             waitlistUrl: contestWaitlistHref(),
           }}
         />

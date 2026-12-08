@@ -1,6 +1,6 @@
 /**
  * Proxy from the browser to the contest API. GET .../feed returns the player's feed; POST .../place | join | rename | cashout acts for
- * them. The player is whoever Clerk says is signed in: no user id, price or clock is ever taken from the request. OFF (404) unless
+ * them. The player is whoever the bridge session names (lib/contest/identity.ts): no user id, price or clock is ever taken from the request. OFF (404) unless
  * CONTEST_ENABLED is on. A successful join also records the participant role in Clerk (lib/contest/access.ts); that is a mirror, so a
  * failure to write it is logged and never fails the join.
  */

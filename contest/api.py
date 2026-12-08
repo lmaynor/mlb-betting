@@ -2,6 +2,7 @@
 
     GET  /api/contest/<slug>/feed?name=<suggested>     the page's whole state for the signed-in player
     POST /api/contest/<slug>/place | join | rename | cashout     each returns the fresh feed
+    POST /api/contest/bridge/mint | exchange | validate | revoke  sign-in bridge codes and sessions
     POST /contest-refresh                              scheduler: fetch ESPN, update the board, grade finals (body: {slug, include?})
 
 Auth: the Next server calls these with the site API key (X-API-Key) and the Clerk user id it already verified (X-Contest-User). The
@@ -96,6 +97,53 @@ def register_contest_api(app, get_engine, auth_required, scheduler_auth_required
         if not isinstance(body, dict):
             return jsonify({"error": {"code": "BAD_REQUEST", "message": "a JSON object body is required"}}), 400
         return run(lambda: service.invite_check(engine(), slug, str(body.get("code") or "")))
+
+    # Trust rule: userId arrives in the body and is trusted ONLY because gate() has already required the site API key; no other caller can mint.
+    @bp.route("/api/contest/bridge/mint", methods=["POST"])
+    def bridge_mint_route():
+        err = gate()
+        if err:
+            return err
+        slow = public_limited("bridge_mint")
+        if slow:
+            return slow
+        body = request.get_json(silent=True)
+        if not isinstance(body, dict):
+            return jsonify({"error": {"code": "BAD_REQUEST", "message": "a JSON object body is required"}}), 400
+        return run(lambda: service.bridge_mint(engine(), body, datetime.now(timezone.utc)))
+
+    @bp.route("/api/contest/bridge/exchange", methods=["POST"])
+    def bridge_exchange_route():
+        err = gate()
+        if err:
+            return err
+        slow = public_limited("bridge_exchange")
+        if slow:
+            return slow
+        body = request.get_json(silent=True)
+        if not isinstance(body, dict):
+            return jsonify({"error": {"code": "BAD_REQUEST", "message": "a JSON object body is required"}}), 400
+        return run(lambda: service.bridge_exchange(engine(), body, datetime.now(timezone.utc)))
+
+    @bp.route("/api/contest/bridge/validate", methods=["POST"])
+    def bridge_validate_route():
+        err = gate()
+        if err:
+            return err
+        body = request.get_json(silent=True)
+        if not isinstance(body, dict):
+            return jsonify({"error": {"code": "BAD_REQUEST", "message": "a JSON object body is required"}}), 400
+        return run(lambda: service.bridge_validate(engine(), body, datetime.now(timezone.utc)))
+
+    @bp.route("/api/contest/bridge/revoke", methods=["POST"])
+    def bridge_revoke_route():
+        err = gate()
+        if err:
+            return err
+        body = request.get_json(silent=True)
+        if not isinstance(body, dict):
+            return jsonify({"error": {"code": "BAD_REQUEST", "message": "a JSON object body is required"}}), 400
+        return run(lambda: service.bridge_revoke(engine(), body, datetime.now(timezone.utc)))
 
     @bp.route("/api/contest/<slug>/feed", methods=["GET"])
     def feed_route(slug):

@@ -1,28 +1,11 @@
-import { clerkMiddleware } from '@clerk/nextjs/server'
+/**
+ * No edge auth runs on this domain; the bridge session cookie is checked server-side per request (lib/auth.ts), so
+ * middleware has nothing to gate.
+ */
 import { NextResponse } from 'next/server'
-import type { NextFetchEvent, NextRequest } from 'next/server'
-import { AUTH_DISABLED } from '@/lib/auth-mode'
-import { clerkSatelliteConfig } from '@/lib/clerk-config'
 
-export const runtime = 'nodejs'
-
-const sat = clerkSatelliteConfig()
-
-const handler = clerkMiddleware(
-  async () => NextResponse.next(),
-  sat.isSatellite
-    ? {
-        isSatellite: true,
-        domain: sat.domain,
-        signInUrl: sat.signInUrl,
-        signUpUrl: sat.signUpUrl,
-      }
-    : undefined,
-)
-
-export default function middleware(req: NextRequest, event: NextFetchEvent) {
-  if (AUTH_DISABLED) return NextResponse.next()
-  return handler(req, event)
+export default function middleware() {
+  return NextResponse.next()
 }
 
 export const config = {

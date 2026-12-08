@@ -7,7 +7,6 @@
  * 4. Organiser console link (only for organiser accounts, pointing to https://beezy.fyi/contest/admin).
  * 5. Back to beezy.fyi and Sign out.
  */
-import { useClerk } from '@clerk/nextjs'
 import { MobileBottomSheet } from '@/components/ui/mobile-sheet'
 import type { ContestRules } from '@/lib/contest/types'
 import type { JoinResult } from './join-panel'
@@ -15,13 +14,12 @@ import { NameEditor } from './name-editor'
 import { OddsFormatSegmented } from './odds-format'
 
 function SignOutRow({ onAfter }: { onAfter: () => void }) {
-  const { signOut } = useClerk()
   return (
     <button
       type="button"
       onClick={() => {
         onAfter()
-        void signOut({ redirectUrl: '/' })
+        void fetch('/api/auth/signout', { method: 'POST' }).catch(() => {}).finally(() => { window.location.href = '/' })
       }}
       className="btn-ghost"
       style={{ width: '100%', minHeight: 44, fontSize: 13, fontWeight: 600, color: '#ef4444', borderColor: '#2e3446' }}
