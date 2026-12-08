@@ -11,10 +11,10 @@ further work here; the seed never overwrites a BestBook quote, and an ESPN quote
 a real book line replacing a seed, which is the intended direction too.
 
 One line per market: the line most books post (the modal line), with the best (highest) American price across the
-books posting that line, per side. Matching is the BestBook pass's discipline: both team names must agree (either
-orientation, the token-prefix rule in contest.bestbook.names_match, which is what lets a contest "Army" join a
-ParlayAPI "Army Black Knights"), the start must sit within 90 minutes when both feeds give one, and zero or 2+
-candidates both mean no match. Orientation is the contest's own, never ParlayAPI's.
+books posting that line, per side. Matching keeps the BestBook pass's discipline (both team names, either
+orientation, the start within 90 minutes when both feeds give one, zero or 2+ candidates both mean no match,
+orientation always the contest's own) with a name rule widened for ParlayAPI's spelled-out school names; see
+names_match below.
 
 Spend: the odds call costs markets x regions = 3 credits and returns every event in the sport, so the pass fetches
 only when a write is possible (some market on some game is not already BestBook's) and the stored seed is absent
@@ -38,7 +38,6 @@ from typing import Callable
 from sqlalchemy import text
 
 from contest import store
-from contest.bestbook import names_match
 from contest.slips import Quote, parse_ts
 
 log = logging.getLogger("contest.parlayseed")
@@ -82,6 +81,41 @@ def _archive_raw(events: list[dict], now: datetime) -> None:
 
 
 # ------------------------------------------------------------------------------------------------------------ matching
+
+# ParlayAPI spells schools out ("Boise State Broncos", "Appalachian State Mountaineers") where the contest's ESPN
+# names abbreviate ("Boise St", "App State"), so the seed cannot reuse the BestBook token-prefix rule as-is. The
+# rule here: normalise both names (abbreviation expansion + a small initialism table), then require a token-prefix
+# match, or a single-token name whose token string-prefixes the other name's first token ("Pitt" / "Pittsburgh").
+# Both teams must match AND the start must sit in the 90-minute window AND the candidate must be unique, so the
+# looser name rule cannot guess: same-name schools (Miami OH / FL, Washington / Washington State) collide only
+# inside one time window, where the pair + window + uniqueness checks refuse the match instead.
+_EXPAND = {"st": "state", "univ": "university", "w": "western", "e": "eastern", "n": "northern", "s": "southern"}
+_ALIAS = {"mtsu": ("middle", "tennessee"), "fau": ("florida", "atlantic"), "uconn": ("connecticut",),
+          "jax": ("jacksonville",), "utsa": ("texas", "san", "antonio"), "uab": ("alabama", "birmingham"),
+          "smu": ("southern", "methodist"), "tcu": ("texas", "christian"), "byu": ("brigham", "young"),
+          "ucf": ("central", "florida"), "fiu": ("florida", "international"), "ecu": ("east", "carolina"),
+          "ga": ("georgia",), "c": ("central",), "unlv": ("nevada", "las", "vegas"),
+          "app": ("appalachian",)}
+
+
+def _tokens(name: str) -> list[str]:
+    raw = "".join(ch if ch.isalnum() else " " for ch in (name or "").lower()).split()
+    out: list[str] = []
+    for t in raw:
+        out.extend(_ALIAS.get(t, (_EXPAND.get(t, t),)))
+    return out
+
+
+def names_match(a: str, b: str) -> bool:
+    ta, tb = _tokens(a), _tokens(b)
+    if not ta or not tb:
+        return False
+    n = min(len(ta), len(tb))
+    if ta[:n] == tb[:n]:
+        return True
+    short, long_ = (ta, tb) if len(ta) <= len(tb) else (tb, ta)
+    return len(short) == 1 and long_[0].startswith(short[0])
+
 
 def _start(ev: dict) -> datetime | None:
     raw = ev.get("commence_time")
@@ -189,7 +223,7 @@ def _coverage(engine, contest_id: int) -> tuple[dict[tuple, str], datetime | Non
 # ------------------------------------------------------------------------------------------------------------ the pass
 
 def parlay_seed_pass(engine, contest_id: int, now: datetime, http: Callable | None = None,
-                     api_key: <redacted> = None, force: bool = False) -> dict:
+                     api_key: str | None = None, force: bool = False) -> dict:
     """One seed pass over a contest's scheduled games. Returns counts, credits used, unmatched games, markets kept
     from BestBook, and per-game errors; one broken game never stops the pass."""
     res = {"games": 0, "quotes": 0, "credits": 0, "unmatched": [], "kept_bestbook": 0, "errors": []}
@@ -253,9 +287,9 @@ def parlay_seed_pass(engine, contest_id: int, now: datetime, http: Callable | No
 
 
 def parlay_seed_refresh(engine, slug: str, now: datetime, http: Callable | None = None,
-                        api_key: <redacted> = None, force: bool = False) -> dict:
+                        api_key: str | None = None, force: bool = False) -> dict:
     """The scheduled-pass entry point, mirroring contest.bestbook.bestbook_refresh."""
     c = store.contest_by_slug(engine, slug)
     if c is None:
         raise ValueError(f"no contest {slug!r}")
-    return parlay_seed_pass(engine, c["id"], now, http=http, api_key=<redacted>, force=force)
+    return parlay_seed_pass(engine, c["id"], now, http=http, api_key=api_key, force=force)

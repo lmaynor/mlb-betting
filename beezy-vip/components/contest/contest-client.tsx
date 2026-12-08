@@ -260,7 +260,7 @@ function ContestBody({ feed: initial, slug }: { feed: ContestFeed; slug?: string
         <div role="tablist" aria-label="Contest sections" className="flex gap-1">
           {tabs.map(t => (
             <button key={t.id} role="tab" type="button" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className="contest-tab"
-              style={{ padding: '6px 12px', fontSize: 13, fontWeight: 600, borderRadius: 6, color: tab === t.id ? '#f3f4f6' : '#7d8596', background: tab === t.id ? '#1b1f2b' : 'transparent', border: `1px solid ${tab === t.id ? '#2e3446' : 'transparent'}` }}>{t.label}</button>
+              style={{ padding: '6px 12px', minHeight: 44, fontSize: 13, fontWeight: 600, borderRadius: 6, color: tab === t.id ? '#f3f4f6' : '#7d8596', background: tab === t.id ? '#1b1f2b' : 'transparent', border: `1px solid ${tab === t.id ? '#2e3446' : 'transparent'}` }}>{t.label}</button>
           ))}
         </div>
       </div>
