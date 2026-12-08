@@ -9,6 +9,7 @@ const displaySans = Space_Grotesk({ subsets: ['latin'], variable: '--font-displa
 const plexMono = IBM_Plex_Mono({ subsets: ['latin'], variable: '--font-mono', weight: ['400', '500', '600', '700'], display: 'swap' })
 import { ClerkProvider } from '@clerk/nextjs'
 import { AUTH_DISABLED } from '@/lib/auth-mode'
+import { contestEnabled } from '@/lib/contest/flag'
 import { Nav } from '@/components/layout/nav'
 import { LiveTicker } from '@/components/layout/live-ticker'
 import { TickerSlot } from '@/components/layout/ticker-slot'
@@ -69,7 +70,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <TickerSlot><LiveTicker /></TickerSlot>
           <main>{children}</main>
           <Footer />
-          <BottomNav />
+          <BottomNav contest={contestEnabled()} />
           <AnonTrafficBeacon />
         </div>
       </body>
