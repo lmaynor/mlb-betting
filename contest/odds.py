@@ -32,3 +32,13 @@ def parlay_decimal(prices: Iterable[int]) -> Decimal:
 def payout_cents(stake_cents: int, decimal_odds: Decimal) -> int:
     """Total return (stake included) for a winning bet, rounded half-up to the cent."""
     return int((Decimal(int(stake_cents)) * decimal_odds).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+
+
+def boosted_payout_cents(payout: int, stake_cents: int, boost_bp: int) -> int:
+    """Total return of a WINNING bet whose profit is boosted by `boost_bp` basis points: stake + profit x (1 + bp / 10_000),
+    the boosted profit rounded half-up once, like payout_cents. A non-positive profit or rate returns the payout unchanged."""
+    profit = int(payout) - int(stake_cents)
+    if profit <= 0 or boost_bp <= 0:
+        return int(payout)
+    boosted = (Decimal(profit) * Decimal(10_000 + int(boost_bp)) / Decimal(10_000)).quantize(Decimal(1), rounding=ROUND_HALF_UP)
+    return int(stake_cents) + int(boosted)

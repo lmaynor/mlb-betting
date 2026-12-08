@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Sequence
 
-from contest.odds import payout_cents
+from contest.odds import boosted_payout_cents, payout_cents
 from contest.rules import ContestRules
 from contest.slips import Leg, adjusted_line, win_decimal
 
@@ -33,7 +33,7 @@ class Settlement:
 
 
 def settle_bet(kind: str, stake_cents: int, graded: Sequence[tuple[Leg, str | None]], rules: ContestRules,
-               ticket_price: int | None = None) -> Settlement | None:
+               ticket_price: int | None = None, boost_bp: int = 0) -> Settlement | None:
     """Settle a bet from its legs' results, or None when it cannot be decided yet.
 
     * any loss loses the whole parlay / teaser at once, even while other legs are still open
@@ -49,9 +49,11 @@ def settle_bet(kind: str, stake_cents: int, graded: Sequence[tuple[Leg, str | No
     wins = [leg for leg, r in graded if r == "win"]
     if kind == "straight":
         if wins:
-            return Settlement("won", payout_cents(stake_cents, win_decimal("straight", wins, rules)))
+            payout = payout_cents(stake_cents, win_decimal("straight", wins, rules))
+            return Settlement("won", boosted_payout_cents(payout, stake_cents, boost_bp))
         return Settlement("void" if results[0] == "void" else "push", stake_cents)
     floor = 2 if kind == "teaser" else 1
     if len(wins) >= floor:
-        return Settlement("won", payout_cents(stake_cents, win_decimal(kind, wins, rules, ticket_price)))
+        payout = payout_cents(stake_cents, win_decimal(kind, wins, rules, ticket_price))
+        return Settlement("won", boosted_payout_cents(payout, stake_cents, boost_bp))
     return Settlement("void" if all(r == "void" for r in results) else "push", stake_cents)

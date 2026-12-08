@@ -22,7 +22,7 @@ from contest.cashout import CashoutRefused
 from contest.names import MAX_RENAMES
 from contest.rules import ContestRules
 from contest.slips import Leg, Slip, SlipError, win_decimal
-from contest.odds import payout_cents
+from contest.odds import boosted_payout_cents, payout_cents
 
 
 class RequestError(Exception):
@@ -77,6 +77,7 @@ def rules_json(r: ContestRules) -> dict:
         "altLinesEnabled": r.alt_lines_enabled, "altMarginBp": r.alt_margin_bp, "altMaxPoints": r.alt_max_points,
         "keyWeights": {str(k): v for k, v in r.key_weights().items()},
         "sgpEnabled": r.sgp_enabled, "sgpMarginBp": r.sgp_margin_bp, "sgpRhoBp": round(r.sgp_rho("spread") * 10_000), "sgpRhoMlBp": round(r.sgp_rho("ml") * 10_000),
+        "profitBoostsPerPlayer": r.profit_boosts_per_player, "profitBoostBp": r.profit_boost_bp,
         "teaser": {f"{pts:.1f}": {str(n): a for n, a in row.items()} for pts, row in r.teaser_table().items()},
     }
 
@@ -134,6 +135,13 @@ def _bet_json(b: dict, rules: ContestRules) -> dict:
         out["payoutCents"] = int(b["payout_cents"])
     if b.get("ticket_price") is not None:
         out["ticketPrice"] = int(b["ticket_price"])
+    boost_bp = int(b.get("boost_bp") or 0)
+    if boost_bp > 0:
+        out["boosted"] = True
+        out["boostBp"] = boost_bp
+        out["toWinCents"] = boosted_payout_cents(payout, int(b["stake_cents"]), boost_bp) - int(b["stake_cents"])
+        if b["payout_cents"] is not None and b["status"] in ("won", "push", "void"):
+            out["payoutCents"] = int(b["payout_cents"])   # the true paid figure, so My Bets reads what settlement paid
     return out
 
 
@@ -147,12 +155,14 @@ def feed(engine, slug: str, user_id: str, now: datetime, suggested_name: str = "
     return {
         "name": c["name"], "sample": False, "rules": rules_json(rules), "nowIso": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "me": {"joined": entry is not None, "displayName": entry["display_name"] if entry else "", "suggestedName": suggested_name,
-               "renamesLeft": max(0, MAX_RENAMES - entry["name_changes"]) if entry else MAX_RENAMES},
+               "renamesLeft": max(0, MAX_RENAMES - entry["name_changes"]) if entry else MAX_RENAMES,
+               "boostsRemaining": entry["boosts_remaining"] if entry else rules.profit_boosts_per_player},
         "balanceCents": entry["balance_cents"] if entry else 0,
         "history": store.bankroll_history(engine, cid, user_id),
         "games": games_json(engine, cid, now),
         "myBets": [_bet_json(b, rules) for b in store.bets_of(engine, cid, user_id)] if entry else [],
         "pool": [{"id": str(p["bet_id"]), "owner": p["owner"], "kind": p["kind"], "status": p["status"], "stakeCents": p["stake_cents"],
+                  "boosted": bool(p.get("boost_bp")),
                   "legs": [None if l.get("hidden") else {"gameId": l["game_id"], "market": l["market"], "side": l["side"], "line": l["line"], "price": l["price"]} for l in p["legs"]]}
                  for p in store.visible_bets(engine, cid, user_id, now) if not p["mine"]],
         "leaderboard": [{"rank": r["rank"], "name": r["display_name"], "bankrollCents": r["bankroll_cents"], "openRiskCents": r["open_risk_cents"],
@@ -281,6 +291,7 @@ def place(engine, slug: str, user_id: str, body: dict, now: datetime) -> dict:
     if not key:
         raise RequestError(400, "BAD_REQUEST", "a slip needs an idempotency key")
     kind, legs = str(body.get("kind") or ""), _legs(body)
+    boost = bool(body.get("boost"))
     try:
         stake = int(body["stakeCents"])
     except (KeyError, TypeError, ValueError) as e:
@@ -289,13 +300,16 @@ def place(engine, slug: str, user_id: str, body: dict, now: datetime) -> dict:
     # a straight on a game whose halftime window is open is a halftime bet: it stays hidden from other players until the window closes
     phase = "halftime" if c["rules"].halftime_enabled and legs and kind == "straight" and all(l.game_id in halftime.open_games(engine, c["id"]) for l in legs) else "pregame"
     if kind == "round_robin":
-        _wrap(store.place_round_robin, engine, c["id"], user_id, legs, [int(k) for k in body.get("robinSizes") or []], stake, key, now, board)
+        _wrap(store.place_round_robin, engine, c["id"], user_id, legs, [int(k) for k in body.get("robinSizes") or []], stake, key, now, board, boost=boost)
     elif kind == "straight" and len(legs) > 1:        # several straights on one slip: all or nothing is NOT promised, each is its own bet under key#n
+        if boost:
+            raise RequestError(400, "BOOST_SINGLE", "a profit boost applies to one bet at a time; place the straights one by one to boost them")
         for n, leg in enumerate(legs):
             _wrap(store.place_bet, engine, c["id"], user_id, Slip("straight", (leg,), stake, f"{key}#{n}"), now, board, phase)
     else:
         ticket = body.get("ticketPrice")
-        _wrap(store.place_bet, engine, c["id"], user_id, Slip(kind, tuple(legs), stake, key, int(ticket) if ticket is not None else None), now, board, phase)
+        _wrap(store.place_bet, engine, c["id"], user_id,
+              Slip(kind, tuple(legs), stake, key, ticket_price=int(ticket) if ticket is not None else None, boost=boost), now, board, phase)
     return feed(engine, slug, user_id, now)
 
 
