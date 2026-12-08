@@ -8,10 +8,14 @@ jest.mock('@clerk/nextjs', () => ({
   SignUp: ({
     fallbackRedirectUrl,
     forceRedirectUrl,
+    signInFallbackRedirectUrl,
+    signInForceRedirectUrl,
     signInUrl,
   }: {
     fallbackRedirectUrl?: string
     forceRedirectUrl?: string
+    signInFallbackRedirectUrl?: string
+    signInForceRedirectUrl?: string
     signInUrl?: string
   }) => (
     <div
@@ -19,6 +23,8 @@ jest.mock('@clerk/nextjs', () => ({
       data-fallback={fallbackRedirectUrl}
       data-force={forceRedirectUrl}
       data-signin={signInUrl}
+      data-signin-fallback={signInFallbackRedirectUrl}
+      data-signin-force={signInForceRedirectUrl}
     />
   ),
 }))
@@ -58,6 +64,10 @@ describe('/signup/contest', () => {
     expect(signup).toBeInTheDocument()
     expect(signup).toHaveAttribute('data-force', '/api/contest-bridge/start?code=bakla')
     expect(signup).toHaveAttribute('data-fallback', '/api/contest-bridge/start?code=bakla')
+    // OPS-140: an OAuth attempt that Clerk transfers to sign-in (existing account) follows the signIn* pair;
+    // both must carry the bridge start or the return falls through to the instance home URL.
+    expect(signup).toHaveAttribute('data-signin-force', '/api/contest-bridge/start?code=bakla')
+    expect(signup).toHaveAttribute('data-signin-fallback', '/api/contest-bridge/start?code=bakla')
     expect(screen.queryByLabelText('Email address')).not.toBeInTheDocument()
     expect(screen.getByText('Your invite code unlocks your $5,000 contest entry.')).toBeInTheDocument()
     expect(screen.queryByText(/unlocks account creation/)).not.toBeInTheDocument()
