@@ -116,18 +116,18 @@ export function slipIssue(s: SlipState, stake: number, balance: number, rules: C
   const atTheBreak = s.picks.filter(p => halftimeGames.has(p.gameId))
   if (atTheBreak.length > 0) {
     if (s.kind !== 'straight') return 'Halftime bets are straights only'
-    if (stake > rules.minStakeCents && stake * 10_000 > balance * rules.halftimeMaxStakeBp) return `A halftime bet is at most ${rules.halftimeMaxStakeBp / 100}% of your bankroll`
+    if (stake > rules.minStakeCents && stake * 10_000 > balance * rules.halftimeMaxStakeBp) return `Halftime max is ${rules.halftimeMaxStakeBp / 100}% of your bankroll`
   }
   if (s.kind === 'straight') return perBet(stake * n)
   if (s.kind === 'sgp') {
     if (!rules.sgpEnabled) return 'Same-game parlays are off'
     if (games.size !== 1) return 'Both legs must be on one game'
-    if (n < 2) return 'Add the total, or a spread or moneyline, from the same game'
+    if (n < 2) return 'Add a spread, moneyline, or total from the same game'
     if (!sgpPairOk(s.picks)) return 'Pair a spread or moneyline with the total'
     if (sgpPrice(s.picks, game, rules) == null) return 'This pair cannot be priced right now'
     return perBet(stake)
   }
-  if (games.size !== n) return 'One leg per game: remove the duplicate game'
+  if (games.size !== n) return 'One leg per game'
   if (s.kind === 'parlay') {
     if (n < rules.parlayMinLegs) return `Parlays need ${rules.parlayMinLegs}+ legs`
     if (n > rules.parlayMaxLegs) return `Parlays allow at most ${rules.parlayMaxLegs} legs`
@@ -142,11 +142,11 @@ export function slipIssue(s: SlipState, stake: number, balance: number, rules: C
   }
   if (n < rules.roundRobinMinPicks) return `Round robins need ${rules.roundRobinMinPicks}+ picks`
   if (n > rules.roundRobinMaxPicks) return `Round robins allow at most ${rules.roundRobinMaxPicks} picks`
-  if (s.robinSizes.length === 0) return 'Choose a size (by 2s, by 3s ...)'
-  if (s.robinSizes.some(k => k < 2 || k > Math.min(n, rules.roundRobinMaxPicks))) return 'Pick sizes the number of picks allows'
+  if (s.robinSizes.length === 0) return 'Choose a parlay size'
+  if (s.robinSizes.some(k => k < 2 || k > Math.min(n, rules.roundRobinMaxPicks))) return 'Pick sizes that fit your pick count'
   const count = robinCount(n, s.robinSizes)
   if (count > rules.roundRobinMaxParlays) return `${count} parlays is over the limit of ${rules.roundRobinMaxParlays}`
   if (stake < rules.roundRobinMinUnitCents) return perBet(stake * count, rules.roundRobinMinUnitCents, count)       // the per-parlay minimum is the more specific message
-  if (stake * count < rules.minStakeCents) return `A round robin risks at least ${usd(rules.minStakeCents)} in all`
+  if (stake * count < rules.minStakeCents) return `Round robin total risk must be at least ${usd(rules.minStakeCents)}`
   return perBet(stake * count, rules.roundRobinMinUnitCents, count)
 }

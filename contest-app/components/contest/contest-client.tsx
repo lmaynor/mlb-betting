@@ -222,7 +222,7 @@ function ContestBody({
         if (r.ok) { applyFeed(r.json as ContestFeed); return null }
         const e = errorOf(r.json)
         await refresh()
-        if (e.code === 'VALUE_CHANGED') return `The cash-out value moved to ${fmtMoney(Number(e.detail?.cents ?? 0))}. Review it and try again.`
+        if (e.code === 'VALUE_CHANGED') return `Cash-out value moved to ${fmtMoney(Number(e.detail?.cents ?? 0))}. Review and try again.`
         return e.message || 'That bet cannot be cashed out right now.'
       })()
     }
@@ -285,19 +285,19 @@ function ContestBody({
         setTimeout(() => setPlaceLocked(false), 800)
         setNotice(
           prev
-            ? `Line moved from ${fmtAmerican(prev.price)} to ${fmtAmerican(nextPrice)}. Review the updated payout and place again.`
-            : 'A price moved. The slip now shows the current price. Review it and place again.',
+            ? `Price moved from ${fmtAmerican(prev.price)} to ${fmtAmerican(nextPrice)}. Review the payout and place again.`
+            : 'Price moved. Slip updated. Review and place again.',
         )
         attempt.current = null
       } else if (e.code === 'PRICE_CHANGED') {
         setPlaceLocked(true)
         setTimeout(() => setPlaceLocked(false), 800)
-        setNotice('A price moved. The slip now shows the current price. Review it and place again.')
+        setNotice('Price moved. Slip updated. Review and place again.')
         attempt.current = null
       } else if (e.code === 'QUOTE_STALE' || e.code === 'NO_QUOTE' || e.code === 'GAME_CLOSED') {
-        setNotice(e.code === 'GAME_CLOSED' ? 'Betting on one of those games has closed.' : 'Those prices are out of date. The board has been refreshed.')
+        setNotice(e.code === 'GAME_CLOSED' ? 'Betting closed on one of those games.' : 'Prices are out of date. Board refreshed.')
       } else {
-        setNotice(e.message || 'The bet was not placed.')
+        setNotice(e.message || 'Bet not placed.')
       }
       await refresh()
     }
@@ -346,7 +346,7 @@ function ContestBody({
     const v = validateName(input.displayName)
     if (!v.ok) return { ok: false, message: v.message }
     if (live) return call('join', { inviteCode: input.inviteCode, displayName: v.name }).then(r => { if (r.ok) { applyFeed(r.json as ContestFeed); return { ok: true } as const } return { ok: false, message: errorOf(r.json).message || 'Could not join.' } as const })
-    if (taken(v.key)) return { ok: false, message: 'That name is taken in this contest.' }
+    if (taken(v.key)) return { ok: false, message: 'That name is already taken.' }
     setMe(m => ({ ...m, joined: true, displayName: v.name, renamesLeft: MAX_RENAMES }))
     return { ok: true }
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -356,7 +356,7 @@ function ContestBody({
     const v = validateName(next)
     if (!v.ok) return { ok: false, message: v.message }
     if (live) return call('rename', { displayName: v.name }).then(r => { if (r.ok) { applyFeed(r.json as ContestFeed); return { ok: true } as const } return { ok: false, message: errorOf(r.json).message || 'Could not rename.' } as const })
-    if (taken(v.key)) return { ok: false, message: 'That name is taken in this contest.' }
+    if (taken(v.key)) return { ok: false, message: 'That name is already taken.' }
     const changed = v.key !== nameKey(me.displayName)
     if (changed && me.renamesLeft <= 0) return { ok: false, message: `A name can be changed ${MAX_RENAMES} times.` }
     setMe(m => ({ ...m, displayName: v.name, renamesLeft: changed ? m.renamesLeft - 1 : m.renamesLeft }))
@@ -588,7 +588,7 @@ function ContestBody({
               style={{ minHeight: 44, background: '#11131a', border: '1px solid #1e2230', borderRadius: 8 }}
             >
               <p style={{ fontSize: 13, color: '#d1d5db', margin: 0, lineHeight: 1.4 }}>
-                You&apos;re signed in. Join {contestName} with your invite code to claim your {fmtMoney(rules.startBankrollCents)} bankroll and {rules.profitBoostsPerPlayer} profit boosts.
+                Signed in. Join {contestName} with an invite code for {fmtMoney(rules.startBankrollCents)} and {rules.profitBoostsPerPlayer} profit boosts.
               </p>
               <button
                 type="button"
@@ -596,7 +596,7 @@ function ContestBody({
                 className="btn-primary shrink-0 inline-flex items-center justify-center"
                 style={{ minHeight: 44, padding: '0 16px', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}
               >
-                Join the contest
+                Join contest
               </button>
             </div>
           </div>
@@ -614,7 +614,7 @@ function ContestBody({
                     style={{ minHeight: 44, background: '#11131a', border: '1px solid #1e2230', borderRadius: 8 }}
                   >
                     <p style={{ fontSize: 13, color: '#d1d5db', margin: 0, lineHeight: 1.4 }}>
-                      You&apos;re in with {fmtMoney(rules.startBankrollCents)}. Tap any price to build your first slip &mdash; picks stay hidden until kickoff.
+                      You&apos;re in with {fmtMoney(rules.startBankrollCents)}. Tap any price to build a slip. Picks stay hidden until kickoff.
                     </p>
                     <button
                       type="button"
@@ -658,7 +658,7 @@ function ContestBody({
                     role="status"
                     style={{ background: '#11131a', border: '1px solid #1e2230', borderRadius: 8, padding: '10px 14px', marginBottom: 12, fontSize: 13, color: '#9ca3af' }}
                   >
-                    No games are open right now. Next kickoff: <span className="mono" style={{ color: '#f3f4f6' }}>{formatDayTimeET(nextScheduled.commence)} ET</span>.
+                    No open games right now. Next kickoff: <span className="mono" style={{ color: '#f3f4f6' }}>{formatDayTimeET(nextScheduled.commence)} ET</span>.
                   </div>
                 )}
 
@@ -669,7 +669,7 @@ function ContestBody({
                   >
                     <h2 style={{ fontSize: 16, fontWeight: 700, margin: '0 0 6px' }}>Lines post ahead of Dec 12</h2>
                     <p style={{ fontSize: 13, color: '#9ca3af', margin: 0, lineHeight: 1.5 }}>
-                      Your {fmtMoney(rules.startBankrollCents)} starting bankroll is ready. Set your display name or odds format in Account &amp; Rules while waiting for the first slate.
+                      Your {fmtMoney(rules.startBankrollCents)} bankroll is ready. You can set your display name or odds format in Account &amp; Rules.
                     </p>
                     <p style={{ fontSize: 12, color: '#9ca3af', margin: '8px 0 0', lineHeight: 1.5 }}>
                       Play money only. Nothing is wagered. If gambling is a problem for you or someone you know, call 1-800-GAMBLER.

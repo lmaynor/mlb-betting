@@ -122,7 +122,7 @@ export function SlipPanel({
 
   const sgpEligible = isSameGamePair && rules.sgpEnabled && sgpPairOk(slip.picks)
   const sgpDisabledReason = !sgpEligible
-    ? (distinctGames !== 1 ? 'SGPs require 2 legs from the same game.' : 'SGP requires a spread or moneyline paired with the total.')
+    ? (distinctGames !== 1 ? 'SGP needs 2 legs from the same game.' : 'SGP pairs a spread or moneyline with a total.')
     : null
 
   const teaserPts = teaserPointOptions(rules)
@@ -130,15 +130,15 @@ export function SlipPanel({
     slip.picks.some(p => p.market === 'ml')
       ? 'Teasers are spreads and totals only.'
       : n < rules.teaserMinLegs || n > rules.teaserMaxLegs || teaserPts.length === 0
-        ? `Teasers require ${rules.teaserMinLegs} to ${rules.teaserMaxLegs} legs.`
+        ? `Teasers need ${rules.teaserMinLegs} to ${rules.teaserMaxLegs} legs.`
         : null
   const robinDisabledReason =
     distinctGames < n
-      ? 'Round robins require picks from different games.'
+      ? 'Round robins need picks from different games.'
       : n < rules.roundRobinMinPicks
         ? `Round robins need ${rules.roundRobinMinPicks}+ picks.`
         : n > rules.roundRobinMaxPicks
-          ? `Round robins allow at most ${rules.roundRobinMaxPicks} picks.`
+          ? `Round robins max out at ${rules.roundRobinMaxPicks} picks.`
           : null
 
   const issue =
@@ -256,7 +256,7 @@ export function SlipPanel({
 
       {n === 0 ? (
         <p style={{ padding: '24px 14px', fontSize: 13, color: '#7d8596', margin: 0, textAlign: 'center' }}>
-          Select a price on the board to start a slip.
+          Tap any price on the board to start a slip.
         </p>
       ) : (
         <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
@@ -363,7 +363,7 @@ export function SlipPanel({
                     <b data-testid="sgp-price">{sgpPrice(slip.picks, byId.get(slip.picks[0].gameId), rules) == null ? '--' : fmtPrice(sgpPrice(slip.picks, byId.get(slip.picks[0].gameId), rules))}</b>
                   </div>
                   <p style={{ fontSize: 12, color: '#7d8596', margin: '6px 0 0' }}>
-                    Priced as a pair, not the product of the two lines. Main lines only. Not offered for cash out.
+                    Priced as a pair on main lines only. No cash out.
                   </p>
                 </div>
               )}
@@ -399,7 +399,7 @@ export function SlipPanel({
                     </span>
                   </div>
                   <p style={{ fontSize: 12, color: '#7d8596', margin: '6px 0 0' }}>
-                    Points move every leg in your favor and all legs must hit.
+                    Moves every leg in your favor. All legs must hit.
                   </p>
                 </div>
               )}
@@ -444,7 +444,7 @@ export function SlipPanel({
                     </p>
                   )}
                   <p style={{ fontSize: 12, color: '#7d8596', margin: '6px 0 0', lineHeight: 1.4 }}>
-                    Your picks split into smaller parlays so one loss does not void the whole ticket. Stake applies per parlay.
+                    Splits your picks into smaller parlays so one loss doesn&apos;t void the ticket. Stake is per parlay.
                   </p>
                 </div>
               )}
@@ -560,7 +560,7 @@ export function SlipPanel({
             {busy ? 'Placing' : ready ? `Place Bet \u00b7 ${fmtMoney(preview!.riskCents)}` : 'Place Bet'}
           </button>
           <p role="status" className="mono" style={{ fontSize: 12, color: notice || !ready ? '#facc15' : '#7d8596', margin: '8px 0 0', minHeight: 16 }}>
-            {notice ?? (ready ? 'Picks stay hidden from others until kickoff.' : issue)}
+            {notice ?? (ready ? 'Picks stay hidden until kickoff.' : issue)}
           </p>
         </div>
       )}

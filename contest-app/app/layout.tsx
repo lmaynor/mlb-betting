@@ -16,8 +16,8 @@ export const viewport = {
 
 export const metadata: Metadata = {
   title: {
-    default: 'Bankroll Challenge — contest.beezy.fyi',
-    template: '%s — contest.beezy.fyi',
+    default: 'Bankroll Challenge | contest.beezy.fyi',
+    template: '%s | contest.beezy.fyi',
   },
   description: 'A play-money betting contest: straights, parlays, teasers, round robins and same-game parlays, picks hidden until kickoff.',
   robots: { index: false, follow: false },

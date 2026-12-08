@@ -102,7 +102,7 @@ export function OnboardingModal({
           return
         }
         if (!json.valid) {
-          setError('Invite code is invalid or already used up.')
+          setError("That invite code didn't work. Check for typos or try another.")
           setValidatedCode(null)
           setBusy(false)
           return
@@ -176,7 +176,7 @@ export function OnboardingModal({
       {currentStep === 1 && (
         <div>
           <p style={{ fontSize: 13, color: '#9ca3af', margin: '0 0 12px' }}>
-            This contest is invite-only. Enter your invite code to get started.
+            This contest is invite-only. Enter your invite code.
           </p>
           <form onSubmit={handleCodeSubmit} className="flex flex-col sm:flex-row sm:items-center gap-2">
             <label htmlFor="onboarding-invite-code" className="sr-only">
@@ -246,7 +246,7 @@ export function OnboardingModal({
             </span>
           </div>
           <p style={{ fontSize: 13, color: '#d1d5db', margin: '0 0 14px' }}>
-            Your invite code unlocks your {figures.bankrollLabel} contest entry.
+            Create an account or sign in for your {figures.bankrollLabel} entry.
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <a
@@ -265,7 +265,7 @@ export function OnboardingModal({
             </a>
           </div>
           <p style={{ fontSize: 12, color: '#7d8596', margin: '12px 0 0' }}>
-            Already have an account? Use Sign In with Code so your invite comes with you.
+            Already have an account? Sign in with code to keep your invite.
           </p>
         </div>
       )}
@@ -273,7 +273,7 @@ export function OnboardingModal({
       {currentStep === 3 && !completed && onJoin && (
         <div>
           <p style={{ fontSize: 13, color: '#9ca3af', margin: '0 0 14px' }}>
-            Pick the name other players will see, then claim your seat.
+            Pick a display name to claim your seat.
           </p>
           <JoinPanel
             bare
@@ -321,7 +321,7 @@ export function OnboardingModal({
             Start betting
           </button>
           <p style={{ fontSize: 12, color: '#7d8596', margin: '10px 0 0', textAlign: 'center' }}>
-            Play money only. Your picks stay hidden until kickoff.
+            Play money only. Picks stay hidden until kickoff.
           </p>
         </div>
       )}

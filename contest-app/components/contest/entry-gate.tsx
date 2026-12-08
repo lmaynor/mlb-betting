@@ -28,7 +28,7 @@ export function EntryGate({
             {contestName} is invite-only.
           </p>
           <p style={{ fontSize: 12, color: '#9ca3af', margin: 0 }}>
-            Preview the board and standings below, or enter your invite code to unlock your {startBankrollLabel} contest entry.
+            Browse the board and standings below, or use your invite code for a {startBankrollLabel} contest entry.
           </p>
         </div>
 
