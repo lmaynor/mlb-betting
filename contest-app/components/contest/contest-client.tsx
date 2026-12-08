@@ -4,6 +4,7 @@
  * - 48px scrolling header: <- beezy, 18px Space Grotesk title, hairline + 12px mono season span, right-side Account & Rules trigger.
  * - >= 1024px top sub-nav under the header; < 1024px 56px bottom tab bar (Board, My Bets + open count, Pool, Standings; exactly four tabs).
  * - Sticky 44px standing strip on Board and My Bets only: Available, At Risk, Bankroll + signed delta.
+ * - Header also carries an always-visible Available balance chip for joined members on every tab (OPS-116, owner override of the ruling's strip-only placement).
  * - Floating 48px Bet Slip pill on < 1024px opening a 92dvh bottom sheet; persistent 360px right rail on >= 1024px.
  * - Lifecycle & error states: pre-slate, between-days, post-final archive, background-pull failure strip, starter banner, eliminated.
  */
@@ -438,25 +439,47 @@ function ContestBody({
           {feed.sample && <span className="mono flex-none" style={{ fontSize: 11, color: '#facc15' }}>SAMPLE</span>}
         </div>
         {me.joined && (
-          <button
-            type="button"
-            onClick={() => setAccountOpen(true)}
-            className="contest-chip shrink-0"
-            aria-label="Account and Rules"
-            style={{
-              minHeight: 36,
-              maxWidth: 150,
-              padding: '0 10px',
-              borderRadius: 6,
-              border: '1px solid #1e2230',
-              background: '#11131a',
-              color: '#f3f4f6',
-              fontSize: 14,
-              fontWeight: 600,
-            }}
-          >
-            <span className="block truncate">{me.displayName}</span>
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setAccountOpen(true)}
+              className="contest-chip mono"
+              aria-label={`Available balance ${fmtMoney(balance)}`}
+              style={{
+                minHeight: 36,
+                padding: '0 10px',
+                borderRadius: 6,
+                border: '1px solid #1e2230',
+                background: '#11131a',
+                color: '#f3f4f6',
+                fontSize: 13,
+                fontWeight: 600,
+                flexShrink: 0,
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {fmtMoney(balance)}
+            </button>
+            <button
+              type="button"
+              onClick={() => setAccountOpen(true)}
+              className="contest-chip shrink-0"
+              aria-label="Account and Rules"
+              style={{
+                minHeight: 36,
+                maxWidth: 120,
+                padding: '0 10px',
+                borderRadius: 6,
+                border: '1px solid #1e2230',
+                background: '#11131a',
+                color: '#f3f4f6',
+                fontSize: 14,
+                fontWeight: 600,
+              }}
+            >
+              <span className="block truncate">{me.displayName}</span>
+            </button>
+          </div>
         )}
       </header>
 
@@ -621,6 +644,9 @@ function ContestBody({
                     <h2 style={{ fontSize: 16, fontWeight: 700, margin: '0 0 6px' }}>Lines post ahead of Dec 12</h2>
                     <p style={{ fontSize: 13, color: '#9ca3af', margin: 0, lineHeight: 1.5 }}>
                       Your {fmtMoney(rules.startBankrollCents)} starting bankroll is ready. Set your display name or odds format in Account &amp; Rules while waiting for the first slate.
+                    </p>
+                    <p style={{ fontSize: 12, color: '#9ca3af', margin: '8px 0 0', lineHeight: 1.5 }}>
+                      Play money only. Nothing is wagered. If gambling is a problem for you or someone you know, call 1-800-GAMBLER.
                     </p>
                   </section>
                 ) : (
