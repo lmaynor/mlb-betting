@@ -1,8 +1,8 @@
 /**
  * Who is signed in on contest.beezy.fyi: the holder of the bridge session cookie. The session is issued by the contest
- * backend when this app exchanges the one-time code beezy.fyi minted for its verified Clerk user (app/auth/callback), and it
- * is validated against that backend on every read: 60-day sliding expiry, revocable, the raw token never stored server-side
- * (only its hash is). Clerk does not run on this domain at all.
+ * backend when this app exchanges a one-time bridge code in app/auth/callback, which it mints after verifying the
+ * Clerk-issued id_token from the OIDC crossing, and it is validated against that backend on every read: 60-day sliding
+ * expiry, revocable, the raw token never stored server-side (only its hash is). Clerk does not run on this domain at all.
  */
 import { cookies } from 'next/headers'
 import { AUTH_DISABLED } from './auth-mode'
