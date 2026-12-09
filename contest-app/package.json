@@ -11,6 +11,7 @@
     "test:cashout": "tsc lib/contest/cashout.ts lib/contest/cashout.test.ts --outDir .test-build --module commonjs --target es2022 --strict --skipLibCheck && node --test .test-build/cashout.test.js ; STATUS=$?; rm -rf .test-build; exit $STATUS",
     "test:links": "tsc lib/clerk-config.ts lib/contest/links.test.ts --outDir .test-build --module commonjs --target es2022 --skipLibCheck && node --test .test-build/contest/links.test.js ; STATUS=$?; rm -rf .test-build; exit $STATUS",
     "test:onboarding": "tsc lib/contest/onboarding.ts lib/contest/odds.ts lib/contest/onboarding.test.ts --outDir .test-build --module commonjs --target es2022 --skipLibCheck && node --test .test-build/onboarding.test.js ; STATUS=$?; rm -rf .test-build; exit $STATUS",
+    "test:roles": "tsc lib/contest/roles.ts lib/contest/roles.test.ts --outDir .test-build --module commonjs --target es2022 --strict --skipLibCheck && node --test .test-build/roles.test.js ; STATUS=$?; rm -rf .test-build; exit $STATUS",
     "test:oidc": "tsc lib/contest/oidc.ts lib/contest/oidc.test.ts --outDir .test-build --module commonjs --target es2022 --skipLibCheck && node --test .test-build/oidc.test.js ; STATUS=$?; rm -rf .test-build; exit $STATUS"
   },
   "dependencies": {

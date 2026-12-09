@@ -6,6 +6,7 @@
  *
  * TEMPORARY telemetry: stays until the phone verification matrix for the OIDC crossing completes.
  */
+import { clerkClient } from '@clerk/nextjs/server'
 import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
 import { SESSION_COOKIE, SESSION_MAX_AGE } from '@/lib/auth'
@@ -17,6 +18,7 @@ import {
   oauthClientId,
   verifyIdToken,
 } from '@/lib/contest/oidc'
+import { lookupContestRoles } from '@/lib/contest/roles'
 
 export const dynamic = 'force-dynamic'
 
@@ -39,6 +41,7 @@ export async function GET(req: Request) {
   let stateOk = false
   let clerkExchangeOk = false
   let idTokenOk = false
+  let rolesOk: boolean | null = null
   let bridgeExchangeStatus: number | null = null
   let token: string | null = null
 
@@ -54,10 +57,12 @@ export async function GET(req: Request) {
     idTokenOk = Boolean(identity)
 
     if (identity) {
+      const lookup = await lookupContestRoles(() => clerkClient(), identity.userId)
+      rolesOk = lookup.ok
       const mint = await mintBridgeCode(identity.userId, {
         suggestedName: identity.suggestedName,
         emailVerified: identity.emailVerified,
-        roles: {},
+        roles: lookup.roles,
       }).catch(() => null)
       const bridgeCode =
         mint && mint.status === 200 && typeof mint.body?.code === 'string' && mint.body.code
@@ -80,6 +85,7 @@ export async function GET(req: Request) {
       state_ok: stateOk,
       clerk_exchange_ok: clerkExchangeOk,
       id_token_ok: idTokenOk,
+      roles_ok: rolesOk,
       bridge_exchange_status: bridgeExchangeStatus,
       elapsed_ms: Date.now() - startedAt,
     }))
