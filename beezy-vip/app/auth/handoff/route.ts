@@ -84,7 +84,7 @@ export async function GET(req: NextRequest) {
   })
   const publishableKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY?.trim()
   if (publishableKey) {
-    return new NextResponse(handoffShellHtml(publishableKey), {
+    return new NextResponse(handoffShellHtml(publishableKey, intent?.triedAuth ?? false), {
       status: 200,
       headers: {
         'Content-Type': 'text/html; charset=utf-8',

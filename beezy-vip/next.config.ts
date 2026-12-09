@@ -27,9 +27,10 @@ const nextConfig: NextConfig = {
         headers: [
           // clerk.beezy.fyi is the production Clerk instance's custom domain and must stay in script-src or the sign-in/sign-up forms render blank.
           // challenges.cloudflare.com is Cloudflare Turnstile, Clerk's bot protection: Clerk documents it as required in script-src, frame-src and connect-src or the sign-up captcha fails and the form spins forever.
+          // cdn.protect.clerk.com serves Clerk Protect modules that ClerkJS waits on during load; without it in script-src and connect-src the handoff shell stalls and sign-in times out (OPS-148).
           {
             key: "Content-Security-Policy",
-            value: "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://clerk.com https://*.clerk.accounts.dev https://clerk.beezy.fyi https://challenges.cloudflare.com; frame-src 'self' https://challenges.cloudflare.com; connect-src 'self' https://clerk.beezy.fyi https://challenges.cloudflare.com;",
+            value: "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://clerk.com https://*.clerk.accounts.dev https://clerk.beezy.fyi https://challenges.cloudflare.com https://cdn.protect.clerk.com; frame-src 'self' https://challenges.cloudflare.com; connect-src 'self' https://clerk.beezy.fyi https://challenges.cloudflare.com https://cdn.protect.clerk.com;",
           },
           { key: "X-Frame-Options", value: "DENY" },
           { key: "X-Content-Type-Options", value: "nosniff" },

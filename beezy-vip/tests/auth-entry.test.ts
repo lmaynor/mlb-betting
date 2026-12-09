@@ -178,6 +178,35 @@ describe('GET /auth/handoff', () => {
     expect(html).toContain('Connecting your Beezy account...')
     expect(html).toContain('https://clerk.beezy.fyi/npm/@clerk/clerk-js@6/dist/clerk.browser.js')
     expect(html).toContain('pk_test_handoff_key')
+    expect(html).toContain('TRIED_AUTH = false')
+
+    const scriptMatch = /<script>([\s\S]*?)<\/script>/.exec(html)
+    expect(scriptMatch).toBeTruthy()
+    expect(scriptMatch![1]).not.toContain('`')
+    expect(scriptMatch![1]).not.toContain('${')
+  })
+
+  it('injects TRIED_AUTH = true into the handoff shell when signed intent has triedAuth true', async () => {
+    authMock.mockResolvedValue({ userId: null })
+    process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY = 'pk_test_handoff_key'
+    const signed = signIntent({
+      target: 'contest',
+      mode: 'signin',
+      state: 'nonce-tried-auth',
+      triedAuth: true,
+      exp: Math.floor(Date.now() / 1000) + 900,
+    })!
+
+    const res = await handoffGet(
+      makeReq('/auth/handoff', { [INTENT_COOKIE_NAME]: signed }),
+    )
+    expect(res.status).toBe(200)
+    expect(res.headers.get('content-type')).toContain('text/html')
+
+    const html = await res.text()
+    expect(html).toContain('TRIED_AUTH = true')
+    expect(html).toContain('https://clerk.beezy.fyi/npm/@clerk/clerk-js@6/dist/clerk.browser.js')
+    expect(html).toContain('pk_test_handoff_key')
 
     const scriptMatch = /<script>([\s\S]*?)<\/script>/.exec(html)
     expect(scriptMatch).toBeTruthy()
