@@ -37,8 +37,8 @@ export const checkInviteCode = (slug: string, code: string) =>
 
 export interface BridgeSessionBody { userId: string; suggestedName: string; emailVerified: boolean; roles: Record<string, string> }
 
-export const exchangeBridgeCode = (code: string) =>
-  call<BridgeSessionBody & { token: string }>('/api/contest/bridge/exchange', '', { method: 'POST', body: { code } })
+export const exchangeBridgeCode = (code: string, nonce?: string) =>
+  call<BridgeSessionBody & { token: string }>('/api/contest/bridge/exchange', '', { method: 'POST', body: { code, ...(nonce ? { nonce } : {}) } })
 
 export const validateBridgeSession = (token: string) =>
   call<BridgeSessionBody>('/api/contest/bridge/validate', '', { method: 'POST', body: { token } })

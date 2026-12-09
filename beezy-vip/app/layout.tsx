@@ -17,6 +17,7 @@ import { BottomNav } from '@/components/layout/bottom-nav'
 import { SectionTabs } from '@/components/layout/section-tabs'
 import { AnonTrafficBeacon } from '@/components/anon-traffic-beacon'
 import { Suspense } from 'react'
+import { cookies } from 'next/headers'
 import { jsonLdString, ORGANIZATION_LD, WEBSITE_LD } from '@/lib/seo'
 
 export const viewport = {
@@ -54,7 +55,10 @@ export const metadata: Metadata = {
   },
 }
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const clientUat = AUTH_DISABLED ? undefined : (await cookies()).get('__client_uat')?.value
+  const likelySignedIn = Boolean(clientUat && clientUat !== '0')
+
   const shell = (
     <html lang="en" className={`dark ${uiSans.variable} ${displaySans.variable} ${plexMono.variable}`}>
       <body>
@@ -63,12 +67,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {/* Pinned chrome is exactly two rows (lib/ia.ts chrome budget): the product bar, then the section tab strip.
               The LiveTicker is not chrome: it renders as a non-sticky strip inside Home and Scanner page bodies. */}
           <div className="site-chrome">
-            <Nav authDisabled={AUTH_DISABLED} />
+            <Nav authDisabled={AUTH_DISABLED} likelySignedIn={likelySignedIn} />
             <Suspense fallback={null}><SectionTabs /></Suspense>
           </div>
           <TickerSlot><LiveTicker /></TickerSlot>
           <main>{children}</main>
-          <Footer authDisabled={AUTH_DISABLED} />
+          <Footer authDisabled={AUTH_DISABLED} likelySignedIn={likelySignedIn} />
           <BottomNav />
           <AnonTrafficBeacon />
         </div>

@@ -27,6 +27,7 @@ import { type JoinResult } from './join-panel'
 import { Leaderboard } from './leaderboard'
 import { OddsFormatProvider } from './odds-format'
 import { OnboardingModal } from './onboarding-modal'
+import { AuthRetryBanner, SessionEndedBanner } from './session-ended-banner'
 import { SlipPanel } from './slip-panel'
 
 type Tab = 'board' | 'bets' | 'pool' | 'leaders'
@@ -60,6 +61,8 @@ export function ContestClient(props: {
   initialCode?: string
   isAdmin?: boolean
   authDisabled?: boolean
+  sessionEnded?: boolean
+  authError?: 'retry'
   signedOutPreview?: { signInUrl: string; signUpUrl: string; waitlistUrl: string }
 }) {
   return <OddsFormatProvider><ContestBody {...props} /></OddsFormatProvider>
@@ -70,6 +73,8 @@ function ContestBody({
   slug,
   initialCode = '',
   authDisabled = false,
+  sessionEnded = false,
+  authError,
   signedOutPreview,
 }: {
   feed: ContestFeed
@@ -77,6 +82,8 @@ function ContestBody({
   initialCode?: string
   isAdmin?: boolean
   authDisabled?: boolean
+  sessionEnded?: boolean
+  authError?: 'retry'
   signedOutPreview?: { signInUrl: string; signUpUrl: string; waitlistUrl: string }
 }) {
   const live = !initial.sample && !!slug && !signedOutPreview
@@ -569,6 +576,9 @@ function ContestBody({
             Unable to load current lines. Retrying automatically.
           </div>
         )}
+
+        {signedOutPreview && sessionEnded && <SessionEndedBanner inviteCode={initialCode} />}
+        {authError === 'retry' && <AuthRetryBanner inviteCode={initialCode} />}
 
         {signedOutPreview && (
           <EntryGate

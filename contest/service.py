@@ -12,6 +12,7 @@ Two rules this file exists to keep:
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -208,6 +209,7 @@ def invite_check(engine, slug: str, code: str) -> dict:
 # ------------------------------------------------------------------------------------------------------------ bridge
 
 _BRIDGE_ROLES = {"participant", "admin"}
+_NONCE_HASH_RE = re.compile(r"[0-9a-f]{64}")
 
 
 def _bridge_profile(body: dict) -> dict:
@@ -238,7 +240,11 @@ def bridge_mint(engine, body: dict, now: datetime) -> dict:
     user_id = str(body.get("userId") or "").strip()
     if not user_id:
         raise RequestError(400, "BAD_REQUEST", "userId is required")
-    code = bridge_mod.mint_code(engine, user_id, _bridge_profile(body), now)
+    nonce_hash = body.get("nonceHash")
+    if nonce_hash is not None:
+        if not isinstance(nonce_hash, str) or not _NONCE_HASH_RE.fullmatch(nonce_hash):
+            raise RequestError(400, "BAD_REQUEST", "nonceHash must be a 64-char lowercase hex string")
+    code = bridge_mod.mint_code(engine, user_id, _bridge_profile(body), now, nonce_hash=nonce_hash)
     return {"code": code, "expiresIn": bridge_mod.CODE_TTL_SECONDS}
 
 
@@ -247,7 +253,10 @@ def bridge_exchange(engine, body: dict, now: datetime) -> dict:
     code = str(body.get("code") or "").strip()
     if not code:
         raise RequestError(400, "BAD_REQUEST", "code is required")
-    got = bridge_mod.exchange_code(engine, code, now)
+    nonce = body.get("nonce")
+    if nonce is not None and not isinstance(nonce, str):
+        raise RequestError(400, "BAD_REQUEST", "nonce must be a string")
+    got = bridge_mod.exchange_code(engine, code, now, nonce=nonce)
     if got is None:
         raise RequestError(401, "BRIDGE_CODE_INVALID", "that sign-in link has expired; start again from beezy.fyi")
     token, user_id, profile = got
@@ -271,7 +280,15 @@ def bridge_revoke(engine, body: dict, now: datetime) -> dict:
     token = str(body.get("token") or "").strip()
     if not token:
         raise RequestError(400, "BAD_REQUEST", "token is required")
-    return {"revoked": bridge_mod.revoke_session(engine, token)}
+    return {"revoked": bridge_mod.revoke_session(engine, token, now)}
+
+
+def bridge_revoke_user(engine, body: dict, now: datetime) -> dict:
+    """Revoke all active bridge sessions for a user."""
+    user_id = str(body.get("userId") or "").strip()
+    if not user_id:
+        raise RequestError(400, "BAD_REQUEST", "userId is required")
+    return {"revoked": bridge_mod.revoke_user_sessions(engine, user_id, now)}
 
 
 # ------------------------------------------------------------------------------------------------------------ actions

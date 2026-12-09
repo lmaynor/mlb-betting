@@ -68,7 +68,10 @@ function Plan({ name, price, period, note, featured, children }: {
   )
 }
 
-function Cta({ tier, sport, label, featured, isSignedIn }: { tier: 'single_sport' | 'pro_monthly' | 'pro_annual'; sport?: League; label: string; featured?: boolean; isSignedIn: boolean }) {
+function Cta({ tier, sport, label, featured, isSignedIn, pendingAuth = false }: { tier: 'single_sport' | 'pro_monthly' | 'pro_annual'; sport?: League; label: string; featured?: boolean; isSignedIn: boolean; pendingAuth?: boolean }) {
+  if (pendingAuth) {
+    return <div className="h-[40px] w-full" aria-hidden />
+  }
   if (PRE_LAUNCH) {
     if (isSignedIn) {
       return <Link href="/dashboard" className={cx('w-full', featured ? 'btn btn-primary' : 'btn btn-ghost')}>Go to your dashboard</Link>
@@ -80,19 +83,19 @@ function Cta({ tier, sport, label, featured, isSignedIn }: { tier: 'single_sport
 }
 
 /** `authDisabled` (lib/auth-mode.ts) renders pricing with no Clerk hooks, so it works without a ClerkProvider. */
-export function PricingSection({ authDisabled = false }: { authDisabled?: boolean }) {
+export function PricingSection({ authDisabled = false, likelySignedIn = false }: { authDisabled?: boolean; likelySignedIn?: boolean }) {
   if (authDisabled) {
-    return <PricingSectionShell isSignedIn={false} />
+    return <PricingSectionShell isSignedIn={false} pendingAuth={false} />
   }
-  return <ClerkPricingSection />
+  return <ClerkPricingSection likelySignedIn={likelySignedIn} />
 }
 
-function ClerkPricingSection() {
-  const { isSignedIn } = useUser()
-  return <PricingSectionShell isSignedIn={!!isSignedIn} />
+function ClerkPricingSection({ likelySignedIn = false }: { likelySignedIn?: boolean }) {
+  const { isLoaded, isSignedIn } = useUser()
+  return <PricingSectionShell isSignedIn={!!isSignedIn} pendingAuth={!isLoaded && likelySignedIn} />
 }
 
-function PricingSectionShell({ isSignedIn: signedIn }: { isSignedIn: boolean }) {
+function PricingSectionShell({ isSignedIn: signedIn, pendingAuth = false }: { isSignedIn: boolean; pendingAuth?: boolean }) {
   const [league, setLeague] = useState<League>('nfl')
   const lc = league
   return (
@@ -138,7 +141,7 @@ function PricingSectionShell({ isSignedIn: signedIn }: { isSignedIn: boolean }) 
             `L5 / L10 game-log and opportunity research cockpit (/edge) for ${LEAGUE_LABEL[league]}`,
             `${LEAGUE_LABEL[league]} Discord role and channel access (#${lc}-card)`,
           ]} />
-          <Cta tier="single_sport" sport={league} label={`Get ${LEAGUE_LABEL[league]} Pass`} isSignedIn={signedIn} />
+          <Cta tier="single_sport" sport={league} label={`Get ${LEAGUE_LABEL[league]} Pass`} isSignedIn={signedIn} pendingAuth={pendingAuth} />
         </Plan>
 
         <Plan name="All-Access Pro Monthly" price={`$${PLANS.monthly.price}`} period={PLANS.monthly.period} note="Most complete plan, billed monthly" featured>
@@ -148,7 +151,7 @@ function PricingSectionShell({ isSignedIn: signedIn }: { isSignedIn: boolean }) 
             'Multi-book line-shopping drawer and dynamic 1/4-Kelly bankroll sizing',
             'Full VIP Discord access (#ev-sportsbooks, #ev-exchanges, all 4 sport cards)',
           ]} />
-          <Cta tier="pro_monthly" label="Get All-Access Pro" featured isSignedIn={signedIn} />
+          <Cta tier="pro_monthly" label="Get All-Access Pro" featured isSignedIn={signedIn} pendingAuth={pendingAuth} />
         </Plan>
 
         <Plan name="All-Access Pro Annual" price={`$${PLANS.annual.price}`} period={PLANS.annual.period} note={`$${ANNUAL_PER_MONTH.toFixed(2)}/mo, save ${ANNUAL_SAVINGS_PCT}%`}>
@@ -157,7 +160,7 @@ function PricingSectionShell({ isSignedIn: signedIn }: { isSignedIn: boolean }) 
             'Full CSV and closing-line value (CLV) data exports',
             'Priority access to exchange execution tools when they are released',
           ]} />
-          <Cta tier="pro_annual" label="Get Annual Pro" isSignedIn={signedIn} />
+          <Cta tier="pro_annual" label="Get Annual Pro" isSignedIn={signedIn} pendingAuth={pendingAuth} />
         </Plan>
       </div>
 
@@ -167,9 +170,13 @@ function PricingSectionShell({ isSignedIn: signedIn }: { isSignedIn: boolean }) 
           <p className="mb-3.5 max-w-[560px] text-body-regular text-text-secondary">
             Paid plans open once the first system clears the 200-bet gate. Until then, accounts are free and all picks and tools remain open.
           </p>
-          <Link href={signedIn ? '/dashboard' : '/signup'} className="btn btn-ghost">
-            {signedIn ? 'Go to your dashboard' : 'Create an account'}
-          </Link>
+          {pendingAuth ? (
+            <div className="h-[40px] w-[180px]" aria-hidden />
+          ) : (
+            <Link href={signedIn ? '/dashboard' : '/signup'} className="btn btn-ghost">
+              {signedIn ? 'Go to your dashboard' : 'Create an account'}
+            </Link>
+          )}
         </div>
       )}
 

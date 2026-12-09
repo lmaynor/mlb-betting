@@ -19,12 +19,15 @@ function SignedInStoryBlockAccountCta() {
   )
 }
 
-function ClerkStoryBlockAccountCta() {
-  const { isSignedIn } = useUser()
+function ClerkStoryBlockAccountCta({ likelySignedIn = false }: { likelySignedIn?: boolean }) {
+  const { isLoaded, isSignedIn } = useUser()
+  if (!isLoaded && likelySignedIn) {
+    return <span className="inline-block h-[20px] w-[104px]" aria-hidden />
+  }
   return isSignedIn ? <SignedInStoryBlockAccountCta /> : <SignedOutStoryBlockAccountCta />
 }
 
 /** `authDisabled` (lib/auth-mode.ts) renders the signed-out link with no Clerk components, so it works without a ClerkProvider. */
-export function StoryBlockAccountCta({ authDisabled = false }: { authDisabled?: boolean }) {
-  return authDisabled ? <SignedOutStoryBlockAccountCta /> : <ClerkStoryBlockAccountCta />
+export function StoryBlockAccountCta({ authDisabled = false, likelySignedIn = false }: { authDisabled?: boolean; likelySignedIn?: boolean }) {
+  return authDisabled ? <SignedOutStoryBlockAccountCta /> : <ClerkStoryBlockAccountCta likelySignedIn={likelySignedIn} />
 }

@@ -21,16 +21,19 @@ function SignedInHeroCtas() {
   )
 }
 
-function ClerkHeroCtas() {
-  const { isSignedIn } = useUser()
+function ClerkHeroCtas({ likelySignedIn = false }: { likelySignedIn?: boolean }) {
+  const { isLoaded, isSignedIn } = useUser()
+  if (!isLoaded && likelySignedIn) {
+    return <div className="h-[40px] w-[280px]" aria-hidden />
+  }
   return isSignedIn ? <SignedInHeroCtas /> : <SignedOutHeroCtas />
 }
 
 /** `authDisabled` (lib/auth-mode.ts) renders the signed-out CTAs with no Clerk components, so it works without a ClerkProvider. */
-export function HeroCtas({ authDisabled = false }: { authDisabled?: boolean }) {
+export function HeroCtas({ authDisabled = false, likelySignedIn = false }: { authDisabled?: boolean; likelySignedIn?: boolean }) {
   return (
     <div className="mb-3.5 flex flex-wrap gap-2.5">
-      {authDisabled ? <SignedOutHeroCtas /> : <ClerkHeroCtas />}
+      {authDisabled ? <SignedOutHeroCtas /> : <ClerkHeroCtas likelySignedIn={likelySignedIn} />}
     </div>
   )
 }
