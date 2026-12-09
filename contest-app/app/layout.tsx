@@ -27,6 +27,11 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`dark ${uiSans.variable} ${displaySans.variable} ${plexMono.variable}`}>
+      <head>
+        <link rel="preconnect" href="https://beezy.fyi" />
+        <link rel="preconnect" href="https://accounts.beezy.fyi" />
+        <link rel="preconnect" href="https://clerk.beezy.fyi" />
+      </head>
       <body>{children}</body>
     </html>
   )

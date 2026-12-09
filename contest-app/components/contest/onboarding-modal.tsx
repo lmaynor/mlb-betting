@@ -2,6 +2,7 @@
 
 import { Fragment, useEffect, useState } from 'react'
 import { MobileBottomSheet } from '@/components/ui/mobile-sheet'
+import { warmAuthAssets } from '@/lib/auth-warm'
 import { fmtMoney } from '@/lib/contest/odds'
 import {
   ONBOARDING_STEPS,
@@ -52,6 +53,10 @@ export function OnboardingModal({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [completed, setCompleted] = useState(false)
+
+  useEffect(() => {
+    if (open) warmAuthAssets()
+  }, [open])
 
   useEffect(() => {
     if (startingCode) return
@@ -247,6 +252,8 @@ export function OnboardingModal({
           <div className="flex flex-wrap items-center gap-2">
             <a
               href={`${signUpUrl}&invite=${encodeURIComponent(validatedCode)}`}
+              onPointerDown={warmAuthAssets}
+              onFocus={warmAuthAssets}
               className="btn-primary inline-flex items-center justify-center no-underline"
               style={{ minHeight: 44, padding: '0 16px', fontSize: 13, fontWeight: 600 }}
             >
@@ -254,6 +261,8 @@ export function OnboardingModal({
             </a>
             <a
               href={signInUrl.includes('invite=') ? signInUrl : `${signInUrl}${signInUrl.includes('?') ? '&' : '?'}invite=${encodeURIComponent(validatedCode)}`}
+              onPointerDown={warmAuthAssets}
+              onFocus={warmAuthAssets}
               className="btn-ghost inline-flex items-center justify-center no-underline"
               style={{ minHeight: 44, padding: '0 16px', fontSize: 13, fontWeight: 600 }}
             >

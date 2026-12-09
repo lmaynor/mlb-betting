@@ -5,6 +5,8 @@
  * - Opens the onboarding stepper modal for invite-code entry or links directly to Sign In.
  */
 
+import { warmAuthAssets } from '@/lib/auth-warm'
+
 export function EntryGate({
   contestName,
   signInUrl,
@@ -43,6 +45,8 @@ export function EntryGate({
           </button>
           <a
             href={signInUrl}
+            onPointerDown={warmAuthAssets}
+            onFocus={warmAuthAssets}
             className="btn-ghost inline-flex items-center justify-center no-underline"
             style={{ minHeight: 44, padding: '0 14px', fontSize: 13, fontWeight: 600 }}
           >
