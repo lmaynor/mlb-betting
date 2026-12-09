@@ -1,6 +1,7 @@
 /**
- * Where sign-in lives for the contest app: sign-in now starts on this app's own /auth/start, which sets a browser
- * nonce cookie and hands off to beezy.fyi/auth/entry.
+ * Where sign-in lives for the contest app: sign-in starts on this app's own /auth/start, which begins the OIDC
+ * authorization code flow to Clerk (Clerk is the identity provider; there is no beezy.fyi handoff and no ClerkJS in
+ * the crossing).
  */
 export const MAIN_ORIGIN = ((process.env.NEXT_PUBLIC_MAIN_ORIGIN ?? '').trim().replace(/\/+$/, '') || 'https://beezy.fyi')
 
