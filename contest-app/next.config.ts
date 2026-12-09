@@ -6,9 +6,10 @@ const nextConfig: NextConfig = {
       {
         source: "/(.*)",
         headers: [
+          // cdn.protect.clerk.com serves Clerk Protect modules that ClerkJS waits on during load; without it in script-src sign-in stalls and times out (OPS-148).
           {
             key: "Content-Security-Policy",
-            value: "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://clerk.com https://*.clerk.accounts.dev https://clerk.beezy.fyi;",
+            value: "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://clerk.com https://*.clerk.accounts.dev https://clerk.beezy.fyi https://cdn.protect.clerk.com;",
           },
           { key: "X-Frame-Options", value: "DENY" },
           { key: "X-Content-Type-Options", value: "nosniff" },

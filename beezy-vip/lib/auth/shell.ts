@@ -25,8 +25,9 @@ const HANDOFF_SCRIPT = `
     window.location.reload();
   });
 
-  var clerkDone = false;
-  var timedOut = false;
+  var RECOVERY_KEY = 'beezy_handoff_recovery';
+  var settled = false;
+  var timer = null;
 
   function showOnly(targetEl) {
     connectingEl.style.display = targetEl === connectingEl ? 'block' : 'none';
@@ -55,12 +56,50 @@ const HANDOFF_SCRIPT = `
     showOnly(haltedEl);
   }
 
-  var timer = window.setTimeout(function () {
-    if (!clerkDone) {
-      timedOut = true;
-      showTimeout();
+  function finish(fn) {
+    if (settled) return;
+    settled = true;
+    if (timer !== null) {
+      window.clearTimeout(timer);
+      timer = null;
     }
-  }, 6000);
+    fn();
+  }
+
+  function hasClientRecovery() {
+    try {
+      return window.sessionStorage.getItem(RECOVERY_KEY) === '1';
+    } catch (e) {
+      return true;
+    }
+  }
+
+  function markClientRecovery() {
+    try {
+      window.sessionStorage.setItem(RECOVERY_KEY, '1');
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function clearClientRecovery() {
+    try {
+      window.sessionStorage.removeItem(RECOVERY_KEY);
+    } catch (e) {}
+  }
+
+  function recoverOrTimeout() {
+    finish(function () {
+      if (!TRIED_AUTH && !hasClientRecovery() && markClientRecovery()) {
+        window.location.replace(portalUrl);
+        return;
+      }
+      showTimeout();
+    });
+  }
+
+  timer = window.setTimeout(recoverOrTimeout, 6000);
 
   var script = document.createElement('script');
   script.src = 'https://clerk.beezy.fyi/npm/@clerk/clerk-js@6/dist/clerk.browser.js';
@@ -69,31 +108,29 @@ const HANDOFF_SCRIPT = `
   script.setAttribute('data-clerk-publishable-key', CLERK_PUBLISHABLE_KEY);
 
   script.onerror = function () {
-    window.clearTimeout(timer);
-    if (!timedOut) {
-      timedOut = true;
-      showTimeout();
-    }
+    recoverOrTimeout();
   };
 
   script.onload = async function () {
-    if (timedOut) return;
+    if (settled) return;
     try {
       if (!window.Clerk || typeof window.Clerk.load !== 'function') {
-        window.clearTimeout(timer);
-        showTimeout();
+        finish(function () {
+          showTimeout();
+        });
         return;
       }
       await window.Clerk.load();
-      clerkDone = true;
-      window.clearTimeout(timer);
-      if (timedOut) return;
+      if (settled) return;
 
       var headers = {};
       if (window.Clerk.session) {
         var token = await window.Clerk.session.getToken({ skipCache: true });
+        if (settled) return;
         if (!token) {
-          showTimeout();
+          finish(function () {
+            showTimeout();
+          });
           return;
         }
         headers['Authorization'] = 'Bearer ' + token;
@@ -103,30 +140,44 @@ const HANDOFF_SCRIPT = `
         method: 'POST',
         headers: headers
       });
+      if (settled) return;
       var data = await res.json().catch(function () {
         return {};
       });
+      if (settled) return;
 
       if (!res.ok) {
-        showTimeout(data && data.contestUrl);
+        finish(function () {
+          showTimeout(data && data.contestUrl);
+        });
         return;
       }
       if (data && data.redirectUrl) {
-        window.location.replace(data.redirectUrl);
+        finish(function () {
+          clearClientRecovery();
+          window.location.replace(data.redirectUrl);
+        });
         return;
       }
       if (data && data.action === 'bounce' && data.portalUrl) {
-        window.location.replace(data.portalUrl);
+        finish(function () {
+          window.location.replace(data.portalUrl);
+        });
         return;
       }
       if (data && data.action === 'halt') {
-        showHalted(data.contestUrl);
+        finish(function () {
+          showHalted(data.contestUrl);
+        });
         return;
       }
-      showTimeout(data && data.contestUrl);
+      finish(function () {
+        showTimeout(data && data.contestUrl);
+      });
     } catch (err) {
-      window.clearTimeout(timer);
-      showTimeout();
+      finish(function () {
+        showTimeout();
+      });
     }
   };
 
@@ -142,8 +193,9 @@ function safeJsString(value: string): string {
     .replace(/\u2029/g, '\\u2029')
 }
 
-export function handoffShellHtml(publishableKey: string): string {
+export function handoffShellHtml(publishableKey: string, triedAuth: boolean): string {
   const pkLiteral = safeJsString(publishableKey)
+  const triedAuthLiteral = triedAuth ? 'true' : 'false'
   return `<!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
@@ -188,7 +240,7 @@ export function handoffShellHtml(publishableKey: string): string {
       </div>
     </div>
   </main>
-  <script>var CLERK_PUBLISHABLE_KEY = ${pkLiteral};${HANDOFF_SCRIPT}</script>
+  <script>var CLERK_PUBLISHABLE_KEY = ${pkLiteral};var TRIED_AUTH = ${triedAuthLiteral};${HANDOFF_SCRIPT}</script>
 </body>
 </html>`
 }
