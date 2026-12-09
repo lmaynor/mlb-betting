@@ -20,7 +20,21 @@ bridge session cookie. Clerk's own session cookie lives about 60s and cannot be 
   type-checked or run (contest-app has no node_modules in this worktree; compiled with beezy-vip's tsc and @types/node).
 - **Deliberately not in the PR:** anything in beezy-vip (`/auth/handoff`, `lib/auth/shell.ts`), `aud` hardening, JWKS caching.
 
-## NOT fixed: "Sign-in is taking too long" (open, cause unknown)
+## Update 2026-12-09 (later): probable cause found -- contest.beezy.fyi is serving a PRE-OIDC deployment
+Owner repro: start at contest.beezy.fyi, redirect to accounts, linkage fails. A live probe (`curl -I https://contest.beezy.fyi/auth/start?mode=signin`)
+returned `302 -> https://beezy.fyi/auth/entry?intent=contest&mode=signin&state=<nonce>` plus a `beezy_bridge_nonce` cookie. That is the OPS-143
+flow. The code at `main` (`2d6d4828`) has no such redirect (`contest-app/app/auth/start/route.ts` redirects to `clerk.beezy.fyi/oauth/authorize`, and
+`beezy_bridge_nonce` appears in contest-app only where the callback clears it). So production contest is not running #452.
+- GitHub deployments for `2d6d4828`, `690e448e`, `76cf40bb` list only `Production - mlb-betting` (beezy-vip); none for `beezy-contest`, although
+  commit statuses say "Vercel - beezy-contest: Deployment has completed". Likely the beezy-contest Production Branch is not `main`, or the
+  domain is pinned to an older deployment (instant rollback), so main pushes build as Preview. Not verifiable from here (needs the Vercel dashboard).
+- Branch preview URLs are behind Vercel SSO, so they could not be probed.
+- Consequence: the old path runs (contest -> beezy.fyi/auth/entry -> accounts -> beezy.fyi/auth/handoff -> ClerkJS shell -> timeout). OIDC and this
+  PR's roles fix are inert until the contest deployment is promoted.
+- Before promoting: set `CLERK_OAUTH_CLIENT_ID` and `CLERK_OAUTH_CLIENT_SECRET` on beezy-contest Production, and make sure the Clerk OAuth application
+  has redirect URI `https://contest.beezy.fyi/auth/callback`. Without the env vars `/auth/start` sends users to `/?auth_error=retry`.
+
+## NOT fixed: "Sign-in is taking too long" (open; see update above for the probable cause)
 That screen is the OLD beezy.fyi handoff shell (`beezy-vip/lib/auth/shell.ts:227`), served by `/auth/handoff` when the server sees no Clerk session.
 The new OIDC path never touches it, so the user is still going through the old route. How the old route ends there:
 1. Shell waits 6s for ClerkJS from `clerk.beezy.fyi` and a session (`recoverOrTimeout`).
