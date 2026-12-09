@@ -3,12 +3,14 @@
  *
  * Captures the user's auth intent in a signed HttpOnly cookie and branches
  * deterministically on server state (auth().userId and __client_uat) before
- * any ClerkJS ever loads on beezy.fyi.
+ * any ClerkJS ever loads on beezy.fyi. Signed-in users finish immediately
+ * without passing through /auth/handoff unless contest minting fails.
  */
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@clerk/nextjs/server'
 import { AUTH_DISABLED } from '@/lib/auth-mode'
 import { contestAppUrl } from '@/lib/contest/flag'
+import { finishContestCrossing } from '@/lib/auth/finish'
 import {
   INTENT_COOKIE_NAME,
   INTENT_TTL_SECONDS,
@@ -85,6 +87,36 @@ export async function entryResponse(
     req.cookies?.get('__client_uat')?.value ??
     readCookieFromHeader(req.headers.get('cookie'), '__client_uat')
   const clientUatPresent = Boolean(clientUat && clientUat !== '0')
+
+  if (userId && payload.target === 'contest') {
+    const result = await finishContestCrossing(userId, payload)
+    if (result.ok) {
+      const res = NextResponse.redirect(result.callbackUrl, 302)
+      res.cookies.set(INTENT_COOKIE_NAME, '', { ...intentCookieAttrs, maxAge: 0 })
+      authTelemetry({
+        route: req.nextUrl.pathname,
+        server_user_present: true,
+        client_uat_present: clientUatPresent,
+        mint_path: 'server',
+        elapsed_ms: Date.now() - start,
+      })
+      return res
+    }
+  }
+
+  if (userId && payload.target === 'site') {
+    const res = NextResponse.redirect(
+      new URL(payload.returnTo ?? opts.siteDefaultReturnTo, origin),
+      302,
+    )
+    authTelemetry({
+      route: req.nextUrl.pathname,
+      server_user_present: true,
+      client_uat_present: clientUatPresent,
+      elapsed_ms: Date.now() - start,
+    })
+    return res
+  }
 
   const destination =
     userId || clientUatPresent

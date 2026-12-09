@@ -3,16 +3,13 @@
  *
  * Every Account Portal sign-in/sign-up and every /auth/entry fast path lands here.
  * If the server already sees a Clerk user, it finishes the crossing (or site return)
- * immediately; otherwise it sends the browser to /auth/recover where ClerkJS can
- * refresh a stale __session cookie via Bearer JWT.
+ * immediately; otherwise it serves the self-contained ClerkJS handoff shell
+ * directly (or falls back to /auth/recover if the publishable key is unset).
  */
-import crypto from 'node:crypto'
 import { NextRequest, NextResponse } from 'next/server'
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { auth } from '@clerk/nextjs/server'
 import { AUTH_DISABLED } from '@/lib/auth-mode'
-import { contestRoles } from '@/lib/contest/access'
-import { mintBridgeCode } from '@/lib/contest/backend'
-import { contestAppUrl } from '@/lib/contest/flag'
+import { finishContestCrossing } from '@/lib/auth/finish'
 import {
   INTENT_COOKIE_NAME,
   intentCookieAttrs,
@@ -20,6 +17,7 @@ import {
   readVerifiedIntent,
   validReturnTo,
 } from '@/lib/auth/intent'
+import { handoffShellHtml } from '@/lib/auth/shell'
 import { authTelemetry } from '@/lib/auth/telemetry'
 
 export const dynamic = 'force-dynamic'
@@ -44,29 +42,15 @@ export async function GET(req: NextRequest) {
   const clientUatPresent = Boolean(clientUat && clientUat !== '0')
 
   if (userId && intent?.target === 'contest') {
-    const u = await currentUser()
-    const profile = {
-      suggestedName: (u?.username || u?.firstName || '').slice(0, 20),
-      emailVerified: u?.primaryEmailAddress?.verification?.status === 'verified',
-      roles: contestRoles(u?.privateMetadata),
-    }
-    const nonceHash = intent.state
-      ? crypto.createHash('sha256').update(intent.state).digest('hex')
-      : undefined
-    const r = await mintBridgeCode(userId, profile, nonceHash)
-    const code = (r.body as { code?: unknown })?.code
-    if (r.status !== 200 || typeof code !== 'string' || !code) {
+    const result = await finishContestCrossing(userId, intent)
+    if (!result.ok) {
       return new NextResponse(
         'The contest sign-in could not be started. Go back and try again in a minute.',
         { status: 502 },
       )
     }
 
-    const appUrl = contestAppUrl() || 'https://contest.beezy.fyi'
-    const cb = new URL('/auth/callback', appUrl)
-    cb.searchParams.set('handoff', code)
-
-    const res = NextResponse.redirect(cb, 302)
+    const res = NextResponse.redirect(result.callbackUrl, 302)
     clearIntentCookie(res)
     authTelemetry({
       route: req.nextUrl.pathname,
@@ -98,5 +82,15 @@ export async function GET(req: NextRequest) {
     client_uat_present: clientUatPresent,
     elapsed_ms: Date.now() - start,
   })
+  const publishableKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY?.trim()
+  if (publishableKey) {
+    return new NextResponse(handoffShellHtml(publishableKey), {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'private, no-store',
+      },
+    })
+  }
   return NextResponse.redirect(new URL('/auth/recover', origin), 302)
 }
