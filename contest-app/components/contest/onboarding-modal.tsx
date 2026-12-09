@@ -11,13 +11,6 @@ import {
 } from '@/lib/contest/onboarding'
 import { JoinPanel, type JoinResult } from './join-panel'
 
-function withRedirectCode(baseUrl: string, code: string): string {
-  if (typeof window === 'undefined') return baseUrl
-  const returnUrl = `${window.location.origin}/?code=${encodeURIComponent(code)}`
-  const sep = baseUrl.includes('?') ? '&' : '?'
-  return `${baseUrl}${sep}redirect_url=${encodeURIComponent(returnUrl)}`
-}
-
 export interface OnboardingModalProps {
   open: boolean
   onClose: () => void
@@ -245,19 +238,22 @@ export function OnboardingModal({
               Invite code <span className="mono font-semibold">{validatedCode}</span> verified.
             </span>
           </div>
-          <p style={{ fontSize: 13, color: '#d1d5db', margin: '0 0 14px' }}>
+          <p style={{ fontSize: 13, color: '#d1d5db', margin: '0 0 10px' }}>
             Create an account or sign in for your {figures.bankrollLabel} entry.
+          </p>
+          <p style={{ fontSize: 12, color: '#9ca3af', margin: '0 0 14px' }}>
+            On a phone, Google or Discord sign-in is fastest. Use email if your browser blocks the verification check.
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <a
-              href={`${signUpUrl}?code=${encodeURIComponent(validatedCode)}`}
+              href={`${signUpUrl}&invite=${encodeURIComponent(validatedCode)}`}
               className="btn-primary inline-flex items-center justify-center no-underline"
               style={{ minHeight: 44, padding: '0 16px', fontSize: 13, fontWeight: 600 }}
             >
               Create Account
             </a>
             <a
-              href={withRedirectCode(signInUrl.split('?')[0] ?? signInUrl, validatedCode)}
+              href={signInUrl.includes('invite=') ? signInUrl : `${signInUrl}${signInUrl.includes('?') ? '&' : '?'}invite=${encodeURIComponent(validatedCode)}`}
               className="btn-ghost inline-flex items-center justify-center no-underline"
               style={{ minHeight: 44, padding: '0 16px', fontSize: 13, fontWeight: 600 }}
             >

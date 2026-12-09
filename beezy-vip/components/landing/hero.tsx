@@ -7,7 +7,7 @@ import { HeroCtas } from '@/components/landing/hero-ctas'
  * chart that used to sit beside the headline is gone: the proof lives
  * on the Results page, one tile away.
  */
-export function Hero({ authDisabled = false }: { authDisabled?: boolean }) {
+export function Hero({ authDisabled = false, likelySignedIn = false }: { authDisabled?: boolean; likelySignedIn?: boolean }) {
   return (
     <section className="reveal mt-7">
       <div className="overflow-hidden rounded-xl border border-separator-border bg-background-primary-default shadow-card">
@@ -25,7 +25,7 @@ export function Hero({ authDisabled = false }: { authDisabled?: boolean }) {
             beats the book&apos;s price, and grades every pick in public.
           </p>
 
-          <HeroCtas authDisabled={authDisabled} />
+          <HeroCtas authDisabled={authDisabled} likelySignedIn={likelySignedIn} />
 
           <span className="mono text-mini text-text-secondary">
             Everything on the site is free right now. Paid plans are coming later, and the free

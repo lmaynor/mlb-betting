@@ -1,10 +1,15 @@
 import { describe, it } from 'node:test'
 import * as assert from 'node:assert/strict'
-import { contestSignUpHref, contestWaitlistHref } from '../clerk-config'
+import { contestSignInHref, contestSignUpHref, contestWaitlistHref } from '../clerk-config'
 
 describe('contest clerk-config links', () => {
-  it('contestSignUpHref points to the gated /signup/contest route on beezy.fyi by default', () => {
-    assert.equal(contestSignUpHref(), 'https://beezy.fyi/signup/contest')
+  it('contestSignInHref points to local /auth/start?mode=signin and carries invite when provided', () => {
+    assert.equal(contestSignInHref(), '/auth/start?mode=signin')
+    assert.equal(contestSignInHref('BAKLA'), '/auth/start?mode=signin&invite=BAKLA')
+  })
+
+  it('contestSignUpHref points to local /auth/start?mode=signup', () => {
+    assert.equal(contestSignUpHref(), '/auth/start?mode=signup')
   })
 
   it('contestWaitlistHref still points to /signup on beezy.fyi', () => {

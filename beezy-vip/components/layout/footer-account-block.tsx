@@ -28,16 +28,19 @@ function SignedInFooterAccountBlock() {
   )
 }
 
-function ClerkFooterAccountBlock() {
-  const { isSignedIn } = useUser()
+function ClerkFooterAccountBlock({ likelySignedIn = false }: { likelySignedIn?: boolean }) {
+  const { isLoaded, isSignedIn } = useUser()
+  if (!isLoaded && likelySignedIn) {
+    return <div className="h-[64px]" aria-hidden />
+  }
   return isSignedIn ? <SignedInFooterAccountBlock /> : <SignedOutFooterAccountBlock />
 }
 
 /** `authDisabled` (lib/auth-mode.ts) renders the signed-out block with no Clerk components, so it works without a ClerkProvider. */
-export function FooterAccountBlock({ authDisabled = false }: { authDisabled?: boolean }) {
+export function FooterAccountBlock({ authDisabled = false, likelySignedIn = false }: { authDisabled?: boolean; likelySignedIn?: boolean }) {
   return (
     <div className="mt-6 max-w-[320px]">
-      {authDisabled ? <SignedOutFooterAccountBlock /> : <ClerkFooterAccountBlock />}
+      {authDisabled ? <SignedOutFooterAccountBlock /> : <ClerkFooterAccountBlock likelySignedIn={likelySignedIn} />}
     </div>
   )
 }

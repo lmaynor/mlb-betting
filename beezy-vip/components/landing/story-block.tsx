@@ -9,9 +9,10 @@ export interface StoryBlockProps {
   summary: LedgerSummary | null
   framing?: 'A' | 'B'
   authDisabled?: boolean
+  likelySignedIn?: boolean
 }
 
-export function StoryBlock({ summary, framing = HOMEPAGE_FRAMING, authDisabled = false }: StoryBlockProps) {
+export function StoryBlock({ summary, framing = HOMEPAGE_FRAMING, authDisabled = false, likelySignedIn = false }: StoryBlockProps) {
   const startDateLong = summary?.startDate
     ? formatDateKey(summary.startDate.slice(0, 10), { month: 'long', day: 'numeric', year: 'numeric' })
     : null
@@ -68,7 +69,7 @@ export function StoryBlock({ summary, framing = HOMEPAGE_FRAMING, authDisabled =
               {'See Plans ($0\u2013$39/mo) \u2192'}
             </Link>
           ) : (
-            <StoryBlockAccountCta authDisabled={authDisabled} />
+            <StoryBlockAccountCta authDisabled={authDisabled} likelySignedIn={likelySignedIn} />
           )}
           <span className="text-text-secondary" aria-hidden>{' \u00b7 '}</span>
           <Link href="/results" className="text-link hover:underline">

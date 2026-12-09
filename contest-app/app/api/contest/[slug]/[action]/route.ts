@@ -40,7 +40,22 @@ export async function POST(req: Request, { params }: Ctx) {
   const user = await contestUser()
   if (!user) return signIn()
   // a seat in the contest needs a verified email: it is the cheapest check that one inbox is one account
-  if (action === 'join' && !user.emailVerified) return NextResponse.json({ error: { code: 'EMAIL_UNVERIFIED', message: 'Verify your email address in your account settings, then join.' } }, { status: 403 })
+  if (action === 'join' && !user.emailVerified) {
+    // The snapshot is taken at bridge mint and can be stale; one live check before refusing a seat.
+    let verified = false
+    if (!AUTH_DISABLED) {
+      try {
+        const client = await clerkClient()
+        const u = await client.users.getUser(user.id)
+        verified = u.primaryEmailAddress?.verification?.status === 'verified'
+      } catch {
+        verified = false
+      }
+    }
+    if (!verified) {
+      return NextResponse.json({ error: { code: 'EMAIL_UNVERIFIED', message: 'Verify your email address in your account settings, then join.' } }, { status: 403 })
+    }
+  }
   const body = await req.json().catch(() => null)
   if (!body || typeof body !== 'object') return NextResponse.json({ error: { code: 'BAD_REQUEST', message: 'a JSON object body is required' } }, { status: 400 })
   const r = await postAction(slug, action, user.id, body)

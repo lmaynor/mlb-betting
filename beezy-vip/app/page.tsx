@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
+import { cookies } from 'next/headers'
+import { AuthRescue }       from '@/components/auth/auth-rescue'
 import { Hero }             from '@/components/landing/hero'
 import { FeatureTiles }     from '@/components/landing/feature-tiles'
 import { StoryBlock }       from '@/components/landing/story-block'
@@ -21,17 +23,20 @@ export const metadata: Metadata = {
 
 export default async function HomePage() {
   const summary = await getLedgerSummary().catch(() => null)
+  const clientUat = AUTH_DISABLED ? undefined : (await cookies()).get('__client_uat')?.value
+  const likelySignedIn = Boolean(clientUat && clientUat !== '0')
 
   return (
     <div className="max-w-page mx-auto py-0 px-6">
+      {!AUTH_DISABLED && <AuthRescue />}
       <Suspense fallback={
         <div style={{ marginTop: "28px" }} className="reveal h-[320px] rounded-control border border-separator-border bg-background-primary-default" />
       }>
-        <Hero authDisabled={AUTH_DISABLED} />
+        <Hero authDisabled={AUTH_DISABLED} likelySignedIn={likelySignedIn} />
       </Suspense>
       <FeatureTiles />
       <Suspense fallback={null}>
-        <StoryBlock summary={summary} authDisabled={AUTH_DISABLED} />
+        <StoryBlock summary={summary} authDisabled={AUTH_DISABLED} likelySignedIn={likelySignedIn} />
       </Suspense>
       <Suspense fallback={null}>
         <CommandCenter />

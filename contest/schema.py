@@ -156,7 +156,9 @@ TABLES = [
         user_id             TEXT NOT NULL,
         profile_json        TEXT,
         created_at          TEXT NOT NULL,
-        expires_at          TEXT NOT NULL
+        expires_at          TEXT NOT NULL,
+        nonce_hash          TEXT,
+        consumed_at         TEXT
     )""",
     """CREATE TABLE IF NOT EXISTS contest_bridge_session (
         token_hash          TEXT PRIMARY KEY,
@@ -164,7 +166,8 @@ TABLES = [
         profile_json        TEXT,
         created_at          TEXT NOT NULL,
         last_seen_at        TEXT NOT NULL,
-        expires_at          TEXT NOT NULL
+        expires_at          TEXT NOT NULL,
+        revoked_at          TEXT
     )""",
 ]
 
@@ -193,6 +196,9 @@ _ADDED_COLUMNS = (
     ("contest_entry", "boosts_remaining", "INTEGER"),
     ("contest_bet", "boost_bp", "INTEGER NOT NULL DEFAULT 0"),
     ("contest_bet", "boosted_payout_cents", "BIGINT"),
+    ("contest_bridge_code", "nonce_hash", "TEXT"),
+    ("contest_bridge_code", "consumed_at", "TEXT"),
+    ("contest_bridge_session", "revoked_at", "TEXT"),
 )
 
 

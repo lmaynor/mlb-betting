@@ -11,7 +11,7 @@ import { FooterAccountBlock } from '@/components/layout/footer-account-block'
 
 const SOCIAL_BOX = 'button-press-motion inline-flex size-9 items-center justify-center rounded-2lg border border-separator-border bg-background-primary-default no-underline hover:bg-background-primary-hover'
 
-export function Footer({ authDisabled = false }: { authDisabled?: boolean }) {
+export function Footer({ authDisabled = false, likelySignedIn = false }: { authDisabled?: boolean; likelySignedIn?: boolean }) {
   return (
     <footer className="mt-18 border-t border-separator-border bg-background-secondary-default pb-[env(safe-area-inset-bottom)]">
 
@@ -33,7 +33,7 @@ export function Footer({ authDisabled = false }: { authDisabled?: boolean }) {
               </a>
               <InstallAppButton />
             </div>
-            <FooterAccountBlock authDisabled={authDisabled} />
+            <FooterAccountBlock authDisabled={authDisabled} likelySignedIn={likelySignedIn} />
           </div>
           {/* Columns mirror lib/ia.ts sections exactly: canonical labels, section tab order, each destination once. */}
           {[

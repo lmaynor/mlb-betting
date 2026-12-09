@@ -80,9 +80,9 @@ def test_revoke(tmp_path):
     code = bridge_mod.mint_code(engine, "u1", None, NOW)
     token, _, _ = bridge_mod.exchange_code(engine, code, NOW)
     assert bridge_mod.validate_session(engine, token, NOW) == ("u1", {})
-    assert bridge_mod.revoke_session(engine, token) is True
+    assert bridge_mod.revoke_session(engine, token, NOW) is True
     assert bridge_mod.validate_session(engine, token, NOW) is None
-    assert bridge_mod.revoke_session(engine, token) is False
+    assert bridge_mod.revoke_session(engine, token, NOW) is False
 
 
 def test_mint_requires_the_site_key(tmp_path, monkeypatch):
@@ -142,3 +142,186 @@ def test_bridge_routes_are_off_when_the_contest_is_off(tmp_path, monkeypatch):
     app, _ = make_app(tmp_path)
     resp = app.test_client().post("/api/contest/bridge/mint", headers={"X-API-Key": KEY}, json={"userId": "u1"})
     assert resp.status_code == 404
+
+
+def test_nonce_bound_code_exchange_succeeds_and_validates(tmp_path, monkeypatch):
+    monkeypatch.setenv("CONTEST_ENABLED", "1")
+    app, _ = make_app(tmp_path)
+    client = app.test_client()
+    headers = {"X-API-Key": KEY}
+    nonce = "client-nonce-secret-123"
+    nonce_hash = bridge_mod._hash(nonce)
+
+    mint_resp = client.post(
+        "/api/contest/bridge/mint",
+        headers=headers,
+        json={"userId": "u1", "suggestedName": "Luc", "nonceHash": nonce_hash},
+    )
+    assert mint_resp.status_code == 200
+    code = mint_resp.get_json()["code"]
+
+    ex_resp = client.post("/api/contest/bridge/exchange", headers=headers, json={"code": code, "nonce": nonce})
+    assert ex_resp.status_code == 200
+    token = ex_resp.get_json()["token"]
+
+    val_resp = client.post("/api/contest/bridge/validate", headers=headers, json={"token": token})
+    assert val_resp.status_code == 200
+    assert val_resp.get_json()["userId"] == "u1"
+
+
+def test_wrong_nonce_returns_401_and_burns_code(tmp_path, monkeypatch):
+    monkeypatch.setenv("CONTEST_ENABLED", "1")
+    app, _ = make_app(tmp_path)
+    client = app.test_client()
+    headers = {"X-API-Key": KEY}
+    nonce = "correct-nonce"
+    nonce_hash = bridge_mod._hash(nonce)
+
+    code = client.post(
+        "/api/contest/bridge/mint",
+        headers=headers,
+        json={"userId": "u1", "nonceHash": nonce_hash},
+    ).get_json()["code"]
+
+    bad_resp = client.post("/api/contest/bridge/exchange", headers=headers, json={"code": code, "nonce": "wrong-nonce"})
+    assert bad_resp.status_code == 401
+
+    # Code was burned by the failed attempt, so a retry with the right nonce also fails.
+    retry_resp = client.post("/api/contest/bridge/exchange", headers=headers, json={"code": code, "nonce": nonce})
+    assert retry_resp.status_code == 401
+
+
+def test_missing_nonce_against_nonce_bound_code_fails_and_burns(tmp_path):
+    engine = _engine(tmp_path)
+    nonce = "expected-nonce"
+    code = bridge_mod.mint_code(engine, "u1", None, NOW, nonce_hash=bridge_mod._hash(nonce))
+    assert bridge_mod.exchange_code(engine, code, NOW) is None
+    assert bridge_mod.exchange_code(engine, code, NOW, nonce=nonce) is None
+
+
+def test_legacy_code_without_nonce_hash_exchanges_without_nonce(tmp_path):
+    engine = _engine(tmp_path)
+    code = bridge_mod.mint_code(engine, "u1", {"suggestedName": "Legacy"}, NOW)
+    got = bridge_mod.exchange_code(engine, code, NOW)
+    assert got is not None
+    token, user_id, profile = got
+    assert user_id == "u1"
+    assert profile == {"suggestedName": "Legacy"}
+    assert bridge_mod.validate_session(engine, token, NOW) == ("u1", {"suggestedName": "Legacy"})
+
+
+def test_mint_rejects_invalid_nonce_hash(tmp_path, monkeypatch):
+    monkeypatch.setenv("CONTEST_ENABLED", "1")
+    app, _ = make_app(tmp_path)
+    headers = {"X-API-Key": KEY}
+    for bad in ("not-hex", "A" * 64, "0" * 63, 12345):
+        resp = app.test_client().post(
+            "/api/contest/bridge/mint",
+            headers=headers,
+            json={"userId": "u1", "nonceHash": bad},
+        )
+        assert resp.status_code == 400
+
+
+def test_consumed_codes_purged_after_one_day(tmp_path):
+    engine = _engine(tmp_path)
+    c1 = bridge_mod.mint_code(engine, "u1", None, NOW)
+    assert bridge_mod.exchange_code(engine, c1, NOW) is not None
+
+    with engine.begin() as c:
+        assert c.execute(text("SELECT consumed_at FROM contest_bridge_code WHERE code_hash = :h"), {"h": bridge_mod._hash(c1)}).first()[0] is not None
+        # Push expires_at out so only the consumed_at purge rule can delete c1.
+        c.execute(
+            text("UPDATE contest_bridge_code SET expires_at = :ea WHERE code_hash = :h"),
+            {"ea": store.iso(NOW + timedelta(days=2)), "h": bridge_mod._hash(c1)},
+        )
+
+    # Still within 1 day: retained.
+    bridge_mod.mint_code(engine, "u2", None, NOW + timedelta(hours=12))
+    with engine.connect() as c:
+        assert c.execute(text("SELECT 1 FROM contest_bridge_code WHERE code_hash = :h"), {"h": bridge_mod._hash(c1)}).first() is not None
+
+    # At or past 1 day: purged.
+    bridge_mod.mint_code(engine, "u3", None, NOW + timedelta(days=1))
+    with engine.connect() as c:
+        assert c.execute(text("SELECT 1 FROM contest_bridge_code WHERE code_hash = :h"), {"h": bridge_mod._hash(c1)}).first() is None
+
+
+def test_revoke_user_sessions(tmp_path, monkeypatch):
+    monkeypatch.setenv("CONTEST_ENABLED", "1")
+    app, get_engine = make_app(tmp_path)
+    client = app.test_client()
+    headers = {"X-API-Key": KEY}
+
+    tokens_u1 = []
+    for _ in range(2):
+        code = client.post("/api/contest/bridge/mint", headers=headers, json={"userId": "u1"}).get_json()["code"]
+        tokens_u1.append(client.post("/api/contest/bridge/exchange", headers=headers, json={"code": code}).get_json()["token"])
+
+    code_u2 = client.post("/api/contest/bridge/mint", headers=headers, json={"userId": "u2"}).get_json()["code"]
+    token_u2 = client.post("/api/contest/bridge/exchange", headers=headers, json={"code": code_u2}).get_json()["token"]
+
+    assert client.post("/api/contest/bridge/revoke-user", headers=headers, json={}).status_code == 400
+
+    rev_resp = client.post("/api/contest/bridge/revoke-user", headers=headers, json={"userId": "u1"})
+    assert rev_resp.status_code == 200
+    assert rev_resp.get_json() == {"revoked": 2}
+
+    for tok in tokens_u1:
+        assert client.post("/api/contest/bridge/validate", headers=headers, json={"token": tok}).status_code == 401
+    assert client.post("/api/contest/bridge/validate", headers=headers, json={"token": token_u2}).status_code == 200
+
+
+def test_session_absolute_cap(tmp_path):
+    engine = _engine(tmp_path)
+    code = bridge_mod.mint_code(engine, "u1", None, NOW)
+    token, _, _ = bridge_mod.exchange_code(engine, code, NOW)
+
+    # Move created_at 121 days into the past while keeping expires_at in the future.
+    past_created = store.iso(NOW - timedelta(days=121))
+    future_exp = store.iso(NOW + timedelta(days=30))
+    with engine.begin() as c:
+        c.execute(
+            text("UPDATE contest_bridge_session SET created_at = :ca, expires_at = :ea WHERE token_hash = :h"),
+            {"ca": past_created, "ea": future_exp, "h": bridge_mod._hash(token)},
+        )
+
+    assert bridge_mod.validate_session(engine, token, NOW) is None
+    with engine.connect() as c:
+        assert c.execute(text("SELECT 1 FROM contest_bridge_session WHERE token_hash = :h"), {"h": bridge_mod._hash(token)}).first() is None
+
+
+def test_session_slide_throttle_and_cap_clamp(tmp_path):
+    engine = _engine(tmp_path)
+    code = bridge_mod.mint_code(engine, "u1", None, NOW)
+    token, _, _ = bridge_mod.exchange_code(engine, code, NOW)
+    th = bridge_mod._hash(token)
+
+    def _row():
+        with engine.connect() as c:
+            return c.execute(
+                text("SELECT last_seen_at, expires_at FROM contest_bridge_session WHERE token_hash = :h"),
+                {"h": th},
+            ).first()
+
+    initial_last_seen, initial_expires = _row()
+
+    # 1 hour after mint: no write to last_seen_at or expires_at.
+    assert bridge_mod.validate_session(engine, token, NOW + timedelta(hours=1)) == ("u1", {})
+    assert _row() == (initial_last_seen, initial_expires)
+
+    # 25 hours after mint: slides forward.
+    t_25h = NOW + timedelta(hours=25)
+    assert bridge_mod.validate_session(engine, token, t_25h) == ("u1", {})
+    ls_25h, exp_25h = _row()
+    assert ls_25h == store.iso(t_25h)
+    assert exp_25h == store.iso(t_25h + timedelta(days=60))
+
+    # Advance through day 50 to keep the 60-day idle window alive, then day 90: expires_at clamps to created_at + 120 days.
+    t_50d = NOW + timedelta(days=50)
+    assert bridge_mod.validate_session(engine, token, t_50d) == ("u1", {})
+    t_90d = NOW + timedelta(days=90)
+    assert bridge_mod.validate_session(engine, token, t_90d) == ("u1", {})
+    ls_90d, exp_90d = _row()
+    assert ls_90d == store.iso(t_90d)
+    assert exp_90d == store.iso(NOW + timedelta(days=120))
