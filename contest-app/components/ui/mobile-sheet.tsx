@@ -106,6 +106,7 @@ export interface MobileBottomSheetProps {
   footer?: ReactNode
   maxHeight?: string
   zIndex?: number
+  bodyScrollable?: boolean
 }
 
 /**
@@ -123,6 +124,7 @@ export function MobileBottomSheet({
   footer,
   maxHeight = '88vh',
   zIndex = 80,
+  bodyScrollable = true,
 }: MobileBottomSheetProps) {
   const dialogRef = useRef<HTMLDivElement>(null)
 
@@ -230,8 +232,9 @@ export function MobileBottomSheet({
         )}
 
         {/* Scrollable body */}
-        <div className="overflow-y-auto py-[14px] px-4 flex-1 box-border"
-          style={{ WebkitOverflowScrolling: 'touch' }}
+        <div
+          className={bodyScrollable ? 'overflow-y-auto py-[14px] px-4 flex-1 box-border' : 'flex-1 min-h-0 flex flex-col overflow-hidden box-border'}
+          style={bodyScrollable ? { WebkitOverflowScrolling: 'touch' } : undefined}
         >
           {children}
         </div>

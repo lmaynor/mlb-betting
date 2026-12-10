@@ -17,6 +17,16 @@ export function makePick(game: BoardGame, market: Market, side: Side): Pick | nu
 
 export const samePick = (a: Pick, b: Pick) => a.gameId === b.gameId && a.market === b.market && a.side === b.side
 
+/** True when 2+ selected picks belong to the same game (used to gate SGP visibility in the slip). */
+export function hasSameGameLegs(picks: readonly Pick[]): boolean {
+  const seen = new Set<number>()
+  for (const p of picks) {
+    if (seen.has(p.gameId)) return true
+    seen.add(p.gameId)
+  }
+  return false
+}
+
 /** The line a teaser grades on: moved `points` in the bettor's favour. */
 export function teasedLine(p: Pick, points: number): number | null {
   if (p.line == null) return null

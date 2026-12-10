@@ -1,4 +1,5 @@
 /** American odds, money and line formatting for the Bankroll Challenge. Previews only: the server (contest/odds.py) is authoritative. */
+import { formatAmericanOdds } from './format'
 
 export function americanToDecimal(american: number): number {
   const a = Math.trunc(american)
@@ -29,7 +30,7 @@ export function decimalToAmerican(decimal: number): number {
   return decimal >= 2 ? Math.round((decimal - 1) * 100) : Math.round(-100 / (decimal - 1))
 }
 
-export const fmtPrice = (p: number | null | undefined): string => (p == null ? '--' : p > 0 ? `+${p}` : `${p}`)
+export const fmtPrice = (p: number | null | undefined): string => (p == null ? '--' : formatAmericanOdds(p))
 
 export const fmtLineSigned = (l: number | null | undefined): string => (l == null ? '' : l > 0 ? `+${l}` : l === 0 ? 'PK' : `${l}`)
 
