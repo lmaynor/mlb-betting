@@ -4,10 +4,13 @@ import {
   applyBoardFilters,
   availableConferences,
   buildEtDays,
+  conferenceCounts,
+  daySummaries,
   etDayKey,
   isCfpGame,
   isGroup6Game,
   isPower4Game,
+  sectionLabel,
 } from './bowl-filters'
 import type { BoardGame, TeamRef } from './types'
 
@@ -143,5 +146,36 @@ describe('bowl filters', () => {
     assert.deepEqual(applyBoardFilters(all, { day: '2026-12-15' }).map(g => g.id), [1, 2, 8])
     assert.deepEqual(applyBoardFilters(all, { tier: 'top25' }).map(g => g.id), [2, 3])
     assert.deepEqual(applyBoardFilters(all, { liveOnly: true }).map(g => g.id), [8])
+  })
+
+  it('normalizes redundant CFP section labels and leaves non-CFP rounds unchanged', () => {
+    assert.equal(sectionLabel('CFP College Football Playoff First Round Game', 'Sat Dec 19'), 'CFP First Round \u00b7 Sat Dec 19')
+    assert.equal(sectionLabel('CFP College Football Playoff Quarterfinals Game', 'Thu Jan 1'), 'CFP Quarterfinals \u00b7 Thu Jan 1')
+    assert.equal(sectionLabel('CFP College Football Playoff Semifinals Game', 'Thu Jan 8'), 'CFP Semifinals \u00b7 Thu Jan 8')
+    assert.equal(sectionLabel('CFP College Football Playoff National Championship Game', 'Mon Jan 19'), 'CFP National Championship \u00b7 Mon Jan 19')
+    assert.equal(sectionLabel('CFP First Round', 'Sat Dec 19'), 'CFP First Round \u00b7 Sat Dec 19')
+    assert.equal(sectionLabel('Bowl Games', 'Fri Dec 26'), 'Bowl Games \u00b7 Fri Dec 26')
+  })
+
+  it('computes daySummaries with counts and CFP tags, conferenceCounts, and unbetOnly filtering', () => {
+    const days = daySummaries(FIXTURES)
+    assert.deepEqual(days, [
+      { key: '2026-12-15', label: 'Tue Dec 15', count: 2, tag: null },
+      { key: '2026-12-19', label: 'Sat Dec 19', count: 1, tag: 'CFP R1' },
+      { key: '2026-12-28', label: 'Mon Dec 28', count: 1, tag: null },
+    ])
+
+    assert.deepEqual(conferenceCounts(FIXTURES), [
+      { name: 'SEC', count: 1 },
+      { name: 'Big Ten', count: 0 },
+      { name: 'Big 12', count: 1 },
+      { name: 'ACC', count: 1 },
+      { name: 'American', count: 0 },
+      { name: 'Mountain West', count: 1 },
+      { name: 'Sun Belt', count: 1 },
+    ].filter(c => c.count > 0))
+
+    const picked = new Set<number>([1, 3])
+    assert.deepEqual(applyBoardFilters(FIXTURES, { unbetOnly: true, pickedGameIds: picked }).map(g => g.id), [2, 4])
   })
 })
