@@ -15,9 +15,15 @@ export function toFractional(american: number): string {
   return `${num / g}/${den / g}`
 }
 
+export function formatAmericanOdds(american: number): string {
+  const a = Math.trunc(american)
+  if (a === -100 || a === 0 || a === 100) return '+100'
+  return a > 0 ? `+${a}` : `${a}`
+}
+
 export function fmtOdds(price: number | null | undefined, format: OddsFormat = 'american'): string {
   if (price == null) return '--'
   if (format === 'decimal') return americanToDecimal(price).toFixed(2)
   if (format === 'fractional') return toFractional(price)
-  return price > 0 ? `+${price}` : `${price}`
+  return formatAmericanOdds(price)
 }
