@@ -23,6 +23,7 @@ export async function GET(req: Request, { params }: Ctx) {
     before_id: url.searchParams.get('before_id'),
     after_id: url.searchParams.get('after_id'),
     limit: url.searchParams.get('limit'),
+    updated_since: url.searchParams.get('updated_since'),
   })
   return NextResponse.json(r.body, { status: r.status, headers: { 'Cache-Control': 'private, no-store' } })
 }

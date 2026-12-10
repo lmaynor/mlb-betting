@@ -1,5 +1,5 @@
 """contest.chat and chat API routes over SQLite."""
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from flask import Flask, jsonify
@@ -217,8 +217,8 @@ def test_display_name_reflects_rename(env):
     assert msgs[0]["display_name"] == "AliceRenamed"
 
 
-def test_pagination_before_after_and_bus(env):
-    c, _, cid = env
+def test_pagination_before_after(env):
+    c, _, _ = env
     ids = [
         c.post("/api/contest/bowls/chat/messages", json={"body": f"msg {i}", "client_nonce": f"p{i}"}, headers=_h("u1")).json["message"]["id"]
         for i in range(4)
@@ -229,12 +229,70 @@ def test_pagination_before_after_and_bus(env):
     after = c.get(f"/api/contest/bowls/chat/messages?after_id={ids[0]}&limit=2", headers=_h("u1")).json["messages"]
     assert [m["id"] for m in after] == [ids[1], ids[2]]
 
-    bus = chat.ChatBus(maxsize=2)
-    q = bus.subscribe(cid)
-    bus.publish(cid, {"type": "message.created", "n": 1})
-    bus.publish(cid, {"type": "message.created", "n": 2})
-    bus.publish(cid, {"type": "message.created", "n": 3})  # dropped on full
-    assert q.get_nowait()["n"] == 1
-    assert q.get_nowait()["n"] == 2
-    assert q.empty()
-    bus.unsubscribe(cid, q)
+
+def test_stream_route_is_gone(env):
+    c, _, _ = env
+    r = c.get("/api/contest/bowls/chat/stream", headers=_h("u1"))
+    assert r.status_code == 404
+
+
+def test_poll_updated_since_surfaces_edit_delete_and_reaction(env):
+    c, engine, _ = env
+    m1 = c.post("/api/contest/bowls/chat/messages", json={"body": "one", "client_nonce": "m1"}, headers=_h("u1")).json["message"]["id"]
+    m2 = c.post("/api/contest/bowls/chat/messages", json={"body": "two", "client_nonce": "m2"}, headers=_h("u1")).json["message"]["id"]
+    m3 = c.post("/api/contest/bowls/chat/messages", json={"body": "three", "client_nonce": "m3"}, headers=_h("u1")).json["message"]["id"]
+
+    base = c.get("/api/contest/bowls/chat/messages", headers=_h("u2"))
+    assert base.status_code == 200
+    assert base.json["changed"] == []
+    assert isinstance(base.json["server_time"], str) and base.json["server_time"].endswith("+00:00")
+    after_id = max(m["id"] for m in base.json["messages"])
+    assert after_id == m3
+
+    # Invalid updated_since -> 400 BAD_REQUEST
+    bad = c.get("/api/contest/bowls/chat/messages?updated_since=not-a-timestamp", headers=_h("u2"))
+    assert bad.status_code == 400 and bad.json["error"]["code"] == "BAD_REQUEST"
+
+    # Push the three rows back 1h so a baseline poll at now-30m returns changed=[]
+    now_utc = datetime.now(timezone.utc)
+    past_1h = store.iso(now_utc - timedelta(hours=1))
+    since_30m = store.iso(now_utc - timedelta(minutes=30))
+    with engine.begin() as conn:
+        conn.execute(
+            text("UPDATE contest_chat_messages SET created_at = :ts, updated_at = :ts"),
+            {"ts": past_1h},
+        )
+
+    clean = c.get("/api/contest/bowls/chat/messages", query_string={"after_id": after_id, "updated_since": since_30m}, headers=_h("u2"))
+    assert clean.status_code == 200
+    assert clean.json["messages"] == []
+    assert clean.json["changed"] == []
+
+    # Mutate m1 (edit), m2 (delete), m3 (reaction)
+    assert c.patch(f"/api/contest/bowls/chat/messages/{m1}", json={"body": "one edited"}, headers=_h("u1")).status_code == 200
+    assert c.delete(f"/api/contest/bowls/chat/messages/{m2}", headers=_h("u1")).status_code == 200
+    assert c.post(f"/api/contest/bowls/chat/messages/{m3}/reactions", json={"emoji": "🔥"}, headers=_h("u2")).status_code == 200
+
+    polled = c.get("/api/contest/bowls/chat/messages", query_string={"after_id": after_id, "updated_since": since_30m}, headers=_h("u2"))
+    assert polled.status_code == 200
+    assert polled.json["messages"] == []
+    by_id = {m["id"]: m for m in polled.json["changed"]}
+    assert set(by_id.keys()) == {m1, m2, m3}
+    assert by_id[m1]["body"] == "one edited" and by_id[m1]["edited_at"] is not None
+    assert "deleted" not in by_id[m1]
+    assert by_id[m2]["deleted"] is True and by_id[m2]["body"] == ""
+    assert by_id[m3]["reactions"] == [{"emoji": "🔥", "count": 1, "viewer_reacted": True}]
+    assert "deleted" not in by_id[m3]
+
+    # Use future +1min cursor for deterministic no-replay assertion (avoids same-second boundary flakiness)
+    future_cursor = store.iso(datetime.now(timezone.utc) + timedelta(minutes=1))
+    no_replay = c.get("/api/contest/bowls/chat/messages", query_string={"after_id": after_id, "updated_since": future_cursor}, headers=_h("u2"))
+    assert no_replay.status_code == 200
+    assert no_replay.json["changed"] == []
+
+    # Plain GET still returns surviving messages plus changed=[] and server_time
+    plain = c.get("/api/contest/bowls/chat/messages", headers=_h("u2"))
+    assert plain.status_code == 200
+    assert [m["id"] for m in plain.json["messages"]] == [m1, m3]
+    assert plain.json["changed"] == []
+    assert isinstance(plain.json["server_time"], str)

@@ -12,15 +12,18 @@ import {
 } from 'react'
 import {
   chatReducer,
+  createChatPoller,
   formatChatTime,
   groupMessages,
   initialChatState,
   linkify,
   REACTION_EMOJIS,
+  toBackendIso,
   unreadAnchor,
-  type ChatEvent,
   type ChatItem,
   type ChatMessage,
+  type ChatPollPage,
+  type ChatPoller,
   type ChatReaction,
 } from '@/lib/contest/chat'
 
@@ -109,9 +112,9 @@ export function ChatPanel({ slug, me, contestName, onComposerFocusChange }: Chat
   const pendingScrollRestoreRef = useRef<{ prevHeight: number; prevTop: number } | null>(null)
   const initialScrollPendingRef = useRef(true)
   const lastSeenIdRef = useRef<number>(0)
+  const changeCursorRef = useRef<string | null>(null)
   const lastPostedReadRef = useRef<number>(0)
   const readDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const hasOpenedStreamRef = useRef(false)
   const touchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const touchStartRef = useRef<{ x: number; y: number } | null>(null)
 
@@ -157,39 +160,67 @@ export function ChatPanel({ slug, me, contestName, onComposerFocusChange }: Chat
     [liveChat, slug],
   )
 
-  const fetchGapAfter = useCallback(
-    async (afterId: number) => {
-      if (!liveChat || !slug || afterId <= 0) return
-      try {
-        const res = await fetch(
-          `/api/contest/${encodeURIComponent(slug)}/chat/messages?after_id=${encodeURIComponent(String(afterId))}&limit=50`,
-          { cache: 'no-store' },
-        )
-        if (!res.ok) return
-        const data = (await res.json()) as { messages?: ChatMessage[] }
-        if (Array.isArray(data.messages) && data.messages.length > 0) {
-          dispatch({ type: 'appendAfter', messages: data.messages })
-        }
-      } catch {
-        /* ignore */
-      }
-    },
-    [liveChat, slug],
-  )
-
-  // Initial load + EventSource + visibilitychange gap-fill
+  // Initial load + sequential visible-only poller
   useEffect(() => {
     if (!liveChat || !slug) return
     let cancelled = false
+    let poller: ChatPoller | null = null
     initialScrollPendingRef.current = true
-    hasOpenedStreamRef.current = false
+    changeCursorRef.current = null
     setLoadingInitial(true)
     setLoadError(null)
+
+    const startPoller = () => {
+      if (cancelled || poller) return
+      poller = createChatPoller({
+        isVisible: () => document.visibilityState === 'visible',
+        fetchPage: async signal => {
+          const params = new URLSearchParams({
+            after_id: String(lastSeenIdRef.current),
+            limit: '50',
+          })
+          const cursor = changeCursorRef.current
+          if (cursor) {
+            const parsedMs = Date.parse(cursor)
+            if (!Number.isNaN(parsedMs)) {
+              params.set('updated_since', toBackendIso(parsedMs - 2000))
+            }
+          }
+          const res = await fetch(
+            `/api/contest/${encodeURIComponent(slug)}/chat/messages?${params.toString()}`,
+            { cache: 'no-store', signal },
+          )
+          if (!res.ok) throw new Error(`HTTP ${res.status}`)
+          const data = (await res.json()) as Partial<ChatPollPage>
+          return {
+            messages: Array.isArray(data.messages) ? data.messages : [],
+            changed: Array.isArray(data.changed) ? data.changed : [],
+            server_time: typeof data.server_time === 'string' ? data.server_time : '',
+          }
+        },
+        onPage: page => {
+          if (page.messages.length > 0) {
+            dispatch({ type: 'appendAfter', messages: page.messages })
+          }
+          if (page.changed.length > 0) {
+            dispatch({ type: 'applyChanged', messages: page.changed })
+          }
+          if (page.server_time) {
+            changeCursorRef.current = page.server_time
+          }
+        },
+      })
+      poller.start()
+    }
 
     fetch(`/api/contest/${encodeURIComponent(slug)}/chat/messages?limit=50`, { cache: 'no-store' })
       .then(async res => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
-        return (await res.json()) as { messages?: ChatMessage[]; first_unread_id?: number | null }
+        return (await res.json()) as {
+          messages?: ChatMessage[]
+          server_time?: string
+          first_unread_id?: number | null
+        }
       })
       .then(data => {
         if (cancelled) return
@@ -197,11 +228,15 @@ export function ChatPanel({ slug, me, contestName, onComposerFocusChange }: Chat
         dispatch({ type: 'hydrate', messages: msgs, firstUnreadId: data.first_unread_id ?? null })
         setHasMoreOlder(msgs.length >= 50)
         setLoadingInitial(false)
+        if (typeof data.server_time === 'string') {
+          changeCursorRef.current = data.server_time
+        }
         const maxId = msgs.reduce((m, x) => (x.id > m ? x.id : m), 0)
         if (maxId > 0) {
           lastSeenIdRef.current = maxId
           void postRead(maxId)
         }
+        startPoller()
       })
       .catch(() => {
         if (cancelled) return
@@ -209,44 +244,27 @@ export function ChatPanel({ slug, me, contestName, onComposerFocusChange }: Chat
         setLoadError('Could not load chat messages.')
       })
 
-    const es = new EventSource(`/api/contest/${encodeURIComponent(slug)}/chat/stream`)
-
-    const handlePayload = (raw: string) => {
-      try {
-        const ev = JSON.parse(raw) as ChatEvent
-        if (!ev || !ev.type) return
-        dispatch({ type: 'applyEvent', event: ev })
-      } catch {
-        /* ignore malformed frame */
-      }
-    }
-
-    es.onmessage = e => handlePayload(e.data)
-    for (const evName of ['message.created', 'message.updated', 'message.deleted', 'reaction.toggled']) {
-      es.addEventListener(evName, e => handlePayload((e as MessageEvent).data))
-    }
-
-    es.onopen = () => {
-      if (hasOpenedStreamRef.current && lastSeenIdRef.current > 0) {
-        void fetchGapAfter(lastSeenIdRef.current)
-      }
-      hasOpenedStreamRef.current = true
-    }
-
     const onVisibility = () => {
-      if (document.visibilityState === 'visible' && lastSeenIdRef.current > 0) {
-        void fetchGapAfter(lastSeenIdRef.current)
+      if (document.visibilityState === 'visible') {
+        poller?.resume()
+      } else {
+        poller?.suspend()
       }
+    }
+    const onFocus = () => {
+      poller?.poke()
     }
     document.addEventListener('visibilitychange', onVisibility)
+    window.addEventListener('focus', onFocus)
 
     return () => {
       cancelled = true
-      es.close()
+      poller?.stop()
       document.removeEventListener('visibilitychange', onVisibility)
+      window.removeEventListener('focus', onFocus)
       if (readDebounceRef.current) clearTimeout(readDebounceRef.current)
     }
-  }, [liveChat, slug, fetchGapAfter, postRead])
+  }, [liveChat, slug, postRead])
 
   // Debounced read receipt as new messages arrive while panel is open
   useEffect(() => {
