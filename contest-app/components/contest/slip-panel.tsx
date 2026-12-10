@@ -11,7 +11,7 @@ import { altRungs } from '@/lib/contest/margin'
 import { boostedDecimal, decimalToAmerican, fmtLineSigned, fmtMoney, parlayDecimal, parseDollars } from '@/lib/contest/odds'
 import { sgpPairOk, sgpPrice, ticketPrice } from '@/lib/contest/sgp'
 import {
-  hasSameGameLegs, makePick, previewParlay, previewRobin, previewSgp, previewStraight, previewTeaser,
+  effectiveKind, hasSameGameLegs, makePick, previewParlay, previewRobin, previewSgp, previewStraight, previewTeaser,
   robinBreakdown, robinCount, slipIssue, teaserPointOptions, teaserPrice, teasedLine, type Preview, type SlipState,
 } from '@/lib/contest/slip'
 import type { BetKind, BoardGame, ContestRules, Pick, Receipt } from '@/lib/contest/types'
@@ -324,7 +324,7 @@ export function SlipPanel({
 
   const footerModeLabel = (() => {
     if (slip.kind === 'straight') return n > 1 ? `${n} Straights` : 'Straight'
-    if (slip.kind === 'parlay') return `${n}-Leg Parlay`
+    if (slip.kind === 'parlay') return effectiveKind(slip) === 'sgpx' ? `${n}-Leg SGPx` : `${n}-Leg Parlay`
     if (slip.kind === 'sgp') return `${n}-Leg SGP`
     if (slip.kind === 'teaser') return `${n}-Leg Teaser`
     return `${bets} Parlays`

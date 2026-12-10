@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test'
 import * as assert from 'node:assert/strict'
 import { SAMPLE_RULES } from './fixture'
-import { hasSameGameLegs, slipIssue, type SlipState } from './slip'
+import { deriveKind, effectiveKind, hasSameGameLegs, slipIssue, type SlipState } from './slip'
 import type { BoardGame, Pick } from './types'
 
 const p = (gameId: number, market: Pick['market'], side: Pick['side'], line: number | null = market === 'ml' ? null : market === 'total' ? 52.5 : -10.5): Pick => ({
@@ -64,5 +64,46 @@ describe('slipIssue parlay expansion', () => {
     const eleven = Array.from({ length: 11 }, (_, i) => p(101 + i, 'spread', 'home'))
     assert.equal(slipIssue(mkSlip('parlay', ten), 10_000, 500_000, rules, games), null)
     assert.equal(slipIssue(mkSlip('parlay', eleven), 10_000, 500_000, rules, games), 'Parlays allow at most 10 legs')
+  })
+})
+
+describe('deriveKind and effectiveKind (OPS-161)', () => {
+  it('derives straight, sgp, parlay, and sgpx from pick shape', () => {
+    assert.equal(deriveKind([p(101, 'spread', 'home')]), 'straight')
+    assert.equal(deriveKind([p(101, 'spread', 'home'), p(101, 'total', 'over')]), 'sgp')
+    assert.equal(deriveKind([p(101, 'ml', 'home'), p(101, 'total', 'over')]), 'sgp')
+    assert.equal(deriveKind([p(101, 'spread', 'home'), p(101, 'ml', 'home')]), 'parlay')
+    assert.equal(deriveKind([p(101, 'spread', 'home'), p(101, 'ml', 'home'), p(101, 'total', 'over')]), 'parlay')
+    assert.equal(deriveKind([p(101, 'spread', 'home'), p(102, 'total', 'over'), p(103, 'ml', 'away')]), 'parlay')
+
+    // 2+1
+    assert.equal(deriveKind([p(101, 'spread', 'home'), p(101, 'total', 'over'), p(102, 'ml', 'away')]), 'sgpx')
+    // 2+2
+    assert.equal(deriveKind([
+      p(101, 'spread', 'home'), p(101, 'total', 'over'),
+      p(102, 'spread', 'away'), p(102, 'total', 'under'),
+    ]), 'sgpx')
+    // 3+1
+    assert.equal(deriveKind([
+      p(101, 'spread', 'home'), p(101, 'ml', 'home'), p(101, 'total', 'over'),
+      p(102, 'ml', 'away'),
+    ]), 'sgpx')
+    // 3+2+1
+    assert.equal(deriveKind([
+      p(101, 'spread', 'home'), p(101, 'ml', 'home'), p(101, 'total', 'over'),
+      p(102, 'spread', 'away'), p(102, 'total', 'under'),
+      p(103, 'ml', 'home'),
+    ]), 'sgpx')
+  })
+
+  it('computes effectiveKind without mutating non-parlay states', () => {
+    const sgpxPicks = [p(101, 'spread', 'home'), p(101, 'total', 'over'), p(102, 'ml', 'away')]
+    const parlayPicks = [p(101, 'spread', 'home'), p(102, 'total', 'over'), p(103, 'ml', 'away')]
+    const sgpPicks = [p(101, 'spread', 'home'), p(101, 'total', 'over')]
+
+    assert.equal(effectiveKind(mkSlip('parlay', sgpxPicks)), 'sgpx')
+    assert.equal(effectiveKind(mkSlip('parlay', parlayPicks)), 'parlay')
+    assert.equal(effectiveKind(mkSlip('sgp', sgpPicks)), 'sgp')
+    assert.equal(effectiveKind(mkSlip('round_robin', sgpxPicks)), 'round_robin')
   })
 })

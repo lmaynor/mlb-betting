@@ -16,7 +16,7 @@ from contest.altlines import alt_price
 from contest.odds import OPPOSITE, american_to_decimal, parlay_decimal, payout_cents
 from contest.rules import ContestRules
 
-KINDS = ("straight", "parlay", "teaser", "sgp")
+KINDS = ("straight", "parlay", "teaser", "sgp", "sgpx")
 SIDES = {"spread": ("home", "away"), "ml": ("home", "away"), "total": ("over", "under")}
 
 
@@ -41,11 +41,11 @@ class Leg:
 
 @dataclass(frozen=True)
 class Slip:
-    kind: str                        # straight | parlay | teaser | sgp
+    kind: str                        # straight | parlay | teaser | sgp | sgpx
     legs: tuple[Leg, ...]
     stake_cents: int
     idempotency_key: str
-    ticket_price: int | None = None  # sgp or grouped parlay: the American price of the whole ticket, as quoted to the bettor
+    ticket_price: int | None = None  # sgp, sgpx, or grouped parlay: the American price of the whole ticket, as quoted to the bettor
     group_model: tuple | None = None
     boost: bool = False
 
@@ -91,7 +91,8 @@ def validate_slip(slip: Slip, rules: ContestRules, balance_cents: int, open_risk
         raise SlipError("BAD_KIND", f"unknown bet kind {slip.kind!r}")
     n = len(slip.legs)
     lo, hi = {"straight": (1, 1), "parlay": (rules.parlay_min_legs, rules.parlay_max_legs),
-              "teaser": (rules.teaser_min_legs, rules.teaser_max_legs), "sgp": (2, 2)}[slip.kind]
+              "teaser": (rules.teaser_min_legs, rules.teaser_max_legs), "sgp": (2, 2),
+              "sgpx": (rules.parlay_min_legs, rules.parlay_max_legs)}[slip.kind]
     if not lo <= n <= hi:
         raise SlipError("LEG_COUNT", f"{slip.kind} needs {lo}-{hi} legs, got {n}")
     if slip.kind == "sgp":
@@ -101,9 +102,15 @@ def validate_slip(slip: Slip, rules: ContestRules, balance_cents: int, open_risk
             raise SlipError("SGP_GAME", "both legs of a same-game parlay must be on one game")
         if {leg.market for leg in slip.legs} not in ({"spread", "total"}, {"ml", "total"}):
             raise SlipError("SGP_PAIR", "a same-game parlay pairs a spread or a moneyline with the total")
+    elif slip.kind == "sgpx":
+        if not rules.sgp_enabled:
+            raise SlipError("SGP_OFF", "same-game parlays are off for this contest")
+        from contest.sgp import derive_kind
+        if derive_kind(slip.legs) != "sgpx":
+            raise SlipError("SGPX_SHAPE", "an SGPx needs a same-game pair or group plus a leg from another game")
     elif slip.kind == "teaser" and len({leg.game_id for leg in slip.legs}) != n:
         raise SlipError("DUP_GAME", "one leg per game on a slip")
-    if slip.kind in ("parlay", "teaser", "sgp"):
+    if slip.kind in ("parlay", "teaser", "sgp", "sgpx"):
         seen_legs = set()
         for leg in slip.legs:
             key = (leg.game_id, leg.market, leg.side)
@@ -139,7 +146,7 @@ def validate_slip(slip: Slip, rules: ContestRules, balance_cents: int, open_risk
         raise SlipError("OPEN_RISK", "over the open-risk cap")
 
     grouped_games: set[int] = set()
-    if slip.kind == "parlay":
+    if slip.kind in ("parlay", "sgpx"):
         counts: dict[int, int] = {}
         for leg in slip.legs:
             counts[leg.game_id] = counts.get(leg.game_id, 0) + 1
@@ -181,7 +188,7 @@ def validate_slip(slip: Slip, rules: ContestRules, balance_cents: int, open_risk
         if leg.line != q.line or not price_ok:
             raise SlipError("PRICE_CHANGED", "the price moved", {"game_id": leg.game_id, "market": leg.market, "side": leg.side,
                                                                   "line": q.line, "price": q.price})
-    if slip.kind in ("sgp", "parlay") and board is not None and (slip.kind == "sgp" or grouped_games):
+    if slip.kind in ("sgp", "parlay", "sgpx") and board is not None and (slip.kind == "sgp" or grouped_games):
         if slip.ticket_price is None:
             raise SlipError("SGP_PRICE", "a same-game parlay needs the ticket price it was quoted")
         from contest.sgp import ticket_price                       # imported here: sgp imports altlines, which type-checks against this module
@@ -208,7 +215,7 @@ def win_decimal(kind: str, legs, rules: ContestRules, ticket_price: int | None =
         if ticket_price is None:
             raise SlipError("SGP_PRICE", "a same-game parlay needs its ticket price")
         return american_to_decimal(ticket_price)
-    if kind == "parlay":
+    if kind in ("parlay", "sgpx"):
         if group_model:
             from contest.sgp import joint_prob
             group_game_ids = {int(g["game_id"]) for g in group_model}

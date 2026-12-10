@@ -15,7 +15,7 @@ import { nameKey, validateName } from '@/lib/contest/names'
 import { boostedDecimal, decimalToAmerican, fmtMoney, parlayDecimal, parseDollars } from '@/lib/contest/odds'
 import { sgpPairOk, sgpPrice, ticketPrice } from '@/lib/contest/sgp'
 import {
-  combinations, gameClosed, hasSameGameLegs, makePick, previewParlay, previewRobin, previewSgp, previewStraight, previewTeaser, robinCount, samePick, teaserPointOptions, teaserPrice, type Preview, type SlipState,
+  combinations, effectiveKind, gameClosed, hasSameGameLegs, makePick, previewParlay, previewRobin, previewSgp, previewStraight, previewTeaser, robinCount, samePick, teaserPointOptions, teaserPrice, type Preview, type SlipState,
 } from '@/lib/contest/slip'
 import type { BetKind, ContestFeed, Pick, PlacedBet, Receipt } from '@/lib/contest/types'
 import { AccountSheet } from './account-sheet'
@@ -253,7 +253,7 @@ function ContestBody({
     setReceipt(null)
     setNotice(null)
     setMovedKeys(new Set())
-    setSlip(s => ({ ...s, kind: b.kind === 'round_robin' ? 'parlay' : b.kind, chosen: true, picks: picks as Pick[], teaserPoints: b.kind === 'teaser' ? b.teaserPoints : s.teaserPoints }))
+    setSlip(s => ({ ...s, kind: b.kind === 'round_robin' || b.kind === 'sgpx' ? 'parlay' : b.kind, chosen: true, picks: picks as Pick[], teaserPoints: b.kind === 'teaser' ? b.teaserPoints : s.teaserPoints }))
     setTab('board')
     if (isMobile) setSheet(true)
   }, [feed.games, isMobile])
@@ -272,8 +272,9 @@ function ContestBody({
       : slip.kind === 'parlay' && hasSameGameLegs(slip.picks)
         ? ticketPrice(slip.picks, byId, rules)
         : null
+    const kind = effectiveKind(slip)
     const body = {
-      kind: slip.kind, stakeCents: stake, teaserPoints: slip.teaserPoints, robinSizes: slip.robinSizes,
+      kind, stakeCents: stake, teaserPoints: slip.teaserPoints, robinSizes: slip.robinSizes,
       picks: slip.picks.map(p => ({ gameId: p.gameId, market: p.market, side: p.side, line: p.line, price: p.price })),
       boost: slip.boost === true,
       ...(tp != null ? { ticketPrice: tp } : {}),
@@ -289,7 +290,7 @@ function ContestBody({
       dismissStarter()
       attempt.current = null
       setSlip(s => ({ ...s, picks: [], chosen: false, boost: false }))
-      setReceipt({ kind: slip.kind, bets: fresh, riskCents: fresh.reduce((a, x) => a + x.stakeCents, 0), payoutCents: fresh.reduce((a, x) => a + x.stakeCents + x.toWinCents, 0), placedAt: f.nowIso })
+      setReceipt({ kind, bets: fresh, riskCents: fresh.reduce((a, x) => a + x.stakeCents, 0), payoutCents: fresh.reduce((a, x) => a + x.stakeCents + x.toWinCents, 0), placedAt: f.nowIso })
       setPlacing(false)
       return true
     } else {
@@ -342,7 +343,7 @@ function ContestBody({
       const byId = new Map(feed.games.map(x => [x.id, x]))
       const pv = previewParlay(slip.picks, stake, boostBp, byId, rules)
       const tp = hasSameGameLegs(slip.picks) ? ticketPrice(slip.picks, byId, rules) : null
-      if (pv) out.push({ ...mk(`s${seq}`, 'parlay', slip.picks, stake, pv.payoutCents), ...(tp != null ? { ticketPrice: tp } : {}) })
+      if (pv) out.push({ ...mk(`s${seq}`, effectiveKind(slip), slip.picks, stake, pv.payoutCents), ...(tp != null ? { ticketPrice: tp } : {}) })
     }
     else if (slip.kind === 'teaser') { const pv = previewTeaser(slip.picks, stake, slip.teaserPoints, rules, boostBp); if (pv) out.push(mk(`s${seq}`, 'teaser', slip.picks, stake, pv.payoutCents)) }
     else if (slip.kind === 'sgp') {
@@ -363,7 +364,7 @@ function ContestBody({
     setSlip(s => ({ ...s, picks: [], chosen: false, boost: false }))
     setSeq(n => n + 1)
     dismissStarter()
-    setReceipt({ kind: slip.kind, bets: out, riskCents: out.reduce((a, x) => a + x.stakeCents, 0), payoutCents: out.reduce((a, x) => a + x.stakeCents + x.toWinCents, 0), placedAt: at })
+    setReceipt({ kind: effectiveKind(slip), bets: out, riskCents: out.reduce((a, x) => a + x.stakeCents, 0), payoutCents: out.reduce((a, x) => a + x.stakeCents + x.toWinCents, 0), placedAt: at })
   }, [live, placeLive, now, rules, seq, slip, me.boostsRemaining, feed.games, dismissStarter])
 
   const boardRows = useMemo(() => feed.leaderboard.map(r => r.mine ? { ...r, name: me.displayName } : r), [feed.leaderboard, me.displayName])
@@ -758,7 +759,7 @@ function ContestBody({
           rawOdds = slip.picks[0].price
         } else if (nPicks >= 2) {
           if (slip.kind === 'parlay') {
-            modeSummary = `${nPicks}-Leg Parlay`
+            modeSummary = effectiveKind(slip) === 'sgpx' ? `${nPicks}-Leg SGPx` : `${nPicks}-Leg Parlay`
             rawOdds = distinct === nPicks
               ? decimalToAmerican(parlayDecimal(slip.picks.map(p => p.price)))
               : ticketPrice(slip.picks, byId, rules)

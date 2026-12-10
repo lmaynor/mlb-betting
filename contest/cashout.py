@@ -71,7 +71,7 @@ def cashout_offer(kind: str, stake_cents: int, legs: Sequence[Leg], board: Mappi
         raise CashoutRefused("DISABLED", "cash out is off for this contest")
     if kind == "teaser":
         raise CashoutRefused("TEASER", "teasers cannot be cashed out")
-    if kind == "sgp":
+    if kind in ("sgp", "sgpx"):
         raise CashoutRefused("SGP", "same-game parlays cannot be cashed out")
     if len({leg.game_id for leg in legs}) < len(legs):
         raise CashoutRefused("SGP", "same-game parlays cannot be cashed out")

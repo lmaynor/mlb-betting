@@ -49,6 +49,19 @@ def pair_ok(legs) -> bool:
     return len(legs) == 2 and legs[0].game_id == legs[1].game_id and {legs[0].market, legs[1].market} in ALLOWED
 
 
+def derive_kind(legs) -> str:
+    """The parlay-family kind a set of legs derives from its shape (OPS-161)."""
+    legs = tuple(legs)
+    if len(legs) <= 1:
+        return "straight"
+    games = {leg.game_id for leg in legs}
+    if len(games) >= 2 and len(games) < len(legs):
+        return "sgpx"
+    if len(games) == 1 and len(legs) == 2 and {leg.market for leg in legs} in ({"spread", "total"}, {"ml", "total"}):
+        return "sgp"
+    return "parlay"
+
+
 def leg_probability(leg, board) -> float | None:
     """De-vigged probability that `leg` wins on the current board, or None when the board has no two-sided price for it."""
     q, o = board.get((leg.game_id, leg.market, leg.side)), board.get((leg.game_id, leg.market, OPPOSITE[leg.side]))
