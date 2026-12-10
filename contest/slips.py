@@ -17,6 +17,7 @@ from contest.odds import OPPOSITE, american_to_decimal, parlay_decimal, payout_c
 from contest.rules import ContestRules
 
 KINDS = ("straight", "parlay", "teaser", "sgp", "sgpx")
+BOOST_KINDS = ("straight", "parlay", "sgp", "sgpx")   # profit boosts live on the straight/parlay family only (OPS-164)
 SIDES = {"spread": ("home", "away"), "ml": ("home", "away"), "total": ("over", "under")}
 
 
@@ -89,6 +90,8 @@ def validate_slip(slip: Slip, rules: ContestRules, balance_cents: int, open_risk
     the board, so a client can never name its own price."""
     if slip.kind not in KINDS:
         raise SlipError("BAD_KIND", f"unknown bet kind {slip.kind!r}")
+    if slip.boost and slip.kind not in BOOST_KINDS:
+        raise SlipError("BOOST_KIND", "profit boosts apply to straights and parlays only, not teasers or round robins")
     n = len(slip.legs)
     lo, hi = {"straight": (1, 1), "parlay": (rules.parlay_min_legs, rules.parlay_max_legs),
               "teaser": (rules.teaser_min_legs, rules.teaser_max_legs), "sgp": (2, 2),

@@ -383,6 +383,8 @@ def place_round_robin(engine, contest_id: int, user_id: str, picks: Sequence[Leg
             return _bet_dicts(c, [int(r[0]) for r in dup])
         if status != "active":
             raise ContestError("ELIMINATED", "this entry is out of the contest")
+        if boost:
+            raise SlipError("BOOST_KIND", "profit boosts apply to straights and parlays only, not teasers or round robins")
         slips = validate_round_robin(picks, sizes, unit_cents, rules, balance, _open_risk(c, entry_id), now,
                                      _games_for(c, contest_id, picks), board)
         if boost:
