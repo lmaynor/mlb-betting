@@ -57,6 +57,7 @@ class Quote:
     line: float | None
     price: int
     fetched_at: datetime
+    source: str | None = None
 
 
 @dataclass(frozen=True)
@@ -64,6 +65,25 @@ class GameInfo:
     commence_time: datetime          # aware UTC; the DB value, never the client's
     status: str                      # scheduled | final | void
     halftime_open: bool = False      # the halftime window (contest/halftime.py) is open on this game
+    period: int | None = None
+    clock_s: float | None = None
+    is_live: bool = False
+
+
+def live_closed(period: int | None, clock_s: float | None, rules: ContestRules) -> bool:
+    """True when a live game is past the 4th-quarter close (2:00 remaining, all of OT, or missing period/clock)."""
+    if period is None or clock_s is None:
+        return True
+    if period >= 5:
+        return True
+    if period == 4 and clock_s <= rules.live_close_clock_s:
+        return True
+    return False
+
+
+# Quote sources a live leg may be priced from: the Kalshi live pass, the halftime window, and the BestBook live
+# pass (OPS-124). Anything else (a pregame quote) refuses as NO_QUOTE on a live leg.
+LIVE_QUOTE_SOURCES = ("kalshi-live", "kalshi-halftime", "bestbook-live")
 
 
 def adjusted_line(leg: Leg) -> float | None:
@@ -162,10 +182,33 @@ def validate_slip(slip: Slip, rules: ContestRules, balance_cents: int, open_risk
             raise SlipError("NO_GAME", f"game {leg.game_id} is not in this contest")
         # the halftime window reopens a started game for STRAIGHTS only, at a tighter stake cap and quote age
         window = rules.halftime_enabled and g.halftime_open and g.status == "scheduled" and now >= g.commence_time - close_before
-        if g.status != "scheduled" or (now >= g.commence_time - close_before and not (window and slip.kind == "straight")):
+        if g.status != "scheduled":
             raise SlipError("GAME_CLOSED", f"betting on game {leg.game_id} is closed")
-        if window and slip.stake_cents > rules.min_stake_cents and slip.stake_cents * 10_000 > balance_cents * rules.halftime_max_stake_bp:
-            raise SlipError("STAKE_MAX", f"a halftime bet is at most {rules.halftime_max_stake_bp / 100:g}% of balance")
+        if window and slip.kind == "straight":
+            if slip.stake_cents > rules.min_stake_cents and slip.stake_cents * 10_000 > balance_cents * rules.halftime_max_stake_bp:
+                raise SlipError("STAKE_MAX", f"a halftime bet is at most {rules.halftime_max_stake_bp / 100:g}% of balance")
+        elif g.is_live:
+            if not rules.live_enabled:
+                raise SlipError("GAME_CLOSED", f"betting on game {leg.game_id} is closed")
+            if slip.kind in ("teaser", "sgp"):
+                raise SlipError("LIVE_KIND", "in-play bets are straights and parlays")
+            if live_closed(g.period, g.clock_s, rules):
+                raise SlipError("GAME_CLOSED", f"betting on game {leg.game_id} is closed")
+            if board is None:
+                continue
+            q = board.get((leg.game_id, leg.market, leg.side))
+            if q is None:
+                raise SlipError("NO_QUOTE", f"no current price for game {leg.game_id} {leg.market} {leg.side}")
+            if q.source not in LIVE_QUOTE_SOURCES:
+                raise SlipError("NO_QUOTE", f"no live price for game {leg.game_id} {leg.market} {leg.side}")
+            if (now - q.fetched_at).total_seconds() > rules.live_quote_max_age_s:
+                raise SlipError("QUOTE_STALE", "price is too old; refresh the board")
+            if leg.line != q.line or leg.price != q.price:
+                raise SlipError("PRICE_CHANGED", "the price moved", {"game_id": leg.game_id, "market": leg.market, "side": leg.side,
+                                                                      "line": q.line, "price": q.price})
+            continue
+        elif now >= g.commence_time - close_before:
+            raise SlipError("GAME_CLOSED", f"betting on game {leg.game_id} is closed")
         if board is None:
             continue
         q = board.get((leg.game_id, leg.market, leg.side))
