@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test'
 import * as assert from 'node:assert/strict'
 import { SAMPLE_RULES } from './fixture'
-import { boostEligible, boostPills, deriveKind, effectiveKind, hasSameGameLegs, slipIssue, slipPillSummary, type SlipState } from './slip'
+import { applyPickToggle, boostEligible, boostPills, deriveKind, effectiveKind, hasSameGameLegs, sameSelection, slipIssue, slipPillSummary, type SlipState } from './slip'
 import type { BoardGame, Pick } from './types'
 
 const p = (gameId: number, market: Pick['market'], side: Pick['side'], line: number | null = market === 'ml' ? null : market === 'total' ? 52.5 : -10.5): Pick => ({
@@ -108,6 +108,77 @@ describe('deriveKind and effectiveKind (OPS-161)', () => {
   })
 })
 
+describe('applyPickToggle (OPS-166)', () => {
+  const A1 = p(101, 'spread', 'home')
+  const A2 = p(101, 'total', 'over')
+  const A3 = p(101, 'ml', 'home')
+  const B1 = p(102, 'ml', 'away')
+  const B2 = p(102, 'total', 'under')
+
+  it('pair first, then outside leg: picks persist and derive SGPx', () => {
+    let picks = applyPickToggle([], A1, 'straight', true)
+    assert.deepEqual(picks, [A1])
+    picks = applyPickToggle(picks, A2, 'straight', true)
+    assert.deepEqual(picks, [A1, A2])
+    picks = applyPickToggle(picks, B1, 'sgp', true)
+    assert.deepEqual(picks, [A1, A2, B1])
+    assert.equal(deriveKind(picks), 'sgpx')
+    assert.equal(effectiveKind(mkSlip('parlay', picks)), 'sgpx')
+  })
+
+  it('outside leg first, then the pair: picks persist and derive SGPx', () => {
+    let picks = applyPickToggle([], B1, 'straight', true)
+    picks = applyPickToggle(picks, A1, 'straight', true)
+    assert.deepEqual(picks, [B1, A1])
+    picks = applyPickToggle(picks, A2, 'parlay', true)
+    assert.deepEqual(picks, [B1, A1, A2])
+    assert.equal(effectiveKind(mkSlip('parlay', picks)), 'sgpx')
+  })
+
+  it('2+2: all four picks persist', () => {
+    let picks = applyPickToggle([A1, A2], B1, 'sgp', true)
+    picks = applyPickToggle(picks, B2, 'parlay', true)
+    assert.deepEqual(picks, [A1, A2, B1, B2])
+    assert.equal(deriveKind(picks), 'sgpx')
+  })
+
+  it('third same-game leg added after the outside leg appends', () => {
+    const picks = applyPickToggle([A1, A2, B1], A3, 'parlay', true)
+    assert.deepEqual(picks, [A1, A2, B1, A3])
+  })
+
+  it('removing the outside leg from an SGPx falls back to the SGP pair', () => {
+    const picks = applyPickToggle([A1, A2, B1], B1, 'parlay', true)
+    assert.deepEqual(picks, [A1, A2])
+    assert.equal(deriveKind(picks), 'sgp')
+  })
+
+  it('guards: toggle-off, SGP pair swap, teaser replace, same-market replace', () => {
+    assert.deepEqual(applyPickToggle([A1], A1, 'straight', true), [])
+    assert.deepEqual(applyPickToggle([A1, A2], A3, 'sgp', true), [A2, A3])
+    assert.deepEqual(applyPickToggle([A1, B1], A2, 'teaser', true), [B1, A2])
+    const awaySpread = p(101, 'spread', 'away')
+    assert.deepEqual(applyPickToggle([A1, B1], awaySpread, 'parlay', true), [B1, awaySpread])
+  })
+})
+
+describe('sameSelection (OPS-166)', () => {
+  it('an alt pick does not select the main line, and the main pick selects no alt rung', () => {
+    const main = p(101, 'spread', 'home')
+    const alt = { ...main, line: -9.5 }
+    assert.equal(sameSelection(alt, main), false)
+    assert.equal(sameSelection(main, alt), false)
+    assert.equal(sameSelection(main, { ...main }), true)
+    assert.equal(sameSelection(alt, { ...alt }), true)
+  })
+
+  it('moneyline picks (null lines) still match each other', () => {
+    const ml = p(101, 'ml', 'home')
+    assert.equal(sameSelection(ml, { ...ml }), true)
+    assert.equal(sameSelection(ml, p(101, 'ml', 'away')), false)
+  })
+})
+
 describe('boostEligible and boostPills (OPS-164)', () => {
   it('allows boosts on the straight/parlay family only', () => {
     assert.equal(boostEligible('straight'), true)
@@ -165,5 +236,32 @@ describe('slipPillSummary', () => {
     assert.equal(parlay?.count, 2)
     assert.equal(parlay?.label, '2-Leg Parlay')
     assert.equal(parlay?.oddsLabel, '+264')
+  })
+})
+
+describe('slipIssue whole-dollar messages', () => {
+  const games = new Map([101, 102, 103].map(id => [id, mkGame(id)]))
+  const cappedRules = { ...SAMPLE_RULES, maxStakeBp: 2_500 }
+
+  it('never emits decimal cents in validation messages', () => {
+    const cases: Array<[SlipState, number, number, typeof SAMPLE_RULES]> = [
+      // min-stake straight
+      [mkSlip('straight', [p(101, 'spread', 'home')]), 100, 100_000, SAMPLE_RULES],
+      // max-cap straight with fractional bankroll percentage
+      [mkSlip('straight', [p(101, 'spread', 'home')]), 40_000, 123_456, cappedRules],
+      // round-robin min-stake
+      [mkSlip('round_robin', [p(101, 'spread', 'home'), p(102, 'total', 'over'), p(103, 'ml', 'away')]), 100, 100_000, SAMPLE_RULES],
+      // round-robin total min risk
+      [mkSlip('round_robin', [p(101, 'spread', 'home'), p(102, 'total', 'over'), p(103, 'ml', 'away')]), 500, 100_000, SAMPLE_RULES],
+      // round-robin over-bankroll
+      [mkSlip('round_robin', [p(101, 'spread', 'home'), p(102, 'total', 'over'), p(103, 'ml', 'away')]), 50_000, 123_456, SAMPLE_RULES],
+      // round-robin over max-cap
+      [mkSlip('round_robin', [p(101, 'spread', 'home'), p(102, 'total', 'over'), p(103, 'ml', 'away')]), 15_000, 123_456, cappedRules],
+    ]
+    for (const [slip, stake, balance, rules] of cases) {
+      const msg = slipIssue(slip, stake, balance, rules, games)
+      assert.ok(msg, 'expected a validation message')
+      assert.doesNotMatch(msg, /\$\d[\d,]*\.\d/)
+    }
   })
 })

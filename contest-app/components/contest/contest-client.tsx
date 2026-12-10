@@ -16,10 +16,11 @@ import { nameKey, validateName } from '@/lib/contest/names'
 import { fmtMoney, parseDollars } from '@/lib/contest/odds'
 import { sgpPairOk, sgpPrice, ticketPrice } from '@/lib/contest/sgp'
 import {
-  boostEligible, combinations, effectiveKind, gameClosed, hasSameGameLegs, makePick, previewParlay, previewRobin, previewSgp, previewStraight, previewTeaser, robinCount, samePick, slipPillSummary, teaserPointOptions, teaserPrice, type SlipState,
+  applyPickToggle, boostEligible, combinations, effectiveKind, gameClosed, hasSameGameLegs, makePick, previewParlay, previewRobin, previewSgp, previewStraight, previewTeaser, robinCount, samePick, slipPillSummary, teaserPointOptions, teaserPrice, type SlipState,
 } from '@/lib/contest/slip'
 import type { BetKind, ContestFeed, Pick, PlacedBet, Receipt } from '@/lib/contest/types'
 import { AccountSheet } from './account-sheet'
+import { InstallIconButton } from './install-app'
 import { BankrollChart } from './bankroll-chart'
 import { MyBets, Pool } from './bets-table'
 import { BlackjackTable } from './blackjack-table'
@@ -220,20 +221,7 @@ function ContestBody({
     setReceipt(null)
     setMovedKeys(new Set())
     setSlip(s => {
-      let next: Pick[]
-      if (s.picks.some(x => samePick(x, p))) {
-        next = s.picks.filter(x => !samePick(x, p))
-      } else if (s.picks.some(x => x.gameId === p.gameId)) {
-        if (rules.sgpEnabled && s.picks.length === 1 && sgpPairOk([s.picks[0], p])) {
-          next = [s.picks[0], p]
-        } else if (s.kind === 'sgp' && s.picks[0]?.gameId === p.gameId) {
-          next = [...s.picks.filter(x => (x.market === 'total') !== (p.market === 'total')), p]
-        } else {
-          next = [...s.picks.filter(x => x.gameId !== p.gameId), p]
-        }
-      } else {
-        next = s.kind === 'sgp' ? [p] : [...s.picks, p]
-      }
+      const next = applyPickToggle(s.picks, p, s.kind, rules.sgpEnabled)
       const { kind, chosen } = deriveSlipKind(next, s)
       return { ...s, kind, chosen, picks: next }
     })
@@ -495,7 +483,7 @@ function ContestBody({
   const winner = boardRows[0]
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ background: '#090a0f', color: '#f3f4f6' }}>
+    <div className="min-h-dvh flex flex-col" style={{ background: '#090a0f', color: '#f3f4f6' }}>
       <header className="flex items-center justify-between gap-2 px-3 sm:px-5" style={{ height: 48, borderBottom: '1px solid #1e2230', background: '#090a0f' }}>
         <div className="flex items-center gap-2.5 min-w-0">
           <a href="https://beezy.fyi" className="contest-link inline-flex items-center shrink-0 no-underline" style={{ fontSize: 13, color: '#9ca3af', minHeight: 44 }}>
@@ -506,30 +494,33 @@ function ContestBody({
           <span className="mono hidden min-[390px]:inline truncate" style={{ fontSize: 12, color: archived ? '#57f287' : '#7d8596', lineHeight: 1.2 }}>{seasonSpan}</span>
           {feed.sample && <span className="mono flex-none" style={{ fontSize: 11, color: '#facc15' }}>SAMPLE</span>}
         </div>
-        {me.joined && (
-          <button
-            type="button"
-            onClick={() => setAccountOpen(true)}
-            className="contest-chip inline-flex items-center justify-center shrink-0"
-            aria-label="Account and Rules"
-            title="Account & Rules"
-            style={{
-              width: 32,
-              height: 32,
-              padding: 0,
-              borderRadius: 6,
-              border: '1px solid #1e2230',
-              background: '#11131a',
-              color: '#f3f4f6',
-              cursor: 'pointer',
-            }}
-          >
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <circle cx="8" cy="5.5" r="2.75" stroke="currentColor" strokeWidth="1.4" />
-              <path d="M3 13.25c.6-2.2 2.55-3.5 5-3.5s4.4 1.3 5 3.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-            </svg>
-          </button>
-        )}
+        <div className="flex items-center gap-1 shrink-0">
+          <InstallIconButton />
+          {me.joined && (
+            <button
+              type="button"
+              onClick={() => setAccountOpen(true)}
+              className="contest-chip inline-flex items-center justify-center shrink-0"
+              aria-label="Account and Rules"
+              title="Account & Rules"
+              style={{
+                width: 44,
+                height: 44,
+                padding: 0,
+                borderRadius: 6,
+                border: '1px solid #1e2230',
+                background: '#11131a',
+                color: '#f3f4f6',
+                cursor: 'pointer',
+              }}
+            >
+              <svg width="18" height="18" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <circle cx="8" cy="5.5" r="2.75" stroke="currentColor" strokeWidth="1.4" />
+                <path d="M3 13.25c.6-2.2 2.55-3.5 5-3.5s4.4 1.3 5 3.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+              </svg>
+            </button>
+          )}
+        </div>
       </header>
 
       <nav aria-label="Contest sections" className="hidden lg:flex items-center gap-1 px-5" style={{ height: 48, borderBottom: '1px solid #1e2230', background: '#090a0f' }}>
@@ -579,7 +570,7 @@ function ContestBody({
               <div className="mono font-semibold truncate" style={{ fontSize: 12 }}>
                 {fmtMoney(bankroll)}{' '}
                 <span style={{ color: delta === 0 ? '#7d8596' : delta > 0 ? '#57f287' : '#ef4444' }}>
-                  {delta === 0 ? '+$0.00' : fmtMoney(delta, { sign: true })}
+                  {delta === 0 ? '+$0' : fmtMoney(delta, { sign: true })}
                 </span>
               </div>
             </div>
@@ -656,7 +647,7 @@ function ContestBody({
                       type="button"
                       onClick={dismissStarter}
                       aria-label="Dismiss starter message"
-                      style={{ minWidth: 32, minHeight: 32, background: 'transparent', border: 'none', color: '#7d8596', fontSize: 16, cursor: 'pointer', flexShrink: 0 }}
+                      style={{ minWidth: 44, minHeight: 44, background: 'transparent', border: 'none', color: '#7d8596', fontSize: 16, cursor: 'pointer', flexShrink: 0 }}
                     >
                       &times;
                     </button>

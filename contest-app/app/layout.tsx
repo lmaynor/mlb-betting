@@ -22,6 +22,8 @@ export const metadata: Metadata = {
   description: 'A play-money betting contest: straights, parlays, teasers, round robins and same-game parlays, picks hidden until kickoff.',
   robots: { index: false, follow: false },
   formatDetection: { telephone: false },
+  appleWebApp: { capable: true, title: 'Beezy Contest', statusBarStyle: 'black-translucent' },
+  icons: { icon: '/icon-192.png', apple: '/apple-touch-icon.png' },
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

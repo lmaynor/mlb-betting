@@ -22,7 +22,7 @@ import {
 import { ladderRows, type LadderSide } from '@/lib/contest/ladder'
 import { fmtLineSigned } from '@/lib/contest/odds'
 import { periodFirst } from '@/lib/contest/state'
-import { gameClosed, makePick, samePick } from '@/lib/contest/slip'
+import { gameClosed, makePick, sameSelection } from '@/lib/contest/slip'
 import type { BoardGame, ContestRules, Market, Pick, Side } from '@/lib/contest/types'
 import { useFmtPrice } from './odds-format'
 import { ContestTeamLogo } from './team-logo'
@@ -203,7 +203,7 @@ function Cell({
               line={line}
               price={pick?.price ?? null}
               disabled={disabled}
-              selected={!!pick && picks.some(p => samePick(p, pick))}
+              selected={!!pick && picks.some(p => sameSelection(p, pick))}
               onToggle={onToggle}
               label={`${who} ${market === 'ml' ? 'moneyline' : `${market} ${line}`} ${fmtPrice(pick?.price)}`.replace(/\s+/g, ' ').trim()}
             />
@@ -508,7 +508,7 @@ export function Board({
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: 4,
-                      minHeight: 32,
+                      minHeight: 44,
                       padding: '4px 0 0',
                       background: 'transparent',
                       border: 'none',
@@ -556,7 +556,7 @@ export function Board({
                             type="button"
                             onClick={() => setLadderMarket(m)}
                             style={{
-                              height: 30,
+                              height: 36,
                               borderRadius: 5,
                               border: active ? '1px solid rgba(87, 242, 135, 0.45)' : '1px solid transparent',
                               background: active ? '#1b1f2b' : 'transparent',
@@ -664,7 +664,7 @@ export function Board({
                   border: 'none',
                   outline: 'none',
                   color: '#f3f4f6',
-                  fontSize: 13,
+                  fontSize: 16,
                 }}
               />
             </div>
@@ -784,7 +784,7 @@ export function Board({
             onClick={resetAllFilters}
             className="contest-chip shrink-0"
             style={{
-              height: 30,
+              height: 44,
               padding: '0 10px',
               borderRadius: 6,
               border: '1px solid #1e2230',
@@ -975,6 +975,9 @@ export function Board({
                 fontWeight: 600,
                 cursor: 'pointer',
                 padding: '8px 12px',
+                minHeight: 44,
+                display: 'inline-flex',
+                alignItems: 'center',
               }}
             >
               Reset

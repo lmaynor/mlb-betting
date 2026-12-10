@@ -1,5 +1,7 @@
 import { describe, it } from 'node:test'
 import * as assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { betCombinedPrice, betTitle, boostedPricePair, liveStripRows, receiptTitle, standingsDelta, ticketCardModel } from './tickets'
 import type { BoardGame, PlacedBet, Receipt } from './types'
 
@@ -102,9 +104,9 @@ describe('tickets view models', () => {
     assert.equal(card.legs[0].dot, 'open')
     assert.equal(card.legs[0].pick, 'CIN +13.5')
     assert.equal(card.legs[0].meta, 'CIN @ ALA \u00b7 Dec 18, 2:30p')
-    assert.equal(card.riskLabel, '$50.00')
-    assert.equal(card.toWinLabel, '$132.23')
-    assert.equal(card.payoutLabel, '$182.23')
+    assert.equal(card.riskLabel, '$50')
+    assert.equal(card.toWinLabel, '$132')
+    assert.equal(card.payoutLabel, '$182')
 
     const won: PlacedBet = {
       ...pending,
@@ -117,10 +119,36 @@ describe('tickets view models', () => {
     assert.equal(wonCard.legs[0].dot, 'won')
   })
 
-  it('formats standingsDelta(0) as muted +$0.00', () => {
-    assert.deepEqual(standingsDelta(0), { text: '+$0.00', color: '#7d8596' })
-    assert.deepEqual(standingsDelta(2550), { text: '+$25.50', color: '#57f287' })
-    assert.deepEqual(standingsDelta(-1525), { text: '-$15.25', color: '#ef4444' })
+  it('formats standingsDelta(0) as muted +$0', () => {
+    assert.deepEqual(standingsDelta(0), { text: '+$0', color: '#7d8596' })
+    assert.deepEqual(standingsDelta(2550), { text: '+$26', color: '#57f287' })
+    assert.deepEqual(standingsDelta(-1525), { text: '-$15', color: '#ef4444' })
+  })
+
+  it('never emits decimal cents in ticketCardModel or standingsDelta', () => {
+    const centsValues = [0, 1, 49, 50, 99, 13223, 3675, -1525, -5049, 123456]
+    for (const c of centsValues) {
+      const delta = standingsDelta(c)
+      assert.doesNotMatch(delta.text, /\$\d[\d,]*\.\d/)
+      if (c >= 0) {
+        const bet: PlacedBet = {
+          id: `sweep-${c}`,
+          kind: 'straight',
+          groupId: null,
+          stakeCents: c,
+          toWinCents: c + 99,
+          payoutCents: c * 2 + 99,
+          status: 'won',
+          placedAt: '2026-12-10T04:48:00Z',
+          teaserPoints: 0,
+          legs: [{ gameId: 1, market: 'spread', side: 'away', line: 3.5, price: -110, result: 'win' }],
+        }
+        const model = ticketCardModel(bet, GAMES, 'american')
+        assert.doesNotMatch(model.riskLabel, /\$\d[\d,]*\.\d/)
+        assert.doesNotMatch(model.toWinLabel, /\$\d[\d,]*\.\d/)
+        assert.doesNotMatch(model.payoutLabel, /\$\d[\d,]*\.\d/)
+      }
+    }
   })
 
   it('computes boostedPricePair for singles, parlays, unboosted, and +10% math', () => {
@@ -209,5 +237,27 @@ describe('tickets view models', () => {
       ],
     }
     assert.deepEqual(liveStripRows(settledOnly, map), [])
+  })
+})
+
+describe('My Bets cash out button treatment (OPS-167)', () => {
+  const src = readFileSync(resolve(__dirname, '../components/contest/bets-table.tsx'), 'utf8')
+
+  it('the card cash out trigger carries the primary green treatment with dark vs-risk text', () => {
+    const i = src.indexOf('setConfirming(r.key)')
+    assert.ok(i >= 0)
+    const block = src.slice(i, i + 900)
+    assert.ok(block.includes('btn-primary'))
+    assert.ok(block.includes("color: '#090a0f'"))
+    assert.ok(!block.includes("background: '#171a24'"))
+  })
+
+  it('the confirm keeps btn-primary and cancel keeps btn-ghost', () => {
+    const c = src.indexOf('Confirm Cash Out')
+    assert.ok(c >= 0)
+    assert.ok(src.slice(Math.max(0, c - 600), c).includes('btn-primary'))
+    const x = src.lastIndexOf('setConfirming(null)')
+    assert.ok(x >= 0)
+    assert.ok(src.slice(x, x + 400).includes('btn-ghost'))
   })
 })

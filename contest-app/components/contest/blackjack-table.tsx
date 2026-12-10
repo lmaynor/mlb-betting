@@ -106,7 +106,7 @@ export function BlackjackTable({ balanceCents, bankrollCents, thresholdCents, mi
           <div className="flex flex-wrap gap-2" style={{ marginTop: 8 }}>
             {CHIPS.map(c => (
               <button key={c} type="button" aria-label={`Add ${fmtMoney(c)} to wager`} onClick={() => setRaw(((parseDollars(raw) ?? 0) + c) / 100 + '')} className="mono contest-chip"
-                style={{ fontSize: 12, padding: '4px 9px', minWidth: 44, minHeight: 44, borderRadius: 6, border: '1px solid #1e2230', background: '#171a24', color: '#f3f4f6' }}>+${c / 100}</button>
+                style={{ fontSize: 12, padding: '4px 9px', minWidth: 44, minHeight: 44, borderRadius: 6, border: '1px solid #1e2230', background: '#171a24', color: '#f3f4f6' }}>{fmtMoney(c, { sign: true })}</button>
             ))}
           </div>
           <button type="button" onClick={start} disabled={!!stakeIssue} className="btn-primary"

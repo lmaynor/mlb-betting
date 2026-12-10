@@ -78,6 +78,7 @@ export function HorizontalPillStrip({
         display: 'flex',
         overflowX: 'auto',
         WebkitOverflowScrolling: 'touch',
+        overscrollBehavior: 'contain',
         scrollbarWidth: 'none',
         msOverflowStyle: 'none',
         gap,
@@ -122,7 +123,7 @@ export function MobileBottomSheet({
   ariaLabel,
   children,
   footer,
-  maxHeight = '88vh',
+  maxHeight = '88dvh',
   zIndex = 80,
   bodyScrollable = true,
 }: MobileBottomSheetProps) {
@@ -224,9 +225,10 @@ export function MobileBottomSheet({
               type="button"
               onClick={onClose}
               aria-label="Close"
-             
-             className="bg-transparent border border-separator-border rounded-[6px] text-text-secondary w-7 h-7 cursor-pointer inline-flex items-center justify-center text-[14px] p-0 shrink-0">
-              {'\u2715'}
+              className="bg-transparent border-none cursor-pointer inline-flex items-center justify-center shrink-0 p-0"
+              style={{ width: 44, height: 44, margin: '-8px -8px -8px 0' }}
+            >
+              <span aria-hidden="true" className="border border-separator-border rounded-[6px] text-text-secondary w-7 h-7 inline-flex items-center justify-center text-[14px]">{'\u2715'}</span>
             </button>
           </div>
         )}
@@ -234,7 +236,7 @@ export function MobileBottomSheet({
         {/* Scrollable body */}
         <div
           className={bodyScrollable ? 'overflow-y-auto py-[14px] px-4 flex-1 box-border' : 'flex-1 min-h-0 flex flex-col overflow-hidden box-border'}
-          style={bodyScrollable ? { WebkitOverflowScrolling: 'touch' } : undefined}
+          style={bodyScrollable ? { WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain' } : undefined}
         >
           {children}
         </div>

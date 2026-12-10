@@ -49,7 +49,7 @@ export function AccountSheet({
   authDisabled: boolean
 }) {
   return (
-    <MobileBottomSheet open={open} onClose={onClose} title="Account & Rules" maxHeight="88vh">
+    <MobileBottomSheet open={open} onClose={onClose} title="Account & Rules" maxHeight="88dvh">
       <div className="flex flex-col gap-5">
         {eliminated && (
           <div
