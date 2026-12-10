@@ -15,7 +15,7 @@ import { nameKey, validateName } from '@/lib/contest/names'
 import { boostedDecimal, decimalToAmerican, fmtMoney, parlayDecimal, parseDollars } from '@/lib/contest/odds'
 import { sgpPairOk, sgpPrice, ticketPrice } from '@/lib/contest/sgp'
 import {
-  combinations, effectiveKind, gameClosed, hasSameGameLegs, makePick, previewParlay, previewRobin, previewSgp, previewStraight, previewTeaser, robinCount, samePick, teaserPointOptions, teaserPrice, type Preview, type SlipState,
+  boostEligible, combinations, effectiveKind, gameClosed, hasSameGameLegs, makePick, previewParlay, previewRobin, previewSgp, previewStraight, previewTeaser, robinCount, samePick, teaserPointOptions, teaserPrice, type Preview, type SlipState,
 } from '@/lib/contest/slip'
 import type { BetKind, ContestFeed, Pick, PlacedBet, Receipt } from '@/lib/contest/types'
 import { AccountSheet } from './account-sheet'
@@ -276,7 +276,7 @@ function ContestBody({
     const body = {
       kind, stakeCents: stake, teaserPoints: slip.teaserPoints, robinSizes: slip.robinSizes,
       picks: slip.picks.map(p => ({ gameId: p.gameId, market: p.market, side: p.side, line: p.line, price: p.price })),
-      boost: slip.boost === true,
+      boost: slip.boost === true && boostEligible(slip.kind),
       ...(tp != null ? { ticketPrice: tp } : {}),
     }
     const sig = JSON.stringify(body)
@@ -331,7 +331,7 @@ function ContestBody({
   const place = useCallback((stake: number): void | Promise<boolean> => {
     if (live) return placeLive(stake)
     const at = new Date(now).toISOString()
-    const boostBp = slip.boost && me.boostsRemaining > 0 ? rules.profitBoostBp : 0
+    const boostBp = slip.boost && boostEligible(slip.kind) && me.boostsRemaining > 0 ? rules.profitBoostBp : 0
     const mk = (id: string, kind: BetKind, picks: Pick[], risk: number, payout: number, groupId: string | null = null): PlacedBet => ({
       id, kind, groupId, stakeCents: risk, toWinCents: payout - risk, status: 'pending', placedAt: at, teaserPoints: kind === 'teaser' ? slip.teaserPoints : 0,
       ...(boostBp > 0 ? { boosted: true, boostBp } : {}),
@@ -750,7 +750,7 @@ function ContestBody({
         const nPicks = slip.picks.length
         const distinct = new Set(slip.picks.map(p => p.gameId)).size
         const byId = new Map(feed.games.map(x => [x.id, x]))
-        const boostBp = slip.boost ? rules.profitBoostBp : 0
+        const boostBp = slip.boost && boostEligible(slip.kind) ? rules.profitBoostBp : 0
 
         let modeSummary = 'Bet Slip'
         let rawOdds: number | null = null
