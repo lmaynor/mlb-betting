@@ -7,17 +7,19 @@
  * - Live/halftime pinned at top, upcoming grouped chronologically by round/ET day, settled games in collapsible Completed (n).
  */
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
-import { HorizontalPillStrip } from '@/components/ui/mobile-sheet'
+import { MobileBottomSheet } from '@/components/ui/mobile-sheet'
 import {
   applyBoardFilters,
-  availableConferences,
-  buildEtDays,
+  conferenceCounts,
+  daySummaries,
   etDayKey,
   etDayLabel,
   hasTop25Games,
   isCfpGame,
+  sectionLabel,
   type BoardTierFilter,
 } from '@/lib/contest/bowl-filters'
+import { ladderRows, type LadderSide } from '@/lib/contest/ladder'
 import { fmtLineSigned } from '@/lib/contest/odds'
 import { periodFirst } from '@/lib/contest/state'
 import { gameClosed, makePick, samePick } from '@/lib/contest/slip'
@@ -25,9 +27,7 @@ import type { BoardGame, ContestRules, Market, Pick, Side } from '@/lib/contest/
 import { useFmtPrice } from './odds-format'
 import { ContestTeamLogo } from './team-logo'
 
-const ROW_A_H = 38
-const ROW_B_H = 34
-const STRIP_TOTAL_H = ROW_A_H + ROW_B_H
+const STRIP_TOTAL_H = 44
 
 const TH: React.CSSProperties = {
   fontSize: 11,
@@ -139,12 +139,15 @@ function StateLine({ g, closed, reason, eliminated }: { g: BoardGame; closed: bo
   const base: React.CSSProperties = { fontSize: 11, marginTop: 4, lineHeight: 1.35 }
   if (g.halftime?.open) return <div className="mono" style={{ ...base, color: 'var(--signal)' }}>Halftime &middot; Straight only</div>
   if (g.status === 'live') {
+    const structured = st?.period != null && st?.clock != null
+    const head = structured ? `Q${st.period} ${st.clock}` : (st ? periodFirst(st.detail) : 'In play')
     return (
       <div className="mono" style={{ ...base, color: '#9ca3af' }}>
-        <span style={{ color: '#facc15', fontWeight: 600 }}>{st ? periodFirst(st.detail) : 'In play'}</span>
+        <span style={{ color: '#facc15', fontWeight: 600 }}>{head}</span>
         {st?.downDistance ? ` \u00b7 ${st.downDistance}` : ''}
+        {st?.fieldPos ? ` \u00b7 ${st.fieldPos}` : ''}
         {st?.redZone ? ' \u00b7 Red zone' : ''}
-        <div style={{ color: '#7d8596' }}>{reason || 'Closed at kickoff'}</div>
+        {reason ? <div style={{ color: '#7d8596' }}>{reason}</div> : null}
       </div>
     )
   }
@@ -227,8 +230,7 @@ function groupBySection(games: readonly BoardGame[], prefix: string, trackDayAnc
     const dayKey = etDayKey(g.commence)
     const day = etDayLabel(g.commence)
     const cfp = isCfpGame(g)
-    const roundTitle = cfp && !g.round.toLowerCase().includes('cfp') ? `CFP ${g.round}` : g.round
-    const label = `${roundTitle} \u00b7 ${day}`
+    const label = sectionLabel(g.round, day)
     const last = sections[sections.length - 1]
     if (last && last.label === label && last.dayKey === dayKey) {
       last.games.push(g)
@@ -255,6 +257,7 @@ export function Board({
   readOnly = false,
   stickyTop = 44,
   onToggle,
+  onAltToggle,
 }: {
   games: BoardGame[]
   picks: Pick[]
@@ -264,28 +267,66 @@ export function Board({
   readOnly?: boolean
   stickyTop?: number
   onToggle: (p: Pick) => void
+  onAltToggle?: (p: Pick) => void
 }) {
+  const fmtPrice = useFmtPrice()
   const [searchOpen, setSearchOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [tier, setTier] = useState<BoardTierFilter>('all')
   const [conference, setConference] = useState<string | null>(null)
   const [selectedDay, setSelectedDay] = useState<string | null>(null)
   const [liveOnly, setLiveOnly] = useState(false)
-  const [activeDayKey, setActiveDayKey] = useState<string | null>(null)
+  const [unbetOnly, setUnbetOnly] = useState(false)
+  const [dateSheetOpen, setDateSheetOpen] = useState(false)
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false)
+  const [draftTier, setDraftTier] = useState<BoardTierFilter>('all')
+  const [draftConference, setDraftConference] = useState<string | null>(null)
+  const [draftUnbet, setDraftUnbet] = useState(false)
+  const [expandedGameId, setExpandedGameId] = useState<number | null>(null)
+  const [ladderMarket, setLadderMarket] = useState<'spread' | 'total'>('spread')
   const [completedToggle, setCompletedToggle] = useState<boolean | null>(null)
   const searchInputRef = useRef<HTMLInputElement>(null)
 
-  const etDays = useMemo(() => buildEtDays(games), [games])
-  const conferences = useMemo(() => availableConferences(games), [games])
+  const days = useMemo(() => daySummaries(games), [games])
+  const confCounts = useMemo(() => conferenceCounts(games), [games])
   const showTop25 = useMemo(() => hasTop25Games(games), [games])
   const liveCount = useMemo(() => games.filter(g => g.status === 'live' || !!g.halftime?.open).length, [games])
+  const pickedGameIds = useMemo(() => new Set(picks.map(p => p.gameId)), [picks])
 
-  const hasFilterOrSearch = tier !== 'all' || conference !== null || query.trim() !== ''
-  const hasAnyFilter = hasFilterOrSearch || selectedDay !== null || liveOnly
+  const hasAnyFilter =
+    selectedDay !== null ||
+    liveOnly ||
+    tier !== 'all' ||
+    conference !== null ||
+    unbetOnly ||
+    query.trim() !== ''
 
   const filtered = useMemo(
-    () => applyBoardFilters(games, { day: selectedDay, liveOnly, tier, conference, query }),
-    [games, selectedDay, liveOnly, tier, conference, query],
+    () =>
+      applyBoardFilters(games, {
+        day: selectedDay,
+        liveOnly,
+        tier,
+        conference,
+        query,
+        unbetOnly,
+        pickedGameIds,
+      }),
+    [games, selectedDay, liveOnly, tier, conference, query, unbetOnly, pickedGameIds],
+  )
+
+  const draftCount = useMemo(
+    () =>
+      applyBoardFilters(games, {
+        day: selectedDay,
+        liveOnly,
+        tier: draftTier,
+        conference: draftConference,
+        unbetOnly: draftUnbet,
+        pickedGameIds,
+        query,
+      }).length,
+    [games, selectedDay, liveOnly, draftTier, draftConference, draftUnbet, pickedGameIds, query],
   )
 
   const liveGames = useMemo(() => filtered.filter(g => g.status === 'live' || !!g.halftime?.open), [filtered])
@@ -307,64 +348,43 @@ export function Board({
     setConference(null)
     setSelectedDay(null)
     setLiveOnly(false)
-    setActiveDayKey(null)
+    setUnbetOnly(false)
     setQuery('')
     setSearchOpen(false)
   }
 
-  const handleAllDates = () => {
-    setSelectedDay(null)
-    setLiveOnly(false)
-    setActiveDayKey(null)
-    if (!hasFilterOrSearch && typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'smooth' })
-    }
+  const openFilterSheet = () => {
+    setDraftTier(tier)
+    setDraftConference(conference)
+    setDraftUnbet(unbetOnly)
+    setFilterSheetOpen(true)
   }
 
-  const handleDayClick = (dayKey: string) => {
-    setLiveOnly(false)
-    if (hasFilterOrSearch) {
-      setSelectedDay(prev => (prev === dayKey ? null : dayKey))
-      setActiveDayKey(dayKey)
-      return
+  const activeFilterSummary = (() => {
+    if (conference) {
+      const found = confCounts.find(c => c.name === conference)
+      return found ? `${conference} (${found.count})` : conference
     }
-    setSelectedDay(null)
-    setActiveDayKey(dayKey)
-    const el = document.getElementById(`board-day-${dayKey}`)
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
-
-  const handleLiveClick = () => {
-    if (hasFilterOrSearch) {
-      setLiveOnly(prev => !prev)
-      setSelectedDay(null)
-      return
-    }
-    const el = document.getElementById('board-live')
-    if (el) {
-      setLiveOnly(false)
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    } else {
-      setLiveOnly(prev => !prev)
-      setSelectedDay(null)
-    }
-  }
-
-  const activeFilterLabel = (() => {
-    if (conference) return conference
     if (tier === 'cfp') return 'CFP'
     if (tier === 'power4') return 'Power 4'
     if (tier === 'group6') return 'Group of 6'
     if (tier === 'top25') return 'Top 25'
+    if (unbetOnly) return 'Unbet only'
     return ''
   })()
 
-  const selectedDayLabel = selectedDay ? etDays.find(d => d.key === selectedDay)?.label ?? selectedDay : ''
+  const selectedDayLabel = selectedDay ? days.find(d => d.key === selectedDay)?.label ?? selectedDay : ''
+  const datesLabel = selectedDayLabel || (liveOnly ? 'Live' : 'All Dates')
 
   const emptyMessage = (() => {
     const parts: string[] = ['No']
     if (liveOnly) parts.push('live')
-    if (activeFilterLabel) parts.push(activeFilterLabel)
+    if (conference) parts.push(conference)
+    else if (tier === 'cfp') parts.push('CFP')
+    else if (tier === 'power4') parts.push('Power 4')
+    else if (tier === 'group6') parts.push('Group of 6')
+    else if (tier === 'top25') parts.push('Top 25')
+    if (unbetOnly) parts.push('unbet')
     parts.push('games')
     if (selectedDayLabel) parts.push(`on ${selectedDayLabel}`)
     if (query.trim()) parts.push(`matching "${query.trim()}"`)
@@ -374,19 +394,67 @@ export function Board({
   const thStyle: React.CSSProperties = { ...TH, top: stickyTop + STRIP_TOTAL_H }
   const scrollMarginTop = stickyTop + STRIP_TOTAL_H + 34
 
-  const pillStyle = (active: boolean): React.CSSProperties => ({
-    height: 30,
-    padding: '0 10px',
-    borderRadius: 6,
-    border: `1px solid ${active ? 'rgba(87, 242, 135, 0.45)' : '#1e2230'}`,
-    background: active ? '#1b1f2b' : '#11131a',
-    color: active ? '#ffffff' : '#9ca3af',
-    fontSize: 12,
-    fontWeight: active ? 600 : 500,
-    whiteSpace: 'nowrap',
-    flexShrink: 0,
-    cursor: 'pointer',
-  })
+  const toggleExpandGame = (g: BoardGame) => {
+    if (expandedGameId === g.id) {
+      setExpandedGameId(null)
+      return
+    }
+    setExpandedGameId(g.id)
+    setLadderMarket(g.spread ? 'spread' : 'total')
+  }
+
+  const renderLadderRung = (g: BoardGame, market: 'spread' | 'total', side: LadderSide | null) => {
+    if (!side) return <div />
+    const selected = picks.some(
+      p => p.gameId === g.id && p.market === market && p.side === side.side && p.line === side.line,
+    )
+    const lineText =
+      market === 'spread'
+        ? fmtLineSigned(side.line)
+        : `${side.side === 'over' ? 'O' : 'U'} ${side.line}`
+    const pick: Pick = {
+      gameId: g.id,
+      market,
+      side: side.side,
+      line: side.line,
+      price: side.price,
+    }
+    const handler = onAltToggle ?? onToggle
+    return (
+      <button
+        type="button"
+        aria-pressed={selected}
+        onClick={() => handler(pick)}
+        className="mono contest-odds"
+        style={{
+          width: '100%',
+          minWidth: 0,
+          height: 44,
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 1,
+          padding: '0 10px',
+          position: 'relative',
+          borderRadius: 6,
+          cursor: 'pointer',
+          lineHeight: 1.15,
+          background: selected ? 'rgba(87, 242, 135, 0.12)' : '#171a24',
+          border: `1px solid ${selected ? '#57f287' : '#1e2230'}`,
+          color: '#f3f4f6',
+        }}
+      >
+        <span style={{ fontSize: 11, color: selected ? '#57f287' : '#9ca3af' }}>{lineText}</span>
+        <span style={{ fontSize: 13, fontWeight: 600, color: selected ? '#57f287' : undefined }}>{fmtPrice(side.price)}</span>
+        {selected && (
+          <svg aria-hidden="true" data-selected-mark width="10" height="10" viewBox="0 0 10 10" style={{ position: 'absolute', top: 4, right: 5, fontSize: 10, lineHeight: 1, pointerEvents: 'none' }}>
+            <path d="M2 5.2 4.1 7.3 8 3" fill="none" stroke="#57f287" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        )}
+      </button>
+    )
+  }
 
   const renderRows = (sec: BoardSection) => (
     <Fragment key={sec.id}>
@@ -407,21 +475,131 @@ export function Board({
         </td>
       </tr>
       {sec.games.map(g => {
+        const canAlt = !readOnly && !eliminated && rules.altLinesEnabled && !gameClosed(g, now, rules).closed && Boolean(g.spread || g.total)
+        const isExpanded = canAlt && expandedGameId === g.id
+        const spreadRows = isExpanded && g.spread ? ladderRows(g, 'spread', rules) : []
+        const totalRows = isExpanded && g.total ? ladderRows(g, 'total', rules) : []
+        const activeMarket: 'spread' | 'total' =
+          ladderMarket === 'spread'
+            ? spreadRows.length > 0
+              ? 'spread'
+              : 'total'
+            : totalRows.length > 0
+              ? 'total'
+              : 'spread'
+        const activeRows = activeMarket === 'spread' ? spreadRows : totalRows
         const c = gameClosed(g, now, rules)
-        const closedReason = g.status === 'live' ? 'Closed at kickoff' : c.reason
+        const closedReason = c.reason
         return (
-          <tr key={g.id} data-game={g.id} className="contest-row">
-            <td style={{ ...TD, paddingLeft: 12 }}>
-              <div className="grid gap-1">
-                <Team g={g} side="away" />
-                <Team g={g} side="home" />
-              </div>
-              <StateLine g={g} closed={c.closed} reason={closedReason} eliminated={eliminated} />
-            </td>
-            {(['spread', 'total', 'ml'] as const).map(m => (
-              <Cell key={m} g={g} market={m} picks={picks} now={now} rules={rules} eliminated={eliminated} readOnly={readOnly} onToggle={onToggle} />
-            ))}
-          </tr>
+          <Fragment key={g.id}>
+            <tr data-game={g.id} className="contest-row">
+              <td style={{ ...TD, paddingLeft: 12 }}>
+                <div className="grid gap-1">
+                  <Team g={g} side="away" />
+                  <Team g={g} side="home" />
+                </div>
+                <StateLine g={g} closed={c.closed} reason={closedReason} eliminated={eliminated} />
+                {canAlt && (
+                  <button
+                    type="button"
+                    aria-expanded={isExpanded}
+                    onClick={() => toggleExpandGame(g)}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 4,
+                      minHeight: 32,
+                      padding: '4px 0 0',
+                      background: 'transparent',
+                      border: 'none',
+                      color: isExpanded ? '#57f287' : '#7d8596',
+                      fontSize: 11,
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {`Alt lines ${isExpanded ? '\u25b4' : '\u25be'}`}
+                  </button>
+                )}
+              </td>
+              {(['spread', 'total', 'ml'] as const).map(m => (
+                <Cell key={m} g={g} market={m} picks={picks} now={now} rules={rules} eliminated={eliminated} readOnly={readOnly} onToggle={onToggle} />
+              ))}
+            </tr>
+            {isExpanded && activeRows.length > 0 && (
+              <tr>
+                <td
+                  colSpan={4}
+                  style={{
+                    background: '#0d0f16',
+                    borderTop: '1px solid #1e2230',
+                    borderBottom: '1px solid #1e2230',
+                    padding: '10px 12px',
+                  }}
+                >
+                  {(spreadRows.length > 0 && totalRows.length > 0) && (
+                    <div
+                      className="grid grid-cols-2 mb-2.5"
+                      style={{
+                        background: '#171a24',
+                        borderRadius: 6,
+                        padding: 3,
+                        border: '1px solid #1e2230',
+                        gap: 3,
+                      }}
+                    >
+                      {(['spread', 'total'] as const).map(m => {
+                        const active = activeMarket === m
+                        return (
+                          <button
+                            key={m}
+                            type="button"
+                            onClick={() => setLadderMarket(m)}
+                            style={{
+                              height: 30,
+                              borderRadius: 5,
+                              border: active ? '1px solid rgba(87, 242, 135, 0.45)' : '1px solid transparent',
+                              background: active ? '#1b1f2b' : 'transparent',
+                              color: active ? '#ffffff' : '#9ca3af',
+                              fontSize: 12,
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            {m === 'spread' ? 'Alt Spread' : 'Alt Total'}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  )}
+                  <div className="grid gap-1.5">
+                    {activeRows.map(row => (
+                      <div
+                        key={row.key}
+                        style={{
+                          display: 'grid',
+                          gridTemplateColumns: '1fr auto 1fr',
+                          gap: 8,
+                          alignItems: 'center',
+                        }}
+                      >
+                        {renderLadderRung(g, activeMarket, row.left)}
+                        <div className="mono text-center" style={{ minWidth: 44 }}>
+                          <div style={{ fontSize: 11, color: row.isMain ? '#f3f4f6' : '#7d8596', fontWeight: row.isMain ? 600 : 500 }}>
+                            {activeMarket === 'spread' ? fmtLineSigned(row.key) : String(row.key)}
+                          </div>
+                          {row.isMain && (
+                            <div style={{ fontSize: 10, color: '#7d8596', fontWeight: 600 }}>MAIN</div>
+                          )}
+                        </div>
+                        {renderLadderRung(g, activeMarket, row.right)}
+                      </div>
+                    ))}
+                  </div>
+                </td>
+              </tr>
+            )}
+          </Fragment>
         )
       })}
     </Fragment>
@@ -439,13 +617,13 @@ export function Board({
         </div>
       )}
 
-      {/* Row A (38px): Search trigger + deduplicated ET date-jump strip (or expanded search input) */}
+      {/* Single 44px sticky control bar */}
       <div
         style={{
           position: 'sticky',
           top: stickyTop,
           zIndex: 22,
-          height: ROW_A_H,
+          height: STRIP_TOTAL_H,
           display: 'flex',
           alignItems: 'center',
           gap: 6,
@@ -454,11 +632,11 @@ export function Board({
         }}
       >
         {searchOpen ? (
-          <div className="flex items-center gap-1.5 w-full" style={{ height: 34 }}>
+          <div className="flex items-center gap-1.5 w-full" style={{ height: 36 }}>
             <div
               className="flex items-center flex-1 min-w-0"
               style={{
-                height: 34,
+                height: 36,
                 background: '#11131a',
                 border: '1px solid rgba(87, 242, 135, 0.45)',
                 borderRadius: 6,
@@ -499,8 +677,8 @@ export function Board({
               }}
               className="contest-chip inline-flex items-center justify-center shrink-0"
               style={{
-                width: 34,
-                height: 34,
+                width: 36,
+                height: 36,
                 background: '#11131a',
                 border: '1px solid #1e2230',
                 borderRadius: 6,
@@ -520,8 +698,8 @@ export function Board({
               onClick={() => setSearchOpen(true)}
               className="contest-chip inline-flex items-center justify-center shrink-0"
               style={{
-                width: 34,
-                height: 34,
+                width: 36,
+                height: 36,
                 background: '#11131a',
                 border: `1px solid ${query.trim() ? '#57f287' : '#1e2230'}`,
                 borderRadius: 6,
@@ -534,163 +712,66 @@ export function Board({
                 <path d="M10.75 10.75 14 14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
               </svg>
             </button>
-            <div className="min-w-0 flex-1">
-              <HorizontalPillStrip
-                gap={6}
-                padding="0 12px"
+            <button
+              type="button"
+              onClick={() => setDateSheetOpen(true)}
+              className="contest-chip inline-flex items-center justify-center shrink-0"
+              style={{
+                height: 36,
+                padding: '0 10px',
+                borderRadius: 6,
+                border: `1px solid ${selectedDay || liveOnly ? '#57f287' : '#1e2230'}`,
+                background: selectedDay || liveOnly ? '#1b1f2b' : '#11131a',
+                color: selectedDay || liveOnly ? '#ffffff' : '#9ca3af',
+                fontSize: 12,
+                fontWeight: 600,
+                whiteSpace: 'nowrap',
+                cursor: 'pointer',
+              }}
+            >
+              {`${datesLabel} \u25be`}
+            </button>
+            <button
+              type="button"
+              onClick={openFilterSheet}
+              className="contest-chip inline-flex items-center justify-center min-w-0 truncate"
+              style={{
+                height: 36,
+                padding: '0 10px',
+                borderRadius: 6,
+                border: `1px solid ${tier !== 'all' || conference !== null || unbetOnly ? '#57f287' : '#1e2230'}`,
+                background: tier !== 'all' || conference !== null || unbetOnly ? '#1b1f2b' : '#11131a',
+                color: tier !== 'all' || conference !== null || unbetOnly ? '#ffffff' : '#9ca3af',
+                fontSize: 12,
+                fontWeight: 600,
+                whiteSpace: 'nowrap',
+                cursor: 'pointer',
+              }}
+            >
+              {`${activeFilterSummary || 'Filters'} \u25be`}
+            </button>
+            {hasAnyFilter && (
+              <button
+                type="button"
+                onClick={resetAllFilters}
+                className="contest-link ml-auto shrink-0"
                 style={{
-                  maskImage: 'linear-gradient(to right, transparent 0, black 12px, black calc(100% - 12px), transparent 100%)',
-                  WebkitMaskImage: 'linear-gradient(to right, transparent 0, black 12px, black calc(100% - 12px), transparent 100%)',
+                  background: 'transparent',
+                  border: 'none',
+                  color: '#57f287',
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  padding: '0 4px',
+                  height: 36,
                 }}
               >
-                <button
-                  type="button"
-                  onClick={handleAllDates}
-                  className="contest-chip"
-                  style={pillStyle(!selectedDay && !liveOnly && !activeDayKey)}
-                >
-                  All
-                </button>
-                {liveCount > 0 && (
-                  <button
-                    type="button"
-                    onClick={handleLiveClick}
-                    className="contest-chip inline-flex items-center gap-1.5"
-                    style={pillStyle(liveOnly)}
-                  >
-                    <span
-                      aria-hidden="true"
-                      style={{ width: 6, height: 6, borderRadius: 999, background: '#57f287', display: 'inline-block', flexShrink: 0 }}
-                    />
-                    <span>Live ({liveCount})</span>
-                  </button>
-                )}
-                {etDays.map(d => {
-                  const active = selectedDay === d.key || (!selectedDay && !liveOnly && activeDayKey === d.key)
-                  return (
-                    <button
-                      key={d.key}
-                      type="button"
-                      onClick={() => handleDayClick(d.key)}
-                      className="contest-chip"
-                      style={{
-                        ...pillStyle(active),
-                        border: `1px solid ${active ? '#57f287' : '#1e2230'}`,
-                      }}
-                    >
-                      {d.label}
-                    </button>
-                  )
-                })}
-              </HorizontalPillStrip>
-            </div>
+                Reset
+              </button>
+            )}
           </>
         )}
       </div>
-
-      {/* Row B (34px): Bowl Mania Tier & Conference Filter Strip */}
-      <div
-        style={{
-          position: 'sticky',
-          top: stickyTop + ROW_A_H,
-          zIndex: 21,
-          height: ROW_B_H,
-          display: 'flex',
-          alignItems: 'center',
-          background: '#090a0f',
-          borderBottom: '1px solid #1e2230',
-        }}
-      >
-        <HorizontalPillStrip
-          gap={6}
-          padding="0 12px"
-          style={{
-            maskImage: 'linear-gradient(to right, transparent 0, black 12px, black calc(100% - 12px), transparent 100%)',
-            WebkitMaskImage: 'linear-gradient(to right, transparent 0, black 12px, black calc(100% - 12px), transparent 100%)',
-          }}
-        >
-          <button
-            type="button"
-            onClick={() => {
-              setTier('all')
-              setConference(null)
-            }}
-            className="contest-chip"
-            style={pillStyle(tier === 'all' && !conference)}
-          >
-            All
-          </button>
-          {(
-            [
-              { id: 'cfp', label: 'CFP' },
-              { id: 'power4', label: 'Power 4' },
-              { id: 'group6', label: 'Group of 6' },
-              ...(showTop25 ? [{ id: 'top25' as const, label: 'Top 25' }] : []),
-            ] as { id: BoardTierFilter; label: string }[]
-          ).map(item => {
-            const active = tier === item.id && !conference
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  setConference(null)
-                  setTier(prev => (prev === item.id ? 'all' : item.id))
-                }}
-                className="contest-chip"
-                style={pillStyle(active)}
-              >
-                {item.label}
-              </button>
-            )
-          })}
-          {conferences.map(conf => {
-            const active = conference === conf
-            return (
-              <button
-                key={conf}
-                type="button"
-                onClick={() => {
-                  setTier('all')
-                  setConference(prev => (prev === conf ? null : conf))
-                }}
-                className="contest-chip"
-                style={pillStyle(active)}
-              >
-                {conf}
-              </button>
-            )
-          })}
-        </HorizontalPillStrip>
-      </div>
-
-      {/* Inline filter feedback line */}
-      {hasAnyFilter && (
-        <div
-          className="mono flex items-center justify-between px-1 py-1.5"
-          style={{ fontSize: 11, color: '#7d8596' }}
-        >
-          <span>
-            Showing {filtered.length} of {games.length} games
-          </span>
-          <button
-            type="button"
-            onClick={resetAllFilters}
-            className="contest-link"
-            style={{
-              background: 'transparent',
-              border: 'none',
-              color: '#57f287',
-              fontSize: 11,
-              fontWeight: 600,
-              cursor: 'pointer',
-              padding: '2px 4px',
-            }}
-          >
-            Reset
-          </button>
-        </div>
-      )}
 
       {filtered.length === 0 ? (
         <div
@@ -787,6 +868,266 @@ export function Board({
           </table>
         </div>
       )}
+
+      <MobileBottomSheet
+        open={dateSheetOpen}
+        onClose={() => setDateSheetOpen(false)}
+        title="Dates"
+      >
+        <div className="grid gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedDay(null)
+              setLiveOnly(false)
+              setDateSheetOpen(false)
+            }}
+            className="flex items-center justify-between w-full px-3"
+            style={{
+              minHeight: 48,
+              borderRadius: 6,
+              background: !selectedDay && !liveOnly ? '#1b1f2b' : '#171a24',
+              border: `1px solid ${!selectedDay && !liveOnly ? 'rgba(87, 242, 135, 0.45)' : '#1e2230'}`,
+              color: !selectedDay && !liveOnly ? '#ffffff' : '#f3f4f6',
+              fontSize: 14,
+              fontWeight: 600,
+              cursor: 'pointer',
+            }}
+          >
+            <span>All Dates</span>
+            <span className="mono" style={{ fontSize: 12, color: '#7d8596' }}>({games.length})</span>
+          </button>
+          {liveCount > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setLiveOnly(true)
+                setSelectedDay(null)
+                setDateSheetOpen(false)
+              }}
+              className="flex items-center justify-between w-full px-3"
+              style={{
+                minHeight: 48,
+                borderRadius: 6,
+                background: liveOnly ? '#1b1f2b' : '#171a24',
+                border: `1px solid ${liveOnly ? 'rgba(87, 242, 135, 0.45)' : '#1e2230'}`,
+                color: liveOnly ? '#ffffff' : '#f3f4f6',
+                fontSize: 14,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              <span>Live</span>
+              <span className="mono" style={{ fontSize: 12, color: '#57f287' }}>({liveCount})</span>
+            </button>
+          )}
+          {days.map(d => {
+            const active = selectedDay === d.key && !liveOnly
+            return (
+              <button
+                key={d.key}
+                type="button"
+                onClick={() => {
+                  setSelectedDay(d.key)
+                  setLiveOnly(false)
+                  setDateSheetOpen(false)
+                }}
+                className="flex items-center justify-between w-full px-3"
+                style={{
+                  minHeight: 48,
+                  borderRadius: 6,
+                  background: active ? '#1b1f2b' : '#171a24',
+                  border: `1px solid ${active ? 'rgba(87, 242, 135, 0.45)' : '#1e2230'}`,
+                  color: active ? '#ffffff' : '#f3f4f6',
+                  fontSize: 14,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                <span>{d.label}</span>
+                <span className="mono" style={{ fontSize: 12, color: '#7d8596' }}>
+                  {d.tag ? `${d.tag} \u00b7 (${d.count})` : `(${d.count})`}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      </MobileBottomSheet>
+
+      <MobileBottomSheet
+        open={filterSheetOpen}
+        onClose={() => setFilterSheetOpen(false)}
+        title="Filters"
+        footer={
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setDraftTier('all')
+                setDraftConference(null)
+                setDraftUnbet(false)
+              }}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: '#9ca3af',
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: 'pointer',
+                padding: '8px 12px',
+              }}
+            >
+              Reset
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setTier(draftTier)
+                setConference(draftConference)
+                setUnbetOnly(draftUnbet)
+                setFilterSheetOpen(false)
+              }}
+              className="flex-1"
+              style={{
+                height: 44,
+                borderRadius: 6,
+                border: 'none',
+                background: '#57f287',
+                color: '#090a0f',
+                fontSize: 14,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              {`Show ${draftCount} Games`}
+            </button>
+          </div>
+        }
+      >
+        <div className="grid gap-4">
+          <div>
+            <div className="mb-2" style={{ fontSize: 12, color: '#7d8596', fontWeight: 500 }}>Stage</div>
+            <div className="flex flex-wrap gap-2">
+              {(
+                [
+                  { id: 'all', label: 'All' },
+                  { id: 'cfp', label: 'CFP' },
+                  ...(showTop25 ? [{ id: 'top25' as const, label: 'Top 25' }] : []),
+                ] as { id: BoardTierFilter; label: string }[]
+              ).map(item => {
+                const active = draftTier === item.id
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setDraftTier(prev => (item.id === 'all' ? 'all' : prev === item.id ? 'all' : item.id))}
+                    style={{
+                      height: 36,
+                      padding: '0 12px',
+                      borderRadius: 6,
+                      background: active ? '#1b1f2b' : '#171a24',
+                      border: `1px solid ${active ? 'rgba(87, 242, 135, 0.45)' : '#1e2230'}`,
+                      color: active ? '#ffffff' : '#9ca3af',
+                      fontSize: 13,
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {item.label}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          <div>
+            <div className="mb-2" style={{ fontSize: 12, color: '#7d8596', fontWeight: 500 }}>Tier</div>
+            <div className="flex flex-wrap gap-2">
+              {(
+                [
+                  { id: 'power4', label: 'Power 4' },
+                  { id: 'group6', label: 'Group of 6' },
+                ] as { id: BoardTierFilter; label: string }[]
+              ).map(item => {
+                const active = draftTier === item.id
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setDraftTier(prev => (prev === item.id ? 'all' : item.id))}
+                    style={{
+                      height: 36,
+                      padding: '0 12px',
+                      borderRadius: 6,
+                      background: active ? '#1b1f2b' : '#171a24',
+                      border: `1px solid ${active ? 'rgba(87, 242, 135, 0.45)' : '#1e2230'}`,
+                      color: active ? '#ffffff' : '#9ca3af',
+                      fontSize: 13,
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {item.label}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          {confCounts.length > 0 && (
+            <div>
+              <div className="mb-2" style={{ fontSize: 12, color: '#7d8596', fontWeight: 500 }}>Conferences</div>
+              <div className="grid grid-cols-2 gap-2">
+                {confCounts.map(c => {
+                  const active = draftConference === c.name
+                  return (
+                    <button
+                      key={c.name}
+                      type="button"
+                      onClick={() => setDraftConference(prev => (prev === c.name ? null : c.name))}
+                      className="flex items-center justify-between px-3"
+                      style={{
+                        height: 38,
+                        borderRadius: 6,
+                        background: active ? '#1b1f2b' : '#171a24',
+                        border: `1px solid ${active ? 'rgba(87, 242, 135, 0.45)' : '#1e2230'}`,
+                        color: active ? '#ffffff' : '#9ca3af',
+                        fontSize: 13,
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <span className="truncate">{c.name}</span>
+                      <span className="mono" style={{ fontSize: 12, color: '#7d8596' }}>({c.count})</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
+          <div>
+            <button
+              type="button"
+              aria-pressed={draftUnbet}
+              onClick={() => setDraftUnbet(prev => !prev)}
+              style={{
+                height: 38,
+                padding: '0 12px',
+                borderRadius: 6,
+                background: draftUnbet ? '#1b1f2b' : '#171a24',
+                border: `1px solid ${draftUnbet ? 'rgba(87, 242, 135, 0.45)' : '#1e2230'}`,
+                color: draftUnbet ? '#ffffff' : '#9ca3af',
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              Unbet games only
+            </button>
+          </div>
+        </div>
+      </MobileBottomSheet>
     </div>
   )
 }
