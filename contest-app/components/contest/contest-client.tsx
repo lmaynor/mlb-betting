@@ -10,11 +10,12 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { MobileBottomSheet, useIsMobile } from '@/components/ui/mobile-sheet'
+import { formatAmericanOdds } from '@/lib/contest/format'
 import { MAX_RENAMES, nameKey, validateName } from '@/lib/contest/names'
-import { fmtMoney, parseDollars } from '@/lib/contest/odds'
+import { decimalToAmerican, fmtMoney, parlayDecimal, parseDollars } from '@/lib/contest/odds'
 import { sgpPairOk, sgpPrice } from '@/lib/contest/sgp'
 import {
-  combinations, gameClosed, makePick, previewParlay, previewRobin, previewSgp, previewStraight, previewTeaser, samePick, teaserPointOptions, type SlipState,
+  combinations, gameClosed, makePick, previewParlay, previewRobin, previewSgp, previewStraight, previewTeaser, robinCount, samePick, teaserPointOptions, teaserPrice, type SlipState,
 } from '@/lib/contest/slip'
 import type { BetKind, ContestFeed, Pick, PlacedBet, Receipt } from '@/lib/contest/types'
 import { AccountSheet } from './account-sheet'
@@ -25,7 +26,7 @@ import { Board } from './board'
 import { EntryGate } from './entry-gate'
 import { type JoinResult } from './join-panel'
 import { Leaderboard } from './leaderboard'
-import { OddsFormatProvider } from './odds-format'
+import { OddsFormatProvider, useFmtPrice } from './odds-format'
 import { OnboardingModal } from './onboarding-modal'
 import { AuthRetryBanner, SessionEndedBanner } from './session-ended-banner'
 import { SlipPanel } from './slip-panel'
@@ -35,7 +36,7 @@ type Tab = 'board' | 'bets' | 'pool' | 'leaders'
 type ApiError = { code?: string; message?: string; detail?: Record<string, unknown> }
 const errorOf = (json: unknown): ApiError => (json as { error?: ApiError } | null)?.error ?? {}
 const newKey = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `k${Date.now()}${Math.random().toString(36).slice(2)}`)
-const fmtAmerican = (n: number) => (n > 0 ? `+${n}` : `${n}`)
+const fmtAmerican = formatAmericanOdds
 
 function formatSeasonSpan(feed: ContestFeed, archived: boolean): string {
   const times = feed.games.map(g => Date.parse(g.commence)).filter(t => !Number.isNaN(t))
@@ -86,6 +87,7 @@ function ContestBody({
   authError?: 'retry'
   signedOutPreview?: { signInUrl: string; signUpUrl: string; waitlistUrl: string }
 }) {
+  const fmtPrice = useFmtPrice()
   const live = !initial.sample && !!slug && !signedOutPreview
   const [feed, setFeed] = useState(initial)
   const { rules } = feed
@@ -445,6 +447,7 @@ function ContestBody({
       boostsRemaining={me.boostsRemaining}
       joined={me.joined}
       onBoost={boost => setSlip(s => ({ ...s, boost }))}
+      inSheet={isMobile}
     />
   )
 
@@ -458,53 +461,34 @@ function ContestBody({
           <a href="https://beezy.fyi" className="contest-link inline-flex items-center shrink-0 no-underline" style={{ fontSize: 13, color: '#9ca3af', minHeight: 44 }}>
             &larr; beezy
           </a>
-          <h1 className="truncate" style={{ fontSize: 18, fontWeight: 700, margin: 0, lineHeight: 1.1 }}>{contestName}</h1>
-          <span aria-hidden="true" style={{ width: 1, height: 16, background: '#1e2230', flexShrink: 0 }} />
-          <span className="mono truncate" style={{ fontSize: 12, color: archived ? '#57f287' : '#7d8596', lineHeight: 1.2 }}>{seasonSpan}</span>
+          <h1 className="shrink-0" style={{ fontSize: 18, fontWeight: 700, margin: 0, lineHeight: 1.1, whiteSpace: 'nowrap' }}>{contestName}</h1>
+          <span aria-hidden="true" className="hidden min-[390px]:inline-block" style={{ width: 1, height: 16, background: '#1e2230', flexShrink: 0 }} />
+          <span className="mono hidden min-[390px]:inline truncate" style={{ fontSize: 12, color: archived ? '#57f287' : '#7d8596', lineHeight: 1.2 }}>{seasonSpan}</span>
           {feed.sample && <span className="mono flex-none" style={{ fontSize: 11, color: '#facc15' }}>SAMPLE</span>}
         </div>
         {me.joined && (
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => setAccountOpen(true)}
-              className="contest-chip mono"
-              aria-label={`Available balance ${fmtMoney(balance)}`}
-              style={{
-                minHeight: 36,
-                padding: '0 10px',
-                borderRadius: 6,
-                border: '1px solid #1e2230',
-                background: '#11131a',
-                color: '#f3f4f6',
-                fontSize: 13,
-                fontWeight: 600,
-                flexShrink: 0,
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {fmtMoney(balance)}
-            </button>
-            <button
-              type="button"
-              onClick={() => setAccountOpen(true)}
-              className="contest-chip shrink-0"
-              aria-label="Account and Rules"
-              style={{
-                minHeight: 36,
-                maxWidth: 120,
-                padding: '0 10px',
-                borderRadius: 6,
-                border: '1px solid #1e2230',
-                background: '#11131a',
-                color: '#f3f4f6',
-                fontSize: 14,
-                fontWeight: 600,
-              }}
-            >
-              <span className="block truncate">{me.displayName}</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setAccountOpen(true)}
+            className="contest-chip inline-flex items-center justify-center shrink-0"
+            aria-label="Account and Rules"
+            title="Account & Rules"
+            style={{
+              width: 32,
+              height: 32,
+              padding: 0,
+              borderRadius: 6,
+              border: '1px solid #1e2230',
+              background: '#11131a',
+              color: '#f3f4f6',
+              cursor: 'pointer',
+            }}
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <circle cx="8" cy="5.5" r="2.75" stroke="currentColor" strokeWidth="1.4" />
+              <path d="M3 13.25c.6-2.2 2.55-3.5 5-3.5s4.4 1.3 5 3.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+            </svg>
+          </button>
         )}
       </header>
 
@@ -554,7 +538,9 @@ function ContestBody({
               <div style={{ fontSize: 10, color: '#7d8596', lineHeight: 1.1 }}>Bankroll</div>
               <div className="mono font-semibold truncate" style={{ fontSize: 12 }}>
                 {fmtMoney(bankroll)}{' '}
-                <span style={{ color: delta >= 0 ? '#57f287' : '#ef4444' }}>{fmtMoney(delta, { sign: true })}</span>
+                <span style={{ color: delta === 0 ? '#7d8596' : delta > 0 ? '#57f287' : '#ef4444' }}>
+                  {delta === 0 ? '+$0.00' : fmtMoney(delta, { sign: true })}
+                </span>
               </div>
             </div>
           </div>
@@ -620,17 +606,17 @@ function ContestBody({
                   <div
                     role="region"
                     aria-label="Getting started"
-                    className="flex items-center justify-between gap-3 mb-3 px-3"
-                    style={{ minHeight: 44, background: '#11131a', border: '1px solid #1e2230', borderRadius: 8 }}
+                    className="flex items-center justify-between gap-2 mb-2.5 px-3 py-1.5"
+                    style={{ minHeight: 40, background: '#11131a', border: '1px solid #1e2230', borderRadius: 8 }}
                   >
-                    <p style={{ fontSize: 13, color: '#d1d5db', margin: 0, lineHeight: 1.4 }}>
+                    <p style={{ fontSize: 12, color: '#d1d5db', margin: 0, lineHeight: 1.3 }}>
                       You&apos;re in with {fmtMoney(rules.startBankrollCents)}. Tap any price to build a slip. Picks stay hidden until kickoff.
                     </p>
                     <button
                       type="button"
                       onClick={dismissStarter}
                       aria-label="Dismiss starter message"
-                      style={{ minWidth: 44, minHeight: 44, background: 'transparent', border: 'none', color: '#7d8596', fontSize: 16, cursor: 'pointer', flexShrink: 0 }}
+                      style={{ minWidth: 32, minHeight: 32, background: 'transparent', border: 'none', color: '#7d8596', fontSize: 16, cursor: 'pointer', flexShrink: 0 }}
                     >
                       &times;
                     </button>
@@ -743,34 +729,58 @@ function ContestBody({
         </div>
       </main>
 
-      {showFloatingSlip && (
-        <>
-          <button
-            type="button"
-            onClick={() => setSheet(true)}
-            className="btn-primary flex items-center justify-between px-4 lg:hidden"
-            aria-label={`Open Bet Slip, ${slip.picks.length} picks`}
-            style={{
-              position: 'fixed',
-              left: 12,
-              right: 12,
-              bottom: 'calc(68px + env(safe-area-inset-bottom))',
-              height: 48,
-              zIndex: 40,
-              fontSize: 14,
-              fontWeight: 600,
-            }}
-          >
-            <span>Bet Slip{slip.picks.length ? ` \u00b7 ${slip.picks.length}` : ''}</span>
-            {stakeCentsEntered != null && stakeCentsEntered > 0 && (
-              <span className="mono">{fmtMoney(stakeCentsEntered)}</span>
-            )}
-          </button>
-          <MobileBottomSheet open={sheet} onClose={() => setSheet(false)} title="Bet Slip" maxHeight="92dvh">
-            {panel}
-          </MobileBottomSheet>
-        </>
-      )}
+      {showFloatingSlip && (() => {
+        const nPicks = slip.picks.length
+        const distinct = new Set(slip.picks.map(p => p.gameId)).size
+        let pillLabel = 'Bet Slip'
+        if (nPicks === 1) {
+          pillLabel = `Bet Slip \u00b7 1 Straight (${fmtPrice(slip.picks[0].price)})`
+        } else if (nPicks >= 2) {
+          if (slip.kind === 'parlay' && distinct === nPicks) {
+            const parlayOdds = decimalToAmerican(parlayDecimal(slip.picks.map(p => p.price)))
+            pillLabel = `Bet Slip \u00b7 ${nPicks}-Leg Parlay (${fmtPrice(parlayOdds)})`
+          } else if (slip.kind === 'sgp') {
+            const g = feed.games.find(x => x.id === slip.picks[0]?.gameId)
+            const p = sgpPrice(slip.picks, g, rules)
+            pillLabel = p != null ? `Bet Slip \u00b7 ${nPicks}-Leg SGP (${fmtPrice(p)})` : `Bet Slip \u00b7 ${nPicks}-Leg SGP`
+          } else if (slip.kind === 'teaser') {
+            const p = teaserPrice(rules, slip.teaserPoints, nPicks)
+            pillLabel = p != null ? `Bet Slip \u00b7 ${nPicks}-Leg Teaser (${fmtPrice(p)})` : `Bet Slip \u00b7 ${nPicks}-Leg Teaser`
+          } else if (slip.kind === 'round_robin') {
+            pillLabel = `Bet Slip \u00b7 ${robinCount(nPicks, slip.robinSizes)} Parlays`
+          } else {
+            pillLabel = `Bet Slip \u00b7 ${nPicks} Picks`
+          }
+        }
+        return (
+          <>
+            <button
+              type="button"
+              onClick={() => setSheet(true)}
+              className="btn-primary flex items-center justify-between px-4 lg:hidden"
+              aria-label={`Open Bet Slip, ${nPicks} picks`}
+              style={{
+                position: 'fixed',
+                left: 12,
+                right: 12,
+                bottom: 'calc(68px + env(safe-area-inset-bottom))',
+                height: 48,
+                zIndex: 40,
+                fontSize: 14,
+                fontWeight: 600,
+              }}
+            >
+              <span className="truncate">{pillLabel}</span>
+              {stakeCentsEntered != null && stakeCentsEntered > 0 && (
+                <span className="mono shrink-0 ml-2">{fmtMoney(stakeCentsEntered)}</span>
+              )}
+            </button>
+            <MobileBottomSheet open={sheet} onClose={() => setSheet(false)} title="Bet Slip" maxHeight="92dvh" bodyScrollable={false}>
+              {panel}
+            </MobileBottomSheet>
+          </>
+        )
+      })()}
 
       {lifelineOpen && (
         <MobileBottomSheet open={blackjackOpen} onClose={() => setBlackjackOpen(false)} title="Blackjack Lifeline" maxHeight="92dvh">
