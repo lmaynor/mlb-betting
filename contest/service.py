@@ -18,7 +18,7 @@ from typing import Any
 
 import sqlalchemy.exc as sa_exc
 
-from contest import bridge as bridge_mod, halftime, store
+from contest import bridge as bridge_mod, chat, halftime, store
 from contest.cashout import CashoutRefused
 from contest.rules import ContestRules
 from contest.slips import Leg, Slip, SlipError, live_closed, win_decimal
@@ -175,6 +175,7 @@ def feed(engine, slug: str, user_id: str, now: datetime, suggested_name: str = "
                  for p in store.visible_bets(engine, cid, user_id, now) if not p["mine"]],
         "leaderboard": [{"rank": r["rank"], "name": r["display_name"], "bankrollCents": r["bankroll_cents"], "openRiskCents": r["open_risk_cents"],
                          "won": r["won"], "lost": r["lost"], "pushed": r["pushed"], "status": r["status"], **({"tied": True} if r["tied"] else {}), **({"mine": True} if r["user_id"] in mine else {})} for r in lb],
+        "chat": {"unread": chat.unread_exists(engine, cid, user_id) if entry else False},
     }
 
 

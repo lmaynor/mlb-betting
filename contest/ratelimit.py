@@ -20,6 +20,7 @@ DEFAULT_LIMITS = {
     "read": (60, 60),
     "bridge_mint": (20, 60),
     "bridge_exchange": (20, 60),
+    "chat_post": (5, 10),
 }
 
 
