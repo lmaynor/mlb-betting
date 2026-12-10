@@ -286,6 +286,64 @@ def bestbook_pass(engine, contest_id: int, now: datetime, http: Callable | None 
     return res
 
 
+def bestbook_live_pass(engine, contest_id: int, events: list[dict], now: datetime,
+                       http: Callable | None = None, api_key: str | None = None) -> dict:
+    """One BestBook LIVE price pass (OPS-124): the pregame pass's sibling for games ESPN marks live. `events` is the
+    ESPN parsed-event list the every-minute refresh already fetched; each live event joins its contest game by ESPN
+    id, and the game's BestBook prices are written with source "bestbook-live" AFTER the Kalshi live pass has run, so
+    BestBook overwrites exactly the markets it covers and the Kalshi quote stands on the rest. NO margin is added:
+    these are real two-sided book prices with the books' margin already inside (rules.live_margin_bp prices only the
+    Kalshi-mid fallback). The 2:00 close is NOT enforced here: it stays governed by the placement and cash-out
+    checks, exactly as for the Kalshi pass. A missing key or a dead feed makes the pass a no-op with the reason in
+    the result."""
+    res = {"games": 0, "quotes": 0, "unmatched": [], "errors": []}
+    contest = store.contest_by_slug_id(engine, contest_id)
+    rules = contest["rules"]
+    if not rules.live_enabled:
+        return res
+    league = LEAGUES.get(rules.sport)
+    if league is None:
+        res["errors"].append({"error": f"no BestBook league for sport {rules.sport!r}"})
+        return res
+    if http is None:
+        key = api_key if api_key is not None else os.environ.get("BESTBOOK_KEY")
+        if not key:
+            res["errors"].append({"error": "BESTBOOK_KEY not set"})
+            return res
+        http = _default_http(key)
+    try:
+        bb_events = fetch_events(league, http)
+    except Exception as exc:                                     # noqa: BLE001 - a dead feed skips the pass
+        res["errors"].append({"error": f"events fetch: {type(exc).__name__}: {exc}"})
+        return res
+    by_espn = {g["espn_event_id"]: g for g in store.games_of(engine, contest_id)}
+    for ev in events:
+        if ev.get("status") != "live":
+            continue
+        game = by_espn.get(ev.get("espn_id"))
+        if game is None or game["status"] != "scheduled":
+            continue
+        try:
+            bb = match_event(game, bb_events)
+            if bb is None:
+                res["unmatched"].append({"game_id": game["id"], "away": game.get("away_team"), "home": game.get("home_team")})
+                log.info("bestbook-live: no event matched contest game %s (%s at %s)", game["id"], game.get("away_team"), game.get("home_team"))
+                continue
+            sides = team_sides(game, bb)
+            if sides is None:
+                res["errors"].append({"game_id": game["id"], "error": "matched event's teams do not orient to the contest game"})
+                continue
+            lines = fetch_lines(str(bb["id"]), http)
+            q = quotes_from_lines(lines, sides, now)
+            if q:
+                store.write_quotes(engine, game["id"], q, now, source="bestbook-live")
+                res["games"] += 1
+                res["quotes"] += len(q)
+        except Exception as exc:                                 # noqa: BLE001 - one bad game must not stop the pass
+            res["errors"].append({"game_id": game["id"], "error": f"{type(exc).__name__}: {exc}"})
+    return res
+
+
 def bestbook_refresh(engine, slug: str, now: datetime, http: Callable | None = None,
                      api_key: str | None = None) -> dict:
     """The scheduled-pass entry point, mirroring contest.refresh.refresh: resolve the contest by slug, run one pass."""

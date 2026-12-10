@@ -93,11 +93,12 @@ def _for_this_game(home_names: set[str], away_names: set[str], markets: Mapping[
     return {s: [mk for mk in ms if _event_key(mk) == key] for s, ms in markets.items()}
 
 
-def game_quotes(home_names: set[str], away_names: set[str], markets: Mapping[str, list[dict]], rules: ContestRules, fetched_at: datetime) -> dict[tuple, Quote]:
+def game_quotes(home_names: set[str], away_names: set[str], markets: Mapping[str, list[dict]], rules: ContestRules, fetched_at: datetime,
+                margin_bp: int | None = None) -> dict[tuple, Quote]:
     """{(market, side): Quote} for ONE game from Kalshi markets of the sport's three series. `home_names` / `away_names` are normalised
     spellings of each team (ESPN's location, short and display names). Whatever is not liquid enough is simply absent."""
     out: dict[tuple, Quote] = {}
-    m = rules.halftime_margin_bp
+    m = rules.halftime_margin_bp if margin_bp is None else margin_bp
     markets = _for_this_game(home_names, away_names, markets)
     if markets is None:
         return out

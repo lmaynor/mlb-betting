@@ -40,11 +40,11 @@ export function legProbability(leg: Leg, g: BoardGame, rules: ContestRules): num
   return fairProbAt(leg.market, leg.side, p, q.line, leg.line, sigma, leg.market === 'spread' ? rules.keyWeights : undefined)
 }
 
-export type CashoutReason = 'settled' | 'disabled' | 'teaser' | 'sgp' | 'closed' | 'no_quote'
+export type CashoutReason = 'settled' | 'disabled' | 'teaser' | 'sgp' | 'dead' | 'closed' | 'no_quote'
 export type CashoutResult = { ok: true; cents: number; payoutCents: number; winProb: number } | { ok: false; reason: CashoutReason }
 
 export const CASHOUT_REASON_TEXT: Record<CashoutReason, string> = {
-  settled: '', disabled: 'Cash out is off', teaser: 'Not offered on teasers', sgp: 'Not offered on same-game parlays', closed: 'Closed for cash out', no_quote: 'No price to cash out against',
+  settled: '', disabled: 'Cash out is off', teaser: 'Not offered on teasers', sgp: 'Not offered on same-game parlays', dead: 'A leg has already lost', closed: 'Closed for cash out', no_quote: 'No price to cash out against',
 }
 
 /** What cashing out one open bet pays right now, or why it cannot be cashed out. */
@@ -54,8 +54,15 @@ export function cashoutOffer(bet: PlacedBet, games: ReadonlyMap<number, BoardGam
   if (bet.kind === 'teaser') return { ok: false, reason: 'teaser' }
   if (bet.kind === 'sgp') return { ok: false, reason: 'sgp' }
   if (new Set(bet.legs.map(l => l.gameId)).size < bet.legs.length) return { ok: false, reason: 'sgp' }
-  const probs: number[] = []
+  const remaining: Leg[] = []
   for (const leg of bet.legs) {
+    if (leg.result === 'loss' || leg.result === 'lost') return { ok: false, reason: 'dead' }
+    if (leg.result === 'win' || leg.result === 'won' || leg.result === 'push' || leg.result === 'void') continue
+    remaining.push(leg)
+  }
+  if (remaining.length === 0) return { ok: false, reason: 'closed' }
+  const probs: number[] = []
+  for (const leg of remaining) {
     const g = games.get(leg.gameId)
     if (!g || gameClosed(g, now, rules).closed) return { ok: false, reason: 'closed' }
     const p = legProbability(leg, g, rules)
@@ -64,10 +71,10 @@ export function cashoutOffer(bet: PlacedBet, games: ReadonlyMap<number, BoardGam
   }
   const dec =
     bet.kind === 'straight'
-      ? americanToDecimal(bet.legs[0].price)
-      : bet.ticketPrice != null
+      ? americanToDecimal(remaining[0].price)
+      : bet.ticketPrice != null && remaining.length === bet.legs.length
         ? americanToDecimal(bet.ticketPrice)
-        : parlayDecimal(bet.legs.map(l => l.price))
+        : parlayDecimal(remaining.map(l => l.price))
   const payout = payoutCents(bet.stakeCents, dec)
   const winProb = probs.reduce((a, b) => a * b, 1)
   const value = Math.floor(payout * winProb * (1 - rules.cashoutMarginBp / 10_000))

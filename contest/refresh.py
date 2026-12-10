@@ -83,11 +83,22 @@ def halftime_refresh(engine, slug: str, now: datetime, include: str | None = Non
     res = sync_events(engine, c["id"], events, now)
     res["fetched"] = len(events)
     on = (os.environ.get("CONTEST_HALFTIME_ENABLED") or "").strip().lower() not in ("", "0", "false", "off", "no")
-    if on and c["rules"].halftime_enabled and sport in halftime.SERIES:
-        at_half = [e for e in events if e.get("halftime")]
+    ht_on = on and c["rules"].halftime_enabled and sport in halftime.SERIES
+    live_on = c["rules"].live_enabled and sport in halftime.SERIES
+    at_half = [e for e in events if e.get("halftime")] if ht_on else []
+    live_events = [e for e in events if e["status"] == "live"] if live_on else []
+    kalshi = None
+    if (ht_on and at_half) or (live_on and live_events):
         try:
-            kalshi = halftime.fetch_kalshi(sport, http) if at_half else None
+            kalshi = halftime.fetch_kalshi(sport, http)
         except Exception:                                          # noqa: BLE001 - no Kalshi means no fresh quote, so a window closes by itself
             kalshi = None
+    if ht_on:
         res["halftime"] = {str(k): v for k, v in halftime.halftime_pass(engine, c["id"], events, kalshi, now).items()}
+    if live_on and live_events and kalshi is not None:
+        from contest import live
+        res["live"] = live.live_pass(engine, c["id"], events, kalshi, now)
+    if live_on and live_events:
+        from contest import bestbook
+        res["bestbook_live"] = bestbook.bestbook_live_pass(engine, c["id"], events, now)
     return res
