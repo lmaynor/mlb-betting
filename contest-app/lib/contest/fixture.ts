@@ -26,6 +26,8 @@ export const SAMPLE_RULES: ContestRules = {
   cashoutEnabled: true,
   halftimeEnabled: false,
   halftimeMaxStakeBp: 10_000,
+  liveEnabled: false,
+  liveCloseClockS: 120,
   altLinesEnabled: true,
   sgpEnabled: true,
   sgpMarginBp: 700,
