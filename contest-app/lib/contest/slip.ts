@@ -134,7 +134,12 @@ export interface Closed { closed: boolean; reason: string }
 /** Betting closes `closeBufferMin` before kickoff and never opens on a started game. `now` is the server render time, ticked on the client. */
 export function gameClosed(g: BoardGame, now: number, rules: ContestRules): Closed {
   if (rules.halftimeEnabled && g.halftime?.open && g.status !== 'final' && g.status !== 'void') return { closed: false, reason: '' }       // the break: straights only (slipIssue)
-  if (g.status !== 'scheduled') return { closed: true, reason: g.status === 'live' ? 'In play' : g.status === 'void' ? 'Postponed' : 'Final' }
+  if (g.status === 'live') {
+    if (rules.liveEnabled && g.state && !g.state.closed) return { closed: false, reason: '' }
+    if (rules.liveEnabled && g.state?.closed) return { closed: true, reason: 'Closed late' }
+    return { closed: true, reason: 'In play' }
+  }
+  if (g.status !== 'scheduled') return { closed: true, reason: g.status === 'void' ? 'Postponed' : 'Final' }
   if (now >= Date.parse(g.commence) - rules.closeBufferMin * 60_000) return { closed: true, reason: 'Betting closed' }
   return { closed: false, reason: '' }
 }
@@ -166,6 +171,8 @@ export function slipIssue(
     if (s.kind !== 'straight') return 'Halftime bets are straights only'
     if (stake > rules.minStakeCents && stake * 10_000 > balance * rules.halftimeMaxStakeBp) return `Halftime max is ${rules.halftimeMaxStakeBp / 100}% of your bankroll`
   }
+  const hasLive = s.picks.some(p => getGame(p.gameId)?.status === 'live')
+  if (hasLive && (s.kind === 'teaser' || s.kind === 'sgp')) return 'In-play bets are straights and parlays'
   if (s.kind === 'straight') return perBet(stake * n)
   if (s.kind === 'sgp') {
     if (!rules.sgpEnabled) return 'Same-game parlays are off'
