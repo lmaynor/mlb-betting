@@ -9,7 +9,7 @@
   moved IN YOUR FAVOR therefore lifts the value, and it can end above the stake (closing-line value). The same model prices alt
   lines, so buying an alt and cashing it out at once cannot beat the margin. Sigmas and key weights are placeholders fitted to one
   season of closing lines: UNVALIDATED.
-* Legs are on different games (one leg per game), so a parlay multiplies its legs' probabilities.
+* A parlay with legs on different games multiplies its legs' probabilities; a ticket containing any same-game group cannot be cashed out.
 * Offered only while every leg's game is unplayed and betting is open (the same 15-minute close as placing a bet) and every quote is
   fresh. In-game cash-out needs live prices we do not have except in the halftime window; teasers are priced from a fixed table and
   are not offered.
@@ -72,6 +72,8 @@ def cashout_offer(kind: str, stake_cents: int, legs: Sequence[Leg], board: Mappi
     if kind == "teaser":
         raise CashoutRefused("TEASER", "teasers cannot be cashed out")
     if kind == "sgp":
+        raise CashoutRefused("SGP", "same-game parlays cannot be cashed out")
+    if len({leg.game_id for leg in legs}) < len(legs):
         raise CashoutRefused("SGP", "same-game parlays cannot be cashed out")
     close_before = timedelta(minutes=rules.close_buffer_min)
     for leg in legs:

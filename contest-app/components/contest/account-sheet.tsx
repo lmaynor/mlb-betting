@@ -33,7 +33,6 @@ export function AccountSheet({
   open,
   onClose,
   displayName,
-  renamesLeft,
   boostsRemaining,
   onRename,
   rules,
@@ -43,7 +42,6 @@ export function AccountSheet({
   open: boolean
   onClose: () => void
   displayName: string
-  renamesLeft: number
   boostsRemaining: number
   onRename: (next: string) => Promise<JoinResult> | JoinResult
   rules: ContestRules
@@ -64,7 +62,7 @@ export function AccountSheet({
         {/* 1. Display name */}
         <section style={{ paddingBottom: 16, borderBottom: '1px solid #1e2230' }}>
           <h3 style={{ fontSize: 13, fontWeight: 600, margin: '0 0 8px', color: '#f3f4f6' }}>Display name</h3>
-          <NameEditor name={displayName} renamesLeft={renamesLeft} onRename={onRename} />
+          <NameEditor name={displayName} onRename={onRename} />
           <p style={{ fontSize: 12, color: '#7d8596', margin: '8px 0 0', lineHeight: 1.4 }}>
             Shown on Standings and on your bets after kickoff.
           </p>

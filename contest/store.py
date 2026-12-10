@@ -6,15 +6,17 @@ Postgres. Server time is passed in as `now`; nothing reads a client clock.
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from datetime import datetime, timezone
 from typing import Mapping, Sequence
 
 import sqlalchemy as sa
 from sqlalchemy import text
 
+from contest import sgp
 from contest.cashout import CashoutOffer, CashoutRefused, cashout_offer
 from contest.grading import grade_leg, settle_bet
-from contest.names import MAX_RENAMES, NameInvalid, validate_display_name
+from contest.names import NameInvalid, validate_display_name
 from contest.odds import boosted_payout_cents, payout_cents
 from contest.rules import ContestRules
 from contest.slips import GameInfo, Leg, Quote, Slip, SlipError, parse_ts, validate_round_robin, validate_slip, win_decimal
@@ -175,17 +177,15 @@ def _valid_name(c, contest_id: int, raw: str, exclude_entry: int | None) -> tupl
 
 
 def rename_entry(engine, contest_id: int, user_id: str, new_name: str, now: datetime) -> str:
-    """A player changes their own display name. At most MAX_RENAMES changes (re-casing the same name is free), unique per contest."""
+    """A player changes their own display name (re-casing the same name is free), unique per contest."""
     with engine.begin() as c:
         row = c.execute(text(_lock(c, "SELECT id, name_key, name_changes FROM contest_entry WHERE contest_id = :c AND user_id = :u")),
                         {"c": contest_id, "u": user_id}).first()
         if row is None:
             raise ContestError("NOT_ENTERED", "join the contest first")
-        entry_id, old_key, changes = int(row[0]), row[1], int(row[2])
+        entry_id, old_key = int(row[0]), row[1]
         display, key = _valid_name(c, contest_id, new_name, exclude_entry=entry_id)
         changed = key != old_key
-        if changed and changes >= MAX_RENAMES:
-            raise ContestError("RENAME_LIMIT", f"a name can be changed {MAX_RENAMES} times")
         c.execute(text("UPDATE contest_entry SET display_name = :d, name_key = :k, name_changes = name_changes + :n WHERE id = :e"),
                   {"d": display, "k": key, "n": 1 if changed else 0, "e": entry_id})
         return display
@@ -262,7 +262,7 @@ def remove_entry(engine, contest_id: int, entry_id: int, restore_code: str, now:
 
 def _bet_dict(c, bet_id: int) -> dict:
     b = c.execute(text("""SELECT id, entry_id, kind, stake_cents, payout_cents, status, teaser_points, idempotency_key, phase,
-                          group_id, ticket_price, boost_bp, boosted_payout_cents, placed_at, settled_at FROM contest_bet WHERE id = :i"""), {"i": bet_id}).mappings().one()
+                          group_id, ticket_price, group_model, boost_bp, boosted_payout_cents, placed_at, settled_at FROM contest_bet WHERE id = :i"""), {"i": bet_id}).mappings().one()
     legs = c.execute(text("""SELECT game_id, market, side, line, price, result FROM contest_leg WHERE bet_id = :i ORDER BY id"""),
                      {"i": bet_id}).mappings().all()
     return {**dict(b), "legs": [dict(x) for x in legs]}
@@ -275,7 +275,7 @@ def _bet_dicts(c, bet_ids: Sequence[int]) -> list[dict]:
     if not ids:
         return []
     bet_stmt = text("""SELECT id, entry_id, kind, stake_cents, payout_cents, status, teaser_points, idempotency_key, phase,
-                          group_id, ticket_price, boost_bp, boosted_payout_cents, placed_at, settled_at FROM contest_bet WHERE id IN :ids""").bindparams(
+                          group_id, ticket_price, group_model, boost_bp, boosted_payout_cents, placed_at, settled_at FROM contest_bet WHERE id IN :ids""").bindparams(
         sa.bindparam("ids", expanding=True))
     by_id = {int(b["id"]): {**dict(b), "legs": []} for b in c.execute(bet_stmt, {"ids": ids}).mappings().all()}
     leg_stmt = text("""SELECT bet_id, game_id, market, side, line, price, result FROM contest_leg
@@ -331,10 +331,11 @@ def _boost_figures(slip: Slip, rules: ContestRules) -> tuple[int, int | None]:
 def _insert_bet(c, entry_id: int, slip: Slip, now: datetime, phase: str, board, group_id: str | None = None,
                 boost_bp: int = 0, boosted_payout_cents: int | None = None) -> int:
     """Write one bet, its legs (with the exact line / price / quote time the bettor got) and the stake debit."""
-    bet_id = c.execute(text("""INSERT INTO contest_bet (entry_id, kind, stake_cents, status, teaser_points, idempotency_key, phase, group_id, ticket_price, boost_bp, boosted_payout_cents, placed_at)
-                               VALUES (:e, :k, :s, 'pending', :tp, :ik, :ph, :gr, :tk, :bb, :bp, :n) RETURNING id"""),
+    bet_id = c.execute(text("""INSERT INTO contest_bet (entry_id, kind, stake_cents, status, teaser_points, idempotency_key, phase, group_id, ticket_price, group_model, boost_bp, boosted_payout_cents, placed_at)
+                               VALUES (:e, :k, :s, 'pending', :tp, :ik, :ph, :gr, :tk, :gm, :bb, :bp, :n) RETURNING id"""),
                        {"e": entry_id, "k": slip.kind, "s": slip.stake_cents, "tp": slip.legs[0].teaser_points if slip.kind == "teaser" else 0.0,
-                        "ik": slip.idempotency_key, "ph": phase, "gr": group_id, "tk": slip.ticket_price if slip.kind == "sgp" else None,
+                        "ik": slip.idempotency_key, "ph": phase, "gr": group_id, "tk": slip.ticket_price,
+                        "gm": json.dumps(slip.group_model) if slip.group_model is not None else None,
                         "bb": boost_bp, "bp": boosted_payout_cents, "n": iso(now)}).scalar_one()
     for leg in slip.legs:
         q = board.get((leg.game_id, leg.market, leg.side)) if board else None
@@ -360,6 +361,10 @@ def place_bet(engine, contest_id: int, user_id: str, slip: Slip, now: datetime,
         if status != "active":
             raise ContestError("ELIMINATED", "this entry is out of the contest")
         validate_slip(slip, rules, balance, _open_risk(c, entry_id), now, _games_for(c, contest_id, slip.legs), board)
+        if board is not None:
+            model = sgp.build_group_model(slip.legs, board, rules)
+            if model is not None:
+                slip = replace(slip, group_model=model)
         if slip.boost:
             _consume_boost(c, entry_id)
         boost_bp, quoted = _boost_figures(slip, rules)
@@ -414,7 +419,7 @@ def _grade_open_legs(c, game_id: int, home: int | None, away: int | None, now: d
 def _settle_ready(c, contest_id: int, now: datetime) -> list[int]:
     """Settle every pending bet in the contest that its legs now decide; credit the ledger; eliminate busted entries."""
     rules = _rules(c, contest_id)
-    bets = c.execute(text("""SELECT b.id, b.entry_id, b.kind, b.stake_cents, b.teaser_points, b.ticket_price, b.group_id, b.boost_bp FROM contest_bet b
+    bets = c.execute(text("""SELECT b.id, b.entry_id, b.kind, b.stake_cents, b.teaser_points, b.ticket_price, b.group_model, b.group_id, b.boost_bp FROM contest_bet b
                              JOIN contest_entry e ON e.id = b.entry_id
                              WHERE e.contest_id = :c AND b.status = 'pending' ORDER BY b.id"""), {"c": contest_id}).all()
     settled, touched = [], set()
@@ -425,9 +430,10 @@ def _settle_ready(c, contest_id: int, now: datetime) -> list[int]:
                            WHERE bet_id IN :ids ORDER BY bet_id, id""").bindparams(sa.bindparam("ids", expanding=True))
         for row in c.execute(leg_stmt, {"ids": [int(b[0]) for b in bets]}).all():
             legs_by_bet.setdefault(int(row[0]), []).append(row[1:])
-    for bet_id, entry_id, kind, stake, tp, ticket, group_id, boost_bp in bets:
+    for bet_id, entry_id, kind, stake, tp, ticket, group_model_raw, group_id, boost_bp in bets:
         graded = [(Leg(g, m, s, ln, int(p), float(tp or 0)), r) for g, m, s, ln, p, r in legs_by_bet.get(int(bet_id), [])]
-        out = settle_bet(kind, int(stake), graded, rules, int(ticket) if ticket is not None else None, boost_bp=int(boost_bp or 0))
+        gm = json.loads(group_model_raw) if group_model_raw else None
+        out = settle_bet(kind, int(stake), graded, rules, int(ticket) if ticket is not None else None, boost_bp=int(boost_bp or 0), group_model=gm)
         if out is None:
             continue
         c.execute(text("UPDATE contest_bet SET status = :s, payout_cents = :p, settled_at = :t WHERE id = :i"),

@@ -20,7 +20,6 @@ import sqlalchemy.exc as sa_exc
 
 from contest import bridge as bridge_mod, halftime, store
 from contest.cashout import CashoutRefused
-from contest.names import MAX_RENAMES
 from contest.rules import ContestRules
 from contest.slips import Leg, Slip, SlipError, win_decimal
 from contest.odds import boosted_payout_cents, payout_cents
@@ -77,7 +76,7 @@ def rules_json(r: ContestRules) -> dict:
         "halftimeEnabled": r.halftime_enabled, "halftimeMaxStakeBp": r.halftime_max_stake_bp,
         "altLinesEnabled": r.alt_lines_enabled, "altMarginBp": r.alt_margin_bp, "altMaxPoints": r.alt_max_points,
         "keyWeights": {str(k): v for k, v in r.key_weights().items()},
-        "sgpEnabled": r.sgp_enabled, "sgpMarginBp": r.sgp_margin_bp, "sgpRhoBp": round(r.sgp_rho("spread") * 10_000), "sgpRhoMlBp": round(r.sgp_rho("ml") * 10_000),
+        "sgpEnabled": r.sgp_enabled, "sgpMarginBp": r.sgp_margin_bp, "sgpRhoBp": round(r.sgp_rho("spread") * 10_000), "sgpRhoMlBp": round(r.sgp_rho("ml") * 10_000), "sgpRhoCurve": (r.sport == "ncaaf" and r.sgp_rho_bp is None),
         "profitBoostsPerPlayer": r.profit_boosts_per_player, "profitBoostBp": r.profit_boost_bp,
         "teaser": {f"{pts:.1f}": {str(n): a for n, a in row.items()} for pts, row in r.teaser_table().items()},
     }
@@ -156,7 +155,6 @@ def feed(engine, slug: str, user_id: str, now: datetime, suggested_name: str = "
     return {
         "name": c["name"], "sample": False, "rules": rules_json(rules), "nowIso": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "me": {"joined": entry is not None, "displayName": entry["display_name"] if entry else "", "suggestedName": suggested_name,
-               "renamesLeft": max(0, MAX_RENAMES - entry["name_changes"]) if entry else MAX_RENAMES,
                "boostsRemaining": entry["boosts_remaining"] if entry else rules.profit_boosts_per_player},
         "balanceCents": entry["balance_cents"] if entry else 0,
         "history": store.bankroll_history(engine, cid, user_id),
