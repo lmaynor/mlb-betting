@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test'
 import * as assert from 'node:assert/strict'
 import { SAMPLE_RULES } from './fixture'
-import { deriveKind, effectiveKind, hasSameGameLegs, slipIssue, type SlipState } from './slip'
+import { deriveKind, effectiveKind, hasSameGameLegs, slipIssue, slipPillSummary, type SlipState } from './slip'
 import type { BoardGame, Pick } from './types'
 
 const p = (gameId: number, market: Pick['market'], side: Pick['side'], line: number | null = market === 'ml' ? null : market === 'total' ? 52.5 : -10.5): Pick => ({
@@ -105,5 +105,45 @@ describe('deriveKind and effectiveKind (OPS-161)', () => {
     assert.equal(effectiveKind(mkSlip('parlay', parlayPicks)), 'parlay')
     assert.equal(effectiveKind(mkSlip('sgp', sgpPicks)), 'sgp')
     assert.equal(effectiveKind(mkSlip('round_robin', sgpxPicks)), 'round_robin')
+  })
+})
+
+describe('slipPillSummary', () => {
+  const games = new Map([101, 102, 103].map(id => [id, mkGame(id)]))
+
+  it('returns null when picks are empty', () => {
+    assert.equal(slipPillSummary(mkSlip('straight', []), 5000, games, SAMPLE_RULES), null)
+  })
+
+  it('summarizes a straight pick with its price and preview', () => {
+    const pill = slipPillSummary(mkSlip('straight', [p(101, 'spread', 'home')]), 5000, games, SAMPLE_RULES)
+    assert.deepEqual(pill, {
+      count: 1,
+      label: 'Straight',
+      oddsLabel: '-110',
+      riskCents: 5000,
+      payoutCents: 9545,
+    })
+  })
+
+  it('summarizes a 3-leg SGPx shape and a 2-game parlay', () => {
+    const sgpx = slipPillSummary(
+      mkSlip('parlay', [p(101, 'spread', 'home'), p(101, 'total', 'over'), p(102, 'ml', 'away')]),
+      5000,
+      games,
+      SAMPLE_RULES,
+    )
+    assert.equal(sgpx?.count, 3)
+    assert.equal(sgpx?.label, '3-Leg SGPx')
+
+    const parlay = slipPillSummary(
+      mkSlip('parlay', [p(101, 'spread', 'home'), p(102, 'total', 'over')]),
+      5000,
+      games,
+      SAMPLE_RULES,
+    )
+    assert.equal(parlay?.count, 2)
+    assert.equal(parlay?.label, '2-Leg Parlay')
+    assert.equal(parlay?.oddsLabel, '+264')
   })
 })

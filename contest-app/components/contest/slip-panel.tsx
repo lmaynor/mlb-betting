@@ -7,6 +7,7 @@
  * - Compact 32px inline AltLine stepper, $-prefixed Stake input, interactive Boost pill switch.
  */
 import { useEffect, useState } from 'react'
+import { keypadPress, type KeypadKey } from '@/lib/contest/keypad'
 import { altRungs } from '@/lib/contest/margin'
 import { boostedDecimal, decimalToAmerican, fmtLineSigned, fmtMoney, parlayDecimal, parseDollars } from '@/lib/contest/odds'
 import { sgpPairOk, sgpPrice, ticketPrice } from '@/lib/contest/sgp'
@@ -18,6 +19,7 @@ import type { BetKind, BoardGame, ContestRules, Pick, Receipt } from '@/lib/cont
 import { KIND_LABEL } from './bets-table'
 import { useFmtPrice } from './odds-format'
 import { BetReceipt } from './receipt'
+import { CustomStakeKeypad } from './stake-keypad'
 
 const BASE_EXTRA_KINDS: { kind: BetKind; label: string }[] = [
   { kind: 'teaser', label: 'Teaser' },
@@ -25,8 +27,6 @@ const BASE_EXTRA_KINDS: { kind: BetKind; label: string }[] = [
   { kind: 'sgp', label: 'SGP' },
 ]
 
-const QUICK = [2_500, 5_000, 10_000, 25_000]
-const QUICK_ROBIN = [500, 1_000, 2_500, 5_000]
 const toInput = (cents: number) => (cents / 100).toFixed(2).replace(/\.?0+$/, '')
 const PANEL: React.CSSProperties = { background: '#11131a', border: '1px solid #1e2230', borderRadius: 8 }
 
@@ -220,6 +220,7 @@ export function SlipPanel({
   const [drawerOpen, setDrawerOpen] = useState(isExtraKind)
   const [openAltKey, setOpenAltKey] = useState<string | null>(null)
   const [stakeTouched, setStakeTouched] = useState(false)
+  const [keypadOpen, setKeypadOpen] = useState(false)
   const defaultStake = balanceCents >= rules.minStakeCents ? toInput(rules.minStakeCents) : ''
   const gameLegCounts = new Map<number, number>()
   for (const p of slip.picks) gameLegCounts.set(p.gameId, (gameLegCounts.get(p.gameId) ?? 0) + 1)
@@ -233,6 +234,7 @@ export function SlipPanel({
     if (n === 0) {
       setOpenAltKey(null)
       setStakeTouched(false)
+      setKeypadOpen(false)
     }
   }, [n])
 
@@ -266,8 +268,6 @@ export function SlipPanel({
 
   const sizeOptions = Array.from({ length: Math.max(0, Math.min(n, rules.roundRobinMaxPicks) - 1) }, (_, i) => i + 2)
   const breakdown = robinBreakdown(n, slip.robinSizes)
-  const quick = slip.kind === 'round_robin' ? QUICK_ROBIN : QUICK
-  const addStake = (c: number) => onStakeRaw(toInput((stake ?? 0) + c))
 
   const boostBp = slip.boost ? rules.profitBoostBp : 0
   const computePreview = (bp: number): Preview | null => {
@@ -373,7 +373,7 @@ export function SlipPanel({
             {n > 0 && (
               <button
                 type="button"
-                onClick={() => { onClear(); onStakeRaw(defaultStake); setStakeTouched(false) }}
+                onClick={() => { onClear(); onStakeRaw(defaultStake); setStakeTouched(false); setKeypadOpen(false) }}
                 className="contest-link"
                 style={{ fontSize: 12, fontWeight: 600, color: '#9ca3af', minHeight: 32, padding: '0 4px', background: 'transparent', border: 'none', cursor: 'pointer' }}
               >
@@ -657,137 +657,8 @@ export function SlipPanel({
               </div>
             )}
 
-            {/* Stake input & Profit Boost */}
-            <div style={{ padding: 12 }}>
-              <label htmlFor="contest-stake" style={{ fontSize: 12, color: '#7d8596', display: 'block', marginBottom: 6 }}>
-                {slip.kind === 'round_robin' ? 'Stake per parlay' : slip.kind === 'straight' && n > 1 ? 'Stake per bet' : 'Stake'}
-              </label>
-              <div
-                className="flex items-center"
-                style={{
-                  height: 44,
-                  borderRadius: 6,
-                  background: '#1b1f2b',
-                  border: '1px solid #2e3446',
-                  padding: '0 10px',
-                }}
-              >
-                <span className="mono" aria-hidden="true" style={{ color: '#7d8596', fontSize: 15, marginRight: 6 }}>$</span>
-                <input
-                  id="contest-stake"
-                  inputMode="decimal"
-                  autoComplete="off"
-                  value={stakeRaw}
-                  onChange={e => { setStakeTouched(true); onStakeRaw(e.target.value) }}
-                  placeholder="0.00"
-                  className="mono"
-                  style={{
-                    flex: 1,
-                    minWidth: 0,
-                    height: '100%',
-                    fontSize: 16,
-                    background: 'transparent',
-                    border: 'none',
-                    outline: 'none',
-                    color: '#f3f4f6',
-                  }}
-                />
-              </div>
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar" style={{ marginTop: 8 }}>
-                {quick.map(c => (
-                  <button
-                    key={c}
-                    type="button"
-                    aria-label={`Add $${c / 100} to stake`}
-                    onClick={() => addStake(c)}
-                    className="mono contest-chip shrink-0"
-                    style={{ fontSize: 12, height: 34, padding: '0 10px', borderRadius: 6, border: '1px solid #1e2230', background: '#171a24', color: '#f3f4f6', cursor: 'pointer' }}
-                  >
-                    +${c / 100}
-                  </button>
-                ))}
-                {stakeRaw !== '' && (
-                  <button
-                    type="button"
-                    onClick={() => { setStakeTouched(true); onStakeRaw('') }}
-                    className="mono contest-chip shrink-0"
-                    style={{ fontSize: 12, height: 34, padding: '0 10px', borderRadius: 6, border: '1px solid #1e2230', background: 'transparent', color: '#7d8596', cursor: 'pointer' }}
-                  >
-                    Reset
-                  </button>
-                )}
-              </div>
-
-              {joined && (() => {
-                const pctRaw = rules.profitBoostBp / 100
-                const pct = Number.isInteger(pctRaw) ? String(pctRaw) : pctRaw.toFixed(1)
-                const disabled = boostsRemaining === 0 && !slip.boost
-                const label = disabled ? 'Profit boost \u00b7 none left' : `Profit boost +${pct}% \u00b7 ${boostsRemaining} left`
-                return (
-                  <div style={{ marginTop: 10 }}>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={slip.boost}
-                      disabled={disabled}
-                      onClick={() => { if (!disabled) onBoost(!slip.boost) }}
-                      className="mono contest-chip flex items-center justify-between w-full"
-                      style={{
-                        minHeight: 42,
-                        padding: '0 12px',
-                        fontSize: 12,
-                        fontWeight: 600,
-                        borderRadius: 6,
-                        border: `1px solid ${slip.boost ? 'rgba(87, 242, 135, 0.45)' : '#1e2230'}`,
-                        background: slip.boost ? 'rgba(87, 242, 135, 0.08)' : '#171a24',
-                        color: slip.boost ? '#f3f4f6' : '#d1d5db',
-                        opacity: disabled ? 0.45 : 1,
-                        cursor: disabled ? 'not-allowed' : 'pointer',
-                      }}
-                    >
-                      <span>{label}</span>
-                      <span className="inline-flex items-center gap-2 shrink-0">
-                        <span
-                          style={{
-                            fontSize: 11,
-                            fontWeight: 700,
-                            color: slip.boost ? '#57f287' : '#7d8596',
-                          }}
-                        >
-                          {slip.boost ? `ON \u00b7 +${pct}%` : 'OFF'}
-                        </span>
-                        <span
-                          aria-hidden="true"
-                          style={{
-                            width: 34,
-                            height: 20,
-                            borderRadius: 999,
-                            padding: 2,
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            justifyContent: slip.boost ? 'flex-end' : 'flex-start',
-                            background: slip.boost ? 'rgba(87, 242, 135, 0.22)' : '#11131a',
-                            border: `1px solid ${slip.boost ? '#57f287' : '#2e3446'}`,
-                            transition: 'background-color 120ms ease, border-color 120ms ease',
-                          }}
-                        >
-                          <span
-                            style={{
-                              width: 14,
-                              height: 14,
-                              borderRadius: 999,
-                              background: slip.boost ? '#57f287' : '#7d8596',
-                            }}
-                          />
-                        </span>
-                      </span>
-                    </button>
-                  </div>
-                )
-              })()}
-            </div>
             {n === 1 && (
-              <p style={{ fontSize: 12, color: '#7d8596', margin: 0, padding: '0 12px 12px' }}>
+              <p style={{ fontSize: 12, color: '#7d8596', margin: 0, padding: '10px 12px 12px' }}>
                 Tap another game to start a parlay.
               </p>
             )}
@@ -806,25 +677,164 @@ export function SlipPanel({
             paddingBottom: 'calc(12px + env(safe-area-inset-bottom))',
           }}
         >
-          <div className="mono flex items-center justify-between gap-2" style={{ fontSize: 12, marginBottom: 8 }}>
-            <span style={{ color: '#f3f4f6', fontWeight: 600, whiteSpace: 'nowrap' }}>
-              {footerModeLabel}{combinedOddsStr ? ` \u00b7 ${combinedOddsStr}` : ''}
+          {/* Row 1: Mode + combined odds | Tappable Stake pill */}
+          <div className="flex items-center justify-between gap-2" style={{ marginBottom: 8 }}>
+            <span className="mono min-w-0 truncate" style={{ fontSize: 13, fontWeight: 700, color: '#ffffff' }}>
+              {footerModeLabel}
+              {combinedOddsStr ? (
+                <span style={{ color: '#57f287', fontWeight: 600 }}>{` \u00b7 ${combinedOddsStr}`}</span>
+              ) : null}
             </span>
-            <div className="flex items-center gap-3 shrink-0" style={{ fontVariantNumeric: 'tabular-nums' }}>
-              <span>
-                <span style={{ color: '#7d8596' }}>To Win </span>
-                <span style={{ color: preview ? '#57f287' : '#f3f4f6', fontWeight: 600 }}>
-                  {preview ? fmtMoney(preview.toWinCents) : '--'}
-                </span>
-              </span>
-              <span>
-                <span style={{ color: '#7d8596' }}>Total Payout </span>
-                <span style={{ color: '#f3f4f6', fontWeight: 600 }}>
-                  {preview ? fmtMoney(preview.payoutCents) : '--'}
-                </span>
-              </span>
+            <div
+              className="flex items-center shrink-0"
+              style={{
+                width: 118,
+                height: 36,
+                borderRadius: 6,
+                background: '#1b1f2b',
+                border: `1px solid ${keypadOpen ? '#57f287' : '#2e3446'}`,
+                padding: '0 8px',
+              }}
+            >
+              <span className="mono" aria-hidden="true" style={{ color: '#7d8596', fontSize: 13, marginRight: 4 }}>$</span>
+              <input
+                id="contest-stake"
+                readOnly
+                inputMode="none"
+                aria-label="Stake"
+                value={stakeRaw}
+                placeholder="0.00"
+                onClick={() => setKeypadOpen(o => !o)}
+                onKeyDown={e => {
+                  if (e.key === 'Escape') {
+                    e.preventDefault()
+                    setKeypadOpen(false)
+                    return
+                  }
+                  let key: KeypadKey | null = null
+                  if (e.key >= '0' && e.key <= '9') key = e.key as KeypadKey
+                  else if (e.key === '.') key = '.'
+                  else if (e.key === 'Backspace' || e.key === 'Delete') key = 'backspace'
+                  if (key) {
+                    e.preventDefault()
+                    setStakeTouched(true)
+                    onStakeRaw(keypadPress(stakeRaw, key))
+                  }
+                }}
+                className="mono"
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  height: '100%',
+                  fontSize: 14,
+                  fontWeight: 600,
+                  background: 'transparent',
+                  border: 'none',
+                  outline: 'none',
+                  color: '#f3f4f6',
+                  textAlign: 'right',
+                  cursor: 'pointer',
+                }}
+              />
             </div>
           </div>
+
+          {keypadOpen && (
+            <CustomStakeKeypad
+              raw={stakeRaw}
+              balanceCents={balanceCents}
+              onRaw={next => {
+                setStakeTouched(true)
+                onStakeRaw(next)
+              }}
+              onDone={() => setKeypadOpen(false)}
+            />
+          )}
+
+          {/* Row 2: 2-column Payout Summary */}
+          <div className="grid grid-cols-2 gap-3" style={{ marginTop: keypadOpen ? 10 : 0, marginBottom: 10 }}>
+            <div>
+              <div style={{ fontSize: 11, color: '#7d8596', marginBottom: 2 }}>To Win</div>
+              <div className="mono" style={{ fontSize: 14, fontWeight: 600, color: preview ? '#57f287' : '#f3f4f6', fontVariantNumeric: 'tabular-nums' }}>
+                {preview ? fmtMoney(preview.toWinCents) : '--'}
+              </div>
+            </div>
+            <div style={{ textAlign: 'right' }}>
+              <div style={{ fontSize: 11, color: '#7d8596', marginBottom: 2 }}>Total Payout</div>
+              <div className="mono" style={{ fontSize: 14, fontWeight: 600, color: '#ffffff', fontVariantNumeric: 'tabular-nums' }}>
+                {preview ? fmtMoney(preview.payoutCents) : '--'}
+              </div>
+            </div>
+          </div>
+
+          {/* Row 3: Compact Profit Boost switch + Place Bet CTA + validation */}
+          {joined && (() => {
+            const pctRaw = rules.profitBoostBp / 100
+            const pct = Number.isInteger(pctRaw) ? String(pctRaw) : pctRaw.toFixed(1)
+            const disabled = boostsRemaining === 0 && !slip.boost
+            const label = disabled ? 'Profit boost \u00b7 none left' : `Profit boost +${pct}% \u00b7 ${boostsRemaining} left`
+            return (
+              <div style={{ marginBottom: 8 }}>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={slip.boost}
+                  disabled={disabled}
+                  onClick={() => { if (!disabled) onBoost(!slip.boost) }}
+                  className="mono contest-chip flex items-center justify-between w-full"
+                  style={{
+                    minHeight: 38,
+                    padding: '0 12px',
+                    fontSize: 12,
+                    fontWeight: 600,
+                    borderRadius: 6,
+                    border: `1px solid ${slip.boost ? 'rgba(87, 242, 135, 0.45)' : '#1e2230'}`,
+                    background: slip.boost ? 'rgba(87, 242, 135, 0.08)' : '#171a24',
+                    color: slip.boost ? '#f3f4f6' : '#d1d5db',
+                    opacity: disabled ? 0.45 : 1,
+                    cursor: disabled ? 'not-allowed' : 'pointer',
+                  }}
+                >
+                  <span>{label}</span>
+                  <span className="inline-flex items-center gap-2 shrink-0">
+                    <span
+                      style={{
+                        fontSize: 11,
+                        fontWeight: 700,
+                        color: slip.boost ? '#57f287' : '#7d8596',
+                      }}
+                    >
+                      {slip.boost ? `ON \u00b7 +${pct}%` : 'OFF'}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        width: 34,
+                        height: 20,
+                        borderRadius: 999,
+                        padding: 2,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: slip.boost ? 'flex-end' : 'flex-start',
+                        background: slip.boost ? 'rgba(87, 242, 135, 0.22)' : '#11131a',
+                        border: `1px solid ${slip.boost ? '#57f287' : '#2e3446'}`,
+                        transition: 'background-color 120ms ease, border-color 120ms ease',
+                      }}
+                    >
+                      <span
+                        style={{
+                          width: 14,
+                          height: 14,
+                          borderRadius: 999,
+                          background: slip.boost ? '#57f287' : '#7d8596',
+                        }}
+                      />
+                    </span>
+                  </span>
+                </button>
+              </div>
+            )
+          })()}
 
           <button
             type="button"
@@ -833,10 +843,11 @@ export function SlipPanel({
               if (!ready || stake == null) return
               const r = onPlace(stake)
               if (r instanceof Promise) {
-                void r.then(ok => { if (ok) { onStakeRaw(defaultStake); setStakeTouched(false) } })
+                void r.then(ok => { if (ok) { onStakeRaw(defaultStake); setStakeTouched(false); setKeypadOpen(false) } })
               } else {
                 onStakeRaw(defaultStake)
                 setStakeTouched(false)
+                setKeypadOpen(false)
               }
             }}
             className="btn-primary"
