@@ -83,6 +83,7 @@ function OddsButton({
         alignItems: 'center',
         justifyContent: 'center',
         gap: line ? 1 : 0,
+        padding: '0 10px',
         position: 'relative',
         borderRadius: 6,
         cursor: off ? 'default' : 'pointer',
@@ -97,7 +98,7 @@ function OddsButton({
       )}
       <span style={{ fontSize: 13, fontWeight: 600, color: selected ? '#57f287' : undefined }}>{fmtPrice(price)}</span>
       {selected && (
-        <svg aria-hidden="true" data-selected-mark width="10" height="10" viewBox="0 0 10 10" style={{ position: 'absolute', top: 4, right: 4 }}>
+        <svg aria-hidden="true" data-selected-mark width="10" height="10" viewBox="0 0 10 10" style={{ position: 'absolute', top: 4, right: 5, fontSize: 10, lineHeight: 1, pointerEvents: 'none' }}>
           <path d="M2 5.2 4.1 7.3 8 3" fill="none" stroke="#57f287" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       )}
@@ -534,14 +535,21 @@ export function Board({
               </svg>
             </button>
             <div className="min-w-0 flex-1">
-              <HorizontalPillStrip gap={6} padding="0 2px">
+              <HorizontalPillStrip
+                gap={6}
+                padding="0 12px"
+                style={{
+                  maskImage: 'linear-gradient(to right, transparent 0, black 12px, black calc(100% - 12px), transparent 100%)',
+                  WebkitMaskImage: 'linear-gradient(to right, transparent 0, black 12px, black calc(100% - 12px), transparent 100%)',
+                }}
+              >
                 <button
                   type="button"
                   onClick={handleAllDates}
                   className="contest-chip"
                   style={pillStyle(!selectedDay && !liveOnly && !activeDayKey)}
                 >
-                  All Dates
+                  All
                 </button>
                 {liveCount > 0 && (
                   <button
@@ -593,7 +601,14 @@ export function Board({
           borderBottom: '1px solid #1e2230',
         }}
       >
-        <HorizontalPillStrip gap={6} padding="0 2px">
+        <HorizontalPillStrip
+          gap={6}
+          padding="0 12px"
+          style={{
+            maskImage: 'linear-gradient(to right, transparent 0, black 12px, black calc(100% - 12px), transparent 100%)',
+            WebkitMaskImage: 'linear-gradient(to right, transparent 0, black 12px, black calc(100% - 12px), transparent 100%)',
+          }}
+        >
           <button
             type="button"
             onClick={() => {
