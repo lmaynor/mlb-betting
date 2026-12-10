@@ -64,7 +64,7 @@ def test_live_and_final_carry_score_and_state_but_no_odds():
                              situation={"possession": "252", "downDistanceText": "2nd & 7 at KU 35", "isRedZone": False}))
     assert live["status"] == "live" and live["odds"] is None
     assert (live["home_score"], live["away_score"]) == (14, 21)
-    assert live["state"] == {"detail": "8:42 - 3rd Quarter", "possession": "away", "down_distance": "2nd & 7 at KU 35"}
+    assert live["state"] == {"detail": "8:42 - 3rd Quarter", "possession": "away", "down_distance": "2nd & 7 at KU 35", "field_pos": "KU 35"}
     final = parse_event(event(state="post", name="STATUS_FINAL", completed=True, scores=("28", "31"), detail="Final"))
     assert final["state"]["detail"] == "Final" and final["away_score"] == 31
 
@@ -159,7 +159,8 @@ def test_the_live_football_payloads_seen_on_2026_11_17():
     # a normal down: the text ESPN sends, with no possession team id (so no dot)
     on_down = {"down": 1, "yardLine": 84, "distance": 10, "downDistanceText": "1st & 10 at EMU 16", "shortDownDistanceText": "1st & 10",
                "possessionText": "EMU 16", "isRedZone": False, "homeTimeouts": 3, "awayTimeouts": 3}
-    assert _live(on_down) == {"detail": "8:42 - 3rd Quarter", "possession": None, "down_distance": "1st & 10 at EMU 16"}
+    assert _live(on_down) == {"detail": "8:42 - 3rd Quarter", "possession": None, "down_distance": "1st & 10 at EMU 16",
+                              "down": 1, "distance": 10, "yard_line": 84, "field_pos": "EMU 16"}
     # right after a touchdown: down and distance are -1, no text, and ESPN still says red zone: nothing is shown
     after_td = {"down": -1, "yardLine": 100, "distance": 0, "isRedZone": True, "homeTimeouts": 3, "awayTimeouts": 3}
     assert _live(after_td) == {"detail": "8:42 - 3rd Quarter", "possession": None}

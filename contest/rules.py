@@ -60,6 +60,10 @@ class ContestRules:
     halftime_quote_max_age_s: int = 90           # a halftime quote older than this closes the window
     halftime_window_cap_s: int = 480             # the window never stays open longer than 8 minutes
     halftime_margin_bp: int = 700                # PLACEHOLDER: 7% on the Kalshi mid, taken once
+    live_enabled: bool = False
+    live_margin_bp: int = 700                    # PLACEHOLDER: same basis as the halftime margin (Kalshi mid + margin, taken once)
+    live_quote_max_age_s: int = 90               # a live quote older than this refuses placement and cash out
+    live_close_clock_s: int = 120                # owner rule: betting closes at 2:00 remaining in the 4th quarter
     alt_lines_enabled: bool = True
     sgp_enabled: bool = True
     sgp_margin_bp: int = 700                     # PLACEHOLDER: 7% on the joint implied probability, taken once

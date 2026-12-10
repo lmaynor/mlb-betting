@@ -13,6 +13,9 @@ Football `situation`, checked on a LIVE payload (EMU at WMU, 2026-11-17): on a n
 `isRedZone`; between plays (after a score, before the snap) `down` and `distance` are -1 and no text is present. It carried NO team id for
 possession, so the possession dot only appears if ESPN supplies `situation.possession`; it is never guessed from the yard-line text.
 The red-zone flag is read only on a live down (after a touchdown ESPN reports isRedZone with no down).
+Structured state fields: `period`, `clock_s` (`status.clock`), `display_clock` (`status.displayClock`) verified on the 2026-12-05
+scoreboard; `down`, `distance`, `yard_line` (`situation.yardLine`, verified on the live 2026-11-17 payload), and `field_pos` (the
+"at XXX nn" territory tail of `downDistanceText` or `shortDownDistanceText`).
 """
 from __future__ import annotations
 
@@ -123,7 +126,8 @@ def parse_event(ev: dict) -> dict | None:
         commence = commence.replace(tzinfo=timezone.utc)
     notes = comp.get("notes") or ev.get("notes") or []
     headline = (notes[0].get("headline") if notes else None) or None
-    stype = (ev.get("status") or {}).get("type") or {}
+    st_block = ev.get("status") or {}
+    stype = st_block.get("type") or {}
     out = {
         "espn_id": str(ev["id"]), "commence": commence, "status": status,
         "round": headline or ("Regular Season" if (ev.get("season") or {}).get("slug") == "regular-season" else "College Football"),
@@ -136,6 +140,12 @@ def parse_event(ev: dict) -> dict | None:
     if status in ("live", "final") and hs is not None and as_ is not None:
         out["home_score"], out["away_score"] = int(hs), int(as_)
         state = {"detail": stype.get("detail") or stype.get("description") or ("Final" if status == "final" else "In play")}
+        if st_block.get("period") is not None:
+            state["period"] = int(st_block["period"])
+        if st_block.get("clock") is not None:
+            state["clock_s"] = float(st_block["clock"])
+        if st_block.get("displayClock") is not None:
+            state["display_clock"] = str(st_block["displayClock"])
         sit = comp.get("situation") or {}
         if status == "live" and sit:
             poss = str(sit.get("possession", ""))
@@ -143,6 +153,19 @@ def parse_event(ev: dict) -> dict | None:
             dd = sit.get("downDistanceText") or sit.get("shortDownDistanceText")
             if dd:
                 state["down_distance"] = str(dd)
+            if (_num(sit.get("down")) or 0) > 0:
+                state["down"] = int(sit["down"])
+                if sit.get("distance") is not None and int(sit["distance"]) >= 0:
+                    state["distance"] = int(sit["distance"])
+                if sit.get("yardLine") is not None:
+                    state["yard_line"] = int(sit["yardLine"])
+            for key in ("downDistanceText", "shortDownDistanceText"):
+                txt = sit.get(key)
+                if txt:
+                    m = re.search(r"\bat\s+([A-Za-z0-9]+\s+\d+)\s*$", str(txt))
+                    if m:
+                        state["field_pos"] = m.group(1)
+                        break
             if sit.get("isRedZone") and (_num(sit.get("down")) or 0) > 0:
                 state["red_zone"] = True
         out["state"] = state
