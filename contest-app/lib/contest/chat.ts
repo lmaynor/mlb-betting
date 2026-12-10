@@ -17,6 +17,7 @@ export interface ChatMessage {
   created_at: string
   edited_at: string | null
   reactions: ChatReaction[]
+  deleted?: boolean
 }
 
 export type ChatItemStatus = 'sent' | 'pending' | 'failed'
@@ -70,6 +71,7 @@ export type ChatAction =
   | { type: 'hydrate'; messages: ChatMessage[]; firstUnreadId?: number | null }
   | { type: 'prependPage'; messages: ChatMessage[] }
   | { type: 'appendAfter'; messages: ChatMessage[] }
+  | { type: 'applyChanged'; messages: ChatMessage[] }
   | { type: 'optimisticSend'; nonce: string; userId: string; displayName: string; body: string; createdAt?: string }
   | { type: 'ackSend'; nonce: string; message: ChatMessage }
   | { type: 'failSend'; nonce: string }
@@ -121,6 +123,26 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
       }
       if (fresh.length === 0) return state
       return { ...state, items: [...state.items, ...fresh] }
+    }
+
+    case 'applyChanged': {
+      if (action.messages.length === 0) return state
+      const byId = new Map<number, ChatMessage>()
+      for (const m of action.messages) byId.set(m.id, m)
+      let changed = false
+      const next: ChatItem[] = []
+      for (const item of state.items) {
+        const update = byId.get(item.id)
+        if (!update) {
+          next.push(item)
+          continue
+        }
+        changed = true
+        if (!update.deleted) {
+          next.push(toSentItem(update))
+        }
+      }
+      return changed ? { ...state, items: next } : state
     }
 
     case 'optimisticSend': {
@@ -358,4 +380,126 @@ export function linkify(body: string): LinkSegment[] {
 export function unreadAnchor(items: readonly ChatItem[], firstUnreadId: number | null): number {
   if (firstUnreadId == null) return -1
   return items.findIndex(m => m.status === 'sent' && m.id === firstUnreadId)
+}
+
+export function toBackendIso(msEpoch: number): string {
+  const d = new Date(msEpoch)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return (
+    `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}` +
+    `T${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}+00:00`
+  )
+}
+
+export interface ChatPollPage {
+  messages: ChatMessage[]
+  changed: ChatMessage[]
+  server_time: string
+}
+
+export interface ChatPollerDeps {
+  fetchPage: (signal: AbortSignal) => Promise<ChatPollPage>
+  onPage: (page: ChatPollPage) => void
+  isVisible: () => boolean
+  intervalMs?: number
+  setTimeoutFn?: (cb: () => void, ms: number) => ReturnType<typeof setTimeout>
+  clearTimeoutFn?: (h: ReturnType<typeof setTimeout>) => void
+}
+
+export interface ChatPoller {
+  start(): void
+  stop(): void
+  poke(): void
+  suspend(): void
+  resume(): void
+}
+
+export function createChatPoller(deps: ChatPollerDeps): ChatPoller {
+  const intervalMs = deps.intervalMs ?? 2750
+  const setTimer = deps.setTimeoutFn ?? ((cb, ms) => globalThis.setTimeout(cb, ms))
+  const clearTimerFn = deps.clearTimeoutFn ?? (h => globalThis.clearTimeout(h))
+
+  let running = false
+  let stopped = false
+  let suspended = false
+  let timer: ReturnType<typeof setTimeout> | null = null
+  let activeController: AbortController | null = null
+
+  const clearTimer = () => {
+    if (timer !== null) {
+      clearTimerFn(timer)
+      timer = null
+    }
+  }
+
+  const abortInFlight = () => {
+    if (activeController !== null) {
+      const ac = activeController
+      activeController = null
+      ac.abort()
+    }
+  }
+
+  const scheduleNext = () => {
+    if (stopped || !running || suspended || timer !== null) return
+    timer = setTimer(() => {
+      timer = null
+      if (stopped || !running || suspended || !deps.isVisible() || activeController !== null) return
+      runFetch()
+    }, intervalMs)
+  }
+
+  const runFetch = () => {
+    if (stopped || !running || suspended || activeController !== null) return
+    const ac = new AbortController()
+    activeController = ac
+    Promise.resolve()
+      .then(() => deps.fetchPage(ac.signal))
+      .then(
+        page => {
+          if (stopped || suspended || activeController !== ac) return
+          activeController = null
+          deps.onPage(page)
+          scheduleNext()
+        },
+        () => {
+          if (stopped || suspended || activeController !== ac) return
+          activeController = null
+          scheduleNext()
+        },
+      )
+  }
+
+  const poke = () => {
+    if (stopped || !running || suspended || !deps.isVisible() || activeController !== null) return
+    clearTimer()
+    runFetch()
+  }
+
+  return {
+    start() {
+      if (stopped || running) return
+      running = true
+      scheduleNext()
+    },
+    stop() {
+      if (stopped) return
+      stopped = true
+      running = false
+      clearTimer()
+      abortInFlight()
+    },
+    poke,
+    suspend() {
+      if (stopped || !running || suspended) return
+      suspended = true
+      clearTimer()
+      abortInFlight()
+    },
+    resume() {
+      if (stopped || !running) return
+      suspended = false
+      poke()
+    },
+  }
 }

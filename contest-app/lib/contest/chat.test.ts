@@ -2,15 +2,18 @@ import { describe, it } from 'node:test'
 import * as assert from 'node:assert/strict'
 import {
   chatReducer,
+  createChatPoller,
   dayKeyET,
   dayLabelET,
   groupMessages,
   initialChatState,
   linkify,
   REACTION_EMOJIS,
+  toBackendIso,
   unreadAnchor,
   type ChatItem,
   type ChatMessage,
+  type ChatPollPage,
 } from './chat'
 
 const mkMsg = (id: number, overrides: Partial<ChatMessage> = {}): ChatMessage => ({
@@ -198,5 +201,268 @@ describe('unreadAnchor', () => {
     assert.equal(unreadAnchor(items, 11), 1)
     assert.equal(unreadAnchor(items, 99), -1)
     assert.equal(unreadAnchor(items, null), -1)
+  })
+})
+
+describe('chatReducer applyChanged', () => {
+  it('replaces edited messages, removes deleted ones, and ignores unknown ids', () => {
+    let state = chatReducer(initialChatState(), {
+      type: 'hydrate',
+      messages: [mkMsg(1), mkMsg(2), mkMsg(3)],
+    })
+    state = chatReducer(state, {
+      type: 'applyChanged',
+      messages: [
+        mkMsg(1, { body: 'Edited 1', edited_at: '2026-12-12T20:05:00+00:00' }),
+        mkMsg(2, { body: '', deleted: true }),
+        mkMsg(999, { body: 'Ghost' }),
+      ],
+    })
+    assert.deepEqual(state.items.map(m => m.id), [1, 3])
+    assert.equal(state.items[0].body, 'Edited 1')
+    assert.equal(state.items[0].edited_at, '2026-12-12T20:05:00+00:00')
+    assert.equal(state.items[0].status, 'sent')
+  })
+})
+
+describe('toBackendIso', () => {
+  it('formats UTC epoch ms with seconds precision and +00:00 suffix', () => {
+    const ms = Date.parse('2026-12-12T20:05:09.789Z')
+    assert.equal(toBackendIso(ms), '2026-12-12T20:05:09+00:00')
+  })
+})
+
+interface FakeTimers {
+  now: number
+  setTimeoutFn: (cb: () => void, ms: number) => ReturnType<typeof setTimeout>
+  clearTimeoutFn: (h: ReturnType<typeof setTimeout>) => void
+  advanceBy: (ms: number) => Promise<void>
+  pendingCount: () => number
+}
+
+function makeFakeTimers(): FakeTimers {
+  let nextId = 1
+  const queue = new Map<number, { at: number; cb: () => void }>()
+  const timers: FakeTimers = {
+    now: 0,
+    setTimeoutFn(cb, ms) {
+      const id = nextId++
+      queue.set(id, { at: timers.now + ms, cb })
+      return id as unknown as ReturnType<typeof setTimeout>
+    },
+    clearTimeoutFn(h) {
+      queue.delete(h as unknown as number)
+    },
+    async advanceBy(ms) {
+      const target = timers.now + ms
+      while (true) {
+        let earliestId: number | null = null
+        let earliestAt = Infinity
+        for (const [id, entry] of queue.entries()) {
+          if (entry.at <= target && entry.at < earliestAt) {
+            earliestAt = entry.at
+            earliestId = id
+          }
+        }
+        if (earliestId === null) break
+        const entry = queue.get(earliestId)!
+        queue.delete(earliestId)
+        timers.now = entry.at
+        entry.cb()
+        await flushMicrotasks()
+      }
+      timers.now = target
+    },
+    pendingCount() {
+      return queue.size
+    },
+  }
+  return timers
+}
+
+async function flushMicrotasks(): Promise<void> {
+  for (let i = 0; i < 6; i++) {
+    await Promise.resolve()
+  }
+}
+
+describe('createChatPoller', () => {
+  it('start schedules polls at the interval while visible', async () => {
+    const timers = makeFakeTimers()
+    const pages: ChatPollPage[] = []
+    let fetchCount = 0
+    const poller = createChatPoller({
+      intervalMs: 2750,
+      isVisible: () => true,
+      setTimeoutFn: timers.setTimeoutFn,
+      clearTimeoutFn: timers.clearTimeoutFn,
+      fetchPage: async () => {
+        fetchCount++
+        return { messages: [], changed: [], server_time: `t${fetchCount}` }
+      },
+      onPage: page => pages.push(page),
+    })
+
+    poller.start()
+    poller.start() // idempotent
+    assert.equal(fetchCount, 0)
+
+    await timers.advanceBy(2749)
+    assert.equal(fetchCount, 0)
+
+    await timers.advanceBy(1)
+    assert.equal(fetchCount, 1)
+    assert.equal(pages.length, 1)
+
+    await timers.advanceBy(2750)
+    assert.equal(fetchCount, 2)
+    assert.equal(pages.length, 2)
+
+    poller.stop()
+  })
+
+  it('skips when not visible, aborts on suspend(), and fetches immediately on resume()', async () => {
+    const timers = makeFakeTimers()
+    let visible = false
+    const signals: AbortSignal[] = []
+    const resolvers: Array<(p: ChatPollPage) => void> = []
+
+    const poller = createChatPoller({
+      intervalMs: 2750,
+      isVisible: () => visible,
+      setTimeoutFn: timers.setTimeoutFn,
+      clearTimeoutFn: timers.clearTimeoutFn,
+      fetchPage: signal => {
+        signals.push(signal)
+        return new Promise<ChatPollPage>(resolve => resolvers.push(resolve))
+      },
+      onPage: () => {},
+    })
+
+    poller.start()
+    await timers.advanceBy(2750)
+    assert.equal(signals.length, 0)
+    assert.equal(timers.pendingCount(), 0)
+
+    visible = true
+    poller.resume()
+    await flushMicrotasks()
+    assert.equal(signals.length, 1)
+    assert.equal(signals[0].aborted, false)
+
+    poller.suspend()
+    assert.equal(signals[0].aborted, true)
+    assert.equal(timers.pendingCount(), 0)
+
+    // Resolving the aborted fetch does not schedule anything
+    resolvers[0]({ messages: [], changed: [], server_time: 't0' })
+    await flushMicrotasks()
+    assert.equal(timers.pendingCount(), 0)
+
+    poller.resume()
+    await flushMicrotasks()
+    assert.equal(signals.length, 2)
+    resolvers[1]({ messages: [], changed: [], server_time: 't1' })
+    await flushMicrotasks()
+    assert.equal(timers.pendingCount(), 1)
+
+    poller.stop()
+  })
+
+  it('never overlaps fetches and schedules next poll only after settle', async () => {
+    const timers = makeFakeTimers()
+    let fetchCount = 0
+    let resolveFetch!: (p: ChatPollPage) => void
+    const poller = createChatPoller({
+      intervalMs: 2750,
+      isVisible: () => true,
+      setTimeoutFn: timers.setTimeoutFn,
+      clearTimeoutFn: timers.clearTimeoutFn,
+      fetchPage: () => {
+        fetchCount++
+        return new Promise<ChatPollPage>(resolve => {
+          resolveFetch = resolve
+        })
+      },
+      onPage: () => {},
+    })
+
+    poller.start()
+    await timers.advanceBy(2750)
+    assert.equal(fetchCount, 1)
+
+    // Advancing far while fetch is pending produces no second fetch
+    await timers.advanceBy(30000)
+    poller.poke()
+    assert.equal(fetchCount, 1)
+
+    // Resolve the fetch -> next poll is intervalMs AFTER settle
+    resolveFetch({ messages: [], changed: [], server_time: 't1' })
+    await flushMicrotasks()
+    await timers.advanceBy(2749)
+    assert.equal(fetchCount, 1)
+    await timers.advanceBy(1)
+    assert.equal(fetchCount, 2)
+
+    poller.stop()
+  })
+
+  it('stop() aborts in-flight fetch and prevents all further fetches', async () => {
+    const timers = makeFakeTimers()
+    const signals: AbortSignal[] = []
+    const poller = createChatPoller({
+      intervalMs: 2750,
+      isVisible: () => true,
+      setTimeoutFn: timers.setTimeoutFn,
+      clearTimeoutFn: timers.clearTimeoutFn,
+      fetchPage: signal => {
+        signals.push(signal)
+        return new Promise<ChatPollPage>(() => {})
+      },
+      onPage: () => {},
+    })
+
+    poller.start()
+    await timers.advanceBy(2750)
+    assert.equal(signals.length, 1)
+
+    poller.stop()
+    assert.equal(signals[0].aborted, true)
+    poller.poke()
+    poller.resume()
+    poller.start()
+    await timers.advanceBy(10000)
+    assert.equal(signals.length, 1)
+  })
+
+  it('a rejected fetch still schedules the next poll', async () => {
+    const timers = makeFakeTimers()
+    let fetchCount = 0
+    let onPageCount = 0
+    const poller = createChatPoller({
+      intervalMs: 2750,
+      isVisible: () => true,
+      setTimeoutFn: timers.setTimeoutFn,
+      clearTimeoutFn: timers.clearTimeoutFn,
+      fetchPage: async () => {
+        fetchCount++
+        if (fetchCount === 1) throw new Error('network boom')
+        return { messages: [], changed: [], server_time: 't2' }
+      },
+      onPage: () => {
+        onPageCount++
+      },
+    })
+
+    poller.start()
+    await timers.advanceBy(2750)
+    assert.equal(fetchCount, 1)
+    assert.equal(onPageCount, 0)
+
+    await timers.advanceBy(2750)
+    assert.equal(fetchCount, 2)
+    assert.equal(onPageCount, 1)
+
+    poller.stop()
   })
 })

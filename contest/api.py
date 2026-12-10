@@ -11,13 +11,11 @@ and answers 404 when it is. The clock is the server's: no request body can set `
 """
 from __future__ import annotations
 
-import json
 import logging
 import os
-import queue
 from datetime import datetime, timezone
 
-from flask import Blueprint, Response, jsonify, request
+from flask import Blueprint, jsonify, request
 
 from contest import chat, notify, refresh as refresh_mod, service, store
 from contest.ratelimit import RateLimiter
@@ -37,7 +35,6 @@ def register_contest_api(app, get_engine, auth_required, scheduler_auth_required
     bp = Blueprint("contest", __name__)                            # built per call so a test can register it on many apps
     state = {"schema": False}
     limiter = limiter or RateLimiter()
-    chat_bus = chat.ChatBus()
 
     def limited(bucket):
         wait = limiter.check(user_id(), bucket)
@@ -244,8 +241,21 @@ def register_contest_api(app, get_engine, auth_required, scheduler_auth_required
             limit = int(limit_raw) if limit_raw not in (None, "") else 50
         except ValueError:
             return jsonify({"error": {"code": "BAD_REQUEST", "message": "before_id, after_id, and limit must be integers"}}), 400
+        updated_raw = request.args.get("updated_since")
+        if updated_raw not in (None, ""):
+            try:
+                updated_since = chat.normalize_iso(updated_raw)
+            except service.RequestError as exc:
+                return jsonify(exc.body()), exc.http
+            def _poll():
+                res = chat.poll_messages(engine(), c, user_id(), after_id=after_id, updated_since=updated_since, limit=limit)
+                res["first_unread_id"] = chat.first_unread_id(engine(), c, user_id())
+                return res
+            return run(_poll)
         return run(lambda: {
             "messages": chat.list_messages(engine(), c, user_id(), before_id=before_id, after_id=after_id, limit=limit),
+            "changed": [],
+            "server_time": store.iso(datetime.now(timezone.utc)),
             "first_unread_id": chat.first_unread_id(engine(), c, user_id()),
         })
 
@@ -270,8 +280,6 @@ def register_contest_api(app, get_engine, auth_required, scheduler_auth_required
         except Exception:                                          # noqa: BLE001
             logger.exception("contest chat post failed")
             return jsonify({"error": {"code": "SERVER", "message": "something went wrong"}}), 500
-        if created:
-            chat_bus.publish(c["id"], {"type": "message.created", "message": msg})
         return jsonify({"message": msg}), (201 if created else 200)
 
     @bp.route("/api/contest/<slug>/chat/messages/<int:message_id>", methods=["PATCH"])
@@ -282,11 +290,7 @@ def register_contest_api(app, get_engine, auth_required, scheduler_auth_required
         body = request.get_json(silent=True)
         if not isinstance(body, dict):
             return jsonify({"error": {"code": "BAD_REQUEST", "message": "a JSON object body is required"}}), 400
-        def _do():
-            msg = chat.edit_message(engine(), c, user_id(), message_id, body.get("body"), datetime.now(timezone.utc))
-            chat_bus.publish(c["id"], {"type": "message.updated", "message": msg})
-            return {"message": msg}
-        return run(_do)
+        return run(lambda: {"message": chat.edit_message(engine(), c, user_id(), message_id, body.get("body"), datetime.now(timezone.utc))})
 
     @bp.route("/api/contest/<slug>/chat/messages/<int:message_id>", methods=["DELETE"])
     def chat_delete_route(slug, message_id):
@@ -294,11 +298,7 @@ def register_contest_api(app, get_engine, auth_required, scheduler_auth_required
         if err:
             return err
         is_admin = request.headers.get("X-Contest-Admin") == "1"
-        def _do():
-            res = chat.delete_message(engine(), c, user_id(), message_id, is_admin, datetime.now(timezone.utc))
-            chat_bus.publish(c["id"], {"type": "message.deleted", "id": res["id"]})
-            return res
-        return run(_do)
+        return run(lambda: chat.delete_message(engine(), c, user_id(), message_id, is_admin, datetime.now(timezone.utc)))
 
     @bp.route("/api/contest/<slug>/chat/messages/<int:message_id>/reactions", methods=["POST"])
     def chat_reaction_route(slug, message_id):
@@ -308,11 +308,7 @@ def register_contest_api(app, get_engine, auth_required, scheduler_auth_required
         body = request.get_json(silent=True)
         if not isinstance(body, dict):
             return jsonify({"error": {"code": "BAD_REQUEST", "message": "a JSON object body is required"}}), 400
-        def _do():
-            res = chat.toggle_reaction(engine(), c, user_id(), message_id, body.get("emoji"), datetime.now(timezone.utc))
-            chat_bus.publish(c["id"], {"type": "reaction.toggled", "message_id": res["message_id"], "reactions": res["reactions"]})
-            return res
-        return run(_do)
+        return run(lambda: chat.toggle_reaction(engine(), c, user_id(), message_id, body.get("emoji"), datetime.now(timezone.utc)))
 
     @bp.route("/api/contest/<slug>/chat/read", methods=["POST"])
     def chat_read_route(slug):
@@ -325,26 +321,6 @@ def register_contest_api(app, get_engine, auth_required, scheduler_auth_required
         if "last_read_message_id" not in body:
             return jsonify({"error": {"code": "BAD_REQUEST", "message": "last_read_message_id is required"}}), 400
         return run(lambda: {"last_read_message_id": chat.mark_read(engine(), c, user_id(), body.get("last_read_message_id"), datetime.now(timezone.utc))})
-
-    @bp.route("/api/contest/<slug>/chat/stream", methods=["GET"])
-    def chat_stream_route(slug):
-        c, err = chat_gate(slug)
-        if err:
-            return err
-        q = chat_bus.subscribe(c["id"])
-
-        def stream():
-            try:
-                while True:
-                    try:
-                        evt = q.get(timeout=20)
-                        yield f"data: {json.dumps(evt)}\n\n"
-                    except queue.Empty:
-                        yield ": keepalive\n\n"
-            finally:
-                chat_bus.unsubscribe(c["id"], q)
-
-        return Response(stream(), mimetype="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
     @bp.route("/contest-setup", methods=["POST"])
     def setup_route():

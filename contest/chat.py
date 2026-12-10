@@ -1,9 +1,7 @@
-"""Contest chat service and in-process SSE event bus."""
+"""Contest chat service: messages, reactions, read state, and poll reads."""
 from __future__ import annotations
 
 import os
-import queue
-import threading
 from collections import defaultdict
 from datetime import datetime, timezone
 
@@ -78,7 +76,23 @@ def _reactions_by_message(c, message_ids: list[int], viewer_id: str) -> dict[int
     return out
 
 
-def _serialise_rows(c, rows, viewer_id: str) -> list[dict]:
+def normalize_iso(raw: str) -> str:
+    """Parse an ISO-8601 timestamp (accepting trailing 'Z') and return store.iso UTC string."""
+    if not isinstance(raw, str) or not raw.strip():
+        raise service.RequestError(400, "BAD_REQUEST", "updated_since must be an ISO-8601 timestamp")
+    s = raw.strip()
+    if s.endswith(("Z", "z")):
+        s = s[:-1] + "+00:00"
+    try:
+        dt = datetime.fromisoformat(s)
+    except ValueError as e:
+        raise service.RequestError(400, "BAD_REQUEST", "updated_since must be an ISO-8601 timestamp") from e
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return store.iso(dt.astimezone(timezone.utc))
+
+
+def _serialise_rows(c, rows, viewer_id: str, include_deleted_flag: bool = False) -> list[dict]:
     if not rows:
         return []
     mids = [int(r[0]) for r in rows]
@@ -87,7 +101,7 @@ def _serialise_rows(c, rows, viewer_id: str) -> list[dict]:
     out = []
     for r in rows:
         mid = int(r[0])
-        out.append({
+        item = {
             "id": mid,
             "user_id": r[1],
             "display_name": r[2],
@@ -97,7 +111,10 @@ def _serialise_rows(c, rows, viewer_id: str) -> list[dict]:
             "reactions": rx_map.get(mid, []),
             "moderation_status": r[6],
             "moderation_enabled": mod_on,
-        })
+        }
+        if include_deleted_flag and r[7] is not None:
+            item["deleted"] = True
+        out.append(item)
     return out
 
 
@@ -132,8 +149,8 @@ def post_message(engine, contest, user_id: str, body: str, client_nonce: str,
         try:
             mid = c.execute(
                 text("""INSERT INTO contest_chat_messages
-                        (contest_id, user_id, client_nonce, body, created_at, moderation_status)
-                        VALUES (:c, :u, :n, :b, :ts, 'unchecked')
+                        (contest_id, user_id, client_nonce, body, created_at, updated_at, moderation_status)
+                        VALUES (:c, :u, :n, :b, :ts, :ts, 'unchecked')
                         RETURNING id"""),
                 {"c": cid, "u": user_id, "n": nonce, "b": cleaned, "ts": ts},
             ).scalar_one()
@@ -202,6 +219,7 @@ def edit_message(engine, contest, user_id: str, message_id: int, body: str,
             text("""UPDATE contest_chat_messages
                     SET body = :b,
                         edited_at = :ts,
+                        updated_at = :ts,
                         moderation_status = 'unchecked',
                         moderation_score = NULL,
                         moderation_checked_at = NULL
@@ -226,7 +244,7 @@ def delete_message(engine, contest, user_id: str, message_id: int, is_admin: boo
         if row[0] != user_id and not is_admin:
             raise service.RequestError(403, "NOT_AUTHOR", "only the author or an organiser can delete this message")
         c.execute(
-            text("UPDATE contest_chat_messages SET deleted_at = :ts, body = '' WHERE id = :id"),
+            text("UPDATE contest_chat_messages SET deleted_at = :ts, updated_at = :ts, body = '' WHERE id = :id"),
             {"ts": ts, "id": int(message_id)},
         )
     return {"id": int(message_id), "deleted": True}
@@ -264,6 +282,10 @@ def toggle_reaction(engine, contest, user_id: str, message_id: int, emoji: str,
                         VALUES (:m, :u, :e, :ts)"""),
                 {"m": mid, "u": user_id, "e": emoji, "ts": ts},
             )
+        c.execute(
+            text("UPDATE contest_chat_messages SET updated_at = :ts WHERE id = :m"),
+            {"ts": ts, "m": mid},
+        )
         rx = _reactions_by_message(c, [mid], user_id).get(mid, [])
     return {"message_id": mid, "reactions": rx}
 
@@ -319,6 +341,46 @@ def unread_exists(engine, contest, user_id: str) -> bool:
     return row is not None
 
 
+def poll_messages(engine, contest, viewer_id: str, after_id: int | None,
+                  updated_since: str, limit: int = 50,
+                  now: datetime | None = None) -> dict:
+    """Return new messages (id > after_id) and changed messages (id <= after_id, updated > since)."""
+    server_time = store.iso(_now(now))
+    cid = _contest_id(contest)
+    lim = max(1, min(100, int(limit)))
+    after = 0 if after_id is None else int(after_id)
+    since = normalize_iso(updated_since)
+
+    with engine.connect() as c:
+        new_rows = c.execute(
+            text("""SELECT m.id, m.user_id, COALESCE(e.display_name, m.user_id),
+                           m.body, m.created_at, m.edited_at, m.moderation_status
+                    FROM contest_chat_messages m
+                    LEFT JOIN contest_entry e
+                      ON e.contest_id = m.contest_id AND e.user_id = m.user_id
+                    WHERE m.contest_id = :c AND m.deleted_at IS NULL AND m.id > :after
+                    ORDER BY m.id ASC LIMIT :lim"""),
+            {"c": cid, "after": after, "lim": lim},
+        ).all()
+        changed_rows = c.execute(
+            text("""SELECT m.id, m.user_id, COALESCE(e.display_name, m.user_id),
+                           m.body, m.created_at, m.edited_at, m.moderation_status, m.deleted_at
+                    FROM contest_chat_messages m
+                    LEFT JOIN contest_entry e
+                      ON e.contest_id = m.contest_id AND e.user_id = m.user_id
+                    WHERE m.contest_id = :c
+                      AND COALESCE(m.updated_at, m.edited_at, m.created_at) > :since
+                      AND m.id <= :after
+                    ORDER BY m.id ASC LIMIT :lim"""),
+            {"c": cid, "since": since, "after": after, "lim": lim},
+        ).all()
+        return {
+            "messages": _serialise_rows(c, new_rows, viewer_id),
+            "changed": _serialise_rows(c, changed_rows, viewer_id, include_deleted_flag=True),
+            "server_time": server_time,
+        }
+
+
 def first_unread_id(engine, contest, user_id: str) -> int | None:
     cid = _contest_id(contest)
     with engine.connect() as c:
@@ -334,36 +396,3 @@ def first_unread_id(engine, contest, user_id: str) -> int | None:
             {"c": cid, "u": user_id},
         ).scalar_one()
     return int(val) if val is not None else None
-
-
-class ChatBus:
-    """In-process pub/sub bus for contest chat SSE streams."""
-
-    def __init__(self, maxsize: int = 256):
-        self._maxsize = maxsize
-        self._lock = threading.Lock()
-        self._subs: dict[int, set[queue.Queue]] = defaultdict(set)
-
-    def subscribe(self, contest_id: int) -> queue.Queue:
-        q: queue.Queue = queue.Queue(maxsize=self._maxsize)
-        with self._lock:
-            self._subs[int(contest_id)].add(q)
-        return q
-
-    def unsubscribe(self, contest_id: int, q: queue.Queue) -> None:
-        cid = int(contest_id)
-        with self._lock:
-            subs = self._subs.get(cid)
-            if subs is not None:
-                subs.discard(q)
-                if not subs:
-                    del self._subs[cid]
-
-    def publish(self, contest_id: int, event_dict: dict) -> None:
-        with self._lock:
-            subs = list(self._subs.get(int(contest_id), ()))
-        for q in subs:
-            try:
-                q.put_nowait(event_dict)
-            except queue.Full:
-                pass

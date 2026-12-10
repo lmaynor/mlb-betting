@@ -179,6 +179,7 @@ TABLES = [
         created_at            TEXT NOT NULL,
         edited_at             TEXT,
         deleted_at            TEXT,
+        updated_at            TEXT,
         moderation_status     TEXT NOT NULL DEFAULT 'unchecked',
         moderation_score      REAL,
         moderation_checked_at TEXT,
@@ -214,6 +215,7 @@ INDEXES = [
     "CREATE INDEX IF NOT EXISTS idx_contest_bet_entry_settled ON contest_bet (entry_id, settled_at, id)",
     "CREATE INDEX IF NOT EXISTS idx_contest_bridge_session_user ON contest_bridge_session (user_id)",
     "CREATE INDEX IF NOT EXISTS idx_contest_chat_messages_contest ON contest_chat_messages (contest_id, created_at DESC, id DESC)",
+    "CREATE INDEX IF NOT EXISTS idx_contest_chat_messages_updated ON contest_chat_messages (contest_id, updated_at)",
     "CREATE INDEX IF NOT EXISTS idx_contest_chat_messages_moderation ON contest_chat_messages (moderation_status) WHERE moderation_status = 'unchecked'",
 ]
 
@@ -231,6 +233,7 @@ _ADDED_COLUMNS = (
     ("contest_bridge_code", "nonce_hash", "TEXT"),
     ("contest_bridge_code", "consumed_at", "TEXT"),
     ("contest_bridge_session", "revoked_at", "TEXT"),
+    ("contest_chat_messages", "updated_at", "TEXT"),
 )
 
 
@@ -242,16 +245,20 @@ def _columns(c, table: str) -> set[str]:
 
 def ensure_schema(engine: sa.engine.Engine) -> None:
     """Create every table and index if missing. Idempotent; safe at every start-up."""
+    pk = "INTEGER PRIMARY KEY AUTOINCREMENT" if engine.dialect.name == "sqlite" else "SERIAL PRIMARY KEY"
     with engine.begin() as c:
-        for stmt in ddl(engine.dialect.name):
-            c.execute(text(stmt))
+        for stmt in TABLES:
+            c.execute(text(stmt.replace(_PK, pk)))
         cols_cache: dict[str, set[str]] = {}
         for table, col, col_ddl in _ADDED_COLUMNS:
             cols = cols_cache.setdefault(table, _columns(c, table))
             if col not in cols:
                 c.execute(text(f"ALTER TABLE {table} ADD COLUMN {col} {col_ddl}"))
                 cols.add(col)
+        for stmt in INDEXES:
+            c.execute(text(stmt))
         for cid, raw_rules in c.execute(text("SELECT id, rules_json FROM contest")).all():
             grant = ContestRules.from_json(raw_rules).profit_boosts_per_player
             c.execute(text("UPDATE contest_entry SET boosts_remaining = :g WHERE contest_id = :c AND boosts_remaining IS NULL"),
                       {"g": grant, "c": cid})
+        c.execute(text("UPDATE contest_chat_messages SET updated_at = COALESCE(edited_at, created_at) WHERE updated_at IS NULL"))

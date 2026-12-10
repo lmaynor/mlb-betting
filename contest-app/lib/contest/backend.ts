@@ -79,6 +79,7 @@ export interface ChatMessagesQuery {
   before_id?: string | number | null
   after_id?: string | number | null
   limit?: string | number | null
+  updated_since?: string | null
 }
 
 export const fetchChatMessages = (slug: string, userId: string, query: ChatMessagesQuery = {}) => {
@@ -86,8 +87,9 @@ export const fetchChatMessages = (slug: string, userId: string, query: ChatMessa
   if (query.before_id != null && query.before_id !== '') params.set('before_id', String(query.before_id))
   if (query.after_id != null && query.after_id !== '') params.set('after_id', String(query.after_id))
   if (query.limit != null && query.limit !== '') params.set('limit', String(query.limit))
+  if (query.updated_since != null && query.updated_since !== '') params.set('updated_since', query.updated_since)
   const qs = params.toString()
-  return call<{ messages: ChatMessage[]; first_unread_id: number | null }>(
+  return call<{ messages: ChatMessage[]; changed: ChatMessage[]; server_time: string; first_unread_id: number | null }>(
     `/api/contest/${encodeURIComponent(slug)}/chat/messages${qs ? `?${qs}` : ''}`,
     userId,
     { method: 'GET' },
@@ -108,22 +110,3 @@ export const toggleChatReaction = (slug: string, userId: string, id: string | nu
 
 export const postChatRead = (slug: string, userId: string, body: unknown) =>
   call<{ last_read_message_id: number }>(`/api/contest/${encodeURIComponent(slug)}/chat/read`, userId, { method: 'POST', body })
-
-export async function openChatStream(slug: string, userId: string, signal?: AbortSignal): Promise<Response | null> {
-  const base = API_URL()
-  if (!base) return null
-  try {
-    return await fetch(`${base}/api/contest/${encodeURIComponent(slug)}/chat/stream`, {
-      method: 'GET',
-      cache: 'no-store',
-      signal,
-      headers: {
-        'X-API-Key': API_KEY(),
-        ...(userId ? { 'X-Contest-User': userId } : {}),
-        Accept: 'text/event-stream',
-      },
-    })
-  } catch {
-    return null
-  }
-}
