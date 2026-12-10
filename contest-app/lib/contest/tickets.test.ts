@@ -1,5 +1,7 @@
 import { describe, it } from 'node:test'
 import * as assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { betCombinedPrice, betTitle, boostedPricePair, liveStripRows, receiptTitle, standingsDelta, ticketCardModel } from './tickets'
 import type { BoardGame, PlacedBet, Receipt } from './types'
 
@@ -209,5 +211,27 @@ describe('tickets view models', () => {
       ],
     }
     assert.deepEqual(liveStripRows(settledOnly, map), [])
+  })
+})
+
+describe('My Bets cash out button treatment (OPS-167)', () => {
+  const src = readFileSync(resolve(__dirname, '../components/contest/bets-table.tsx'), 'utf8')
+
+  it('the card cash out trigger carries the primary green treatment with dark vs-risk text', () => {
+    const i = src.indexOf('setConfirming(r.key)')
+    assert.ok(i >= 0)
+    const block = src.slice(i, i + 900)
+    assert.ok(block.includes('btn-primary'))
+    assert.ok(block.includes("color: '#090a0f'"))
+    assert.ok(!block.includes("background: '#171a24'"))
+  })
+
+  it('the confirm keeps btn-primary and cancel keeps btn-ghost', () => {
+    const c = src.indexOf('Confirm Cash Out')
+    assert.ok(c >= 0)
+    assert.ok(src.slice(Math.max(0, c - 600), c).includes('btn-primary'))
+    const x = src.lastIndexOf('setConfirming(null)')
+    assert.ok(x >= 0)
+    assert.ok(src.slice(x, x + 400).includes('btn-ghost'))
   })
 })

@@ -1,5 +1,7 @@
 import { describe, it } from 'node:test'
 import * as assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { centsToStakeInput, keypadMax, keypadPress, keypadQuickAdd } from './keypad'
 
 describe('keypad pure reducer and helpers', () => {
@@ -52,5 +54,21 @@ describe('keypad pure reducer and helpers', () => {
     assert.equal(keypadMax(5050), '50.5')
     assert.equal(keypadMax(5005), '50.05')
     assert.equal(centsToStakeInput(123400), '1234')
+  })
+})
+
+describe('stake keypad backspace rendering (OPS-166)', () => {
+  const src = readFileSync(resolve(__dirname, '../components/contest/stake-keypad.tsx'), 'utf8')
+
+  it('digit and backspace keys share the KEY_STYLE constant sized at height 42', () => {
+    assert.ok(src.includes('KEY_STYLE'))
+    assert.ok(src.includes('height: 42'))
+    assert.equal((src.match(/style=\{keyStyle\}/g) ?? []).length, 2)
+  })
+
+  it('backspace renders an inline SVG icon, not the U+232B glyph', () => {
+    assert.ok(!src.toLowerCase().includes('u232b'))
+    assert.ok(src.includes('<svg'))
+    assert.ok(src.includes('aria-label="Backspace"'))
   })
 })

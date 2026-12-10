@@ -478,20 +478,17 @@ export function MyBets({
                     <button
                       type="button"
                       onClick={() => setConfirming(r.key)}
-                      className="flex items-center justify-between w-full px-3"
+                      className="btn-primary flex items-center justify-between w-full px-3"
                       style={{
                         minHeight: 42,
                         borderRadius: 6,
-                        background: '#171a24',
-                        border: '1px solid #2e3446',
-                        color: '#f3f4f6',
                         fontSize: 13,
-                        fontWeight: 600,
+                        fontWeight: 700,
                         cursor: 'pointer',
                       }}
                     >
                       <span>{`Cash Out ${fmtMoney(cashout.cents)}`}</span>
-                      <span className="mono" style={{ fontSize: 12, color: cashout.cents - cashout.stakeCents >= 0 ? '#57f287' : '#7d8596' }}>
+                      <span className="mono" style={{ fontSize: 12, color: '#090a0f' }}>
                         {`${fmtMoney(cashout.cents - cashout.stakeCents, { sign: true })} vs risk`}
                       </span>
                     </button>

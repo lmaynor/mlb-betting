@@ -22,7 +22,7 @@ import {
 import { ladderRows, type LadderSide } from '@/lib/contest/ladder'
 import { fmtLineSigned } from '@/lib/contest/odds'
 import { periodFirst } from '@/lib/contest/state'
-import { gameClosed, makePick, samePick } from '@/lib/contest/slip'
+import { gameClosed, makePick, sameSelection } from '@/lib/contest/slip'
 import type { BoardGame, ContestRules, Market, Pick, Side } from '@/lib/contest/types'
 import { useFmtPrice } from './odds-format'
 import { ContestTeamLogo } from './team-logo'
@@ -203,7 +203,7 @@ function Cell({
               line={line}
               price={pick?.price ?? null}
               disabled={disabled}
-              selected={!!pick && picks.some(p => samePick(p, pick))}
+              selected={!!pick && picks.some(p => sameSelection(p, pick))}
               onToggle={onToggle}
               label={`${who} ${market === 'ml' ? 'moneyline' : `${market} ${line}`} ${fmtPrice(pick?.price)}`.replace(/\s+/g, ' ').trim()}
             />
@@ -664,7 +664,7 @@ export function Board({
                   border: 'none',
                   outline: 'none',
                   color: '#f3f4f6',
-                  fontSize: 13,
+                  fontSize: 16,
                 }}
               />
             </div>

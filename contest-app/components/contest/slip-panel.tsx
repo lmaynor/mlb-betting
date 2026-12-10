@@ -420,8 +420,9 @@ export function SlipPanel({
         )}
       </div>
 
-      {/* 2. Independently Scrollable Body */}
-      <div style={{ flex: 1, overflowY: 'auto', minHeight: 0, WebkitOverflowScrolling: 'touch' }}>
+      {/* 2. Independently Scrollable Body. While the keypad is open the leg list keeps a visible floor:
+          the keypad stack compresses first, the legs never squeeze out entirely. */}
+      <div style={{ flex: 1, overflowY: 'auto', minHeight: keypadOpen ? 132 : 0, WebkitOverflowScrolling: 'touch' }}>
         {n === 0 ? (
           <p style={{ padding: '24px 14px', fontSize: 13, color: '#7d8596', margin: 0, textAlign: 'center' }}>
             Tap any price on the board to start a slip.
@@ -726,7 +727,7 @@ export function SlipPanel({
                   flex: 1,
                   minWidth: 0,
                   height: '100%',
-                  fontSize: 14,
+                  fontSize: 16,
                   fontWeight: 600,
                   background: 'transparent',
                   border: 'none',
@@ -741,6 +742,7 @@ export function SlipPanel({
 
           {keypadOpen && (
             <CustomStakeKeypad
+              compact
               raw={stakeRaw}
               balanceCents={balanceCents}
               onRaw={next => {

@@ -16,7 +16,7 @@ import { nameKey, validateName } from '@/lib/contest/names'
 import { fmtMoney, parseDollars } from '@/lib/contest/odds'
 import { sgpPairOk, sgpPrice, ticketPrice } from '@/lib/contest/sgp'
 import {
-  boostEligible, combinations, effectiveKind, gameClosed, hasSameGameLegs, makePick, previewParlay, previewRobin, previewSgp, previewStraight, previewTeaser, robinCount, samePick, slipPillSummary, teaserPointOptions, teaserPrice, type SlipState,
+  applyPickToggle, boostEligible, combinations, effectiveKind, gameClosed, hasSameGameLegs, makePick, previewParlay, previewRobin, previewSgp, previewStraight, previewTeaser, robinCount, samePick, slipPillSummary, teaserPointOptions, teaserPrice, type SlipState,
 } from '@/lib/contest/slip'
 import type { BetKind, ContestFeed, Pick, PlacedBet, Receipt } from '@/lib/contest/types'
 import { AccountSheet } from './account-sheet'
@@ -220,20 +220,7 @@ function ContestBody({
     setReceipt(null)
     setMovedKeys(new Set())
     setSlip(s => {
-      let next: Pick[]
-      if (s.picks.some(x => samePick(x, p))) {
-        next = s.picks.filter(x => !samePick(x, p))
-      } else if (s.picks.some(x => x.gameId === p.gameId)) {
-        if (rules.sgpEnabled && s.picks.length === 1 && sgpPairOk([s.picks[0], p])) {
-          next = [s.picks[0], p]
-        } else if (s.kind === 'sgp' && s.picks[0]?.gameId === p.gameId) {
-          next = [...s.picks.filter(x => (x.market === 'total') !== (p.market === 'total')), p]
-        } else {
-          next = [...s.picks.filter(x => x.gameId !== p.gameId), p]
-        }
-      } else {
-        next = s.kind === 'sgp' ? [p] : [...s.picks, p]
-      }
+      const next = applyPickToggle(s.picks, p, s.kind, rules.sgpEnabled)
       const { kind, chosen } = deriveSlipKind(next, s)
       return { ...s, kind, chosen, picks: next }
     })

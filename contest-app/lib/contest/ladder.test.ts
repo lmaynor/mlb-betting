@@ -1,5 +1,7 @@
 import { describe, it } from 'node:test'
 import * as assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { SAMPLE_RULES } from './fixture'
 import { applyAltToggle, ladderRows } from './ladder'
 import type { BoardGame, Pick } from './types'
@@ -76,5 +78,14 @@ describe('alt-line ladder helpers', () => {
     // different market on same game replaces all of that game's picks
     picks = applyAltToggle([p1, pOther], pTotal)
     assert.deepEqual(picks, [pOther, pTotal])
+  })
+})
+
+describe('board main-cell selection (OPS-166)', () => {
+  const src = readFileSync(resolve(__dirname, '../components/contest/board.tsx'), 'utf8')
+
+  it('main cell selected state uses the line-aware sameSelection, never line-blind samePick', () => {
+    assert.ok(src.includes('picks.some(p => sameSelection(p, pick))'))
+    assert.ok(!src.includes('samePick'))
   })
 })
