@@ -9,6 +9,8 @@ export interface BoardFilterInput {
   tier?: BoardTierFilter
   conference?: string | null
   query?: string
+  unbetOnly?: boolean
+  pickedGameIds?: ReadonlySet<number>
 }
 
 export interface EtDayEntry {
@@ -188,7 +190,7 @@ function matchesBowlOrTierQuery(game: BoardGame, rawQuery: string): boolean {
 }
 
 export function applyBoardFilters(games: readonly BoardGame[], filter: BoardFilterInput = {}): BoardGame[] {
-  const { day = null, liveOnly = false, tier = 'all', conference = null, query = '' } = filter
+  const { day = null, liveOnly = false, tier = 'all', conference = null, query = '', unbetOnly = false, pickedGameIds } = filter
   return games.filter(g => {
     if (liveOnly && g.status !== 'live' && !g.halftime?.open) return false
     if (day && etDayKey(g.commence) !== day) return false
@@ -201,7 +203,69 @@ export function applyBoardFilters(games: readonly BoardGame[], filter: BoardFilt
       const homeConf = normalizeConference(g.home)
       if (awayConf !== conference && homeConf !== conference) return false
     }
+    if (unbetOnly && pickedGameIds?.has(g.id)) return false
     if (query.trim() && !matchesBowlOrTierQuery(g, query)) return false
     return true
   })
+}
+
+export function sectionLabel(round: string, dayLabel: string): string {
+  let r = round.replace(/\s+/g, ' ').trim()
+  r = r.replace(/\bCFP\s+College Football Playoff\b/gi, 'CFP')
+  if (/college football playoff/i.test(r) && !/^cfp\b/i.test(r)) {
+    r = `CFP ${r.replace(/\bCollege Football Playoff\b/gi, '').trim()}`
+  }
+  r = r.replace(/\s+/g, ' ').trim()
+  if (/^cfp\b/i.test(r)) {
+    r = r.replace(/\s+Game$/i, '').trim()
+  }
+  return dayLabel ? `${r} \u00b7 ${dayLabel}` : r
+}
+
+export interface DaySummary {
+  key: string
+  label: string
+  count: number
+  tag: string | null
+}
+
+function cfpStageTag(round: string): string | null {
+  const r = round.toLowerCase()
+  if (r.includes('first round')) return 'CFP R1'
+  if (r.includes('quarterfinal')) return 'CFP QF'
+  if (r.includes('semifinal')) return 'CFP SF'
+  if (r.includes('national championship')) return 'CFP Final'
+  return null
+}
+
+export function daySummaries(games: readonly BoardGame[]): DaySummary[] {
+  const days = buildEtDays(games)
+  const counts = new Map<string, number>()
+  const tags = new Map<string, string>()
+  for (const g of games) {
+    const key = etDayKey(g.commence)
+    if (!key) continue
+    counts.set(key, (counts.get(key) ?? 0) + 1)
+    if (!tags.has(key)) {
+      const tag = cfpStageTag(g.round)
+      if (tag) tags.set(key, tag)
+    }
+  }
+  return days.map(d => ({
+    key: d.key,
+    label: d.label,
+    count: counts.get(d.key) ?? 0,
+    tag: tags.get(d.key) ?? null,
+  }))
+}
+
+export function conferenceCounts(games: readonly BoardGame[]): { name: string; count: number }[] {
+  const counts = new Map<string, number>()
+  for (const g of games) {
+    const awayConf = normalizeConference(g.away)
+    const homeConf = normalizeConference(g.home)
+    if (awayConf) counts.set(awayConf, (counts.get(awayConf) ?? 0) + 1)
+    if (homeConf && homeConf !== awayConf) counts.set(homeConf, (counts.get(homeConf) ?? 0) + 1)
+  }
+  return availableConferences(games).map(name => ({ name, count: counts.get(name) ?? 0 }))
 }

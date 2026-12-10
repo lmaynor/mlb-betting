@@ -8,6 +8,7 @@
  * - Post-final archive: champion row highlighted in #57f287.
  */
 import { fmtMoney } from '@/lib/contest/odds'
+import { standingsDelta } from '@/lib/contest/tickets'
 import type { LeaderRow } from '@/lib/contest/types'
 
 const TH: React.CSSProperties = {
@@ -43,6 +44,7 @@ export function Leaderboard({ rows, start, archived = false }: { rows: LeaderRow
           {ordered.map(r => {
             const out = r.status === 'eliminated'
             const delta = r.bankrollCents - start
+            const d = standingsDelta(delta)
             const isChampion = archived && r.rank === 1 && !out
             const highlight = isChampion || !!r.mine
             return (
@@ -84,12 +86,12 @@ export function Leaderboard({ rows, start, archived = false }: { rows: LeaderRow
                 </td>
                 <td className="mono" style={{ ...TD, textAlign: 'right', fontWeight: 600 }}>
                   <div>{fmtMoney(r.bankrollCents)}</div>
-                  <div className="mono md:hidden" style={{ fontSize: 11, fontWeight: 400, color: delta >= 0 ? '#57f287' : '#ef4444' }}>
-                    {fmtMoney(delta, { sign: true })}
+                  <div className="mono md:hidden" style={{ fontSize: 11, fontWeight: 400, color: d.color }}>
+                    {d.text}
                   </div>
                 </td>
-                <td className="mono hidden md:table-cell" style={{ ...TD, textAlign: 'right', color: delta >= 0 ? '#57f287' : '#ef4444' }}>
-                  {fmtMoney(delta, { sign: true })}
+                <td className="mono hidden md:table-cell" style={{ ...TD, textAlign: 'right', color: d.color }}>
+                  {d.text}
                 </td>
                 <td className="mono hidden md:table-cell" style={{ ...TD, textAlign: 'right', color: '#9ca3af' }}>
                   {r.openRiskCents ? fmtMoney(r.openRiskCents) : '--'}
