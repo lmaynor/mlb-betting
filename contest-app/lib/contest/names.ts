@@ -1,10 +1,9 @@
 /**
  * Display-name rules, a mirror of contest/names.py so the join form can say what is wrong as the player types. The server is the
- * authority (it also checks the name is not taken in this contest and counts renames); a name this accepts can still be refused.
+ * authority (it also checks the name is not taken in this contest); a name this accepts can still be refused.
  */
 export const NAME_MIN = 2
 export const NAME_MAX = 20
-export const MAX_RENAMES = 3
 const RESERVED = new Set(['you', 'me', 'admin', 'administrator', 'house', 'dealer', 'beezy', 'beezyfyi', 'mod', 'moderator', 'support', 'staff', 'system', 'owner', 'contest', 'bot', 'null', 'undefined'])
 
 export const cleanName = (raw: string): string => String(raw ?? '').normalize('NFKC').split(/\s+/).filter(Boolean).join(' ')

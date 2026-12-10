@@ -53,6 +53,7 @@ export function cashoutOffer(bet: PlacedBet, games: ReadonlyMap<number, BoardGam
   if (!rules.cashoutEnabled) return { ok: false, reason: 'disabled' }
   if (bet.kind === 'teaser') return { ok: false, reason: 'teaser' }
   if (bet.kind === 'sgp') return { ok: false, reason: 'sgp' }
+  if (new Set(bet.legs.map(l => l.gameId)).size < bet.legs.length) return { ok: false, reason: 'sgp' }
   const probs: number[] = []
   for (const leg of bet.legs) {
     const g = games.get(leg.gameId)
@@ -61,7 +62,12 @@ export function cashoutOffer(bet: PlacedBet, games: ReadonlyMap<number, BoardGam
     if (p == null) return { ok: false, reason: 'no_quote' }
     probs.push(p)
   }
-  const dec = bet.kind === 'straight' ? americanToDecimal(bet.legs[0].price) : parlayDecimal(bet.legs.map(l => l.price))
+  const dec =
+    bet.kind === 'straight'
+      ? americanToDecimal(bet.legs[0].price)
+      : bet.ticketPrice != null
+        ? americanToDecimal(bet.ticketPrice)
+        : parlayDecimal(bet.legs.map(l => l.price))
   const payout = payoutCents(bet.stakeCents, dec)
   const winProb = probs.reduce((a, b) => a * b, 1)
   const value = Math.floor(payout * winProb * (1 - rules.cashoutMarginBp / 10_000))

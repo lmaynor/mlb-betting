@@ -3,7 +3,7 @@
  * and refuse. The server re-validates everything; this only keeps the UI honest and fast.
  */
 import { americanToDecimal, boostedPayoutCents, parlayDecimal, payoutCents } from './odds'
-import { sgpPairOk, sgpPrice } from './sgp'
+import { sgpPairOk, sgpPrice, ticketPrice } from './sgp'
 import type { BetKind, BoardGame, ContestRules, Market, Pick, Side } from './types'
 
 export function makePick(game: BoardGame, market: Market, side: Side): Pick | null {
@@ -63,7 +63,20 @@ export const previewStraight = (p: Pick, stake: number, boostBp = 0): Preview =>
   const payout = payoutCents(stake, americanToDecimal(p.price))
   return mk(stake, boostBp > 0 ? boostedPayoutCents(payout, stake, boostBp) : payout)
 }
-export const previewParlay = (picks: readonly Pick[], stake: number, boostBp = 0): Preview => {
+export const previewParlay = (
+  picks: readonly Pick[],
+  stake: number,
+  boostBp = 0,
+  gamesById?: ReadonlyMap<number, BoardGame> | Record<number, BoardGame>,
+  rules?: ContestRules,
+): Preview | null => {
+  if (hasSameGameLegs(picks)) {
+    if (!gamesById || !rules) return null
+    const tp = ticketPrice(picks, gamesById, rules)
+    if (tp == null) return null
+    const payout = payoutCents(stake, americanToDecimal(tp))
+    return mk(stake, boostBp > 0 ? boostedPayoutCents(payout, stake, boostBp) : payout)
+  }
   const payout = payoutCents(stake, parlayDecimal(picks.map(p => p.price)))
   return mk(stake, boostBp > 0 ? boostedPayoutCents(payout, stake, boostBp) : payout)
 }
@@ -110,9 +123,17 @@ export function gameClosed(g: BoardGame, now: number, rules: ContestRules): Clos
 }
 
 /** First reason this slip cannot be placed, or null. `stake` is cents (per bet; per parlay for a round robin). Mirrors validate_slip. */
-export function slipIssue(s: SlipState, stake: number, balance: number, rules: ContestRules, game?: BoardGame, halftimeGames: ReadonlySet<number> = new Set()): string | null {
+export function slipIssue(
+  s: SlipState,
+  stake: number,
+  balance: number,
+  rules: ContestRules,
+  gamesById?: ReadonlyMap<number, BoardGame> | Record<number, BoardGame>,
+  halftimeGames: ReadonlySet<number> = new Set(),
+): string | null {
   const n = s.picks.length
   const games = new Set(s.picks.map(p => p.gameId))
+  const getGame = (id: number) => (gamesById instanceof Map ? gamesById.get(id) : (gamesById as Record<number, BoardGame> | undefined)?.[id])
   if (n === 0) return 'Add a pick'
   const usd = (c: number) => `$${(c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
   const perBet = (risk: number, min = rules.minStakeCents, parlays = 1): string | null => {
@@ -134,15 +155,25 @@ export function slipIssue(s: SlipState, stake: number, balance: number, rules: C
     if (games.size !== 1) return 'Both legs must be on one game'
     if (n < 2) return 'Add a spread, moneyline, or total from the same game'
     if (!sgpPairOk(s.picks)) return 'Pair a spread or moneyline with the total'
-    if (sgpPrice(s.picks, game, rules) == null) return 'This pair cannot be priced right now'
+    if (sgpPrice(s.picks, getGame(s.picks[0]?.gameId), rules) == null) return 'This pair cannot be priced right now'
     return perBet(stake)
   }
-  if (games.size !== n) return 'One leg per game'
   if (s.kind === 'parlay') {
     if (n < rules.parlayMinLegs) return `Parlays need ${rules.parlayMinLegs}+ legs`
     if (n > rules.parlayMaxLegs) return `Parlays allow at most ${rules.parlayMaxLegs} legs`
+    const byGame = new Map<number, Set<Market>>()
+    for (const p of s.picks) {
+      const ms = byGame.get(p.gameId) ?? new Set<Market>()
+      if (ms.has(p.market)) return 'One pick per market in a game'
+      ms.add(p.market)
+      byGame.set(p.gameId, ms)
+    }
+    if (hasSameGameLegs(s.picks)) {
+      if (!gamesById || ticketPrice(s.picks, gamesById, rules) == null) return 'This combination cannot be priced right now'
+    }
     return perBet(stake)
   }
+  if (games.size !== n) return 'One leg per game'
   if (s.kind === 'teaser') {
     if (n < rules.teaserMinLegs) return `Teasers need ${rules.teaserMinLegs}+ legs`
     if (n > rules.teaserMaxLegs) return `Teasers allow at most ${rules.teaserMaxLegs} legs`

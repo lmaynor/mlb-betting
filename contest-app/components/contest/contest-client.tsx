@@ -11,11 +11,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { MobileBottomSheet, useIsMobile } from '@/components/ui/mobile-sheet'
 import { formatAmericanOdds } from '@/lib/contest/format'
-import { MAX_RENAMES, nameKey, validateName } from '@/lib/contest/names'
+import { nameKey, validateName } from '@/lib/contest/names'
 import { decimalToAmerican, fmtMoney, parlayDecimal, parseDollars } from '@/lib/contest/odds'
-import { sgpPairOk, sgpPrice } from '@/lib/contest/sgp'
+import { sgpPairOk, sgpPrice, ticketPrice } from '@/lib/contest/sgp'
 import {
-  combinations, gameClosed, makePick, previewParlay, previewRobin, previewSgp, previewStraight, previewTeaser, robinCount, samePick, teaserPointOptions, teaserPrice, type SlipState,
+  combinations, gameClosed, hasSameGameLegs, makePick, previewParlay, previewRobin, previewSgp, previewStraight, previewTeaser, robinCount, samePick, teaserPointOptions, teaserPrice, type SlipState,
 } from '@/lib/contest/slip'
 import type { BetKind, ContestFeed, Pick, PlacedBet, Receipt } from '@/lib/contest/types'
 import { AccountSheet } from './account-sheet'
@@ -259,11 +259,17 @@ function ContestBody({
     setNotice(null)
     setMovedKeys(new Set())
     const game = feed.games.find(x => x.id === slip.picks[0]?.gameId)
+    const byId = new Map(feed.games.map(x => [x.id, x]))
+    const tp = slip.kind === 'sgp'
+      ? sgpPrice(slip.picks, game, rules)
+      : slip.kind === 'parlay' && hasSameGameLegs(slip.picks)
+        ? ticketPrice(slip.picks, byId, rules)
+        : null
     const body = {
       kind: slip.kind, stakeCents: stake, teaserPoints: slip.teaserPoints, robinSizes: slip.robinSizes,
       picks: slip.picks.map(p => ({ gameId: p.gameId, market: p.market, side: p.side, line: p.line, price: p.price })),
       boost: slip.boost === true,
-      ...(slip.kind === 'sgp' ? { ticketPrice: sgpPrice(slip.picks, game, rules) } : {}),
+      ...(tp != null ? { ticketPrice: tp } : {}),
     }
     const sig = JSON.stringify(body)
     if (attempt.current?.sig !== sig) attempt.current = { sig, key: newKey() }
@@ -325,7 +331,12 @@ function ContestBody({
     })
     const out: PlacedBet[] = []
     if (slip.kind === 'straight') slip.picks.forEach((p, i) => out.push(mk(`s${seq}-${i}`, 'straight', [p], stake, previewStraight(p, stake, boostBp).payoutCents)))
-    else if (slip.kind === 'parlay') out.push(mk(`s${seq}`, 'parlay', slip.picks, stake, previewParlay(slip.picks, stake, boostBp).payoutCents))
+    else if (slip.kind === 'parlay') {
+      const byId = new Map(feed.games.map(x => [x.id, x]))
+      const pv = previewParlay(slip.picks, stake, boostBp, byId, rules)
+      const tp = hasSameGameLegs(slip.picks) ? ticketPrice(slip.picks, byId, rules) : null
+      if (pv) out.push({ ...mk(`s${seq}`, 'parlay', slip.picks, stake, pv.payoutCents), ...(tp != null ? { ticketPrice: tp } : {}) })
+    }
     else if (slip.kind === 'teaser') { const pv = previewTeaser(slip.picks, stake, slip.teaserPoints, rules, boostBp); if (pv) out.push(mk(`s${seq}`, 'teaser', slip.picks, stake, pv.payoutCents)) }
     else if (slip.kind === 'sgp') {
       const game = feed.games.find(x => x.id === slip.picks[0]?.gameId)
@@ -356,7 +367,7 @@ function ContestBody({
     if (!v.ok) return { ok: false, message: v.message }
     if (live) return call('join', { inviteCode: input.inviteCode, displayName: v.name }).then(r => { if (r.ok) { applyFeed(r.json as ContestFeed); return { ok: true } as const } return { ok: false, message: errorOf(r.json).message || 'Could not join.' } as const })
     if (taken(v.key)) return { ok: false, message: 'That name is already taken.' }
-    setMe(m => ({ ...m, joined: true, displayName: v.name, renamesLeft: MAX_RENAMES }))
+    setMe(m => ({ ...m, joined: true, displayName: v.name }))
     return { ok: true }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [feed.leaderboard])
@@ -366,12 +377,10 @@ function ContestBody({
     if (!v.ok) return { ok: false, message: v.message }
     if (live) return call('rename', { displayName: v.name }).then(r => { if (r.ok) { applyFeed(r.json as ContestFeed); return { ok: true } as const } return { ok: false, message: errorOf(r.json).message || 'Could not rename.' } as const })
     if (taken(v.key)) return { ok: false, message: 'That name is already taken.' }
-    const changed = v.key !== nameKey(me.displayName)
-    if (changed && me.renamesLeft <= 0) return { ok: false, message: `A name can be changed ${MAX_RENAMES} times.` }
-    setMe(m => ({ ...m, displayName: v.name, renamesLeft: changed ? m.renamesLeft - 1 : m.renamesLeft }))
+    setMe(m => ({ ...m, displayName: v.name }))
     return { ok: true }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [feed.leaderboard, me.displayName, me.renamesLeft])
+  }, [feed.leaderboard, me.displayName])
 
   const mine = boardRows.find(r => r.mine)
   const bankroll = balance + atRisk
@@ -736,9 +745,14 @@ function ContestBody({
         if (nPicks === 1) {
           pillLabel = `Bet Slip \u00b7 1 Straight (${fmtPrice(slip.picks[0].price)})`
         } else if (nPicks >= 2) {
-          if (slip.kind === 'parlay' && distinct === nPicks) {
-            const parlayOdds = decimalToAmerican(parlayDecimal(slip.picks.map(p => p.price)))
-            pillLabel = `Bet Slip \u00b7 ${nPicks}-Leg Parlay (${fmtPrice(parlayOdds)})`
+          if (slip.kind === 'parlay') {
+            const byId = new Map(feed.games.map(x => [x.id, x]))
+            const parlayOdds = distinct === nPicks
+              ? decimalToAmerican(parlayDecimal(slip.picks.map(p => p.price)))
+              : ticketPrice(slip.picks, byId, rules)
+            pillLabel = parlayOdds != null
+              ? `Bet Slip \u00b7 ${nPicks}-Leg Parlay (${fmtPrice(parlayOdds)})`
+              : `Bet Slip \u00b7 ${nPicks}-Leg Parlay`
           } else if (slip.kind === 'sgp') {
             const g = feed.games.find(x => x.id === slip.picks[0]?.gameId)
             const p = sgpPrice(slip.picks, g, rules)
@@ -852,7 +866,6 @@ function ContestBody({
         open={accountOpen}
         onClose={() => setAccountOpen(false)}
         displayName={me.displayName}
-        renamesLeft={me.renamesLeft}
         boostsRemaining={me.boostsRemaining}
         onRename={rename}
         rules={rules}

@@ -45,7 +45,8 @@ class Slip:
     legs: tuple[Leg, ...]
     stake_cents: int
     idempotency_key: str
-    ticket_price: int | None = None  # sgp only: the American price of the whole ticket, as quoted to the bettor
+    ticket_price: int | None = None  # sgp or grouped parlay: the American price of the whole ticket, as quoted to the bettor
+    group_model: tuple | None = None
     boost: bool = False
 
 
@@ -100,8 +101,15 @@ def validate_slip(slip: Slip, rules: ContestRules, balance_cents: int, open_risk
             raise SlipError("SGP_GAME", "both legs of a same-game parlay must be on one game")
         if {leg.market for leg in slip.legs} not in ({"spread", "total"}, {"ml", "total"}):
             raise SlipError("SGP_PAIR", "a same-game parlay pairs a spread or a moneyline with the total")
-    elif len({leg.game_id for leg in slip.legs}) != n:
+    elif slip.kind == "teaser" and len({leg.game_id for leg in slip.legs}) != n:
         raise SlipError("DUP_GAME", "one leg per game on a slip")
+    if slip.kind in ("parlay", "teaser", "sgp"):
+        seen_legs = set()
+        for leg in slip.legs:
+            key = (leg.game_id, leg.market, leg.side)
+            if key in seen_legs:
+                raise SlipError("DUP_LEG", "duplicate leg on a slip")
+            seen_legs.add(key)
     for leg in slip.legs:
         if leg.market not in SIDES or leg.side not in SIDES[leg.market]:
             raise SlipError("BAD_LEG", f"bad market/side {leg.market}/{leg.side}")
@@ -130,6 +138,13 @@ def validate_slip(slip: Slip, rules: ContestRules, balance_cents: int, open_risk
     if (open_risk_cents + slip.stake_cents) * 10_000 > (balance_cents + open_risk_cents) * rules.max_open_risk_bp:
         raise SlipError("OPEN_RISK", "over the open-risk cap")
 
+    grouped_games: set[int] = set()
+    if slip.kind == "parlay":
+        counts: dict[int, int] = {}
+        for leg in slip.legs:
+            counts[leg.game_id] = counts.get(leg.game_id, 0) + 1
+        grouped_games = {gid for gid, c in counts.items() if c >= 2}
+
     close_before = timedelta(minutes=rules.close_buffer_min)
     for leg in slip.legs:
         g = games.get(leg.game_id)
@@ -148,7 +163,7 @@ def validate_slip(slip: Slip, rules: ContestRules, balance_cents: int, open_risk
             raise SlipError("NO_QUOTE", f"no current price for game {leg.game_id} {leg.market} {leg.side}")
         if (now - q.fetched_at).total_seconds() > (rules.halftime_quote_max_age_s if window else rules.quote_max_age_s):
             raise SlipError("QUOTE_STALE", "price is too old; refresh the board")
-        if leg.line != q.line and leg.market in ("spread", "total") and slip.kind not in ("teaser", "sgp") and not window:
+        if leg.line != q.line and leg.market in ("spread", "total") and slip.kind not in ("teaser", "sgp") and not window and leg.game_id not in grouped_games:
             # an ALT LINE: the contest prices it from the main quote (contest/altlines.py), so the price must be exactly that
             opp = board.get((leg.game_id, leg.market, OPPOSITE[leg.side]))
             if opp is None:                              # one-sided board: nothing to price an alt from, so it is the old behaviour
@@ -166,21 +181,24 @@ def validate_slip(slip: Slip, rules: ContestRules, balance_cents: int, open_risk
         if leg.line != q.line or not price_ok:
             raise SlipError("PRICE_CHANGED", "the price moved", {"game_id": leg.game_id, "market": leg.market, "side": leg.side,
                                                                   "line": q.line, "price": q.price})
-    if slip.kind == "sgp" and board is not None:
-        from contest.sgp import sgp_price                       # imported here: sgp imports altlines, which type-checks against this module
-        quoted = sgp_price(slip.legs, board, rules)
+    if slip.kind in ("sgp", "parlay") and board is not None and (slip.kind == "sgp" or grouped_games):
+        if slip.ticket_price is None:
+            raise SlipError("SGP_PRICE", "a same-game parlay needs the ticket price it was quoted")
+        from contest.sgp import ticket_price                       # imported here: sgp imports altlines, which type-checks against this module
+        quoted = ticket_price(slip.legs, board, rules)
         if quoted is None:
-            raise SlipError("SGP_PAIR", "that pair cannot be priced right now")
+            raise SlipError("SGP_PAIR", "that combination cannot be priced right now")
         if quoted != slip.ticket_price:
-            raise SlipError("PRICE_CHANGED", "the ticket price moved", {"game_id": slip.legs[0].game_id, "ticket_price": quoted})
+            first_game = next(leg.game_id for leg in slip.legs if leg.game_id in grouped_games) if grouped_games else slip.legs[0].game_id
+            raise SlipError("PRICE_CHANGED", "the ticket price moved", {"game_id": first_game, "ticket_price": quoted})
 
 
 def price_slip(slip: Slip, rules: ContestRules) -> int:
     """Total return in cents (stake included) if every leg wins."""
-    return payout_cents(slip.stake_cents, win_decimal(slip.kind, slip.legs, rules, slip.ticket_price))
+    return payout_cents(slip.stake_cents, win_decimal(slip.kind, slip.legs, rules, slip.ticket_price, slip.group_model))
 
 
-def win_decimal(kind: str, legs, rules: ContestRules, ticket_price: int | None = None) -> Decimal:
+def win_decimal(kind: str, legs, rules: ContestRules, ticket_price: int | None = None, group_model=None) -> Decimal:
     """Decimal odds of an all-win bet. `legs` may be a subset (pushed / voided legs dropped); a teaser reprices from the table; a
     same-game parlay pays its ticket price while both legs live and the surviving leg at its own price once one drops out."""
     legs = tuple(legs)
@@ -191,6 +209,29 @@ def win_decimal(kind: str, legs, rules: ContestRules, ticket_price: int | None =
             raise SlipError("SGP_PRICE", "a same-game parlay needs its ticket price")
         return american_to_decimal(ticket_price)
     if kind == "parlay":
+        if group_model:
+            from contest.sgp import joint_prob
+            group_game_ids = {int(g["game_id"]) for g in group_model}
+            total = Decimal(1)
+            for g in group_model:
+                gid = int(g["game_id"])
+                surviving = [leg for leg in legs if int(leg.game_id) == gid]
+                if not surviving:
+                    continue
+                if len(surviving) == 1:
+                    total *= american_to_decimal(surviving[0].price)
+                else:
+                    keys = {(leg.market, leg.side) for leg in surviving}
+                    model_legs = [m for m in g["legs"] if (m["market"], m["side"]) in keys]
+                    joint = joint_prob(model_legs, float(g["rho"]))
+                    implied = min(joint * (1.0 + rules.sgp_margin_bp / 10_000.0), 0.985)
+                    total *= Decimal(1) / Decimal(str(implied))
+            for leg in legs:
+                if int(leg.game_id) not in group_game_ids:
+                    total *= american_to_decimal(leg.price)
+            return total
+        if ticket_price is not None:
+            return american_to_decimal(ticket_price)
         return parlay_decimal(leg.price for leg in legs)
     price = rules.teaser_price(legs[0].teaser_points, len(legs))
     if price is None:

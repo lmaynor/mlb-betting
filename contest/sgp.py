@@ -1,19 +1,20 @@
-"""Same-game parlays (SGP): two legs on ONE game, priced together because their results are correlated.
+"""Same-game parlays (SGP) and same-game parlay groups: 2-3 legs on ONE game, priced together via a bivariate-normal latent.
 
-A normal parlay multiplies the legs' prices, which is right only when the legs are independent. Within one game they are not: a
-favourite that covers tends to do it in a higher-scoring game, so "favourite covers + over" happens more often than the product of
-its two probabilities. The contest prices the pair with a Gaussian copula:
+Model: one game is a bivariate normal over (home margin M, game total T). Standardized latents
+u = (M - mu_m) / sigma_m, v = (T - mu_t) / sigma_t have signed correlation rho. Every game-line leg
+event is a half-line on u (spread, moneyline) or v (total), so any subset of 2 or 3 game-line legs on
+a game prices by rectangle integration under the bivariate normal CDF (`bvn_cdf`).
 
-    p_joint = P(Z1 < Phi^-1(p1), Z2 < Phi^-1(p2))   with corr(Z1, Z2) = rho,   p_i = the leg's de-vigged probability
-
-and then adds the margin (`sgp_margin_bp`) once. rho is positive for "favourite + over" and "underdog + under" and negative for the
-opposite pairs (measured on 940 college football closing lines: +/-0.17 for spread x total, about 0.05 for moneyline x total; basketball +/-0.02; see
-docs/analysis/contest_sportsbook_experiments_2026-11-17.md). UNVALIDATED: one season, one sport, closing lines only.
-
-Allowed pairs: spread + total, and moneyline + total. Spread + moneyline on one game is refused (the legs nest: a team that covers a
-negative spread has already won). Legs sit on the MAIN lines only (no alt lines), and a ticket is not cashed out.
-The ticket price is quoted by the server and stored on the bet (`ticket_price`); pushed / voided legs drop out and the other leg is
-paid at its own price.
+* Correlation magnitude uses the OPS-157 curve (`rules.sgp_latent_rho`, clamped to [0, 0.30] for ncaaf;
+  organiser override `sgp_rho_bp` or sport default for ncaab). Moneyline correlation is derived
+  automatically from the same latent (no flat 0.05 anymore).
+* Sign of rho: + when the home team is favourite (Lh < 0), - when the away team is favourite (Lh > 0),
+  and read off the moneyline when Lh == 0 or no spread is quoted.
+* Legs in a same-game group must sit on the MAIN lines only (no alt lines), with distinct markets and
+  two-sided board quotes.
+* A ticket containing any same-game group is quoted by the server (`ticket_price`), stored with its
+  `group_model`, and is not cashed out. Pushed / voided legs drop out and survivors reprice from the
+  stored `group_model`.
 """
 from __future__ import annotations
 
@@ -21,12 +22,13 @@ import math
 from statistics import NormalDist
 
 from contest.altlines import prob_to_american
-from contest.odds import OPPOSITE, devig
+from contest.odds import OPPOSITE, american_to_decimal, devig
 from contest.rules import ContestRules
 
 _N = NormalDist()
 _EPS = 1e-6
 ALLOWED = ({"spread", "total"}, {"ml", "total"})
+_GAME_MARKETS = frozenset({"spread", "ml", "total"})
 
 
 def bvn_cdf(a: float, b: float, rho: float, steps: int = 2000) -> float:
@@ -55,31 +57,174 @@ def leg_probability(leg, board) -> float | None:
     return devig(q.price, o.price)
 
 
-def pair_rho(legs, probs, rules: ContestRules) -> float:
-    """Signed correlation of the two EVENTS ("this leg wins"). Same orientation (favourite + over, underdog + under) is positive."""
-    side_leg = next(l for l, _ in zip(legs, probs) if l.market != "total")
-    total_leg = next(l for l in legs if l.market == "total")
-    p_side = probs[legs.index(side_leg)]
-    favourite = p_side > 0.5 if side_leg.market == "ml" else (side_leg.line or 0.0) < 0
-    base = rules.sgp_rho("ml" if side_leg.market == "ml" else "spread")
-    aligned = (favourite and total_leg.side == "over") or (not favourite and total_leg.side == "under")
-    return base if aligned else -base
+def _clamp_prob(p: float) -> float:
+    return min(max(p, _EPS), 1.0 - _EPS)
+
+
+def _clamp_z(z: float) -> float:
+    return min(max(z, -8.0), 8.0)
+
+
+def group_conditions(legs, board, rules: ContestRules) -> dict | None:
+    """Build the latent (margin, total) rectangle conditions for 2-3 distinct main-line legs on one game."""
+    legs = tuple(legs)
+    if not (2 <= len(legs) <= 3):
+        return None
+    game_ids = {leg.game_id for leg in legs}
+    if len(game_ids) != 1:
+        return None
+    game_id = int(next(iter(game_ids)))
+    markets = [leg.market for leg in legs]
+    if len(set(markets)) != len(markets) or any(m not in _GAME_MARKETS for m in markets):
+        return None
+
+    for leg in legs:
+        if leg.side not in OPPOSITE:
+            return None
+        q = board.get((game_id, leg.market, leg.side))
+        o = board.get((game_id, leg.market, OPPOSITE[leg.side]))
+        if q is None or o is None or q.line != leg.line:
+            return None
+
+    q_sh = board.get((game_id, "spread", "home"))
+    q_sa = board.get((game_id, "spread", "away"))
+    q_mh = board.get((game_id, "ml", "home"))
+    q_ma = board.get((game_id, "ml", "away"))
+    q_ov = board.get((game_id, "total", "over"))
+    q_un = board.get((game_id, "total", "under"))
+
+    has_spread = q_sh is not None and q_sa is not None and q_sh.line is not None
+    has_ml = q_mh is not None and q_ma is not None
+    has_total = q_ov is not None and q_un is not None and q_ov.line is not None
+
+    p_home_ml = _clamp_prob(devig(q_mh.price, q_ma.price)) if has_ml else None
+    t_cover: float | None = None
+    u0: float | None = None
+    if has_spread:
+        sigma_m = rules.cashout_sigma("spread")
+        p_home_cover = _clamp_prob(devig(q_sh.price, q_sa.price))
+        t_cover = _N.inv_cdf(1.0 - p_home_cover)
+        Lh = float(q_sh.line)
+        u0 = t_cover + Lh / sigma_m
+    elif p_home_ml is not None:
+        u0 = _N.inv_cdf(1.0 - p_home_ml)
+
+    t_tot: float | None = None
+    if has_total:
+        p_over = _clamp_prob(devig(q_ov.price, q_un.price))
+        t_tot = _N.inv_cdf(1.0 - p_over)
+
+    if has_spread and has_total:
+        mag = rules.sgp_latent_rho(abs(float(q_sh.line)), float(q_ov.line))
+    else:
+        mag = rules.sgp_rho("spread")
+
+    if has_spread and float(q_sh.line) < 0:
+        sign = 1.0
+    elif has_spread and float(q_sh.line) > 0:
+        sign = -1.0
+    elif p_home_ml is not None:
+        sign = 1.0 if p_home_ml > 0.5 else -1.0
+    else:
+        sign = 1.0
+    rho = float(sign * mag)
+
+    model_legs = []
+    for leg in legs:
+        if leg.market == "spread":
+            if t_cover is None:
+                return None
+            lo, hi = (float(t_cover), None) if leg.side == "home" else (None, float(t_cover))
+            axis = "margin"
+        elif leg.market == "ml":
+            if u0 is None:
+                return None
+            lo, hi = (float(u0), None) if leg.side == "home" else (None, float(u0))
+            axis = "margin"
+        else:
+            if t_tot is None:
+                return None
+            lo, hi = (float(t_tot), None) if leg.side == "over" else (None, float(t_tot))
+            axis = "total"
+        model_legs.append({"market": str(leg.market), "side": str(leg.side), "axis": axis, "lo": lo, "hi": hi})
+
+    return {"game_id": game_id, "rho": rho, "legs": model_legs}
+
+
+def joint_prob(model_legs, rho: float) -> float:
+    """Rectangle probability under the (u, v) bivariate normal with correlation `rho`."""
+    lo_u, hi_u = -8.0, 8.0
+    lo_v, hi_v = -8.0, 8.0
+    for m in model_legs:
+        lo, hi = m["lo"], m["hi"]
+        if m["axis"] == "margin":
+            if lo is not None:
+                lo_u = max(lo_u, _clamp_z(float(lo)))
+            if hi is not None:
+                hi_u = min(hi_u, _clamp_z(float(hi)))
+        elif m["axis"] == "total":
+            if lo is not None:
+                lo_v = max(lo_v, _clamp_z(float(lo)))
+            if hi is not None:
+                hi_v = min(hi_v, _clamp_z(float(hi)))
+    if lo_u >= hi_u or lo_v >= hi_v:
+        return 0.0
+    p = (
+        bvn_cdf(hi_u, hi_v, rho)
+        - bvn_cdf(lo_u, hi_v, rho)
+        - bvn_cdf(hi_u, lo_v, rho)
+        + bvn_cdf(lo_u, lo_v, rho)
+    )
+    return max(0.0, min(1.0, p))
+
+
+def _group_by_game(legs):
+    by_game: dict[int, list] = {}
+    for leg in legs:
+        by_game.setdefault(int(leg.game_id), []).append(leg)
+    return by_game
+
+
+def build_group_model(legs, board, rules: ContestRules) -> tuple | None:
+    """Build the tuple of group condition dicts for all games with 2+ legs, or None if invalid or no game repeats."""
+    groups = []
+    for g_legs in _group_by_game(legs).values():
+        if len(g_legs) >= 2:
+            gc = group_conditions(g_legs, board, rules)
+            if gc is None:
+                return None
+            groups.append(gc)
+    return tuple(groups) if groups else None
+
+
+def ticket_price(legs, board, rules: ContestRules) -> int | None:
+    """American price of a whole slip mixing same-game groups and singletons, or None if any group cannot be priced."""
+    legs = tuple(legs)
+    if not legs:
+        return None
+    by_game = _group_by_game(legs)
+    has_group = any(len(g_legs) >= 2 for g_legs in by_game.values())
+    if has_group and not rules.sgp_enabled:
+        return None
+
+    implied = 1.0
+    for g_legs in by_game.values():
+        if len(g_legs) == 1:
+            implied *= 1.0 / float(american_to_decimal(g_legs[0].price))
+        else:
+            gc = group_conditions(g_legs, board, rules)
+            if gc is None:
+                return None
+            joint = joint_prob(gc["legs"], gc["rho"])
+            if not 0.01 <= joint <= 0.9:
+                return None
+            implied *= joint * (1.0 + rules.sgp_margin_bp / 10_000.0)
+    return prob_to_american(min(implied, 0.985))
 
 
 def sgp_price(legs, board, rules: ContestRules) -> int | None:
-    """The contest's American price for the pair, or None when the pair cannot be priced (not allowed, no quotes, off the main line)."""
+    """The contest's American price for a 2-leg SGP pair, or None when the pair cannot be priced."""
     legs = tuple(legs)
     if not rules.sgp_enabled or not pair_ok(legs):
         return None
-    probs = []
-    for leg in legs:
-        q = board.get((leg.game_id, leg.market, leg.side))
-        p = leg_probability(leg, board)
-        if q is None or p is None or q.line != leg.line:
-            return None
-        probs.append(min(max(p, _EPS), 1.0 - _EPS))
-    rho = pair_rho(legs, probs, rules)
-    joint = bvn_cdf(_N.inv_cdf(probs[0]), _N.inv_cdf(probs[1]), rho)
-    if not 0.01 <= joint <= 0.9:
-        return None
-    return prob_to_american(min(joint * (1.0 + rules.sgp_margin_bp / 10_000.0), 0.985))
+    return ticket_price(legs, board, rules)

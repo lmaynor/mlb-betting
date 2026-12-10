@@ -96,6 +96,7 @@ export interface ContestRules {
   sgpMarginBp: number
   sgpRhoBp: number
   sgpRhoMlBp: number
+  sgpRhoCurve: boolean
   altMarginBp: number
   altMaxPoints: number
   /** Football spread: how many times likelier a final margin of exactly k is than a normal curve says. */
@@ -165,7 +166,6 @@ export interface LeaderRow {
 export interface MeState {
   joined: boolean
   displayName: string
-  renamesLeft: number
   suggestedName: string
   boostsRemaining: number
 }

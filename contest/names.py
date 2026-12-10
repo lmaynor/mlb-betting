@@ -8,14 +8,13 @@ names that say nothing (a raw email address). They are deliberately simple; an a
 * unique per contest, compared by a KEY: case-folded with every non-alphanumeric dropped, so "Alex", "ALEX", "a.l.e.x" and "Alex_"
   are one name. Lookalikes across alphabets (a Cyrillic "a") are NOT caught: admin rename is the backstop.
 * a short reserved list that would read as staff or the house ("admin", "house", "you" ...)
-* at most `MAX_RENAMES` changes per entry, so a name cannot be swapped to dodge a bad bet
 """
 from __future__ import annotations
 
 import re
 import unicodedata
 
-MIN_LEN, MAX_LEN, MAX_RENAMES = 2, 20, 3
+MIN_LEN, MAX_LEN = 2, 20
 RESERVED = frozenset({"you", "me", "admin", "administrator", "house", "dealer", "beezy", "beezyfyi", "mod", "moderator", "support",
                       "staff", "system", "owner", "contest", "bot", "null", "undefined"})
 _ALLOWED = re.compile(r"^[\w .'\-]+$", re.UNICODE)

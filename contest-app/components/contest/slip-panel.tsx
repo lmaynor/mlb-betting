@@ -9,7 +9,7 @@
 import { useEffect, useState } from 'react'
 import { stepLine } from '@/lib/contest/margin'
 import { boostedDecimal, decimalToAmerican, fmtLineSigned, fmtMoney, parlayDecimal, parseDollars } from '@/lib/contest/odds'
-import { sgpPairOk, sgpPrice } from '@/lib/contest/sgp'
+import { sgpPairOk, sgpPrice, ticketPrice } from '@/lib/contest/sgp'
 import {
   hasSameGameLegs, makePick, previewParlay, previewRobin, previewSgp, previewStraight, previewTeaser,
   robinBreakdown, robinCount, slipIssue, teaserPointOptions, teaserPrice, teasedLine, type Preview, type SlipState,
@@ -191,7 +191,7 @@ export function SlipPanel({
   const issue =
     stake == null
       ? (n === 0 ? 'Add a pick' : 'Enter a stake')
-      : slipIssue(slip, stake, balanceCents, rules, byId.get(slip.picks[0]?.gameId), new Set(games.filter(g => g.halftime?.open).map(g => g.id)))
+      : slipIssue(slip, stake, balanceCents, rules, byId, new Set(games.filter(g => g.halftime?.open).map(g => g.id)))
 
   const sizeOptions = Array.from({ length: Math.max(0, Math.min(n, rules.roundRobinMaxPicks) - 1) }, (_, i) => i + 2)
   const breakdown = robinBreakdown(n, slip.robinSizes)
@@ -207,7 +207,7 @@ export function SlipPanel({
         ? previewStraight(slip.picks[0], stake, bp)
         : { riskCents: stake * n, payoutCents: slip.picks.reduce((s, p) => s + previewStraight(p, stake, bp).payoutCents, 0), toWinCents: 0 }
     } else if (slip.kind === 'parlay') {
-      pv = previewParlay(slip.picks, stake, bp)
+      pv = previewParlay(slip.picks, stake, bp, byId, rules)
     } else if (slip.kind === 'teaser') {
       pv = previewTeaser(slip.picks, stake, slip.teaserPoints, rules, bp)
     } else if (slip.kind === 'sgp') {
@@ -233,7 +233,11 @@ export function SlipPanel({
     if (n === 0) return null
     if (boostedOdds) return boostedOdds
     if (slip.kind === 'straight' && n === 1) return fmtPrice(slip.picks[0].price)
-    if (slip.kind === 'parlay' && n >= 2 && distinctGames === n) {
+    if (slip.kind === 'parlay' && n >= 2) {
+      if (distinctGames < n) {
+        const p = ticketPrice(slip.picks, byId, rules)
+        return p != null ? fmtPrice(p) : null
+      }
       return fmtPrice(decimalToAmerican(parlayDecimal(slip.picks.map(p => p.price))))
     }
     if (slip.kind === 'sgp') {
@@ -314,7 +318,7 @@ export function SlipPanel({
             <div role="group" aria-label="Bet type" className="grid grid-cols-2 gap-1" style={{ background: '#171a24', border: '1px solid #1e2230', borderRadius: 6, padding: 3 }}>
               {[
                 { kind: 'straight' as const, label: 'Straight', disabled: n > 1 },
-                { kind: 'parlay' as const, label: 'Parlay', disabled: n < 2 || distinctGames < n },
+                { kind: 'parlay' as const, label: 'Parlay', disabled: n < 2 },
               ].map(opt => {
                 const active = slip.kind === opt.kind
                 return (
