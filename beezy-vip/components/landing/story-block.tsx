@@ -3,13 +3,16 @@ import type { LedgerSummary } from '@/lib/ledger-summary'
 import { HOMEPAGE_FRAMING } from '@/lib/launch'
 import { PLANS } from '@/lib/plans'
 import { formatDateKey } from '@/lib/dates'
+import { StoryBlockAccountCta } from '@/components/landing/story-block-cta'
 
 export interface StoryBlockProps {
   summary: LedgerSummary | null
   framing?: 'A' | 'B'
+  authDisabled?: boolean
+  likelySignedIn?: boolean
 }
 
-export function StoryBlock({ summary, framing = HOMEPAGE_FRAMING }: StoryBlockProps) {
+export function StoryBlock({ summary, framing = HOMEPAGE_FRAMING, authDisabled = false, likelySignedIn = false }: StoryBlockProps) {
   const startDateLong = summary?.startDate
     ? formatDateKey(summary.startDate.slice(0, 10), { month: 'long', day: 'numeric', year: 'numeric' })
     : null
@@ -30,7 +33,7 @@ export function StoryBlock({ summary, framing = HOMEPAGE_FRAMING }: StoryBlockPr
   const stakingBasis = summary?.stakingBasis || 'paper stakes as recorded'
 
   const figuresClause = hasFigures
-    ? `\u2014${summary!.totalGraded.toLocaleString()} graded plays at ${roiStr} ${stakingBasis} Return on Investment (ROI) from ${startDateLong} through ${endDateLong}, paper-tracked, wins and losses alike`
+    ? `, with ${summary!.totalGraded.toLocaleString()} graded plays at ${roiStr} ${stakingBasis} Return on Investment (ROI) from ${startDateLong} through ${endDateLong}, paper-tracked, wins and losses alike`
     : ''
 
   const ledgerLinkText = summary && summary.totalGraded > 0
@@ -56,7 +59,7 @@ export function StoryBlock({ summary, framing = HOMEPAGE_FRAMING }: StoryBlockPr
           {framing === 'A' ? (
             'Get started immediately on the free $0 Explorer tier, or subscribe to a paid plan for full projections, +EV boards, and annual Closing Line Value (CLV) data exports.'
           ) : (
-            'beezy is currently in pre-launch: use the free $0 Explorer boards now and join the waitlist to lock in launch pricing when paid tiers open.'
+            'Paid plans launch later, so the $0 Explorer boards are open to everyone now. Create a free account while full access is still open.'
           )}
         </p>
 
@@ -66,9 +69,7 @@ export function StoryBlock({ summary, framing = HOMEPAGE_FRAMING }: StoryBlockPr
               {'See Plans ($0\u2013$39/mo) \u2192'}
             </Link>
           ) : (
-            <Link href="/signup" className="text-signal hover:underline">
-              {'Join the Waitlist \u2192'}
-            </Link>
+            <StoryBlockAccountCta authDisabled={authDisabled} likelySignedIn={likelySignedIn} />
           )}
           <span className="text-text-secondary" aria-hidden>{' \u00b7 '}</span>
           <Link href="/results" className="text-link hover:underline">

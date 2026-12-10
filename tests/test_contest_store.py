@@ -668,11 +668,8 @@ def test_rename_changes_what_everyone_sees_and_is_limited(world):
         store.rename_entry(engine, cid, "u1", "blair", NOW)                           # taken by another player
     assert e.value.code == "NAME_TAKEN"
     assert store.rename_entry(engine, cid, "u1", "ALEXANDER", NOW) == "ALEXANDER"      # re-casing the same name is free
-    for n in ("Al", "Lex"):
-        store.rename_entry(engine, cid, "u1", n, NOW)                                  # changes 2 and 3 (Alexander was the first)
-    with pytest.raises(store.ContestError) as e2:
-        store.rename_entry(engine, cid, "u1", "Fourth One", NOW)
-    assert e2.value.code == "RENAME_LIMIT"
+    for n in ("Al", "Lex", "Fourth One", "Fifth One", "Sixth One"):
+        assert store.rename_entry(engine, cid, "u1", n, NOW) == n
     with pytest.raises(store.ContestError) as e3:
         store.rename_entry(engine, cid, "stranger", "Whoever", NOW)
     assert e3.value.code == "NOT_ENTERED"

@@ -137,7 +137,7 @@ export function MyBets({
   if (all.length === 0) {
     return (
       <div style={{ ...WRAP, padding: 20 }}>
-        <p style={{ fontSize: 14, fontWeight: 600, color: '#f3f4f6', margin: '0 0 6px' }}>No bets placed yet.</p>
+        <p style={{ fontSize: 14, fontWeight: 600, color: '#f3f4f6', margin: '0 0 6px' }}>No bets yet.</p>
         <p className="mono" style={{ fontSize: 12, color: '#9ca3af', margin: '0 0 14px' }}>
           Starting bankroll: {fmtMoney(rules.startBankrollCents)}. Minimum stake: {fmtMoney(rules.minStakeCents)}.
         </p>
@@ -325,7 +325,7 @@ export function Pool({ bets, games }: { bets: PoolBet[]; games: BoardGame[] }) {
         style={{ background: '#11131a', border: '1px solid #1e2230', borderRadius: 8, padding: '10px 14px', fontSize: 13, color: '#9ca3af' }}
       >
         <span className="mono" style={{ color: '#f3f4f6', fontWeight: 600 }}>{hiddenBets.length}</span>{' '}
-        {hiddenBets.length === 1 ? 'bet on upcoming games is hidden until kickoff.' : 'bets on upcoming games are hidden until kickoff.'}
+        {hiddenBets.length === 1 ? 'upcoming bet hidden until kickoff.' : 'upcoming bets hidden until kickoff.'}
       </div>
 
       {/* Filter pills: All Active | Settled */}
@@ -393,7 +393,7 @@ export function Pool({ bets, games }: { bets: PoolBet[]; games: BoardGame[] }) {
         </div>
       ) : (
         <div style={{ ...WRAP, padding: 16, fontSize: 13, color: '#7d8596' }}>
-          No picks have kicked off yet. Bets appear here as each game starts.
+          No games have kicked off yet. Picks appear here at kickoff.
         </div>
       )}
 

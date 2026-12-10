@@ -33,7 +33,6 @@ export function AccountSheet({
   open,
   onClose,
   displayName,
-  renamesLeft,
   boostsRemaining,
   onRename,
   rules,
@@ -43,7 +42,6 @@ export function AccountSheet({
   open: boolean
   onClose: () => void
   displayName: string
-  renamesLeft: number
   boostsRemaining: number
   onRename: (next: string) => Promise<JoinResult> | JoinResult
   rules: ContestRules
@@ -64,9 +62,9 @@ export function AccountSheet({
         {/* 1. Display name */}
         <section style={{ paddingBottom: 16, borderBottom: '1px solid #1e2230' }}>
           <h3 style={{ fontSize: 13, fontWeight: 600, margin: '0 0 8px', color: '#f3f4f6' }}>Display name</h3>
-          <NameEditor name={displayName} renamesLeft={renamesLeft} onRename={onRename} />
+          <NameEditor name={displayName} onRename={onRename} />
           <p style={{ fontSize: 12, color: '#7d8596', margin: '8px 0 0', lineHeight: 1.4 }}>
-            Shown on Standings and next to your bets once their games kick off.
+            Shown on Standings and on your bets after kickoff.
           </p>
           <div className="flex items-center justify-between" style={{ marginTop: 12, fontSize: 13, color: '#f3f4f6' }}>
             <span style={{ color: '#9ca3af' }}>Profit boosts</span>
@@ -89,20 +87,20 @@ export function AccountSheet({
             </summary>
             <ul style={{ fontSize: 12, color: '#9ca3af', lineHeight: 1.6, margin: '6px 0 0', paddingLeft: 16 }}>
               <li>
-                Play money only. Nothing is wagered. This is a game for fun. If gambling is a problem for you or someone you know, call 1-800-GAMBLER or read our{' '}
+                Play money only. Nothing is wagered. If gambling is a problem for you or someone you know, call 1-800-GAMBLER or read our{' '}
                 <a href="https://beezy.fyi/legal/responsible-gambling" style={{ color: 'var(--link)' }}>
                   responsible gambling page
                 </a>.
               </li>
               <li>
-                Prices reflect the contest&apos;s reference odds (BestBook primary, ParlayAPI seed, and ESPN-DraftKings fallback), refreshed every 20 minutes. A price that moves before you place is refused and shown again.
+                Odds refresh every 20 minutes (BestBook primary, ParlayAPI seed, ESPN-DraftKings fallback). If a price moves before you place, the slip updates for your review.
               </li>
               <li>Betting closes {rules.closeBufferMin} minutes before kickoff.</li>
-              <li>Your picks stay hidden from other players until each game kicks off.</li>
-              <li>On a spread or total, the + and &minus; on your slip move the number half a point at a time. Alt lines are priced by the contest from the main price.</li>
-              <li>A same-game parlay pairs a spread or the moneyline with the total from one game. The two move together, so it is priced as a pair, on the main lines.</li>
-              <li>A teaser moves every line the chosen points in your favor and pays from a fixed table.</li>
-              <li>A round robin bets every combination of your picks for the sizes you choose, as separate parlays.</li>
+              <li>Picks stay hidden from other players until kickoff.</li>
+              <li>Use + and &minus; on a spread or total to move the line by half a point. Alt lines are priced from the main line.</li>
+              <li>Same-game parlays pair a spread or moneyline with the total from one game, priced as a pair on main lines.</li>
+              <li>Teasers move every line in your favor by your chosen points and pay from a fixed table.</li>
+              <li>Round robins bet every combination of your picks at your chosen parlay sizes.</li>
             </ul>
           </details>
         </section>

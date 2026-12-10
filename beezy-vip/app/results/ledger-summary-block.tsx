@@ -53,7 +53,7 @@ export function LedgerSummaryBlock({ summary }: { summary: LedgerSummary | null 
       </p>
 
       <p className="mb-4 max-w-[90ch] text-body-2-regular text-text-secondary">
-        How this record is verified: Every flagged play is timestamped and published before game time, then graded automatically against final results&mdash;wins and losses alike, with losing systems included and no picks edited or deleted after the fact.
+        How this record is verified: Every flagged play is timestamped and published before game time, then graded automatically against final results, wins and losses alike, with losing systems included and no picks edited or deleted after the fact.
       </p>
 
       <div className={cx(CARD, 'mb-4 overflow-x-auto')}>

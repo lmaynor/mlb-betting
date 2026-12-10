@@ -10,6 +10,9 @@ import type { EvBookOutlierRow, SportProjectionRow, SportProjections } from '../
 
 jest.mock('next/link', () => ({ __esModule: true, default: ({ children, href, 'aria-current': current }: { children: React.ReactNode; href: string; 'aria-current'?: 'page' }) => <a href={href} aria-current={current}>{children}</a> }))
 jest.mock('next/dynamic', () => ({ __esModule: true, default: () => () => <button>checkout</button> }))
+jest.mock('@clerk/nextjs', () => ({
+  useUser: () => ({ isSignedIn: false, isLoaded: true }),
+}))
 
 import { MarketPrices } from '../components/picks/market-prices'
 import { SportProjectionsBoard } from '../components/picks/sport-projections-board'
@@ -242,9 +245,9 @@ describe('pricing', () => {
     expect(screen.getByText(/#nhl-card/)).toBeInTheDocument()
     expect(screen.queryByText(/#nfl-card/)).toBeNull()
   })
-  it('stays pre-launch (waitlist CTAs) and the card styling has no glow or gradient', () => {
+  it('stays pre-launch for paid plans (account CTAs) and the card styling has no glow or gradient', () => {
     render(<PricingSection />)
-    expect(screen.getAllByText('Join waitlist')).toHaveLength(3)
+    expect(screen.getAllByText('Create an account')).toHaveLength(4)
     const src = fs.readFileSync(path.resolve(__dirname, '../components/landing/pricing.tsx'), 'utf8')
     expect(src).not.toMatch(/linear-gradient|glow|boxShadow: [^']*rgba\((?!0, 0, 0)/)
   })

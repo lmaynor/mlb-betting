@@ -15,8 +15,10 @@ _DEFAULT_TEASERS = {"ncaaf": _FOOTBALL_TEASERS, "ncaab": _BASKETBALL_TEASERS}
 # Standard deviations (points) of the final margin and total around the closing line. ncaaf: fitted on 943 closing lines of the 2025 season
 # (docs/analysis/contest_sportsbook_experiments_2026-11-17.md); ncaab: 700 closing lines from two weeks of January 2026 (a thin sample, and
 # not March: re-fit before the tournament). Used by cash out and alt lines. UNVALIDATED.
-# Same-game parlay correlation of the two EVENTS in basis points: (spread x total, moneyline x total). ncaaf measured +/-0.17 and about 0.05
-# (1.02x lift); ncaab measured +/-0.02 (1.0x lift, indistinguishable from independent).
+# Same-game parlay correlation of the two EVENTS in basis points: (spread x total, moneyline x total).
+# From OPS-158, the ncaaf spread x total flat 0.17 is superseded by the OPS-157 curve in `sgp_latent_rho()`;
+# the moneyline flat default is no longer read by pricing at all, because the moneyline's correlation comes
+# out of the (margin, total) latent (see contest/sgp.py). `sgp_rho()` itself is kept for payload + ncaab fallback.
 _DEFAULT_SGP_RHO_BP = {"ncaaf": (1_700, 500), "ncaab": (200, 0)}
 _DEFAULT_SIGMAS = {"ncaaf": {"spread": 15.0, "total": 15.5}, "ncaab": {"spread": 11.1, "total": 17.2}}
 # Key-number weights for the spread margin: how many times likelier a final margin of exactly k is than a normal curve says.
@@ -35,7 +37,7 @@ class ContestRules:
     max_stake_bp: int = 10_000                   # owner 2026-11-17: no stake limit beyond the balance itself (100% of it, basis points)
     max_open_risk_bp: int = 10_000               # PLACEHOLDER: cap on (open stakes + new stake) as bp of total bankroll (100% = off)
     parlay_min_legs: int = 2
-    parlay_max_legs: int = 8
+    parlay_max_legs: int = 10
     teaser_min_legs: int = 2
     teaser_max_legs: int = 4
     round_robin_min_picks: int = 3
@@ -58,6 +60,10 @@ class ContestRules:
     halftime_quote_max_age_s: int = 90           # a halftime quote older than this closes the window
     halftime_window_cap_s: int = 480             # the window never stays open longer than 8 minutes
     halftime_margin_bp: int = 700                # PLACEHOLDER: 7% on the Kalshi mid, taken once
+    live_enabled: bool = False
+    live_margin_bp: int = 700                    # PLACEHOLDER: same basis as the halftime margin (Kalshi mid + margin, taken once)
+    live_quote_max_age_s: int = 90               # a live quote older than this refuses placement and cash out
+    live_close_clock_s: int = 120                # owner rule: betting closes at 2:00 remaining in the 4th quarter
     alt_lines_enabled: bool = True
     sgp_enabled: bool = True
     sgp_margin_bp: int = 700                     # PLACEHOLDER: 7% on the joint implied probability, taken once
@@ -80,6 +86,13 @@ class ContestRules:
         default = _DEFAULT_SGP_RHO_BP[self.sport]
         bp = (self.sgp_rho_ml_bp if market == "ml" else self.sgp_rho_bp)
         return (default[1] if market == "ml" else default[0]) / 10_000.0 if bp is None else bp / 10_000.0
+
+    def sgp_latent_rho(self, spread_line: float, total_line: float) -> float:
+        """Magnitude of the (margin, total) latent correlation for one game (OPS-157 curve, OPS-158)."""
+        if self.sgp_rho_bp is not None: return self.sgp_rho_bp / 10_000.0   # organiser override wins
+        if self.sport == "ncaaf" and total_line and total_line > 0:
+            return min(0.30, max(0.00, -0.048 + 0.665 * abs(spread_line) / total_line))
+        return self.sgp_rho("spread")
 
     def key_weights(self) -> dict:
         """Spread-margin weights for the margin model: how much likelier a margin of exactly k is than a normal curve says. UNVALIDATED."""

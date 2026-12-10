@@ -183,7 +183,7 @@ describe('AEO-02 Item 1: LedgerSummaryBlock component', () => {
     expect(block).toHaveTextContent(/recording 3,990–3,327–50 \(54.2% win rate\), \+7.70% paper stakes as recorded Return on Investment \(ROI\), and \+2.15% average Closing Line Value \(CLV\)\./i)
 
     // Verification copy verbatim
-    expect(block).toHaveTextContent(/How this record is verified: Every flagged play is timestamped and published before game time, then graded automatically against final results—wins and losses alike, with losing systems included and no picks edited or deleted after the fact\./i)
+    expect(block).toHaveTextContent(/How this record is verified: Every flagged play is timestamped and published before game time, then graded automatically against final results, wins and losses alike, with losing systems included and no picks edited or deleted after the fact\./i)
 
     // Semantic table
     expect(screen.getByRole('table')).toBeInTheDocument()

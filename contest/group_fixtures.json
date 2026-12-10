@@ -1,0 +1,356 @@
+{
+  "cases": [
+    {
+      "name": "spread_total_aligned",
+      "board": {
+        "101": {
+          "spread": {
+            "line": -10.5,
+            "home": -110,
+            "away": -110
+          },
+          "total": {
+            "line": 52.5,
+            "over": -110,
+            "under": -110
+          },
+          "ml": {
+            "home": -380,
+            "away": 300
+          }
+        },
+        "102": {
+          "spread": {
+            "line": 7.0,
+            "home": -105,
+            "away": -115
+          },
+          "total": {
+            "line": 45.5,
+            "over": -115,
+            "under": -105
+          },
+          "ml": {
+            "home": 230,
+            "away": -280
+          }
+        }
+      },
+      "picks": [
+        {
+          "gameId": 101,
+          "market": "spread",
+          "side": "home",
+          "line": -10.5,
+          "price": -110
+        },
+        {
+          "gameId": 101,
+          "market": "total",
+          "side": "over",
+          "line": 52.5,
+          "price": -110
+        }
+      ],
+      "expectedAmerican": 255
+    },
+    {
+      "name": "spread_total_crossed",
+      "board": {
+        "101": {
+          "spread": {
+            "line": -10.5,
+            "home": -110,
+            "away": -110
+          },
+          "total": {
+            "line": 52.5,
+            "over": -110,
+            "under": -110
+          },
+          "ml": {
+            "home": -380,
+            "away": 300
+          }
+        },
+        "102": {
+          "spread": {
+            "line": 7.0,
+            "home": -105,
+            "away": -115
+          },
+          "total": {
+            "line": 45.5,
+            "over": -115,
+            "under": -105
+          },
+          "ml": {
+            "home": 230,
+            "away": -280
+          }
+        }
+      },
+      "picks": [
+        {
+          "gameId": 101,
+          "market": "spread",
+          "side": "home",
+          "line": -10.5,
+          "price": -110
+        },
+        {
+          "gameId": 101,
+          "market": "total",
+          "side": "under",
+          "line": 52.5,
+          "price": -110
+        }
+      ],
+      "expectedAmerican": 295
+    },
+    {
+      "name": "ml_total",
+      "board": {
+        "101": {
+          "spread": {
+            "line": -10.5,
+            "home": -110,
+            "away": -110
+          },
+          "total": {
+            "line": 52.5,
+            "over": -110,
+            "under": -110
+          },
+          "ml": {
+            "home": -380,
+            "away": 300
+          }
+        },
+        "102": {
+          "spread": {
+            "line": 7.0,
+            "home": -105,
+            "away": -115
+          },
+          "total": {
+            "line": 45.5,
+            "over": -115,
+            "under": -105
+          },
+          "ml": {
+            "home": 230,
+            "away": -280
+          }
+        }
+      },
+      "picks": [
+        {
+          "gameId": 101,
+          "market": "ml",
+          "side": "home",
+          "line": null,
+          "price": -380
+        },
+        {
+          "gameId": 101,
+          "market": "total",
+          "side": "over",
+          "line": 52.5,
+          "price": -110
+        }
+      ],
+      "expectedAmerican": 140
+    },
+    {
+      "name": "three_leg_same_game",
+      "board": {
+        "101": {
+          "spread": {
+            "line": -10.5,
+            "home": -110,
+            "away": -110
+          },
+          "total": {
+            "line": 52.5,
+            "over": -110,
+            "under": -110
+          },
+          "ml": {
+            "home": -380,
+            "away": 300
+          }
+        },
+        "102": {
+          "spread": {
+            "line": 7.0,
+            "home": -105,
+            "away": -115
+          },
+          "total": {
+            "line": 45.5,
+            "over": -115,
+            "under": -105
+          },
+          "ml": {
+            "home": 230,
+            "away": -280
+          }
+        }
+      },
+      "picks": [
+        {
+          "gameId": 101,
+          "market": "spread",
+          "side": "away",
+          "line": 10.5,
+          "price": -110
+        },
+        {
+          "gameId": 101,
+          "market": "ml",
+          "side": "home",
+          "line": null,
+          "price": -380
+        },
+        {
+          "gameId": 101,
+          "market": "total",
+          "side": "over",
+          "line": 52.5,
+          "price": -110
+        }
+      ],
+      "expectedAmerican": 640
+    },
+    {
+      "name": "group_plus_singleton",
+      "board": {
+        "101": {
+          "spread": {
+            "line": -10.5,
+            "home": -110,
+            "away": -110
+          },
+          "total": {
+            "line": 52.5,
+            "over": -110,
+            "under": -110
+          },
+          "ml": {
+            "home": -380,
+            "away": 300
+          }
+        },
+        "102": {
+          "spread": {
+            "line": 7.0,
+            "home": -105,
+            "away": -115
+          },
+          "total": {
+            "line": 45.5,
+            "over": -115,
+            "under": -105
+          },
+          "ml": {
+            "home": 230,
+            "away": -280
+          }
+        }
+      },
+      "picks": [
+        {
+          "gameId": 101,
+          "market": "spread",
+          "side": "home",
+          "line": -10.5,
+          "price": -110
+        },
+        {
+          "gameId": 101,
+          "market": "total",
+          "side": "over",
+          "line": 52.5,
+          "price": -110
+        },
+        {
+          "gameId": 102,
+          "market": "ml",
+          "side": "away",
+          "line": null,
+          "price": -280
+        }
+      ],
+      "expectedAmerican": 380
+    },
+    {
+      "name": "two_groups",
+      "board": {
+        "101": {
+          "spread": {
+            "line": -10.5,
+            "home": -110,
+            "away": -110
+          },
+          "total": {
+            "line": 52.5,
+            "over": -110,
+            "under": -110
+          },
+          "ml": {
+            "home": -380,
+            "away": 300
+          }
+        },
+        "102": {
+          "spread": {
+            "line": 7.0,
+            "home": -105,
+            "away": -115
+          },
+          "total": {
+            "line": 45.5,
+            "over": -115,
+            "under": -105
+          },
+          "ml": {
+            "home": 230,
+            "away": -280
+          }
+        }
+      },
+      "picks": [
+        {
+          "gameId": 101,
+          "market": "spread",
+          "side": "home",
+          "line": -10.5,
+          "price": -110
+        },
+        {
+          "gameId": 101,
+          "market": "total",
+          "side": "over",
+          "line": 52.5,
+          "price": -110
+        },
+        {
+          "gameId": 102,
+          "market": "spread",
+          "side": "away",
+          "line": -7.0,
+          "price": -115
+        },
+        {
+          "gameId": 102,
+          "market": "total",
+          "side": "under",
+          "line": 45.5,
+          "price": -105
+        }
+      ],
+      "expectedAmerican": 1275
+    }
+  ]
+}

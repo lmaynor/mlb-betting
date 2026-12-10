@@ -58,11 +58,11 @@ export default async function CompareOddsJamAlternativePage() {
 
   const beezyLedgerCell = summary ? (
     <>
-      Yes &mdash; {summary.totalGraded.toLocaleString()} paper-graded plays ({roiStr ? `${roiStr} ` : ''}{stakingBasis} ROI{startDateLong && endDateLong ? `, ${startDateLong}–${endDateLong}` : ''}), wins and losses published on <Link href="/results">/results</Link> ({gradedLeaguesStr} settled; {unsettledLeaguesStr} not yet in public results)
+      Yes: {summary.totalGraded.toLocaleString()} paper-graded plays ({roiStr ? `${roiStr} ` : ''}{stakingBasis} ROI{startDateLong && endDateLong ? `, ${startDateLong}–${endDateLong}` : ''}), wins and losses published on <Link href="/results">/results</Link> ({gradedLeaguesStr} settled; {unsettledLeaguesStr} not yet in public results)
     </>
   ) : (
     <>
-      Yes &mdash; paper-graded plays, wins and losses published on <Link href="/results">/results</Link> ({gradedLeaguesStr} settled; {unsettledLeaguesStr} not yet in public results)
+      Yes: paper-graded plays, wins and losses published on <Link href="/results">/results</Link> ({gradedLeaguesStr} settled; {unsettledLeaguesStr} not yet in public results)
     </>
   )
 
@@ -79,9 +79,9 @@ export default async function CompareOddsJamAlternativePage() {
     },
     {
       feature: 'Free Tier',
-      beezy: 'Yes — $0/mo Explorer',
-      oddsjam: 'No permanent free tier — 7-day free trial on all plans',
-      bettingpros: 'Yes — free account and app',
+      beezy: 'Yes ($0/mo Explorer)',
+      oddsjam: 'No permanent free tier (7-day free trial on all plans)',
+      bettingpros: 'Yes (free account and app)',
     },
     {
       feature: 'Projection & Pricing Method',
@@ -96,7 +96,7 @@ export default async function CompareOddsJamAlternativePage() {
           Yes (<Link href="/ev">/ev</Link> and <Link href="/ev/projections">/ev/projections</Link>)
         </>
       ),
-      oddsjam: 'Yes — Positive EV screen (Platinum plan; also a standalone app subscription)',
+      oddsjam: 'Yes: Positive EV screen (Platinum plan; also a standalone app subscription)',
       bettingpros: 'Market EV ratings included on Plus/Elite; not a live +EV odds scanner',
     },
     {
@@ -108,7 +108,7 @@ export default async function CompareOddsJamAlternativePage() {
     {
       feature: 'Closing Line Value (CLV)',
       beezy: beezyClvCell,
-      oddsjam: "Yes — shows CLV (per-bet CLV in its Bet Tracker, tracked against the sharpest book's closing line)",
+      oddsjam: "Yes: shows CLV (per-bet CLV in its Bet Tracker, tracked against the sharpest book's closing line)",
       bettingpros: 'Not published',
     },
     {
@@ -225,7 +225,7 @@ export default async function CompareOddsJamAlternativePage() {
           Bettors comparing alternatives to BettingPros for player prop projections are usually choosing between two different approaches: consensus projections with editorial coverage versus proprietary quantitative models tied to a public ledger.
         </p>
         <p>
-          Own model vs. consensus projections: BettingPros centers on consensus projections and editorial analysis. beezy builds its own quantitative models&mdash;incorporating minutes, usage, and injury redistribution&mdash;and pairs those outputs with a live positive Expected Value (+EV) scanner to surface where sportsbook lines diverge from model and fair prices.
+          Own model vs. consensus projections: BettingPros centers on consensus projections and editorial analysis. beezy builds its own quantitative models (incorporating minutes, usage, and injury redistribution) and pairs those outputs with a live positive Expected Value (+EV) scanner to surface where sportsbook lines diverge from model and fair prices.
         </p>
         {bettingProsLedgerP}
         <p>

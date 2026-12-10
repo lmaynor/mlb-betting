@@ -42,7 +42,8 @@ def test_the_bivariate_normal_matches_known_values():
 
 
 def test_aligned_pairs_pay_less_than_opposed_ones_and_both_beat_nothing_at_rho_zero():
-    prices = {(s, t): sgp_price(legs(s, t), full_board(), R) for s in ("home", "away") for t in ("over", "under")}
+    b = full_board(spread=-10.5, total=52.5)
+    prices = {(s, t): sgp_price(legs(s, t, board=b), b, R) for s in ("home", "away") for t in ("over", "under")}
     assert prices[("home", "over")] == prices[("away", "under")] < prices[("home", "under")] == prices[("away", "over")]   # favourite + over is the shorter price
     independent = american_to_decimal(-110) ** 2                                       # a plain parlay of the same two prices: +264
     assert float(american_to_decimal(prices[("home", "over")])) < float(independent)    # positive correlation: shorter than a parlay

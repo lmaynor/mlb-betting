@@ -10,11 +10,12 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { MobileBottomSheet, useIsMobile } from '@/components/ui/mobile-sheet'
-import { MAX_RENAMES, nameKey, validateName } from '@/lib/contest/names'
-import { fmtMoney, parseDollars } from '@/lib/contest/odds'
-import { sgpPairOk, sgpPrice } from '@/lib/contest/sgp'
+import { formatAmericanOdds } from '@/lib/contest/format'
+import { nameKey, validateName } from '@/lib/contest/names'
+import { boostedDecimal, decimalToAmerican, fmtMoney, parlayDecimal, parseDollars } from '@/lib/contest/odds'
+import { sgpPairOk, sgpPrice, ticketPrice } from '@/lib/contest/sgp'
 import {
-  combinations, gameClosed, makePick, previewParlay, previewRobin, previewSgp, previewStraight, previewTeaser, samePick, teaserPointOptions, type SlipState,
+  combinations, gameClosed, hasSameGameLegs, makePick, previewParlay, previewRobin, previewSgp, previewStraight, previewTeaser, robinCount, samePick, teaserPointOptions, teaserPrice, type Preview, type SlipState,
 } from '@/lib/contest/slip'
 import type { BetKind, ContestFeed, Pick, PlacedBet, Receipt } from '@/lib/contest/types'
 import { AccountSheet } from './account-sheet'
@@ -23,9 +24,11 @@ import { MyBets, Pool } from './bets-table'
 import { BlackjackTable } from './blackjack-table'
 import { Board } from './board'
 import { EntryGate } from './entry-gate'
-import { JoinPanel, type JoinResult } from './join-panel'
+import { type JoinResult } from './join-panel'
 import { Leaderboard } from './leaderboard'
-import { OddsFormatProvider } from './odds-format'
+import { OddsFormatProvider, useFmtPrice } from './odds-format'
+import { OnboardingModal } from './onboarding-modal'
+import { AuthRetryBanner, SessionEndedBanner } from './session-ended-banner'
 import { SlipPanel } from './slip-panel'
 
 type Tab = 'board' | 'bets' | 'pool' | 'leaders'
@@ -33,7 +36,10 @@ type Tab = 'board' | 'bets' | 'pool' | 'leaders'
 type ApiError = { code?: string; message?: string; detail?: Record<string, unknown> }
 const errorOf = (json: unknown): ApiError => (json as { error?: ApiError } | null)?.error ?? {}
 const newKey = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `k${Date.now()}${Math.random().toString(36).slice(2)}`)
-const fmtAmerican = (n: number) => (n > 0 ? `+${n}` : `${n}`)
+const fmtAmerican = formatAmericanOdds
+
+const defaultStakeInput = (balanceCents: number, minStakeCents: number): string =>
+  balanceCents >= minStakeCents ? (minStakeCents / 100).toFixed(2).replace(/\.?0+$/, '') : ''
 
 function formatSeasonSpan(feed: ContestFeed, archived: boolean): string {
   const times = feed.games.map(g => Date.parse(g.commence)).filter(t => !Number.isNaN(t))
@@ -59,6 +65,8 @@ export function ContestClient(props: {
   initialCode?: string
   isAdmin?: boolean
   authDisabled?: boolean
+  sessionEnded?: boolean
+  authError?: 'retry'
   signedOutPreview?: { signInUrl: string; signUpUrl: string; waitlistUrl: string }
 }) {
   return <OddsFormatProvider><ContestBody {...props} /></OddsFormatProvider>
@@ -69,6 +77,8 @@ function ContestBody({
   slug,
   initialCode = '',
   authDisabled = false,
+  sessionEnded = false,
+  authError,
   signedOutPreview,
 }: {
   feed: ContestFeed
@@ -76,8 +86,11 @@ function ContestBody({
   initialCode?: string
   isAdmin?: boolean
   authDisabled?: boolean
+  sessionEnded?: boolean
+  authError?: 'retry'
   signedOutPreview?: { signInUrl: string; signUpUrl: string; waitlistUrl: string }
 }) {
+  const fmtPrice = useFmtPrice()
   const live = !initial.sample && !!slug && !signedOutPreview
   const [feed, setFeed] = useState(initial)
   const { rules } = feed
@@ -93,13 +106,15 @@ function ContestBody({
     robinSizes: [2],
     boost: false,
   })
-  const [stakeRaw, setStakeRaw] = useState('')
+  const [stakeRaw, setStakeRaw] = useState(() => defaultStakeInput(feed.balanceCents, feed.rules.minStakeCents))
+  const stakeTouchedRef = useRef(false)
   const [me, setMe] = useState(feed.me)
   const [balance, setBalance] = useState(feed.balanceCents)
   const [bets, setBets] = useState<PlacedBet[]>(feed.myBets)
   const [sheet, setSheet] = useState(false)
   const [blackjackOpen, setBlackjackOpen] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
+  const [onboardingOpen, setOnboardingOpen] = useState(false)
   const [receipt, setReceipt] = useState<Receipt | null>(null)
   const [now, setNow] = useState(() => Date.parse(feed.nowIso))
   const [bgError, setBgError] = useState(false)
@@ -142,6 +157,9 @@ function ContestBody({
     setBets(f.myBets)
     setNow(Date.parse(f.nowIso))
     setBgError(false)
+    if (!stakeTouchedRef.current && f.balanceCents >= f.rules.minStakeCents) {
+      setStakeRaw(prev => (prev === '' ? defaultStakeInput(f.balanceCents, f.rules.minStakeCents) : prev))
+    }
   }, [])
 
   const call = useCallback(async (action: string, body?: unknown): Promise<{ ok: boolean; json: unknown }> => {
@@ -220,7 +238,7 @@ function ContestBody({
         if (r.ok) { applyFeed(r.json as ContestFeed); return null }
         const e = errorOf(r.json)
         await refresh()
-        if (e.code === 'VALUE_CHANGED') return `The cash-out value moved to ${fmtMoney(Number(e.detail?.cents ?? 0))}. Review it and try again.`
+        if (e.code === 'VALUE_CHANGED') return `Cash-out value moved to ${fmtMoney(Number(e.detail?.cents ?? 0))}. Review and try again.`
         return e.message || 'That bet cannot be cashed out right now.'
       })()
     }
@@ -248,11 +266,17 @@ function ContestBody({
     setNotice(null)
     setMovedKeys(new Set())
     const game = feed.games.find(x => x.id === slip.picks[0]?.gameId)
+    const byId = new Map(feed.games.map(x => [x.id, x]))
+    const tp = slip.kind === 'sgp'
+      ? sgpPrice(slip.picks, game, rules)
+      : slip.kind === 'parlay' && hasSameGameLegs(slip.picks)
+        ? ticketPrice(slip.picks, byId, rules)
+        : null
     const body = {
       kind: slip.kind, stakeCents: stake, teaserPoints: slip.teaserPoints, robinSizes: slip.robinSizes,
       picks: slip.picks.map(p => ({ gameId: p.gameId, market: p.market, side: p.side, line: p.line, price: p.price })),
       boost: slip.boost === true,
-      ...(slip.kind === 'sgp' ? { ticketPrice: sgpPrice(slip.picks, game, rules) } : {}),
+      ...(tp != null ? { ticketPrice: tp } : {}),
     }
     const sig = JSON.stringify(body)
     if (attempt.current?.sig !== sig) attempt.current = { sig, key: newKey() }
@@ -283,19 +307,19 @@ function ContestBody({
         setTimeout(() => setPlaceLocked(false), 800)
         setNotice(
           prev
-            ? `Line moved from ${fmtAmerican(prev.price)} to ${fmtAmerican(nextPrice)}. Review the updated payout and place again.`
-            : 'A price moved. The slip now shows the current price. Review it and place again.',
+            ? `Price moved from ${fmtAmerican(prev.price)} to ${fmtAmerican(nextPrice)}. Review the payout and place again.`
+            : 'Price moved. Slip updated. Review and place again.',
         )
         attempt.current = null
       } else if (e.code === 'PRICE_CHANGED') {
         setPlaceLocked(true)
         setTimeout(() => setPlaceLocked(false), 800)
-        setNotice('A price moved. The slip now shows the current price. Review it and place again.')
+        setNotice('Price moved. Slip updated. Review and place again.')
         attempt.current = null
       } else if (e.code === 'QUOTE_STALE' || e.code === 'NO_QUOTE' || e.code === 'GAME_CLOSED') {
-        setNotice(e.code === 'GAME_CLOSED' ? 'Betting on one of those games has closed.' : 'Those prices are out of date. The board has been refreshed.')
+        setNotice(e.code === 'GAME_CLOSED' ? 'Betting closed on one of those games.' : 'Prices are out of date. Board refreshed.')
       } else {
-        setNotice(e.message || 'The bet was not placed.')
+        setNotice(e.message || 'Bet not placed.')
       }
       await refresh()
     }
@@ -314,7 +338,12 @@ function ContestBody({
     })
     const out: PlacedBet[] = []
     if (slip.kind === 'straight') slip.picks.forEach((p, i) => out.push(mk(`s${seq}-${i}`, 'straight', [p], stake, previewStraight(p, stake, boostBp).payoutCents)))
-    else if (slip.kind === 'parlay') out.push(mk(`s${seq}`, 'parlay', slip.picks, stake, previewParlay(slip.picks, stake, boostBp).payoutCents))
+    else if (slip.kind === 'parlay') {
+      const byId = new Map(feed.games.map(x => [x.id, x]))
+      const pv = previewParlay(slip.picks, stake, boostBp, byId, rules)
+      const tp = hasSameGameLegs(slip.picks) ? ticketPrice(slip.picks, byId, rules) : null
+      if (pv) out.push({ ...mk(`s${seq}`, 'parlay', slip.picks, stake, pv.payoutCents), ...(tp != null ? { ticketPrice: tp } : {}) })
+    }
     else if (slip.kind === 'teaser') { const pv = previewTeaser(slip.picks, stake, slip.teaserPoints, rules, boostBp); if (pv) out.push(mk(`s${seq}`, 'teaser', slip.picks, stake, pv.payoutCents)) }
     else if (slip.kind === 'sgp') {
       const game = feed.games.find(x => x.id === slip.picks[0]?.gameId)
@@ -344,8 +373,8 @@ function ContestBody({
     const v = validateName(input.displayName)
     if (!v.ok) return { ok: false, message: v.message }
     if (live) return call('join', { inviteCode: input.inviteCode, displayName: v.name }).then(r => { if (r.ok) { applyFeed(r.json as ContestFeed); return { ok: true } as const } return { ok: false, message: errorOf(r.json).message || 'Could not join.' } as const })
-    if (taken(v.key)) return { ok: false, message: 'That name is taken in this contest.' }
-    setMe(m => ({ ...m, joined: true, displayName: v.name, renamesLeft: MAX_RENAMES }))
+    if (taken(v.key)) return { ok: false, message: 'That name is already taken.' }
+    setMe(m => ({ ...m, joined: true, displayName: v.name }))
     return { ok: true }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [feed.leaderboard])
@@ -354,19 +383,25 @@ function ContestBody({
     const v = validateName(next)
     if (!v.ok) return { ok: false, message: v.message }
     if (live) return call('rename', { displayName: v.name }).then(r => { if (r.ok) { applyFeed(r.json as ContestFeed); return { ok: true } as const } return { ok: false, message: errorOf(r.json).message || 'Could not rename.' } as const })
-    if (taken(v.key)) return { ok: false, message: 'That name is taken in this contest.' }
-    const changed = v.key !== nameKey(me.displayName)
-    if (changed && me.renamesLeft <= 0) return { ok: false, message: `A name can be changed ${MAX_RENAMES} times.` }
-    setMe(m => ({ ...m, displayName: v.name, renamesLeft: changed ? m.renamesLeft - 1 : m.renamesLeft }))
+    if (taken(v.key)) return { ok: false, message: 'That name is already taken.' }
+    setMe(m => ({ ...m, displayName: v.name }))
     return { ok: true }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [feed.leaderboard, me.displayName, me.renamesLeft])
+  }, [feed.leaderboard, me.displayName])
 
   const mine = boardRows.find(r => r.mine)
   const bankroll = balance + atRisk
   const eliminated = mine?.status === 'eliminated' || (me.joined && balance < rules.minStakeCents && atRisk === 0)
   const preSlate = feed.games.length === 0
   const archived = feed.games.length > 0 && feed.games.every(g => g.status === 'final' || g.status === 'void')
+  const autoOpenedOnboarding = useRef(false)
+  useEffect(() => {
+    if (autoOpenedOnboarding.current) return
+    if (initialCode.trim() && !me.joined && !archived) {
+      autoOpenedOnboarding.current = true
+      setOnboardingOpen(true)
+    }
+  }, [initialCode, me.joined, archived])
   const seasonSpan = useMemo(() => formatSeasonSpan(feed, archived), [feed, archived])
   const anyBettable = feed.games.some(g => !gameClosed(g, now, rules).closed)
   const nextScheduled = useMemo(
@@ -405,7 +440,7 @@ function ContestBody({
       rules={rules}
       balanceCents={balance}
       stakeRaw={stakeRaw}
-      onStakeRaw={setStakeRaw}
+      onStakeRaw={v => { stakeTouchedRef.current = true; setStakeRaw(v) }}
       receipt={receipt}
       onDoneReceipt={() => { setReceipt(null); setSheet(false) }}
       onViewBets={() => { setReceipt(null); setSheet(false); setTab('bets') }}
@@ -428,6 +463,7 @@ function ContestBody({
       boostsRemaining={me.boostsRemaining}
       joined={me.joined}
       onBoost={boost => setSlip(s => ({ ...s, boost }))}
+      inSheet={isMobile}
     />
   )
 
@@ -441,53 +477,34 @@ function ContestBody({
           <a href="https://beezy.fyi" className="contest-link inline-flex items-center shrink-0 no-underline" style={{ fontSize: 13, color: '#9ca3af', minHeight: 44 }}>
             &larr; beezy
           </a>
-          <h1 className="truncate" style={{ fontSize: 18, fontWeight: 700, margin: 0, lineHeight: 1.1 }}>{contestName}</h1>
-          <span aria-hidden="true" style={{ width: 1, height: 16, background: '#1e2230', flexShrink: 0 }} />
-          <span className="mono truncate" style={{ fontSize: 12, color: archived ? '#57f287' : '#7d8596', lineHeight: 1.2 }}>{seasonSpan}</span>
+          <h1 className="shrink-0" style={{ fontSize: 18, fontWeight: 700, margin: 0, lineHeight: 1.1, whiteSpace: 'nowrap' }}>{contestName}</h1>
+          <span aria-hidden="true" className="hidden min-[390px]:inline-block" style={{ width: 1, height: 16, background: '#1e2230', flexShrink: 0 }} />
+          <span className="mono hidden min-[390px]:inline truncate" style={{ fontSize: 12, color: archived ? '#57f287' : '#7d8596', lineHeight: 1.2 }}>{seasonSpan}</span>
           {feed.sample && <span className="mono flex-none" style={{ fontSize: 11, color: '#facc15' }}>SAMPLE</span>}
         </div>
         {me.joined && (
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => setAccountOpen(true)}
-              className="contest-chip mono"
-              aria-label={`Available balance ${fmtMoney(balance)}`}
-              style={{
-                minHeight: 36,
-                padding: '0 10px',
-                borderRadius: 6,
-                border: '1px solid #1e2230',
-                background: '#11131a',
-                color: '#f3f4f6',
-                fontSize: 13,
-                fontWeight: 600,
-                flexShrink: 0,
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {fmtMoney(balance)}
-            </button>
-            <button
-              type="button"
-              onClick={() => setAccountOpen(true)}
-              className="contest-chip shrink-0"
-              aria-label="Account and Rules"
-              style={{
-                minHeight: 36,
-                maxWidth: 120,
-                padding: '0 10px',
-                borderRadius: 6,
-                border: '1px solid #1e2230',
-                background: '#11131a',
-                color: '#f3f4f6',
-                fontSize: 14,
-                fontWeight: 600,
-              }}
-            >
-              <span className="block truncate">{me.displayName}</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setAccountOpen(true)}
+            className="contest-chip inline-flex items-center justify-center shrink-0"
+            aria-label="Account and Rules"
+            title="Account & Rules"
+            style={{
+              width: 32,
+              height: 32,
+              padding: 0,
+              borderRadius: 6,
+              border: '1px solid #1e2230',
+              background: '#11131a',
+              color: '#f3f4f6',
+              cursor: 'pointer',
+            }}
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <circle cx="8" cy="5.5" r="2.75" stroke="currentColor" strokeWidth="1.4" />
+              <path d="M3 13.25c.6-2.2 2.55-3.5 5-3.5s4.4 1.3 5 3.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+            </svg>
+          </button>
         )}
       </header>
 
@@ -537,7 +554,9 @@ function ContestBody({
               <div style={{ fontSize: 10, color: '#7d8596', lineHeight: 1.1 }}>Bankroll</div>
               <div className="mono font-semibold truncate" style={{ fontSize: 12 }}>
                 {fmtMoney(bankroll)}{' '}
-                <span style={{ color: delta >= 0 ? '#57f287' : '#ef4444' }}>{fmtMoney(delta, { sign: true })}</span>
+                <span style={{ color: delta === 0 ? '#7d8596' : delta > 0 ? '#57f287' : '#ef4444' }}>
+                  {delta === 0 ? '+$0.00' : fmtMoney(delta, { sign: true })}
+                </span>
               </div>
             </div>
           </div>
@@ -560,27 +579,38 @@ function ContestBody({
           </div>
         )}
 
+        {signedOutPreview && sessionEnded && <SessionEndedBanner inviteCode={initialCode} />}
+        {authError === 'retry' && <AuthRetryBanner inviteCode={initialCode} />}
+
         {signedOutPreview && (
           <EntryGate
             contestName={contestName}
-            slug={slug}
-            initialCode={initialCode}
             signInUrl={signedOutPreview.signInUrl}
-            signUpUrl={signedOutPreview.signUpUrl}
-            waitlistUrl={signedOutPreview.waitlistUrl}
             startBankrollLabel={fmtMoney(rules.startBankrollCents)}
+            onOpenOnboarding={() => setOnboardingOpen(true)}
           />
         )}
 
         {!signedOutPreview && !me.joined && (
-          <div className="mb-4 flex justify-center">
-            <JoinPanel
-              contestName={contestName}
-              suggested={me.suggestedName}
-              initialCode={initialCode}
-              onJoin={join}
-              note={feed.sample ? 'Sample mode: any invite code works here. The real server checks it.' : undefined}
-            />
+          <div className="mb-4">
+            <div
+              role="region"
+              aria-label="Join contest"
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3"
+              style={{ minHeight: 44, background: '#11131a', border: '1px solid #1e2230', borderRadius: 8 }}
+            >
+              <p style={{ fontSize: 13, color: '#d1d5db', margin: 0, lineHeight: 1.4 }}>
+                Signed in. Join {contestName} with an invite code for {fmtMoney(rules.startBankrollCents)} and {rules.profitBoostsPerPlayer} profit boosts.
+              </p>
+              <button
+                type="button"
+                onClick={() => setOnboardingOpen(true)}
+                className="btn-primary shrink-0 inline-flex items-center justify-center"
+                style={{ minHeight: 44, padding: '0 16px', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}
+              >
+                Join contest
+              </button>
+            </div>
           </div>
         )}
 
@@ -592,17 +622,17 @@ function ContestBody({
                   <div
                     role="region"
                     aria-label="Getting started"
-                    className="flex items-center justify-between gap-3 mb-3 px-3"
-                    style={{ minHeight: 44, background: '#11131a', border: '1px solid #1e2230', borderRadius: 8 }}
+                    className="flex items-center justify-between gap-2 mb-2.5 px-3 py-1.5"
+                    style={{ minHeight: 40, background: '#11131a', border: '1px solid #1e2230', borderRadius: 8 }}
                   >
-                    <p style={{ fontSize: 13, color: '#d1d5db', margin: 0, lineHeight: 1.4 }}>
-                      You&apos;re in with {fmtMoney(rules.startBankrollCents)}. Tap any price to build your first slip &mdash; picks stay hidden until kickoff.
+                    <p style={{ fontSize: 12, color: '#d1d5db', margin: 0, lineHeight: 1.3 }}>
+                      You&apos;re in with {fmtMoney(rules.startBankrollCents)}. Tap any price to build a slip. Picks stay hidden until kickoff.
                     </p>
                     <button
                       type="button"
                       onClick={dismissStarter}
                       aria-label="Dismiss starter message"
-                      style={{ minWidth: 44, minHeight: 44, background: 'transparent', border: 'none', color: '#7d8596', fontSize: 16, cursor: 'pointer', flexShrink: 0 }}
+                      style={{ minWidth: 32, minHeight: 32, background: 'transparent', border: 'none', color: '#7d8596', fontSize: 16, cursor: 'pointer', flexShrink: 0 }}
                     >
                       &times;
                     </button>
@@ -640,7 +670,7 @@ function ContestBody({
                     role="status"
                     style={{ background: '#11131a', border: '1px solid #1e2230', borderRadius: 8, padding: '10px 14px', marginBottom: 12, fontSize: 13, color: '#9ca3af' }}
                   >
-                    No games are open right now. Next kickoff: <span className="mono" style={{ color: '#f3f4f6' }}>{formatDayTimeET(nextScheduled.commence)} ET</span>.
+                    No open games right now. Next kickoff: <span className="mono" style={{ color: '#f3f4f6' }}>{formatDayTimeET(nextScheduled.commence)} ET</span>.
                   </div>
                 )}
 
@@ -651,7 +681,7 @@ function ContestBody({
                   >
                     <h2 style={{ fontSize: 16, fontWeight: 700, margin: '0 0 6px' }}>Lines post ahead of Dec 12</h2>
                     <p style={{ fontSize: 13, color: '#9ca3af', margin: 0, lineHeight: 1.5 }}>
-                      Your {fmtMoney(rules.startBankrollCents)} starting bankroll is ready. Set your display name or odds format in Account &amp; Rules while waiting for the first slate.
+                      Your {fmtMoney(rules.startBankrollCents)} bankroll is ready. You can set your display name or odds format in Account &amp; Rules.
                     </p>
                     <p style={{ fontSize: 12, color: '#9ca3af', margin: '8px 0 0', lineHeight: 1.5 }}>
                       Play money only. Nothing is wagered. If gambling is a problem for you or someone you know, call 1-800-GAMBLER.
@@ -715,34 +745,122 @@ function ContestBody({
         </div>
       </main>
 
-      {showFloatingSlip && (
-        <>
-          <button
-            type="button"
-            onClick={() => setSheet(true)}
-            className="btn-primary flex items-center justify-between px-4 lg:hidden"
-            aria-label={`Open Bet Slip, ${slip.picks.length} picks`}
-            style={{
-              position: 'fixed',
-              left: 12,
-              right: 12,
-              bottom: 'calc(68px + env(safe-area-inset-bottom))',
-              height: 48,
-              zIndex: 40,
-              fontSize: 14,
-              fontWeight: 600,
-            }}
-          >
-            <span>Bet Slip{slip.picks.length ? ` \u00b7 ${slip.picks.length}` : ''}</span>
-            {stakeCentsEntered != null && stakeCentsEntered > 0 && (
-              <span className="mono">{fmtMoney(stakeCentsEntered)}</span>
-            )}
-          </button>
-          <MobileBottomSheet open={sheet} onClose={() => setSheet(false)} title="Bet Slip" maxHeight="92dvh">
-            {panel}
-          </MobileBottomSheet>
-        </>
-      )}
+      {showFloatingSlip && (() => {
+        const nPicks = slip.picks.length
+        const distinct = new Set(slip.picks.map(p => p.gameId)).size
+        const byId = new Map(feed.games.map(x => [x.id, x]))
+        const boostBp = slip.boost ? rules.profitBoostBp : 0
+
+        let modeSummary = 'Bet Slip'
+        let rawOdds: number | null = null
+        if (nPicks === 1) {
+          modeSummary = 'Straight'
+          rawOdds = slip.picks[0].price
+        } else if (nPicks >= 2) {
+          if (slip.kind === 'parlay') {
+            modeSummary = `${nPicks}-Leg Parlay`
+            rawOdds = distinct === nPicks
+              ? decimalToAmerican(parlayDecimal(slip.picks.map(p => p.price)))
+              : ticketPrice(slip.picks, byId, rules)
+          } else if (slip.kind === 'sgp') {
+            modeSummary = `${nPicks}-Leg SGP`
+            rawOdds = sgpPrice(slip.picks, byId.get(slip.picks[0]?.gameId), rules)
+          } else if (slip.kind === 'teaser') {
+            modeSummary = `${nPicks}-Leg Teaser`
+            rawOdds = teaserPrice(rules, slip.teaserPoints, nPicks)
+          } else if (slip.kind === 'round_robin') {
+            modeSummary = `${robinCount(nPicks, slip.robinSizes)} Parlays`
+          } else {
+            modeSummary = `${nPicks} Straights`
+          }
+        }
+
+        let pillPreview: Preview | null = null
+        if (stakeCentsEntered != null && stakeCentsEntered > 0 && nPicks > 0) {
+          if (slip.kind === 'straight') {
+            pillPreview = nPicks === 1
+              ? previewStraight(slip.picks[0], stakeCentsEntered, boostBp)
+              : {
+                  riskCents: stakeCentsEntered * nPicks,
+                  payoutCents: slip.picks.reduce((s, p) => s + previewStraight(p, stakeCentsEntered, boostBp).payoutCents, 0),
+                  toWinCents: 0,
+                }
+          } else if (slip.kind === 'parlay') {
+            pillPreview = previewParlay(slip.picks, stakeCentsEntered, boostBp, byId, rules)
+          } else if (slip.kind === 'teaser') {
+            pillPreview = previewTeaser(slip.picks, stakeCentsEntered, slip.teaserPoints, rules, boostBp)
+          } else if (slip.kind === 'sgp') {
+            pillPreview = previewSgp(slip.picks, byId.get(slip.picks[0]?.gameId), stakeCentsEntered, rules, boostBp)
+          } else {
+            pillPreview = previewRobin(slip.picks, slip.robinSizes, stakeCentsEntered, boostBp)
+          }
+        }
+
+        const pillOdds = (() => {
+          if (slip.boost && pillPreview && pillPreview.riskCents > 0 && ((slip.kind === 'straight' && nPicks === 1) || slip.kind !== 'round_robin')) {
+            return fmtPrice(decimalToAmerican(boostedDecimal(pillPreview.payoutCents / pillPreview.riskCents, 0)))
+          }
+          return rawOdds != null ? fmtPrice(rawOdds) : null
+        })()
+
+        return (
+          <>
+            <button
+              type="button"
+              onClick={() => setSheet(true)}
+              className="contest-chip flex items-center justify-between gap-2 px-3 lg:hidden"
+              aria-label={`Open Bet Slip, ${nPicks} picks`}
+              style={{
+                position: 'fixed',
+                left: 12,
+                right: 12,
+                bottom: 'calc(68px + env(safe-area-inset-bottom))',
+                height: 48,
+                zIndex: 40,
+                borderRadius: 8,
+                background: '#171a24',
+                border: '1px solid #57f287',
+                color: '#f3f4f6',
+                fontSize: 13,
+                fontWeight: 600,
+              }}
+            >
+              <span className="flex items-center gap-2 min-w-0">
+                <span
+                  className="mono inline-flex items-center justify-center shrink-0"
+                  style={{
+                    minWidth: 22,
+                    height: 22,
+                    padding: '0 6px',
+                    borderRadius: 999,
+                    background: '#57f287',
+                    color: '#090a0f',
+                    fontSize: 12,
+                    fontWeight: 700,
+                  }}
+                >
+                  {nPicks}
+                </span>
+                <span className="truncate">
+                  {modeSummary}{pillOdds ? ` \u00b7 ${pillOdds}` : ''}
+                </span>
+              </span>
+              {pillPreview ? (
+                <span className="mono shrink-0" style={{ fontSize: 12 }}>
+                  <span style={{ color: '#9ca3af' }}>{fmtMoney(pillPreview.riskCents)}</span>
+                  <span style={{ color: '#7d8596' }}>{' \u2192 '}</span>
+                  <span style={{ color: '#57f287', fontWeight: 700 }}>{fmtMoney(pillPreview.payoutCents)}</span>
+                </span>
+              ) : stakeCentsEntered != null && stakeCentsEntered > 0 ? (
+                <span className="mono shrink-0" style={{ fontSize: 12, color: '#9ca3af' }}>{fmtMoney(stakeCentsEntered)}</span>
+              ) : null}
+            </button>
+            <MobileBottomSheet open={sheet} onClose={() => setSheet(false)} title="Bet Slip" maxHeight="92dvh" bodyScrollable={false}>
+              {panel}
+            </MobileBottomSheet>
+          </>
+        )
+      })()}
 
       {lifelineOpen && (
         <MobileBottomSheet open={blackjackOpen} onClose={() => setBlackjackOpen(false)} title="Blackjack Lifeline" maxHeight="92dvh">
@@ -792,11 +910,28 @@ function ContestBody({
         })}
       </nav>
 
+      <OnboardingModal
+        open={onboardingOpen}
+        onClose={() => setOnboardingOpen(false)}
+        contestName={contestName}
+        slug={slug}
+        signInUrl={signedOutPreview?.signInUrl ?? ''}
+        signUpUrl={signedOutPreview?.signUpUrl ?? ''}
+        initialCode={initialCode}
+        signedIn={!signedOutPreview}
+        suggestedName={me.suggestedName}
+        startBankrollCents={rules.startBankrollCents}
+        profitBoostsPerPlayer={rules.profitBoostsPerPlayer}
+        onJoin={join}
+        fundedBalanceCents={balance}
+        fundedBoosts={me.boostsRemaining}
+        joined={me.joined}
+      />
+
       <AccountSheet
         open={accountOpen}
         onClose={() => setAccountOpen(false)}
         displayName={me.displayName}
-        renamesLeft={me.renamesLeft}
         boostsRemaining={me.boostsRemaining}
         onRename={rename}
         rules={rules}

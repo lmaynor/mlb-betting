@@ -134,8 +134,8 @@ def test_valid_slips_pass():
 def test_structure_rules():
     assert code(S("straight", [L(1), L(2)])) == "LEG_COUNT"
     assert code(S("parlay", [L(1)])) == "LEG_COUNT"
-    assert code(S("parlay", [L(i) for i in range(1, 10)]), games={i: GameInfo(KICK, "scheduled") for i in range(1, 10)}) == "LEG_COUNT"
-    assert code(S("parlay", [L(1), L(1, market="total", side="over", line=40.5)])) == "DUP_GAME"
+    assert code(S("parlay", [L(i) for i in range(1, 12)]), games={i: GameInfo(KICK, "scheduled") for i in range(1, 12)}) == "LEG_COUNT"
+    assert code(S("teaser", [L(1, pts=6.0), L(1, market="total", side="over", line=40.5, pts=6.0)])) == "DUP_GAME"
     assert code(S("teaser", [L(1, pts=6.0), L(2, market="ml", side="home", line=None, price=-150, pts=6.0)])) == "TEASER_MARKET"
     assert code(S("teaser", [L(1, pts=5.0), L(2, pts=5.0)])) == "TEASER_POINTS"          # 5 points is a basketball table
     assert code(S("teaser", [L(1, pts=6.0), L(2, pts=6.5)])) == "TEASER_POINTS"          # mixed points
@@ -263,7 +263,7 @@ def test_round_robin_limits():
 
 def test_round_robin_goes_up_to_eleven_picks_even_past_the_parlay_cap():
     G11 = {i: GameInfo(KICK, "scheduled") for i in range(1, 12)}
-    assert RULES.parlay_max_legs == 8 and RULES.round_robin_max_picks == 11
+    assert RULES.parlay_max_legs == 10 and RULES.round_robin_max_picks == 11
     assert len(rr(11, (2,), unit=500, games=G11)) == 55                # by 2s of 11 picks, $5 each = $275 total
     assert len(rr(11, (11,), unit=5_000, games=G11)) == 1              # a by-11 is one 11-leg parlay (over the 8-leg parlay cap on purpose)
     assert len(rr(11, (9, 10, 11), unit=500, games=G11)) == 55 + 11 + 1

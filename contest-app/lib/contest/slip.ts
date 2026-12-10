@@ -3,7 +3,7 @@
  * and refuse. The server re-validates everything; this only keeps the UI honest and fast.
  */
 import { americanToDecimal, boostedPayoutCents, parlayDecimal, payoutCents } from './odds'
-import { sgpPairOk, sgpPrice } from './sgp'
+import { sgpPairOk, sgpPrice, ticketPrice } from './sgp'
 import type { BetKind, BoardGame, ContestRules, Market, Pick, Side } from './types'
 
 export function makePick(game: BoardGame, market: Market, side: Side): Pick | null {
@@ -16,6 +16,16 @@ export function makePick(game: BoardGame, market: Market, side: Side): Pick | nu
 }
 
 export const samePick = (a: Pick, b: Pick) => a.gameId === b.gameId && a.market === b.market && a.side === b.side
+
+/** True when 2+ selected picks belong to the same game (used to gate SGP visibility in the slip). */
+export function hasSameGameLegs(picks: readonly Pick[]): boolean {
+  const seen = new Set<number>()
+  for (const p of picks) {
+    if (seen.has(p.gameId)) return true
+    seen.add(p.gameId)
+  }
+  return false
+}
 
 /** The line a teaser grades on: moved `points` in the bettor's favour. */
 export function teasedLine(p: Pick, points: number): number | null {
@@ -53,7 +63,20 @@ export const previewStraight = (p: Pick, stake: number, boostBp = 0): Preview =>
   const payout = payoutCents(stake, americanToDecimal(p.price))
   return mk(stake, boostBp > 0 ? boostedPayoutCents(payout, stake, boostBp) : payout)
 }
-export const previewParlay = (picks: readonly Pick[], stake: number, boostBp = 0): Preview => {
+export const previewParlay = (
+  picks: readonly Pick[],
+  stake: number,
+  boostBp = 0,
+  gamesById?: ReadonlyMap<number, BoardGame> | Record<number, BoardGame>,
+  rules?: ContestRules,
+): Preview | null => {
+  if (hasSameGameLegs(picks)) {
+    if (!gamesById || !rules) return null
+    const tp = ticketPrice(picks, gamesById, rules)
+    if (tp == null) return null
+    const payout = payoutCents(stake, americanToDecimal(tp))
+    return mk(stake, boostBp > 0 ? boostedPayoutCents(payout, stake, boostBp) : payout)
+  }
   const payout = payoutCents(stake, parlayDecimal(picks.map(p => p.price)))
   return mk(stake, boostBp > 0 ? boostedPayoutCents(payout, stake, boostBp) : payout)
 }
@@ -94,15 +117,28 @@ export interface Closed { closed: boolean; reason: string }
 /** Betting closes `closeBufferMin` before kickoff and never opens on a started game. `now` is the server render time, ticked on the client. */
 export function gameClosed(g: BoardGame, now: number, rules: ContestRules): Closed {
   if (rules.halftimeEnabled && g.halftime?.open && g.status !== 'final' && g.status !== 'void') return { closed: false, reason: '' }       // the break: straights only (slipIssue)
-  if (g.status !== 'scheduled') return { closed: true, reason: g.status === 'live' ? 'In play' : g.status === 'void' ? 'Postponed' : 'Final' }
+  if (g.status === 'live') {
+    if (rules.liveEnabled && g.state && !g.state.closed) return { closed: false, reason: '' }
+    if (rules.liveEnabled && g.state?.closed) return { closed: true, reason: 'Closed late' }
+    return { closed: true, reason: 'In play' }
+  }
+  if (g.status !== 'scheduled') return { closed: true, reason: g.status === 'void' ? 'Postponed' : 'Final' }
   if (now >= Date.parse(g.commence) - rules.closeBufferMin * 60_000) return { closed: true, reason: 'Betting closed' }
   return { closed: false, reason: '' }
 }
 
 /** First reason this slip cannot be placed, or null. `stake` is cents (per bet; per parlay for a round robin). Mirrors validate_slip. */
-export function slipIssue(s: SlipState, stake: number, balance: number, rules: ContestRules, game?: BoardGame, halftimeGames: ReadonlySet<number> = new Set()): string | null {
+export function slipIssue(
+  s: SlipState,
+  stake: number,
+  balance: number,
+  rules: ContestRules,
+  gamesById?: ReadonlyMap<number, BoardGame> | Record<number, BoardGame>,
+  halftimeGames: ReadonlySet<number> = new Set(),
+): string | null {
   const n = s.picks.length
   const games = new Set(s.picks.map(p => p.gameId))
+  const getGame = (id: number) => (gamesById instanceof Map ? gamesById.get(id) : (gamesById as Record<number, BoardGame> | undefined)?.[id])
   if (n === 0) return 'Add a pick'
   const usd = (c: number) => `$${(c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
   const perBet = (risk: number, min = rules.minStakeCents, parlays = 1): string | null => {
@@ -116,23 +152,35 @@ export function slipIssue(s: SlipState, stake: number, balance: number, rules: C
   const atTheBreak = s.picks.filter(p => halftimeGames.has(p.gameId))
   if (atTheBreak.length > 0) {
     if (s.kind !== 'straight') return 'Halftime bets are straights only'
-    if (stake > rules.minStakeCents && stake * 10_000 > balance * rules.halftimeMaxStakeBp) return `A halftime bet is at most ${rules.halftimeMaxStakeBp / 100}% of your bankroll`
+    if (stake > rules.minStakeCents && stake * 10_000 > balance * rules.halftimeMaxStakeBp) return `Halftime max is ${rules.halftimeMaxStakeBp / 100}% of your bankroll`
   }
+  const hasLive = s.picks.some(p => getGame(p.gameId)?.status === 'live')
+  if (hasLive && (s.kind === 'teaser' || s.kind === 'sgp')) return 'In-play bets are straights and parlays'
   if (s.kind === 'straight') return perBet(stake * n)
   if (s.kind === 'sgp') {
     if (!rules.sgpEnabled) return 'Same-game parlays are off'
     if (games.size !== 1) return 'Both legs must be on one game'
-    if (n < 2) return 'Add the total, or a spread or moneyline, from the same game'
+    if (n < 2) return 'Add a spread, moneyline, or total from the same game'
     if (!sgpPairOk(s.picks)) return 'Pair a spread or moneyline with the total'
-    if (sgpPrice(s.picks, game, rules) == null) return 'This pair cannot be priced right now'
+    if (sgpPrice(s.picks, getGame(s.picks[0]?.gameId), rules) == null) return 'This pair cannot be priced right now'
     return perBet(stake)
   }
-  if (games.size !== n) return 'One leg per game: remove the duplicate game'
   if (s.kind === 'parlay') {
     if (n < rules.parlayMinLegs) return `Parlays need ${rules.parlayMinLegs}+ legs`
     if (n > rules.parlayMaxLegs) return `Parlays allow at most ${rules.parlayMaxLegs} legs`
+    const byGame = new Map<number, Set<Market>>()
+    for (const p of s.picks) {
+      const ms = byGame.get(p.gameId) ?? new Set<Market>()
+      if (ms.has(p.market)) return 'One pick per market in a game'
+      ms.add(p.market)
+      byGame.set(p.gameId, ms)
+    }
+    if (hasSameGameLegs(s.picks)) {
+      if (!gamesById || ticketPrice(s.picks, gamesById, rules) == null) return 'This combination cannot be priced right now'
+    }
     return perBet(stake)
   }
+  if (games.size !== n) return 'One leg per game'
   if (s.kind === 'teaser') {
     if (n < rules.teaserMinLegs) return `Teasers need ${rules.teaserMinLegs}+ legs`
     if (n > rules.teaserMaxLegs) return `Teasers allow at most ${rules.teaserMaxLegs} legs`
@@ -142,11 +190,11 @@ export function slipIssue(s: SlipState, stake: number, balance: number, rules: C
   }
   if (n < rules.roundRobinMinPicks) return `Round robins need ${rules.roundRobinMinPicks}+ picks`
   if (n > rules.roundRobinMaxPicks) return `Round robins allow at most ${rules.roundRobinMaxPicks} picks`
-  if (s.robinSizes.length === 0) return 'Choose a size (by 2s, by 3s ...)'
-  if (s.robinSizes.some(k => k < 2 || k > Math.min(n, rules.roundRobinMaxPicks))) return 'Pick sizes the number of picks allows'
+  if (s.robinSizes.length === 0) return 'Choose a parlay size'
+  if (s.robinSizes.some(k => k < 2 || k > Math.min(n, rules.roundRobinMaxPicks))) return 'Pick sizes that fit your pick count'
   const count = robinCount(n, s.robinSizes)
   if (count > rules.roundRobinMaxParlays) return `${count} parlays is over the limit of ${rules.roundRobinMaxParlays}`
   if (stake < rules.roundRobinMinUnitCents) return perBet(stake * count, rules.roundRobinMinUnitCents, count)       // the per-parlay minimum is the more specific message
-  if (stake * count < rules.minStakeCents) return `A round robin risks at least ${usd(rules.minStakeCents)} in all`
+  if (stake * count < rules.minStakeCents) return `Round robin total risk must be at least ${usd(rules.minStakeCents)}`
   return perBet(stake * count, rules.roundRobinMinUnitCents, count)
 }

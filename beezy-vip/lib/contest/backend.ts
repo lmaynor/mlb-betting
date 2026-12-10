@@ -41,8 +41,11 @@ export interface BridgeProfile { suggestedName: string; emailVerified: boolean; 
  * Mint a one-time bridge code for a Clerk user this server has already verified. The user id travels in the body of this one
  * call (not the X-Contest-User header): the backend trusts it only because the site API key authorizes the caller.
  */
-export const mintBridgeCode = (userId: string, profile: BridgeProfile) =>
-  call<{ code: string; expiresIn: number }>('/api/contest/bridge/mint', '', { method: 'POST', body: { userId, ...profile } })
+export const mintBridgeCode = (userId: string, profile: BridgeProfile, nonceHash?: string) =>
+  call<{ code: string; expiresIn: number }>('/api/contest/bridge/mint', '', {
+    method: 'POST',
+    body: { userId, ...profile, ...(nonceHash ? { nonceHash } : {}) },
+  })
 
 /** Pre-auth invite check for the gated sign-up page. Read-only: validates without consuming a use. */
 export const checkInviteCode = (slug: string, code: string) =>

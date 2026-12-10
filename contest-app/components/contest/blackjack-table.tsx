@@ -58,7 +58,7 @@ export function BlackjackTable({ balanceCents, bankrollCents, thresholdCents, mi
     const r = creditedAfterCap(h, bankrollBefore, thresholdCents)
     if (r.credited > 0) onMoney(r.credited)
     const base = RESULT[h.outcome!]
-    setNote(r.capped ? `${base} Winnings stop at a ${fmtMoney(thresholdCents, { whole: true })} bankroll, so ${fmtMoney(r.credited)} of ${fmtMoney(r.payout)} was paid.` : r.payout > 0 ? `${base} ${fmtMoney(r.payout)} returned.` : base)
+    setNote(r.capped ? `${base} Winnings cap at ${fmtMoney(thresholdCents, { whole: true })}, so ${fmtMoney(r.credited)} of ${fmtMoney(r.payout)} was paid.` : r.payout > 0 ? `${base} ${fmtMoney(r.payout)} returned.` : base)
   }
   const start = () => {
     if (stake == null || stakeIssue) return
@@ -72,7 +72,7 @@ export function BlackjackTable({ balanceCents, bankrollCents, thresholdCents, mi
   const act = (kind: 'hit' | 'stand' | 'double') => {
     if (!hand || hand.done) return
     if (kind === 'double') {
-      if (!canDouble(hand) || balanceCents < hand.stake) { setNote('You cannot double that.'); return }
+      if (!canDouble(hand) || balanceCents < hand.stake) { setNote("Can't double this hand."); return }
       onMoney(-hand.stake)
     }
     const next: Hand = { ...hand, deck: [...hand.deck], player: [...hand.player], dealer: [...hand.dealer] }
@@ -84,7 +84,7 @@ export function BlackjackTable({ balanceCents, bankrollCents, thresholdCents, mi
   return (
     <section aria-label="Blackjack table" style={PANEL}>
       <h2 style={{ fontSize: 16, fontWeight: 600, margin: '0 0 2px' }}>Blackjack</h2>
-      <p style={{ fontSize: 12, color: '#7d8596', margin: '0 0 14px' }}>A seat opens when your bankroll drops under {fmtMoney(thresholdCents, { whole: true })}. Play money. Winnings stop at {fmtMoney(thresholdCents, { whole: true })}.</p>
+      <p style={{ fontSize: 12, color: '#7d8596', margin: '0 0 14px' }}>Opens when your bankroll drops under {fmtMoney(thresholdCents, { whole: true })}. Play money only. Winnings cap at {fmtMoney(thresholdCents, { whole: true })}.</p>
 
       {view && <><Row label="Dealer" total={view.dealer.includes('??') ? view.dealerTotal : view.dealerTotal} cards={view.dealer} /><Row label={`You${view.doubled ? ' (doubled)' : ''}`} total={view.playerTotal} cards={view.player} /></>}
       {!view && <p style={{ fontSize: 13, color: '#9ca3af', margin: '0 0 14px' }}>Place a wager to be dealt in.</p>}
@@ -97,7 +97,7 @@ export function BlackjackTable({ balanceCents, bankrollCents, thresholdCents, mi
             style={{ flex: 1, minHeight: 44, fontSize: 13, fontWeight: 600, opacity: hand && canDouble(hand) && balanceCents >= hand.stake ? 1 : 0.45 }}>Double</button>
         </div>
       ) : closed ? (
-        <p role="status" style={{ fontSize: 13, color: '#9ca3af', margin: 0 }}>The table is closed. You are back at {fmtMoney(thresholdCents, { whole: true })}.</p>
+        <p role="status" style={{ fontSize: 13, color: '#9ca3af', margin: 0 }}>Table closed. You&apos;re back at {fmtMoney(thresholdCents, { whole: true })}.</p>
       ) : (
         <div>
           <label htmlFor="bj-wager" style={{ fontSize: 12, color: '#7d8596', display: 'block', marginBottom: 6 }}>Wager</label>

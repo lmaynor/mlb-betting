@@ -11,11 +11,6 @@ const isProtectedRoute = createRouteMatcher([
   '/api/admin(.*)',
 ])
 
-const isAuthRoute = createRouteMatcher([
-  '/login(.*)',
-  '/signup(.*)',
-])
-
 // Geo-blocking: read BLOCKED_STATES env var (comma-separated 2-letter US state codes, e.g. "NY,WA").
 // Reads the x-vercel-ip-country-region header injected by Vercel's edge network.
 // Default is empty string -- blocks nothing until you configure it post legal review.
@@ -215,19 +210,13 @@ export default AUTH_DISABLED
       const geo = geoRedirect(req)
       if (geo) return geo
 
-      // userId is used ONLY by the two branches below (signed-in users off the auth pages, anonymous users
-      // off the member routes). Resolving the session on every other matched request -- every public picks
-      // page and API proxy hit -- was pure per-request cost, so it now happens only on those routes.
-      if (isAuthRoute(req) || isProtectedRoute(req)) {
+      // Auth route branching (/login, /signup, /auth/entry) is owned by the route handlers themselves.
+      // Only protected member routes resolve the Clerk session here.
+      if (isProtectedRoute(req)) {
         const { userId } = await auth()
 
-        // Redirect authenticated users away from auth pages
-        if (isAuthRoute(req) && userId) {
-          return NextResponse.redirect(new URL('/dashboard', req.url))
-        }
-
         // Protect dashboard and member routes
-        if (isProtectedRoute(req) && !userId) {
+        if (!userId) {
           return NextResponse.redirect(new URL('/login', req.url))
         }
       }

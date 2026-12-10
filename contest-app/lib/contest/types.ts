@@ -37,6 +37,12 @@ export interface GameState {
   /** Football only, e.g. "2nd & 7 at LSU 35". */
   downDistance?: string | null
   redZone?: boolean
+  period?: number | null
+  clock?: string | null
+  down?: number | null
+  distance?: number | null
+  fieldPos?: string | null
+  closed?: boolean
 }
 
 export interface BoardGame {
@@ -90,12 +96,15 @@ export interface ContestRules {
   /** The halftime window: straights on a started game at the break, at most `halftimeMaxStakeBp` of the balance. OFF by default. */
   halftimeEnabled: boolean
   halftimeMaxStakeBp: number
+  liveEnabled: boolean
+  liveCloseClockS: number
   altLinesEnabled: boolean
   /** Same-game parlays: a spread or moneyline with the total, priced with a correlation (lib/contest/sgp.ts). UNVALIDATED. */
   sgpEnabled: boolean
   sgpMarginBp: number
   sgpRhoBp: number
   sgpRhoMlBp: number
+  sgpRhoCurve: boolean
   altMarginBp: number
   altMaxPoints: number
   /** Football spread: how many times likelier a final margin of exactly k is than a normal curve says. */
@@ -123,7 +132,7 @@ export interface PlacedBet {
   ticketPrice?: number | null
   boosted?: boolean
   boostBp?: number
-  legs: { gameId: number; market: Market; side: Side; line: number | null; price: number; result: 'win' | 'loss' | 'push' | 'void' | null }[]
+  legs: { gameId: number; market: Market; side: Side; line: number | null; price: number; result: 'won' | 'lost' | 'win' | 'loss' | 'push' | 'void' | null }[]
 }
 
 /** What the player sees right after placing: one slip, however many bets it expanded into (a round robin is several parlays). */
@@ -165,7 +174,6 @@ export interface LeaderRow {
 export interface MeState {
   joined: boolean
   displayName: string
-  renamesLeft: number
   suggestedName: string
   boostsRemaining: number
 }

@@ -33,12 +33,12 @@ class Settlement:
 
 
 def settle_bet(kind: str, stake_cents: int, graded: Sequence[tuple[Leg, str | None]], rules: ContestRules,
-               ticket_price: int | None = None, boost_bp: int = 0) -> Settlement | None:
+               ticket_price: int | None = None, boost_bp: int = 0, group_model=None) -> Settlement | None:
     """Settle a bet from its legs' results, or None when it cannot be decided yet.
 
     * any loss loses the whole parlay / teaser at once, even while other legs are still open
-    * pushed / voided legs drop out: a parlay is repriced on the winners, a teaser on the table price for the remaining count, a
-      same-game parlay on the surviving leg's own price
+    * pushed / voided legs drop out: a parlay is repriced on the winners (grouped parlays reprice from the stored group model),
+      a teaser on the table price for the remaining count, a same-game parlay on the surviving leg's own price
     * nothing left to win (every leg pushed / voided, or a teaser down to one winner) refunds the stake
     """
     results = [r for _, r in graded]
@@ -54,6 +54,15 @@ def settle_bet(kind: str, stake_cents: int, graded: Sequence[tuple[Leg, str | No
         return Settlement("void" if results[0] == "void" else "push", stake_cents)
     floor = 2 if kind == "teaser" else 1
     if len(wins) >= floor:
-        payout = payout_cents(stake_cents, win_decimal(kind, wins, rules, ticket_price))
+        if kind == "parlay":
+            if ticket_price is not None and len(wins) == len(graded):
+                dec = win_decimal("parlay", wins, rules, ticket_price=ticket_price)
+            elif group_model:
+                dec = win_decimal("parlay", wins, rules, group_model=group_model)
+            else:
+                dec = win_decimal("parlay", wins, rules)
+        else:
+            dec = win_decimal(kind, wins, rules, ticket_price)
+        payout = payout_cents(stake_cents, dec)
         return Settlement("won", boosted_payout_cents(payout, stake_cents, boost_bp))
     return Settlement("void" if all(r == "void" for r in results) else "push", stake_cents)

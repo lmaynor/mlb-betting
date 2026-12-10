@@ -17,6 +17,7 @@ import { BottomNav } from '@/components/layout/bottom-nav'
 import { SectionTabs } from '@/components/layout/section-tabs'
 import { AnonTrafficBeacon } from '@/components/anon-traffic-beacon'
 import { Suspense } from 'react'
+import { cookies } from 'next/headers'
 import { jsonLdString, ORGANIZATION_LD, WEBSITE_LD } from '@/lib/seo'
 
 export const viewport = {
@@ -28,8 +29,8 @@ export const viewport = {
 
 export const metadata: Metadata = {
   title: {
-    default:  'beezy.fyi \u2014 Quantitative Sports Analytics',
-    template: '%s \u2014 beezy.fyi',
+    default:  'beezy.fyi: Quantitative Sports Analytics',
+    template: '%s | beezy.fyi',
   },
   description:
     'Quantitative models, prop research and a live +EV terminal across MLB, NFL, NHL and NBA. Paper-tracked, every result public.',
@@ -37,7 +38,7 @@ export const metadata: Metadata = {
   // iOS Safari turns "1-800-GAMBLER" in the footer into a tel link before React hydrates, which fails hydration on every iPhone page.
   formatDetection: { telephone: false },
   openGraph: {
-    images: [{ url: '/brand/og-card.jpg?v=2', width: 2000, height: 1056, alt: 'beezy.fyi — Smarter tools. Bigger plays.' }],
+    images: [{ url: '/brand/og-card.jpg?v=2', width: 2000, height: 1056, alt: 'beezy.fyi: Smarter tools. Bigger plays.' }],
     siteName: 'beezy.fyi',
     type:     'website',
   },
@@ -45,7 +46,7 @@ export const metadata: Metadata = {
     card:    'summary_large_image',
     site:    '@beezy_fyi',
     creator: '@beezy_fyi',
-    images:  [{ url: '/brand/og-card.jpg?v=2', alt: 'beezy.fyi — Smarter tools. Bigger plays.' }],
+    images:  [{ url: '/brand/og-card.jpg?v=2', alt: 'beezy.fyi: Smarter tools. Bigger plays.' }],
   },
   appleWebApp: {
     capable: true,
@@ -54,7 +55,10 @@ export const metadata: Metadata = {
   },
 }
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const clientUat = AUTH_DISABLED ? undefined : (await cookies()).get('__client_uat')?.value
+  const likelySignedIn = Boolean(clientUat && clientUat !== '0')
+
   const shell = (
     <html lang="en" className={`dark ${uiSans.variable} ${displaySans.variable} ${plexMono.variable}`}>
       <body>
@@ -63,12 +67,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {/* Pinned chrome is exactly two rows (lib/ia.ts chrome budget): the product bar, then the section tab strip.
               The LiveTicker is not chrome: it renders as a non-sticky strip inside Home and Scanner page bodies. */}
           <div className="site-chrome">
-            <Nav authDisabled={AUTH_DISABLED} />
+            <Nav authDisabled={AUTH_DISABLED} likelySignedIn={likelySignedIn} />
             <Suspense fallback={null}><SectionTabs /></Suspense>
           </div>
           <TickerSlot><LiveTicker /></TickerSlot>
           <main>{children}</main>
-          <Footer />
+          <Footer authDisabled={AUTH_DISABLED} likelySignedIn={likelySignedIn} />
           <BottomNav />
           <AnonTrafficBeacon />
         </div>

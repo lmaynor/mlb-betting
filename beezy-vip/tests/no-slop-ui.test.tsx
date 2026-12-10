@@ -86,9 +86,12 @@ describe('design-system debt guards', () => {
 
   it('the home hero is a solid surface: no gradient, no radius-xl, no paper-mode eyebrow', () => {
     const hero = read('components/landing/hero.tsx')
+    const heroCtas = read('components/landing/hero-ctas.tsx')
     expect(hero).not.toMatch(/linear-gradient|radius-xl/)
     expect(hero).toMatch(/SURFACE_CARD|bg-background-primary-default/)
-    expect(hero).toMatch(/Verified public ledger &middot; 1\/4 Kelly sizing/)
+    expect(heroCtas).toMatch(/Create account/)
+    expect(heroCtas).toMatch(/Today&apos;s picks/)
+    expect(hero).toMatch(/Everything on the site is free right now/)
     expect(read('app/page.tsx')).not.toMatch(/linear-gradient|radius-xl/)
     // the legal disclosure stays in the footer, as one muted paragraph (no PAPER MODE callout box)
     const footer = read('components/layout/footer.tsx')

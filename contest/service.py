@@ -12,6 +12,7 @@ Two rules this file exists to keep:
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -19,9 +20,8 @@ import sqlalchemy.exc as sa_exc
 
 from contest import bridge as bridge_mod, halftime, store
 from contest.cashout import CashoutRefused
-from contest.names import MAX_RENAMES
 from contest.rules import ContestRules
-from contest.slips import Leg, Slip, SlipError, win_decimal
+from contest.slips import Leg, Slip, SlipError, live_closed, win_decimal
 from contest.odds import boosted_payout_cents, payout_cents
 
 
@@ -74,9 +74,10 @@ def rules_json(r: ContestRules) -> dict:
         "cashoutEnabled": r.cashout_enabled, "cashoutMarginBp": r.cashout_margin_bp,
         "cashoutSigma": {"spread": r.cashout_sigma("spread"), "total": r.cashout_sigma("total")},
         "halftimeEnabled": r.halftime_enabled, "halftimeMaxStakeBp": r.halftime_max_stake_bp,
+        "liveEnabled": r.live_enabled, "liveCloseClockS": r.live_close_clock_s,
         "altLinesEnabled": r.alt_lines_enabled, "altMarginBp": r.alt_margin_bp, "altMaxPoints": r.alt_max_points,
         "keyWeights": {str(k): v for k, v in r.key_weights().items()},
-        "sgpEnabled": r.sgp_enabled, "sgpMarginBp": r.sgp_margin_bp, "sgpRhoBp": round(r.sgp_rho("spread") * 10_000), "sgpRhoMlBp": round(r.sgp_rho("ml") * 10_000),
+        "sgpEnabled": r.sgp_enabled, "sgpMarginBp": r.sgp_margin_bp, "sgpRhoBp": round(r.sgp_rho("spread") * 10_000), "sgpRhoMlBp": round(r.sgp_rho("ml") * 10_000), "sgpRhoCurve": (r.sport == "ncaaf" and r.sgp_rho_bp is None),
         "profitBoostsPerPlayer": r.profit_boosts_per_player, "profitBoostBp": r.profit_boost_bp,
         "teaser": {f"{pts:.1f}": {str(n): a for n, a in row.items()} for pts, row in r.teaser_table().items()},
     }
@@ -91,6 +92,7 @@ def _game_status(g: dict, now: datetime) -> str:
 
 
 def games_json(engine, contest_id: int, now: datetime) -> list[dict]:
+    rules = store.contest_by_slug_id(engine, contest_id)["rules"]
     board = store.load_board(engine, contest_id)
     window = halftime.open_games(engine, contest_id)
     out = []
@@ -114,11 +116,18 @@ def games_json(engine, contest_id: int, now: datetime) -> list[dict]:
             row["halftime"] = {"open": True}
         st = json.loads(g["state_json"]) if g["state_json"] else None
         if st and row["status"] in ("live", "final"):
+            period = st.get("period")
             row["state"] = {"homeScore": st.get("home_score", g["home_score"] or 0), "awayScore": st.get("away_score", g["away_score"] or 0),
                             "detail": st.get("detail") or ("Final" if row["status"] == "final" else "In play"),
                             **({"possession": st["possession"]} if st.get("possession") else {}),
                             **({"downDistance": st["down_distance"]} if st.get("down_distance") else {}),
-                            **({"redZone": True} if st.get("red_zone") else {})}
+                            **({"redZone": True} if st.get("red_zone") else {}),
+                            **({"period": period} if period is not None else {}),
+                            **({"clock": st["display_clock"]} if st.get("display_clock") is not None else {}),
+                            **({"down": st["down"]} if st.get("down") is not None else {}),
+                            **({"distance": st["distance"]} if st.get("distance") is not None else {}),
+                            **({"fieldPos": st["field_pos"]} if st.get("field_pos") else {}),
+                            **({"closed": live_closed(period, st.get("clock_s"), rules)} if row["status"] == "live" else {})}
         elif row["status"] == "final" and g["home_score"] is not None:
             row["state"] = {"homeScore": g["home_score"], "awayScore": g["away_score"], "detail": "Final"}
         out.append(row)
@@ -155,7 +164,6 @@ def feed(engine, slug: str, user_id: str, now: datetime, suggested_name: str = "
     return {
         "name": c["name"], "sample": False, "rules": rules_json(rules), "nowIso": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "me": {"joined": entry is not None, "displayName": entry["display_name"] if entry else "", "suggestedName": suggested_name,
-               "renamesLeft": max(0, MAX_RENAMES - entry["name_changes"]) if entry else MAX_RENAMES,
                "boostsRemaining": entry["boosts_remaining"] if entry else rules.profit_boosts_per_player},
         "balanceCents": entry["balance_cents"] if entry else 0,
         "history": store.bankroll_history(engine, cid, user_id),
@@ -208,6 +216,7 @@ def invite_check(engine, slug: str, code: str) -> dict:
 # ------------------------------------------------------------------------------------------------------------ bridge
 
 _BRIDGE_ROLES = {"participant", "admin"}
+_NONCE_HASH_RE = re.compile(r"[0-9a-f]{64}")
 
 
 def _bridge_profile(body: dict) -> dict:
@@ -238,7 +247,11 @@ def bridge_mint(engine, body: dict, now: datetime) -> dict:
     user_id = str(body.get("userId") or "").strip()
     if not user_id:
         raise RequestError(400, "BAD_REQUEST", "userId is required")
-    code = bridge_mod.mint_code(engine, user_id, _bridge_profile(body), now)
+    nonce_hash = body.get("nonceHash")
+    if nonce_hash is not None:
+        if not isinstance(nonce_hash, str) or not _NONCE_HASH_RE.fullmatch(nonce_hash):
+            raise RequestError(400, "BAD_REQUEST", "nonceHash must be a 64-char lowercase hex string")
+    code = bridge_mod.mint_code(engine, user_id, _bridge_profile(body), now, nonce_hash=nonce_hash)
     return {"code": code, "expiresIn": bridge_mod.CODE_TTL_SECONDS}
 
 
@@ -247,7 +260,10 @@ def bridge_exchange(engine, body: dict, now: datetime) -> dict:
     code = str(body.get("code") or "").strip()
     if not code:
         raise RequestError(400, "BAD_REQUEST", "code is required")
-    got = bridge_mod.exchange_code(engine, code, now)
+    nonce = body.get("nonce")
+    if nonce is not None and not isinstance(nonce, str):
+        raise RequestError(400, "BAD_REQUEST", "nonce must be a string")
+    got = bridge_mod.exchange_code(engine, code, now, nonce=nonce)
     if got is None:
         raise RequestError(401, "BRIDGE_CODE_INVALID", "that sign-in link has expired; start again from beezy.fyi")
     token, user_id, profile = got
@@ -271,7 +287,15 @@ def bridge_revoke(engine, body: dict, now: datetime) -> dict:
     token = str(body.get("token") or "").strip()
     if not token:
         raise RequestError(400, "BAD_REQUEST", "token is required")
-    return {"revoked": bridge_mod.revoke_session(engine, token)}
+    return {"revoked": bridge_mod.revoke_session(engine, token, now)}
+
+
+def bridge_revoke_user(engine, body: dict, now: datetime) -> dict:
+    """Revoke all active bridge sessions for a user."""
+    user_id = str(body.get("userId") or "").strip()
+    if not user_id:
+        raise RequestError(400, "BAD_REQUEST", "userId is required")
+    return {"revoked": bridge_mod.revoke_user_sessions(engine, user_id, now)}
 
 
 # ------------------------------------------------------------------------------------------------------------ actions
@@ -354,7 +378,7 @@ def admin_state(engine, slug: str) -> dict:
 
 
 def admin_action(engine, slug: str, actor: str, op: str, body: dict, now: datetime) -> dict:
-    """An organiser action. `op`: rename | adjust | void-game | settle-game | invite | status. Each is logged with who did it."""
+    """An organiser action. `op`: rename | adjust | void-game | settle-game | invite | status | remove-entry. Each is logged with who did it."""
     c = contest_or_404(engine, slug)
     cid = c["id"]
     try:
@@ -383,6 +407,9 @@ def admin_action(engine, slug: str, actor: str, op: str, body: dict, now: dateti
         elif op == "status":
             _wrap(store.set_status, engine, cid, str(body["status"]))
             detail = {"status": str(body["status"])}
+        elif op == "remove-entry":
+            res = _wrap(store.remove_entry, engine, cid, int(body["entryId"]), str(body.get("inviteCode") or ""), now)
+            detail = {"entry": res["entry_id"], "user": res["user_id"], "name": res["display_name"], "invite_restored": res["invite_restored"]}
         else:
             raise RequestError(404, "NO_ROUTE", f"no organiser action {op!r}")
     except (KeyError, TypeError, ValueError) as e:

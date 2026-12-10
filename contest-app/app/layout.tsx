@@ -16,8 +16,8 @@ export const viewport = {
 
 export const metadata: Metadata = {
   title: {
-    default: 'Bankroll Challenge — contest.beezy.fyi',
-    template: '%s — contest.beezy.fyi',
+    default: 'Bankroll Challenge | contest.beezy.fyi',
+    template: '%s | contest.beezy.fyi',
   },
   description: 'A play-money betting contest: straights, parlays, teasers, round robins and same-game parlays, picks hidden until kickoff.',
   robots: { index: false, follow: false },
@@ -27,6 +27,11 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`dark ${uiSans.variable} ${displaySans.variable} ${plexMono.variable}`}>
+      <head>
+        <link rel="preconnect" href="https://beezy.fyi" />
+        <link rel="preconnect" href="https://accounts.beezy.fyi" />
+        <link rel="preconnect" href="https://clerk.beezy.fyi" />
+      </head>
       <body>{children}</body>
     </html>
   )

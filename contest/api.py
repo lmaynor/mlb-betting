@@ -2,7 +2,7 @@
 
     GET  /api/contest/<slug>/feed?name=<suggested>     the page's whole state for the signed-in player
     POST /api/contest/<slug>/place | join | rename | cashout     each returns the fresh feed
-    POST /api/contest/bridge/mint | exchange | validate | revoke  sign-in bridge codes and sessions
+    POST /api/contest/bridge/mint | exchange | validate | revoke | revoke-user  sign-in bridge codes and sessions
     POST /contest-refresh                              scheduler: fetch ESPN, update the board, grade finals (body: {slug, include?})
 
 Auth: the Next server calls these with the site API key (X-API-Key) and the Clerk user id it already verified (X-Contest-User). The
@@ -144,6 +144,16 @@ def register_contest_api(app, get_engine, auth_required, scheduler_auth_required
         if not isinstance(body, dict):
             return jsonify({"error": {"code": "BAD_REQUEST", "message": "a JSON object body is required"}}), 400
         return run(lambda: service.bridge_revoke(engine(), body, datetime.now(timezone.utc)))
+
+    @bp.route("/api/contest/bridge/revoke-user", methods=["POST"])
+    def bridge_revoke_user_route():
+        err = gate()
+        if err:
+            return err
+        body = request.get_json(silent=True)
+        if not isinstance(body, dict):
+            return jsonify({"error": {"code": "BAD_REQUEST", "message": "a JSON object body is required"}}), 400
+        return run(lambda: service.bridge_revoke_user(engine(), body, datetime.now(timezone.utc)))
 
     @bp.route("/api/contest/<slug>/feed", methods=["GET"])
     def feed_route(slug):

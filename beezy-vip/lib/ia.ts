@@ -150,7 +150,9 @@ export const EV_MODES: EvMode[] = [
 /**
  * The route registry (Q6(c)): every page route in app/ is declared here with its stage and stranger question.
  * tests/ia.test.ts walks the app/ tree and fails on any page route missing from this list, or any entry here
- * with no page behind it. API routes (route.ts) are not pages and are out of scope by construction.
+ * with no page behind it. API routes (route.ts) are not pages and are out of scope by construction: that is
+ * why /login, /signup, /signup/contest, /auth/entry, and /auth/handoff have no entries here since OPS-143
+ * turned them into server route handlers that branch to Clerk's hosted Account Portal.
  */
 export interface RouteEntry { path: string; stage: PipelineStage; strangerQuestion: string }
 
@@ -158,6 +160,7 @@ export const ROUTES: RouteEntry[] = [
   { path: '/', stage: 'proof', strangerQuestion: 'Beezy scans every sportsbook and model projection to surface verified betting edges, commits to strict daily plays, and grades every single one in public.' },
   { path: '/about', stage: 'guide', strangerQuestion: 'What is beezy.fyi, and who runs it?' },
   { path: '/analytics', stage: 'record', strangerQuestion: 'Is the record profitable, calibrated, and healthy across books and systems?' },
+  { path: '/auth/recover', stage: 'utility', strangerQuestion: 'Sign-in is finishing: this page reconnects a signed-in account whose short-lived session token went stale, and never shows a form.' },
   { path: '/blocked', stage: 'utility', strangerQuestion: 'Why is this page unavailable in this region?' },
   { path: '/cheat-sheet', stage: 'commitment', strangerQuestion: 'Which official plays cleared every validation and consensus gate today? (Permanent alias of /picks.)' },
   { path: '/compare/oddsjam-alternative', stage: 'guide', strangerQuestion: 'How does beezy compare with OddsJam?' },
@@ -179,7 +182,6 @@ export const ROUTES: RouteEntry[] = [
   { path: '/legal/refunds', stage: 'utility', strangerQuestion: 'What is the refund policy?' },
   { path: '/legal/responsible-gambling', stage: 'utility', strangerQuestion: 'What responsible gambling resources exist?' },
   { path: '/legal/terms', stage: 'utility', strangerQuestion: 'What are the terms of service?' },
-  { path: '/login', stage: 'utility', strangerQuestion: 'How do I sign in?' },
   { path: '/models', stage: 'record', strangerQuestion: 'How do the models work, and is their accuracy validated?' },
   { path: '/models/[slug]', stage: 'record', strangerQuestion: "What is this sport's model, and how accurate is it?" },
   { path: '/models/[slug]/[system]', stage: 'record', strangerQuestion: "What is this system's method, and how accurate is it?" },
@@ -192,6 +194,5 @@ export const ROUTES: RouteEntry[] = [
   { path: '/picks/history', stage: 'record', strangerQuestion: 'How did past Daily Cards grade?' },
   { path: '/pricing', stage: 'guide', strangerQuestion: 'What does beezy cost, and what does each plan unlock?' },
   { path: '/results', stage: 'record', strangerQuestion: 'What is the settled, graded record of every tracked bet?' },
-  { path: '/signup', stage: 'utility', strangerQuestion: 'How do I create an account?' },
   { path: '/sports/[sport]', stage: 'candidate', strangerQuestion: "What does the model say for this sport's props today? (Redirects to /picks/[sport].)" },
 ]

@@ -15,12 +15,14 @@ export function JoinPanel({
   suggested,
   initialCode = '',
   note,
+  bare = false,
   onJoin,
 }: {
   contestName: string
   suggested: string
   initialCode?: string
   note?: string
+  bare?: boolean
   onJoin: (input: { inviteCode: string; displayName: string }) => Promise<JoinResult> | JoinResult
 }) {
   const [code, setCode] = useState(initialCode.toUpperCase())
@@ -61,9 +63,21 @@ export function JoinPanel({
   }
 
   return (
-    <form onSubmit={submit} aria-label={`Join ${contestName}`} style={{ width: '100%', maxWidth: 420, background: '#11131a', border: '1px solid #1e2230', borderRadius: 8, padding: 18 }}>
-      <h2 style={{ fontSize: 18, fontWeight: 700, margin: '0 0 4px' }}>Join {contestName}</h2>
-      <p style={{ fontSize: 13, color: '#9ca3af', margin: '0 0 14px' }}>Enter your invite code to unlock your starting bankroll. Play money only.</p>
+    <form
+      onSubmit={submit}
+      aria-label={`Join ${contestName}`}
+      style={
+        bare
+          ? { width: '100%' }
+          : { width: '100%', maxWidth: 420, background: '#11131a', border: '1px solid #1e2230', borderRadius: 8, padding: 18 }
+      }
+    >
+      {!bare && (
+        <>
+          <h2 style={{ fontSize: 18, fontWeight: 700, margin: '0 0 4px' }}>Join {contestName}</h2>
+          <p style={{ fontSize: 13, color: '#9ca3af', margin: '0 0 14px' }}>Enter your invite code for your starting bankroll. Play money only.</p>
+        </>
+      )}
 
       <label htmlFor="join-code" style={{ fontSize: 12, color: '#7d8596', display: 'block', marginBottom: 6 }}>Invite code</label>
       <input id="join-code" value={code} onChange={e => { setCode(e.target.value.toUpperCase()); setServerError(null) }} autoComplete="off" autoCapitalize="characters" className="mono" style={FIELD} />
@@ -71,7 +85,7 @@ export function JoinPanel({
       <label htmlFor="join-name" style={{ fontSize: 12, color: '#7d8596', display: 'block', margin: '14px 0 6px' }}>Display name</label>
       <input id="join-name" value={name} onChange={e => { setName(e.target.value); setServerError(null) }} maxLength={NAME_MAX + 10} autoComplete="nickname" aria-describedby="join-name-hint" aria-invalid={!check.ok && name.length > 0} style={FIELD} />
       <p id="join-name-hint" role="status" style={{ fontSize: 12, margin: '6px 0 0', minHeight: 16, color: hint ? '#facc15' : '#7d8596' }}>
-        {hint ?? 'Shown on the leaderboard and next to your bets once their games kick off. You can change it up to 3 times.'}
+        {hint ?? 'Shown on Standings and on your bets after kickoff. You can change it 3 times.'}
       </p>
 
       <button type="submit" disabled={!ready} className="btn-primary" style={{ width: '100%', height: 44, marginTop: 14, fontSize: 14, fontWeight: 600, opacity: ready ? 1 : 0.45, cursor: ready ? 'pointer' : 'not-allowed' }}>
