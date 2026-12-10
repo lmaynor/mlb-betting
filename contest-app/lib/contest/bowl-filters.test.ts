@@ -99,4 +99,49 @@ describe('bowl filters', () => {
     assert.deepEqual(applyBoardFilters(FIXTURES, { query: 'Sun Belt' }).map(g => g.id), [1])
     assert.deepEqual(applyBoardFilters(FIXTURES, { query: 'Group of 6' }).map(g => g.id), [1, 2])
   })
+
+  it('deduplicates ET days across Dec 31 -> Jan 1 boundary with well-formed labels', () => {
+    const dec31Late = makeGame(
+      5,
+      'Alamo Bowl',
+      '2027-01-01T01:00:00Z', // 8:00 PM ET on Thu Dec 31
+      { abbr: 'TEX', name: 'Texas', conferenceShort: 'SEC' },
+      { abbr: 'ORE', name: 'Oregon', conferenceShort: 'Big Ten' },
+    )
+    const dec31Mid = makeGame(
+      6,
+      'Citrus Bowl',
+      '2026-12-31T18:00:00Z', // 1:00 PM ET on Thu Dec 31
+      { abbr: 'LSU', name: 'LSU', conferenceShort: 'SEC' },
+      { abbr: 'MICH', name: 'Michigan', conferenceShort: 'Big Ten' },
+    )
+    const jan1 = makeGame(
+      7,
+      'Rose Bowl',
+      '2027-01-01T22:00:00Z', // 5:00 PM ET on Fri Jan 1
+      { abbr: 'OSU', name: 'Ohio State', conferenceShort: 'Big Ten', rank: 2 },
+      { abbr: 'ALA', name: 'Alabama', conferenceShort: 'SEC', rank: 4 },
+    )
+    const days = buildEtDays([...FIXTURES, dec31Late, dec31Mid, jan1])
+    assert.deepEqual(
+      days.map(d => d.key),
+      ['2026-12-15', '2026-12-19', '2026-12-28', '2026-12-31', '2027-01-01'],
+    )
+    assert.deepEqual(
+      days.map(d => d.label),
+      ['Tue Dec 15', 'Sat Dec 19', 'Mon Dec 28', 'Thu Dec 31', 'Fri Jan 1'],
+    )
+    const labelShape = /^(Sun|Mon|Tue|Wed|Thu|Fri|Sat) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{1,2}$/
+    for (const d of days) {
+      assert.match(d.label, labelShape)
+    }
+  })
+
+  it('filters by ET day, Top 25 tier, and liveOnly', () => {
+    const liveGame: BoardGame = { ...DEC15_A, id: 8, status: 'live' }
+    const all = [...FIXTURES, liveGame]
+    assert.deepEqual(applyBoardFilters(all, { day: '2026-12-15' }).map(g => g.id), [1, 2, 8])
+    assert.deepEqual(applyBoardFilters(all, { tier: 'top25' }).map(g => g.id), [2, 3])
+    assert.deepEqual(applyBoardFilters(all, { liveOnly: true }).map(g => g.id), [8])
+  })
 })

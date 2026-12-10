@@ -16,7 +16,8 @@
     "test:format": "tsc lib/contest/format.ts lib/contest/odds.ts lib/contest/format.test.ts --outDir .test-build --module commonjs --target es2022 --strict --skipLibCheck && node --test .test-build/format.test.js ; STATUS=$?; rm -rf .test-build; exit $STATUS",
     "test:filters": "tsc lib/contest/bowl-filters.ts lib/contest/search.ts lib/contest/bowl-filters.test.ts --outDir .test-build --module commonjs --target es2022 --strict --skipLibCheck && node --test .test-build/bowl-filters.test.js ; STATUS=$?; rm -rf .test-build; exit $STATUS",
     "test:slip": "tsc lib/contest/slip.ts lib/contest/slip.test.ts --outDir .test-build --module commonjs --target es2022 --strict --skipLibCheck && node --test .test-build/slip.test.js ; STATUS=$?; rm -rf .test-build; exit $STATUS",
-    "test:group": "tsc lib/contest/sgp.ts lib/contest/group.test.ts --outDir .test-build --module commonjs --target es2022 --strict --skipLibCheck && node --test .test-build/group.test.js ; STATUS=$?; rm -rf .test-build; exit $STATUS"
+    "test:group": "tsc lib/contest/sgp.ts lib/contest/group.test.ts --outDir .test-build --module commonjs --target es2022 --strict --skipLibCheck && node --test .test-build/group.test.js ; STATUS=$?; rm -rf .test-build; exit $STATUS",
+    "test:altlines": "tsc lib/contest/margin.ts lib/contest/altlines.test.ts --outDir .test-build --module commonjs --target es2022 --strict --skipLibCheck && node --test .test-build/altlines.test.js ; STATUS=$?; rm -rf .test-build; exit $STATUS"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.3.4",

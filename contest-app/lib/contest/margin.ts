@@ -132,3 +132,23 @@ export function stepLine(g: BoardGame, pick: Pick, dir: 1 | -1, rules: ContestRu
   }
   return null
 }
+
+export interface AltRung {
+  line: number
+  price: number
+  isMain: boolean
+}
+
+/** Enumerate offered 0.5-step rungs from main - 3.0 to main + 3.0 in the picked side's line convention. */
+export function altRungs(g: BoardGame, pick: Pick, rules: ContestRules): AltRung[] {
+  if (!rules.altLinesEnabled || (pick.market !== 'spread' && pick.market !== 'total')) return []
+  const main = mainQuote(g, pick.market, pick.side)
+  if (!main) return []
+  const out: AltRung[] = []
+  for (let k = -6; k <= 6; k++) {
+    const line = main.line + k * STEP
+    const price = altPrice(g, pick.market, pick.side, line, rules)
+    if (price != null) out.push({ line, price, isMain: k === 0 })
+  }
+  return out
+}

@@ -7,7 +7,7 @@
  * - Compact 32px inline AltLine stepper, $-prefixed Stake input, interactive Boost pill switch.
  */
 import { useEffect, useState } from 'react'
-import { stepLine } from '@/lib/contest/margin'
+import { altRungs } from '@/lib/contest/margin'
 import { boostedDecimal, decimalToAmerican, fmtLineSigned, fmtMoney, parlayDecimal, parseDollars } from '@/lib/contest/odds'
 import { sgpPairOk, sgpPrice, ticketPrice } from '@/lib/contest/sgp'
 import {
@@ -38,62 +38,121 @@ function describe(p: Pick, g: BoardGame | undefined, points = 0): { who: string;
   return { who: `${team} to win`, what: g ? `${g.away.abbr} @ ${g.home.abbr}` : '' }
 }
 
-/** Compact inline 32px alt-line stepper for spread/total picks. */
-function AltLine({ pick, game, rules, onLine }: { pick: Pick; game: BoardGame; rules: ContestRules; onLine: (from: Pick, to: Pick) => void }) {
+/** Compact ~30px collapsed pill + expandable horizontal rung rail for spread/total picks. */
+function AltLine({
+  pick,
+  game,
+  rules,
+  expanded,
+  onToggleExpand,
+  onLine,
+}: {
+  pick: Pick
+  game: BoardGame
+  rules: ContestRules
+  expanded: boolean
+  onToggleExpand: () => void
+  onLine: (from: Pick, to: Pick) => void
+}) {
+  const fmtPrice = useFmtPrice()
+  const rungs = altRungs(game, pick, rules)
+  if (rungs.length === 0) return null
+
   const main = makePick(game, pick.market, pick.side)
-  const down = stepLine(game, pick, -1, rules)
-  const up = stepLine(game, pick, 1, rules)
   const isAlt = main != null && main.line !== pick.line
-  const btn: React.CSSProperties = {
-    minWidth: 36,
-    height: 32,
-    fontSize: 15,
-    fontWeight: 600,
-    borderRadius: 6,
-    border: '1px solid #1e2230',
-    background: '#171a24',
-    color: '#f3f4f6',
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    cursor: 'pointer',
-  }
+  const fmtLine = (l: number | null) => (pick.market === 'total' ? `${l}` : fmtLineSigned(l))
   const word = pick.market === 'total' ? 'total' : 'spread'
-  const altText = pick.market === 'total' ? `${pick.line}` : fmtLineSigned(pick.line)
+
   return (
-    <div className="flex items-center gap-2 mt-1.5" style={{ height: 32 }} role="group" aria-label={`Alt line for ${word}`}>
+    <div className="mt-1.5" role="group" aria-label={`Alt line for ${word}`}>
       <button
         type="button"
-        aria-label={`Lower the ${word} to ${down?.line ?? ''}`}
-        disabled={!down}
-        onClick={() => down && onLine(pick, down)}
-        className="mono contest-chip"
-        style={{ ...btn, opacity: down ? 1 : 0.4, cursor: down ? 'pointer' : 'default' }}
+        aria-expanded={expanded}
+        onClick={onToggleExpand}
+        className="mono contest-chip inline-flex items-center justify-between gap-2"
+        style={{
+          height: 30,
+          padding: '0 10px',
+          borderRadius: 6,
+          border: `1px solid ${isAlt ? 'rgba(87, 242, 135, 0.45)' : '#1e2230'}`,
+          background: expanded || isAlt ? '#1b1f2b' : '#171a24',
+          color: isAlt ? '#57f287' : '#9ca3af',
+          fontSize: 11,
+          fontWeight: isAlt ? 600 : 500,
+          cursor: 'pointer',
+        }}
       >
-        &minus;
-      </button>
-      <span className="mono" style={{ fontSize: 11, fontWeight: isAlt ? 600 : 500, color: isAlt ? '#57f287' : '#7d8596', minWidth: 66, textAlign: 'center' }}>
-        {isAlt ? `Alt: ${altText}` : 'Main line'}
-      </span>
-      <button
-        type="button"
-        aria-label={`Raise the ${word} to ${up?.line ?? ''}`}
-        disabled={!up}
-        onClick={() => up && onLine(pick, up)}
-        className="mono contest-chip"
-        style={{ ...btn, opacity: up ? 1 : 0.4, cursor: up ? 'pointer' : 'default' }}
-      >
-        +
-      </button>
-      {isAlt && main && (
-        <button
-          type="button"
-          onClick={() => onLine(pick, main)}
-          className="mono contest-link"
-          style={{ marginLeft: 'auto', fontSize: 11, color: '#9ca3af', height: 32, padding: '0 6px', background: 'transparent', border: 'none', cursor: 'pointer' }}
+        <span>
+          {isAlt
+            ? `Alt Line: ${fmtLine(pick.line)} (${fmtPrice(pick.price)})`
+            : `Line: ${fmtLine(pick.line)} (Main)`}
+        </span>
+        <span
+          aria-hidden="true"
+          style={{
+            fontSize: 13,
+            lineHeight: 1,
+            color: isAlt ? '#57f287' : '#7d8596',
+            transform: expanded ? 'rotate(90deg)' : 'rotate(0deg)',
+            transition: 'transform 150ms ease',
+            display: 'inline-block',
+          }}
         >
-          Main
-        </button>
+          {'\u203a'}
+        </span>
+      </button>
+
+      {expanded && (
+        <div
+          className="flex items-center gap-1.5 overflow-x-auto no-scrollbar mt-1.5"
+          style={{ paddingBottom: 2 }}
+        >
+          {isAlt && main && (
+            <button
+              type="button"
+              onClick={() => onLine(pick, main)}
+              className="mono contest-chip shrink-0"
+              style={{
+                height: 30,
+                padding: '0 9px',
+                borderRadius: 6,
+                border: '1px solid #2e3446',
+                background: '#11131a',
+                color: '#f3f4f6',
+                fontSize: 11,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              Main
+            </button>
+          )}
+          {rungs.map(r => {
+            const active = pick.line === r.line
+            return (
+              <button
+                key={r.line}
+                type="button"
+                aria-pressed={active}
+                onClick={() => onLine(pick, { ...pick, line: r.line, price: r.price })}
+                className="mono contest-chip shrink-0"
+                style={{
+                  height: 30,
+                  padding: '0 9px',
+                  borderRadius: 6,
+                  border: `1px solid ${active ? '#57f287' : '#1e2230'}`,
+                  background: active ? '#1b1f2b' : '#171a24',
+                  color: active ? '#ffffff' : '#9ca3af',
+                  fontSize: 11,
+                  fontWeight: active ? 600 : 500,
+                  cursor: 'pointer',
+                }}
+              >
+                {fmtLine(r.line)} ({fmtPrice(r.price)})
+              </button>
+            )
+          })}
+        </div>
       )}
     </div>
   )
@@ -159,11 +218,23 @@ export function SlipPanel({
   const isSameGamePair = n === 2 && distinctGames === 1
   const isExtraKind = slip.kind === 'teaser' || slip.kind === 'round_robin' || slip.kind === 'sgp'
   const [drawerOpen, setDrawerOpen] = useState(isExtraKind)
+  const [openAltKey, setOpenAltKey] = useState<string | null>(null)
+  const [stakeTouched, setStakeTouched] = useState(false)
+  const defaultStake = balanceCents >= rules.minStakeCents ? toInput(rules.minStakeCents) : ''
+  const gameLegCounts = new Map<number, number>()
+  for (const p of slip.picks) gameLegCounts.set(p.gameId, (gameLegCounts.get(p.gameId) ?? 0) + 1)
 
   useEffect(() => {
     if (isExtraKind) setDrawerOpen(true)
     else if (n < 2) setDrawerOpen(false)
   }, [isExtraKind, n])
+
+  useEffect(() => {
+    if (n === 0) {
+      setOpenAltKey(null)
+      setStakeTouched(false)
+    }
+  }, [n])
 
   const extraKinds = showSgp ? BASE_EXTRA_KINDS : BASE_EXTRA_KINDS.filter(k => k.kind !== 'sgp')
 
@@ -302,7 +373,7 @@ export function SlipPanel({
             {n > 0 && (
               <button
                 type="button"
-                onClick={() => { onClear(); onStakeRaw('') }}
+                onClick={() => { onClear(); onStakeRaw(defaultStake); setStakeTouched(false) }}
                 className="contest-link"
                 style={{ fontSize: 12, fontWeight: 600, color: '#9ca3af', minHeight: 32, padding: '0 4px', background: 'transparent', border: 'none', cursor: 'pointer' }}
               >
@@ -345,11 +416,6 @@ export function SlipPanel({
                 )
               })}
             </div>
-            {n === 1 && (
-              <p style={{ fontSize: 12, color: '#7d8596', margin: '6px 0 0' }}>
-                Tap another game to start a parlay.
-              </p>
-            )}
           </div>
         )}
       </div>
@@ -366,11 +432,19 @@ export function SlipPanel({
               {slip.picks.map(p => {
                 const g = byId.get(p.gameId)
                 const d = describe(p, g, slip.kind === 'teaser' ? slip.teaserPoints : 0)
-                const canAlt = !!g && !g.halftime?.open && rules.altLinesEnabled && slip.kind !== 'teaser' && slip.kind !== 'sgp' && (p.market === 'spread' || p.market === 'total')
-                const moved = movedKeys?.has(`${p.gameId}-${p.market}-${p.side}`) ?? false
+                const legKey = `${p.gameId}-${p.market}-${p.side}`
+                const canAlt =
+                  !!g &&
+                  !g.halftime?.open &&
+                  rules.altLinesEnabled &&
+                  slip.kind !== 'teaser' &&
+                  slip.kind !== 'sgp' &&
+                  (gameLegCounts.get(p.gameId) ?? 0) === 1 &&
+                  (p.market === 'spread' || p.market === 'total')
+                const moved = movedKeys?.has(legKey) ?? false
                 return (
                   <li
-                    key={`${p.gameId}-${p.market}-${p.side}`}
+                    key={legKey}
                     style={{
                       padding: '9px 12px',
                       borderBottom: '1px solid #151822',
@@ -392,7 +466,16 @@ export function SlipPanel({
                         <button type="button" aria-label={`Remove ${d.who}`} onClick={() => onRemove(p)} style={{ fontSize: 16, lineHeight: 1, color: '#7d8596', minWidth: 36, minHeight: 36, background: 'transparent', border: 'none', cursor: 'pointer' }}>&times;</button>
                       </div>
                     </div>
-                    {canAlt && g && <AltLine pick={p} game={g} rules={rules} onLine={onLine} />}
+                    {canAlt && g && (
+                      <AltLine
+                        pick={p}
+                        game={g}
+                        rules={rules}
+                        expanded={openAltKey === legKey}
+                        onToggleExpand={() => setOpenAltKey(prev => (prev === legKey ? null : legKey))}
+                        onLine={onLine}
+                      />
+                    )}
                   </li>
                 )
               })}
@@ -595,7 +678,7 @@ export function SlipPanel({
                   inputMode="decimal"
                   autoComplete="off"
                   value={stakeRaw}
-                  onChange={e => onStakeRaw(e.target.value)}
+                  onChange={e => { setStakeTouched(true); onStakeRaw(e.target.value) }}
                   placeholder="0.00"
                   className="mono"
                   style={{
@@ -626,7 +709,7 @@ export function SlipPanel({
                 {stakeRaw !== '' && (
                   <button
                     type="button"
-                    onClick={() => onStakeRaw('')}
+                    onClick={() => { setStakeTouched(true); onStakeRaw('') }}
                     className="mono contest-chip shrink-0"
                     style={{ fontSize: 12, height: 34, padding: '0 10px', borderRadius: 6, border: '1px solid #1e2230', background: 'transparent', color: '#7d8596', cursor: 'pointer' }}
                   >
@@ -663,24 +746,51 @@ export function SlipPanel({
                       }}
                     >
                       <span>{label}</span>
-                      <span
-                        style={{
-                          padding: '3px 8px',
-                          borderRadius: 999,
-                          fontSize: 11,
-                          fontWeight: 700,
-                          border: `1px solid ${slip.boost ? 'rgba(87, 242, 135, 0.45)' : '#2e3446'}`,
-                          background: slip.boost ? 'rgba(87, 242, 135, 0.16)' : '#11131a',
-                          color: slip.boost ? '#57f287' : '#7d8596',
-                        }}
-                      >
-                        {slip.boost ? `ON \u00b7 +${pct}%` : 'OFF'}
+                      <span className="inline-flex items-center gap-2 shrink-0">
+                        <span
+                          style={{
+                            fontSize: 11,
+                            fontWeight: 700,
+                            color: slip.boost ? '#57f287' : '#7d8596',
+                          }}
+                        >
+                          {slip.boost ? `ON \u00b7 +${pct}%` : 'OFF'}
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          style={{
+                            width: 34,
+                            height: 20,
+                            borderRadius: 999,
+                            padding: 2,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: slip.boost ? 'flex-end' : 'flex-start',
+                            background: slip.boost ? 'rgba(87, 242, 135, 0.22)' : '#11131a',
+                            border: `1px solid ${slip.boost ? '#57f287' : '#2e3446'}`,
+                            transition: 'background-color 120ms ease, border-color 120ms ease',
+                          }}
+                        >
+                          <span
+                            style={{
+                              width: 14,
+                              height: 14,
+                              borderRadius: 999,
+                              background: slip.boost ? '#57f287' : '#7d8596',
+                            }}
+                          />
+                        </span>
                       </span>
                     </button>
                   </div>
                 )
               })()}
             </div>
+            {n === 1 && (
+              <p style={{ fontSize: 12, color: '#7d8596', margin: 0, padding: '0 12px 12px' }}>
+                Tap another game to start a parlay.
+              </p>
+            )}
           </>
         )}
       </div>
@@ -723,9 +833,10 @@ export function SlipPanel({
               if (!ready || stake == null) return
               const r = onPlace(stake)
               if (r instanceof Promise) {
-                void r.then(ok => { if (ok) onStakeRaw('') })
+                void r.then(ok => { if (ok) { onStakeRaw(defaultStake); setStakeTouched(false) } })
               } else {
-                onStakeRaw('')
+                onStakeRaw(defaultStake)
+                setStakeTouched(false)
               }
             }}
             className="btn-primary"
@@ -743,7 +854,7 @@ export function SlipPanel({
             {busy ? 'Placing...' : ready ? `Place Bet \u00b7 ${fmtMoney(preview!.riskCents)}` : 'Place Bet'}
           </button>
 
-          {(notice || !ready) && (
+          {(notice || (!ready && (stake != null || stakeTouched))) && (
             <p role="status" className="mono" style={{ fontSize: 11, color: notice || !ready ? '#facc15' : '#7d8596', margin: '6px 0 0', lineHeight: 1.3 }}>
               {notice ?? issue}
             </p>

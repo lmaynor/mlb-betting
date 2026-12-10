@@ -12,10 +12,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { MobileBottomSheet, useIsMobile } from '@/components/ui/mobile-sheet'
 import { formatAmericanOdds } from '@/lib/contest/format'
 import { nameKey, validateName } from '@/lib/contest/names'
-import { decimalToAmerican, fmtMoney, parlayDecimal, parseDollars } from '@/lib/contest/odds'
+import { boostedDecimal, decimalToAmerican, fmtMoney, parlayDecimal, parseDollars } from '@/lib/contest/odds'
 import { sgpPairOk, sgpPrice, ticketPrice } from '@/lib/contest/sgp'
 import {
-  combinations, gameClosed, hasSameGameLegs, makePick, previewParlay, previewRobin, previewSgp, previewStraight, previewTeaser, robinCount, samePick, teaserPointOptions, teaserPrice, type SlipState,
+  combinations, gameClosed, hasSameGameLegs, makePick, previewParlay, previewRobin, previewSgp, previewStraight, previewTeaser, robinCount, samePick, teaserPointOptions, teaserPrice, type Preview, type SlipState,
 } from '@/lib/contest/slip'
 import type { BetKind, ContestFeed, Pick, PlacedBet, Receipt } from '@/lib/contest/types'
 import { AccountSheet } from './account-sheet'
@@ -37,6 +37,9 @@ type ApiError = { code?: string; message?: string; detail?: Record<string, unkno
 const errorOf = (json: unknown): ApiError => (json as { error?: ApiError } | null)?.error ?? {}
 const newKey = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `k${Date.now()}${Math.random().toString(36).slice(2)}`)
 const fmtAmerican = formatAmericanOdds
+
+const defaultStakeInput = (balanceCents: number, minStakeCents: number): string =>
+  balanceCents >= minStakeCents ? (minStakeCents / 100).toFixed(2).replace(/\.?0+$/, '') : ''
 
 function formatSeasonSpan(feed: ContestFeed, archived: boolean): string {
   const times = feed.games.map(g => Date.parse(g.commence)).filter(t => !Number.isNaN(t))
@@ -103,7 +106,8 @@ function ContestBody({
     robinSizes: [2],
     boost: false,
   })
-  const [stakeRaw, setStakeRaw] = useState('')
+  const [stakeRaw, setStakeRaw] = useState(() => defaultStakeInput(feed.balanceCents, feed.rules.minStakeCents))
+  const stakeTouchedRef = useRef(false)
   const [me, setMe] = useState(feed.me)
   const [balance, setBalance] = useState(feed.balanceCents)
   const [bets, setBets] = useState<PlacedBet[]>(feed.myBets)
@@ -153,6 +157,9 @@ function ContestBody({
     setBets(f.myBets)
     setNow(Date.parse(f.nowIso))
     setBgError(false)
+    if (!stakeTouchedRef.current && f.balanceCents >= f.rules.minStakeCents) {
+      setStakeRaw(prev => (prev === '' ? defaultStakeInput(f.balanceCents, f.rules.minStakeCents) : prev))
+    }
   }, [])
 
   const call = useCallback(async (action: string, body?: unknown): Promise<{ ok: boolean; json: unknown }> => {
@@ -433,7 +440,7 @@ function ContestBody({
       rules={rules}
       balanceCents={balance}
       stakeRaw={stakeRaw}
-      onStakeRaw={setStakeRaw}
+      onStakeRaw={v => { stakeTouchedRef.current = true; setStakeRaw(v) }}
       receipt={receipt}
       onDoneReceipt={() => { setReceipt(null); setSheet(false) }}
       onViewBets={() => { setReceipt(null); setSheet(false); setTab('bets') }}
@@ -741,37 +748,67 @@ function ContestBody({
       {showFloatingSlip && (() => {
         const nPicks = slip.picks.length
         const distinct = new Set(slip.picks.map(p => p.gameId)).size
-        let pillLabel = 'Bet Slip'
+        const byId = new Map(feed.games.map(x => [x.id, x]))
+        const boostBp = slip.boost ? rules.profitBoostBp : 0
+
+        let modeSummary = 'Bet Slip'
+        let rawOdds: number | null = null
         if (nPicks === 1) {
-          pillLabel = `Bet Slip \u00b7 1 Straight (${fmtPrice(slip.picks[0].price)})`
+          modeSummary = 'Straight'
+          rawOdds = slip.picks[0].price
         } else if (nPicks >= 2) {
           if (slip.kind === 'parlay') {
-            const byId = new Map(feed.games.map(x => [x.id, x]))
-            const parlayOdds = distinct === nPicks
+            modeSummary = `${nPicks}-Leg Parlay`
+            rawOdds = distinct === nPicks
               ? decimalToAmerican(parlayDecimal(slip.picks.map(p => p.price)))
               : ticketPrice(slip.picks, byId, rules)
-            pillLabel = parlayOdds != null
-              ? `Bet Slip \u00b7 ${nPicks}-Leg Parlay (${fmtPrice(parlayOdds)})`
-              : `Bet Slip \u00b7 ${nPicks}-Leg Parlay`
           } else if (slip.kind === 'sgp') {
-            const g = feed.games.find(x => x.id === slip.picks[0]?.gameId)
-            const p = sgpPrice(slip.picks, g, rules)
-            pillLabel = p != null ? `Bet Slip \u00b7 ${nPicks}-Leg SGP (${fmtPrice(p)})` : `Bet Slip \u00b7 ${nPicks}-Leg SGP`
+            modeSummary = `${nPicks}-Leg SGP`
+            rawOdds = sgpPrice(slip.picks, byId.get(slip.picks[0]?.gameId), rules)
           } else if (slip.kind === 'teaser') {
-            const p = teaserPrice(rules, slip.teaserPoints, nPicks)
-            pillLabel = p != null ? `Bet Slip \u00b7 ${nPicks}-Leg Teaser (${fmtPrice(p)})` : `Bet Slip \u00b7 ${nPicks}-Leg Teaser`
+            modeSummary = `${nPicks}-Leg Teaser`
+            rawOdds = teaserPrice(rules, slip.teaserPoints, nPicks)
           } else if (slip.kind === 'round_robin') {
-            pillLabel = `Bet Slip \u00b7 ${robinCount(nPicks, slip.robinSizes)} Parlays`
+            modeSummary = `${robinCount(nPicks, slip.robinSizes)} Parlays`
           } else {
-            pillLabel = `Bet Slip \u00b7 ${nPicks} Picks`
+            modeSummary = `${nPicks} Straights`
           }
         }
+
+        let pillPreview: Preview | null = null
+        if (stakeCentsEntered != null && stakeCentsEntered > 0 && nPicks > 0) {
+          if (slip.kind === 'straight') {
+            pillPreview = nPicks === 1
+              ? previewStraight(slip.picks[0], stakeCentsEntered, boostBp)
+              : {
+                  riskCents: stakeCentsEntered * nPicks,
+                  payoutCents: slip.picks.reduce((s, p) => s + previewStraight(p, stakeCentsEntered, boostBp).payoutCents, 0),
+                  toWinCents: 0,
+                }
+          } else if (slip.kind === 'parlay') {
+            pillPreview = previewParlay(slip.picks, stakeCentsEntered, boostBp, byId, rules)
+          } else if (slip.kind === 'teaser') {
+            pillPreview = previewTeaser(slip.picks, stakeCentsEntered, slip.teaserPoints, rules, boostBp)
+          } else if (slip.kind === 'sgp') {
+            pillPreview = previewSgp(slip.picks, byId.get(slip.picks[0]?.gameId), stakeCentsEntered, rules, boostBp)
+          } else {
+            pillPreview = previewRobin(slip.picks, slip.robinSizes, stakeCentsEntered, boostBp)
+          }
+        }
+
+        const pillOdds = (() => {
+          if (slip.boost && pillPreview && pillPreview.riskCents > 0 && ((slip.kind === 'straight' && nPicks === 1) || slip.kind !== 'round_robin')) {
+            return fmtPrice(decimalToAmerican(boostedDecimal(pillPreview.payoutCents / pillPreview.riskCents, 0)))
+          }
+          return rawOdds != null ? fmtPrice(rawOdds) : null
+        })()
+
         return (
           <>
             <button
               type="button"
               onClick={() => setSheet(true)}
-              className="btn-primary flex items-center justify-between px-4 lg:hidden"
+              className="contest-chip flex items-center justify-between gap-2 px-3 lg:hidden"
               aria-label={`Open Bet Slip, ${nPicks} picks`}
               style={{
                 position: 'fixed',
@@ -780,14 +817,43 @@ function ContestBody({
                 bottom: 'calc(68px + env(safe-area-inset-bottom))',
                 height: 48,
                 zIndex: 40,
-                fontSize: 14,
+                borderRadius: 8,
+                background: '#171a24',
+                border: '1px solid #57f287',
+                color: '#f3f4f6',
+                fontSize: 13,
                 fontWeight: 600,
               }}
             >
-              <span className="truncate">{pillLabel}</span>
-              {stakeCentsEntered != null && stakeCentsEntered > 0 && (
-                <span className="mono shrink-0 ml-2">{fmtMoney(stakeCentsEntered)}</span>
-              )}
+              <span className="flex items-center gap-2 min-w-0">
+                <span
+                  className="mono inline-flex items-center justify-center shrink-0"
+                  style={{
+                    minWidth: 22,
+                    height: 22,
+                    padding: '0 6px',
+                    borderRadius: 999,
+                    background: '#57f287',
+                    color: '#090a0f',
+                    fontSize: 12,
+                    fontWeight: 700,
+                  }}
+                >
+                  {nPicks}
+                </span>
+                <span className="truncate">
+                  {modeSummary}{pillOdds ? ` \u00b7 ${pillOdds}` : ''}
+                </span>
+              </span>
+              {pillPreview ? (
+                <span className="mono shrink-0" style={{ fontSize: 12 }}>
+                  <span style={{ color: '#9ca3af' }}>{fmtMoney(pillPreview.riskCents)}</span>
+                  <span style={{ color: '#7d8596' }}>{' \u2192 '}</span>
+                  <span style={{ color: '#57f287', fontWeight: 700 }}>{fmtMoney(pillPreview.payoutCents)}</span>
+                </span>
+              ) : stakeCentsEntered != null && stakeCentsEntered > 0 ? (
+                <span className="mono shrink-0" style={{ fontSize: 12, color: '#9ca3af' }}>{fmtMoney(stakeCentsEntered)}</span>
+              ) : null}
             </button>
             <MobileBottomSheet open={sheet} onClose={() => setSheet(false)} title="Bet Slip" maxHeight="92dvh" bodyScrollable={false}>
               {panel}
