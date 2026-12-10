@@ -475,9 +475,7 @@ export function Board({
         </td>
       </tr>
       {sec.games.map(g => {
-        const c = gameClosed(g, now, rules)
-        const closedReason = c.reason
-        const canAlt = !readOnly && !eliminated && rules.altLinesEnabled && !c.closed && Boolean(g.spread || g.total)
+        const canAlt = !readOnly && !eliminated && rules.altLinesEnabled && !gameClosed(g, now, rules).closed && Boolean(g.spread || g.total)
         const isExpanded = canAlt && expandedGameId === g.id
         const spreadRows = isExpanded && g.spread ? ladderRows(g, 'spread', rules) : []
         const totalRows = isExpanded && g.total ? ladderRows(g, 'total', rules) : []
@@ -490,6 +488,8 @@ export function Board({
               ? 'total'
               : 'spread'
         const activeRows = activeMarket === 'spread' ? spreadRows : totalRows
+        const c = gameClosed(g, now, rules)
+        const closedReason = g.status === 'live' ? 'Closed at kickoff' : c.reason
         return (
           <Fragment key={g.id}>
             <tr data-game={g.id} className="contest-row">
