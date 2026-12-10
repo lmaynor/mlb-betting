@@ -311,7 +311,10 @@ export function OnboardingModal({
               </span>
             </div>
             <div className="flex items-center justify-between py-1.5" style={{ borderTop: '1px solid #1e2230' }}>
-              <span style={{ fontSize: 12, color: '#7d8596' }}>Profit boosts</span>
+              <div>
+                <span style={{ fontSize: 12, color: '#7d8596', display: 'block' }}>Profit boosts</span>
+                <span style={{ fontSize: 11, color: '#7d8596', display: 'block' }}>Straights and parlays only</span>
+              </div>
               <span className="mono" style={{ fontSize: 16, fontWeight: 600, color: '#57f287' }}>
                 {fundedBoosts} x +10%
               </span>

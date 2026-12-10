@@ -1,4 +1,4 @@
-"""Profit boosts: grant, placement consumption, settlement payouts, push/void restores, round robins, and schema migration."""
+"""Profit boosts: grant, placement consumption, settlement payouts, push/void restores, and the OPS-164 eligibility refusals (teasers and round robins cannot be boosted)."""
 import random
 from datetime import datetime, timedelta, timezone
 
@@ -7,6 +7,7 @@ import sqlalchemy as sa
 from sqlalchemy import text
 
 from contest import service, store
+from tests._contest_engine import make_engine
 from contest.odds import boosted_payout_cents, payout_cents
 from contest.rules import ContestRules
 from contest.schema import ensure_schema
@@ -132,20 +133,20 @@ def test_boosted_sgp_settles_boosted(world):
     books_balance(world)
 
 
-def test_boosted_teaser_settles_boosted(world):
+def test_boosted_teaser_refused(world):
     engine, _, g = world
     join(world)
     legs = [leg(g[0], line=-7.5, pts=6.0), leg(g[1], line=-7.5, pts=6.0)]
-    stake = 10_000
-    b = place(world, "u1", "teaser", legs, stake=stake, key="t1", boost=True)
-    assert boosts(world) == 4
-    store.settle_game(engine, g[0], 21, 17, AFTER)
-    store.settle_game(engine, g[1], 21, 17, AFTER)
-    expected = boosted_payout_cents(payout_cents(stake, win_decimal("teaser", legs, RULES)), stake, 1000)
-    assert balance(world) == 500_000 - stake + expected
-    assert boosts(world) == 4
+    with pytest.raises(SlipError) as exc:
+        place(world, "u1", "teaser", legs, stake=10_000, key="t1", boost=True)
+    assert exc.value.code == "BOOST_KIND"
+    assert boosts(world) == 5
+    assert balance(world) == 500_000
     with engine.connect() as c:
-        assert c.execute(text("SELECT payout_cents FROM contest_bet WHERE id = :i"), {"i": b["id"]}).scalar_one() == expected
+        assert c.execute(text("SELECT COUNT(*) FROM contest_bet")).scalar_one() == 0
+    b = place(world, "u1", "teaser", legs, stake=10_000, key="t2", boost=False)
+    assert b["boost_bp"] == 0
+    assert boosts(world) == 5
     books_balance(world)
 
 
@@ -246,57 +247,78 @@ def test_boosted_settlement_is_idempotent(world):
     books_balance(world)
 
 
-def test_boosted_round_robin_consumes_one_boost_for_the_whole_group(world):
+def test_boosted_round_robin_refused(world):
     engine, cid, g = world
     join(world)
     picks = [leg(g[0]), leg(g[1]), leg(g[2])]
-    bets = store.place_round_robin(engine, cid, "u1", picks, [2], 5_000, "rr1", NOW, board(*picks), boost=True)
-    assert len(bets) == 3
-    assert boosts(world) == 4
-    assert all(b["boost_bp"] == 1000 for b in bets)
-    store.settle_game(engine, g[0], 24, 14, AFTER)
-    store.settle_game(engine, g[1], 24, 14, AFTER)
-    store.settle_game(engine, g[2], 14, 24, AFTER)
-    expected = boosted_payout_cents(payout_cents(5_000, win_decimal("parlay", picks[:2], RULES)), 5_000, 1000)
+    with pytest.raises(SlipError) as exc:
+        store.place_round_robin(engine, cid, "u1", picks, [2], 5_000, "rr1", NOW, board(*picks), boost=True)
+    assert exc.value.code == "BOOST_KIND"
+    assert boosts(world) == 5
+    assert balance(world) == 500_000
     with engine.connect() as c:
-        payouts = [r[0] for r in c.execute(text("SELECT payout_cents FROM contest_bet WHERE group_id = 'rr1' ORDER BY id")).all()]
-    assert payouts.count(expected) == 1
-    assert payouts.count(0) == 2
-    assert boosts(world) == 4
+        assert c.execute(text("SELECT COUNT(*) FROM contest_bet")).scalar_one() == 0
+    bets = store.place_round_robin(engine, cid, "u1", picks, [2], 5_000, "rr2", NOW, board(*picks), boost=False)
+    assert len(bets) == 3
+    assert boosts(world) == 5
     books_balance(world)
 
 
-def test_round_robin_boost_restored_only_when_the_whole_group_pushes_or_voids(world):
-    engine, cid, g = world
-    join(world, "u1", "Alice")
-    join(world, "u2", "Bob")
-    picks = [leg(g[0]), leg(g[1]), leg(g[2])]
-    store.place_round_robin(engine, cid, "u1", picks, [2], 5_000, "rr-a", NOW, board(*picks), boost=True)
-    store.place_round_robin(engine, cid, "u2", picks, [2], 5_000, "rr-b", NOW, board(*picks), boost=True)
-    assert boosts(world, "u1") == 4
-    assert boosts(world, "u2") == 4
+def _service_world(tmp_path):
+    engine = make_engine(tmp_path)
+    ensure_schema(engine)
+    cid = store.create_contest(engine, "bowls-2026", "Bowl Bankroll", RULES, NOW)
+    store.create_invite(engine, cid, "WELCOME", 10, NOW)
+    store.join_contest(engine, cid, "u1", "Alex", "WELCOME", NOW)
+    t = NOW - timedelta(seconds=30)
+    gids = []
+    for i in range(1, 4):
+        gid = store.upsert_game(engine, cid, f"ev{i}", KICK + timedelta(minutes=30 * i), f"A{i}", f"H{i}", round_label="Bowl")
+        gids.append(gid)
+        pairs = {
+            ("spread", "home"): Quote(-3.5, -110, t),
+            ("spread", "away"): Quote(3.5, -110, t),
+            ("total", "over"): Quote(52.5, -110, t),
+            ("total", "under"): Quote(52.5, -110, t),
+            ("ml", "home"): Quote(None, -170, t),
+            ("ml", "away"): Quote(None, 145, t),
+        }
+        store.write_quotes(engine, gid, pairs, t)
+    return engine, cid, gids
 
-    # Both players hold the same picks on the same games. Two games land as wins and the third voids:
-    # each group then has winning parlays (the voided leg drops out), so neither boost is restored.
-    # The all-void restore case is test_round_robin_boost_restored_when_all_void, in its own world.
-    store.settle_game(engine, g[0], 24, 14, AFTER)
-    store.settle_game(engine, g[1], 24, 14, AFTER)
-    store.void_game(engine, g[2], AFTER)
-    assert boosts(world, "u2") == 4
-    books_balance(world)
+
+def test_boosted_round_robin_refused_at_the_service(tmp_path):
+    engine, _, g = _service_world(tmp_path)
+    picks = [{"gameId": gid, "market": "spread", "side": "home", "line": -3.5, "price": -110} for gid in g]
+    with pytest.raises(service.RequestError) as exc:
+        service.place(
+            engine,
+            "bowls-2026",
+            "u1",
+            {"kind": "round_robin", "picks": picks, "robinSizes": [2], "stakeCents": 5_000, "key": "svc-rr", "boost": True},
+            NOW,
+        )
+    assert exc.value.code == "BOOST_KIND"
+    f = service.feed(engine, "bowls-2026", "u1", NOW)
+    assert f["me"]["boostsRemaining"] == 5
+    assert f["myBets"] == []
 
 
-def test_round_robin_boost_restored_when_all_void(tmp_path):
-    w = _world(tmp_path)
-    engine, cid, g = w
-    join(w)
-    picks = [leg(g[0]), leg(g[1]), leg(g[2])]
-    store.place_round_robin(engine, cid, "u1", picks, [2], 5_000, "rr-void", NOW, board(*picks), boost=True)
-    assert boosts(w) == 4
-    for gid in g[:3]:
-        store.void_game(engine, gid, AFTER)
-    assert boosts(w) == 5
-    books_balance(w)
+def test_boosted_teaser_refused_at_the_service(tmp_path):
+    engine, _, g = _service_world(tmp_path)
+    picks = [{"gameId": gid, "market": "spread", "side": "home", "line": -3.5, "price": -110} for gid in g[:2]]
+    with pytest.raises(service.RequestError) as exc:
+        service.place(
+            engine,
+            "bowls-2026",
+            "u1",
+            {"kind": "teaser", "picks": picks, "teaserPoints": 6, "stakeCents": 10_000, "key": "svc-t", "boost": True},
+            NOW,
+        )
+    assert exc.value.code == "BOOST_KIND"
+    f = service.feed(engine, "bowls-2026", "u1", NOW)
+    assert f["me"]["boostsRemaining"] == 5
+    assert f["myBets"] == []
 
 
 def test_random_season_ledger_invariant_with_boosted_bets(world):

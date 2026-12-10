@@ -16,7 +16,7 @@ import { nameKey, validateName } from '@/lib/contest/names'
 import { fmtMoney, parseDollars } from '@/lib/contest/odds'
 import { sgpPairOk, sgpPrice, ticketPrice } from '@/lib/contest/sgp'
 import {
-  combinations, effectiveKind, gameClosed, hasSameGameLegs, makePick, previewParlay, previewRobin, previewSgp, previewStraight, previewTeaser, robinCount, samePick, slipPillSummary, teaserPointOptions, teaserPrice, type SlipState,
+  boostEligible, combinations, effectiveKind, gameClosed, hasSameGameLegs, makePick, previewParlay, previewRobin, previewSgp, previewStraight, previewTeaser, robinCount, samePick, slipPillSummary, teaserPointOptions, teaserPrice, type SlipState,
 } from '@/lib/contest/slip'
 import type { BetKind, ContestFeed, Pick, PlacedBet, Receipt } from '@/lib/contest/types'
 import { AccountSheet } from './account-sheet'
@@ -294,7 +294,7 @@ function ContestBody({
     const body = {
       kind, stakeCents: stake, teaserPoints: slip.teaserPoints, robinSizes: slip.robinSizes,
       picks: slip.picks.map(p => ({ gameId: p.gameId, market: p.market, side: p.side, line: p.line, price: p.price })),
-      boost: slip.boost === true,
+      boost: slip.boost === true && boostEligible(slip.kind),
       ...(tp != null ? { ticketPrice: tp } : {}),
     }
     const sig = JSON.stringify(body)
@@ -349,7 +349,7 @@ function ContestBody({
   const place = useCallback((stake: number): void | Promise<boolean> => {
     if (live) return placeLive(stake)
     const at = new Date(now).toISOString()
-    const boostBp = slip.boost && me.boostsRemaining > 0 ? rules.profitBoostBp : 0
+    const boostBp = slip.boost && boostEligible(slip.kind) && me.boostsRemaining > 0 ? rules.profitBoostBp : 0
     const mk = (id: string, kind: BetKind, picks: Pick[], risk: number, payout: number, groupId: string | null = null): PlacedBet => ({
       id, kind, groupId, stakeCents: risk, toWinCents: payout - risk, status: 'pending', placedAt: at, teaserPoints: kind === 'teaser' ? slip.teaserPoints : 0,
       ...(boostBp > 0 ? { boosted: true, boostBp } : {}),
