@@ -21,7 +21,7 @@ import sqlalchemy.exc as sa_exc
 from contest import bridge as bridge_mod, halftime, store
 from contest.cashout import CashoutRefused
 from contest.rules import ContestRules
-from contest.slips import Leg, Slip, SlipError, win_decimal
+from contest.slips import Leg, Slip, SlipError, live_closed, win_decimal
 from contest.odds import boosted_payout_cents, payout_cents
 
 
@@ -74,6 +74,7 @@ def rules_json(r: ContestRules) -> dict:
         "cashoutEnabled": r.cashout_enabled, "cashoutMarginBp": r.cashout_margin_bp,
         "cashoutSigma": {"spread": r.cashout_sigma("spread"), "total": r.cashout_sigma("total")},
         "halftimeEnabled": r.halftime_enabled, "halftimeMaxStakeBp": r.halftime_max_stake_bp,
+        "liveEnabled": r.live_enabled, "liveCloseClockS": r.live_close_clock_s,
         "altLinesEnabled": r.alt_lines_enabled, "altMarginBp": r.alt_margin_bp, "altMaxPoints": r.alt_max_points,
         "keyWeights": {str(k): v for k, v in r.key_weights().items()},
         "sgpEnabled": r.sgp_enabled, "sgpMarginBp": r.sgp_margin_bp, "sgpRhoBp": round(r.sgp_rho("spread") * 10_000), "sgpRhoMlBp": round(r.sgp_rho("ml") * 10_000), "sgpRhoCurve": (r.sport == "ncaaf" and r.sgp_rho_bp is None),
@@ -91,6 +92,7 @@ def _game_status(g: dict, now: datetime) -> str:
 
 
 def games_json(engine, contest_id: int, now: datetime) -> list[dict]:
+    rules = store.contest_by_slug_id(engine, contest_id)["rules"]
     board = store.load_board(engine, contest_id)
     window = halftime.open_games(engine, contest_id)
     out = []
@@ -114,11 +116,18 @@ def games_json(engine, contest_id: int, now: datetime) -> list[dict]:
             row["halftime"] = {"open": True}
         st = json.loads(g["state_json"]) if g["state_json"] else None
         if st and row["status"] in ("live", "final"):
+            period = st.get("period")
             row["state"] = {"homeScore": st.get("home_score", g["home_score"] or 0), "awayScore": st.get("away_score", g["away_score"] or 0),
                             "detail": st.get("detail") or ("Final" if row["status"] == "final" else "In play"),
                             **({"possession": st["possession"]} if st.get("possession") else {}),
                             **({"downDistance": st["down_distance"]} if st.get("down_distance") else {}),
-                            **({"redZone": True} if st.get("red_zone") else {})}
+                            **({"redZone": True} if st.get("red_zone") else {}),
+                            **({"period": period} if period is not None else {}),
+                            **({"clock": st["display_clock"]} if st.get("display_clock") is not None else {}),
+                            **({"down": st["down"]} if st.get("down") is not None else {}),
+                            **({"distance": st["distance"]} if st.get("distance") is not None else {}),
+                            **({"fieldPos": st["field_pos"]} if st.get("field_pos") else {}),
+                            **({"closed": live_closed(period, st.get("clock_s"), rules)} if row["status"] == "live" else {})}
         elif row["status"] == "final" and g["home_score"] is not None:
             row["state"] = {"homeScore": g["home_score"], "awayScore": g["away_score"], "detail": "Final"}
         out.append(row)
