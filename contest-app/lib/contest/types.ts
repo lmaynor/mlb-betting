@@ -191,6 +191,7 @@ export interface ContestFeed {
   myBets: PlacedBet[]
   pool: PoolBet[]
   leaderboard: LeaderRow[]
+  chat?: { unread: boolean }
 }
 
 export interface PublicBoardFeed {

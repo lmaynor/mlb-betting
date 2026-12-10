@@ -83,6 +83,7 @@ export default async function ContestPage({
         slug={slug}
         initialCode={initialCode}
         isAdmin={admin}
+        userId={user.id}
         authDisabled={AUTH_DISABLED}
       />
     )

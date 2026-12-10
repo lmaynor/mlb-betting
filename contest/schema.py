@@ -170,6 +170,34 @@ TABLES = [
         expires_at          TEXT NOT NULL,
         revoked_at          TEXT
     )""",
+    f"""CREATE TABLE IF NOT EXISTS contest_chat_messages (
+        id                    {_PK},
+        contest_id            INTEGER NOT NULL,
+        user_id               TEXT NOT NULL,
+        client_nonce          TEXT NOT NULL,
+        body                  TEXT NOT NULL,
+        created_at            TEXT NOT NULL,
+        edited_at             TEXT,
+        deleted_at            TEXT,
+        moderation_status     TEXT NOT NULL DEFAULT 'unchecked',
+        moderation_score      REAL,
+        moderation_checked_at TEXT,
+        UNIQUE (user_id, client_nonce)
+    )""",
+    """CREATE TABLE IF NOT EXISTS contest_chat_reactions (
+        message_id            INTEGER NOT NULL,
+        user_id               TEXT NOT NULL,
+        emoji                 TEXT NOT NULL,
+        created_at            TEXT NOT NULL,
+        PRIMARY KEY (message_id, user_id, emoji)
+    )""",
+    """CREATE TABLE IF NOT EXISTS contest_chat_read_state (
+        contest_id            INTEGER NOT NULL,
+        user_id               TEXT NOT NULL,
+        last_read_message_id  INTEGER NOT NULL DEFAULT 0,
+        updated_at            TEXT NOT NULL,
+        PRIMARY KEY (contest_id, user_id)
+    )""",
 ]
 
 INDEXES = [
@@ -185,6 +213,8 @@ INDEXES = [
     "CREATE INDEX IF NOT EXISTS idx_contest_admin_log_contest ON contest_admin_log (contest_id, id DESC)",
     "CREATE INDEX IF NOT EXISTS idx_contest_bet_entry_settled ON contest_bet (entry_id, settled_at, id)",
     "CREATE INDEX IF NOT EXISTS idx_contest_bridge_session_user ON contest_bridge_session (user_id)",
+    "CREATE INDEX IF NOT EXISTS idx_contest_chat_messages_contest ON contest_chat_messages (contest_id, created_at DESC, id DESC)",
+    "CREATE INDEX IF NOT EXISTS idx_contest_chat_messages_moderation ON contest_chat_messages (moderation_status) WHERE moderation_status = 'unchecked'",
 ]
 
 

@@ -2,7 +2,7 @@
 /**
  * Standalone contest app shell (agy ruling as reconciled with the web UI ruling, Dec 8, 2026):
  * - 48px scrolling header: <- beezy, 18px Space Grotesk title, hairline + 12px mono season span, right-side Account & Rules trigger.
- * - >= 1024px top sub-nav under the header; < 1024px 56px bottom tab bar (Board, My Bets + open count, Pool, Standings; exactly four tabs).
+ * - >= 1024px top sub-nav under the header; < 1024px 56px bottom tab bar (Board, My Bets + open count, Pool, Standings, Chat; five tabs).
  * - Sticky 44px standing strip on Board and My Bets only: Available, At Risk, Bankroll + signed delta.
  * - Header also carries an always-visible Available balance chip for joined members on every tab (OPS-116, owner override of the ruling's strip-only placement).
  * - Floating 48px Bet Slip pill on < 1024px opening a 92dvh bottom sheet; persistent 360px right rail on >= 1024px.
@@ -25,6 +25,7 @@ import { BankrollChart } from './bankroll-chart'
 import { MyBets, Pool } from './bets-table'
 import { BlackjackTable } from './blackjack-table'
 import { Board } from './board'
+import { ChatPanel } from './chat-panel'
 import { EntryGate } from './entry-gate'
 import { type JoinResult } from './join-panel'
 import { Leaderboard } from './leaderboard'
@@ -33,7 +34,7 @@ import { OnboardingModal } from './onboarding-modal'
 import { AuthRetryBanner, SessionEndedBanner } from './session-ended-banner'
 import { SlipPanel } from './slip-panel'
 
-type Tab = 'board' | 'bets' | 'pool' | 'leaders'
+type Tab = 'board' | 'bets' | 'pool' | 'leaders' | 'chat'
 
 type ApiError = { code?: string; message?: string; detail?: Record<string, unknown> }
 const errorOf = (json: unknown): ApiError => (json as { error?: ApiError } | null)?.error ?? {}
@@ -66,6 +67,7 @@ export function ContestClient(props: {
   slug?: string
   initialCode?: string
   isAdmin?: boolean
+  userId?: string
   authDisabled?: boolean
   sessionEnded?: boolean
   authError?: 'retry'
@@ -78,6 +80,8 @@ function ContestBody({
   feed: initial,
   slug,
   initialCode = '',
+  isAdmin = false,
+  userId = '',
   authDisabled = false,
   sessionEnded = false,
   authError,
@@ -87,6 +91,7 @@ function ContestBody({
   slug?: string
   initialCode?: string
   isAdmin?: boolean
+  userId?: string
   authDisabled?: boolean
   sessionEnded?: boolean
   authError?: 'retry'
@@ -100,6 +105,8 @@ function ContestBody({
   const initialArchived = initial.games.length > 0 && initial.games.every(g => g.status === 'final' || g.status === 'void')
 
   const [tab, setTab] = useState<Tab>(initialArchived ? 'leaders' : 'board')
+  const [chatUnread, setChatUnread] = useState<boolean>(Boolean(initial.chat?.unread))
+  const [chatComposerFocused, setChatComposerFocused] = useState(false)
   const [slip, setSlip] = useState<SlipState>({
     kind: 'straight',
     chosen: false,
@@ -158,6 +165,7 @@ function ContestBody({
     setBalance(f.balanceCents)
     setBets(f.myBets)
     setNow(Date.parse(f.nowIso))
+    if (tab !== 'chat') setChatUnread(Boolean(f.chat?.unread))
     setBgError(false)
     if (!stakeTouchedRef.current && f.balanceCents >= f.rules.minStakeCents) {
       setStakeRaw(prev => (prev === '' ? defaultStakeInput(f.balanceCents, f.rules.minStakeCents) : prev))
@@ -425,12 +433,14 @@ function ContestBody({
     ? [
         { id: 'board', label: 'Board' },
         { id: 'leaders', label: 'Standings' },
+        { id: 'chat', label: 'Chat' },
       ]
     : [
         { id: 'board', label: 'Board' },
         { id: 'bets', label: 'My Bets', count: openBetCount > 0 ? openBetCount : undefined },
         { id: 'pool', label: 'Pool' },
         { id: 'leaders', label: 'Standings' },
+        { id: 'chat', label: 'Chat' },
       ]
 
   const slipAllowed = !previewOnly && !archived && !eliminated
@@ -442,7 +452,7 @@ function ContestBody({
     () => slipPillSummary(slip, stakeCentsEntered, gamesById, rules),
     [slip, stakeCentsEntered, gamesById, rules],
   )
-  const showFloatingSlip = isMobile && slipAllowed && pillModel !== null
+  const showFloatingSlip = isMobile && slipAllowed && pillModel !== null && tab !== 'chat' && !chatComposerFocused
   const showStandingStrip = me.joined && (tab === 'board' || tab === 'bets')
 
   const panel = (
@@ -529,7 +539,11 @@ function ContestBody({
             key={t.id}
             type="button"
             aria-current={tab === t.id ? 'page' : undefined}
-            onClick={() => setTab(t.id)}
+            onClick={() => {
+              setTab(t.id)
+              if (t.id === 'chat') setChatUnread(false)
+              else setChatComposerFocused(false)
+            }}
             className="contest-tab inline-flex items-center gap-1.5"
             style={{
               minHeight: 44,
@@ -544,6 +558,12 @@ function ContestBody({
           >
             <span>{t.label}</span>
             {t.count != null && <span className="mono" style={{ fontSize: 11, color: '#57f287' }}>{t.count}</span>}
+            {t.id === 'chat' && chatUnread && tab !== 'chat' && (
+              <span
+                aria-label="Unread messages"
+                style={{ width: 6, height: 6, borderRadius: 999, background: '#57f287', display: 'inline-block' }}
+              />
+            )}
           </button>
         ))}
       </nav>
@@ -755,6 +775,19 @@ function ContestBody({
 
             {tab === 'pool' && me.joined && <Pool bets={feed.pool} games={feed.games} />}
             {tab === 'leaders' && <Leaderboard rows={boardRows} start={rules.startBankrollCents} archived={archived} />}
+            {tab === 'chat' && (
+              <ChatPanel
+                slug={slug}
+                me={{
+                  id: userId,
+                  displayName: me.displayName,
+                  joined: me.joined,
+                  isOrganiser: isAdmin,
+                }}
+                contestName={contestName}
+                onComposerFocusChange={setChatComposerFocused}
+              />
+            )}
           </div>
 
           {showRail && <aside className="lg:sticky lg:top-[64px]" aria-label="Bet Slip panel">{panel}</aside>}
@@ -848,7 +881,11 @@ function ContestBody({
               key={t.id}
               type="button"
               aria-current={active ? 'page' : undefined}
-              onClick={() => setTab(t.id)}
+              onClick={() => {
+                setTab(t.id)
+                if (t.id === 'chat') setChatUnread(false)
+                else setChatComposerFocused(false)
+              }}
               className="contest-tab flex-1 flex flex-col items-center justify-center gap-0.5"
               style={{
                 minHeight: 44,
@@ -860,46 +897,65 @@ function ContestBody({
                 fontWeight: 600,
               }}
             >
-              <svg
-                width={20}
-                height={20}
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={1.5}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                {t.id === 'board' && (
-                  <>
-                    <rect x={4} y={3} width={16} height={18} rx={2} />
-                    <line x1={8} y1={9} x2={16} y2={9} />
-                    <line x1={8} y1={14} x2={16} y2={14} />
-                  </>
+              <span className="relative inline-flex items-center justify-center">
+                <svg
+                  width={20}
+                  height={20}
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={1.5}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  {t.id === 'board' && (
+                    <>
+                      <rect x={4} y={3} width={16} height={18} rx={2} />
+                      <line x1={8} y1={9} x2={16} y2={9} />
+                      <line x1={8} y1={14} x2={16} y2={14} />
+                    </>
+                  )}
+                  {t.id === 'bets' && (
+                    <>
+                      <path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z" />
+                      <line x1={14} y1={7} x2={14} y2={17} strokeDasharray="2 2" />
+                    </>
+                  )}
+                  {t.id === 'pool' && (
+                    <>
+                      <circle cx={9} cy={8} r={3} />
+                      <path d="M4 19c0-2.8 2.2-5 5-5s5 2.2 5 5" />
+                      <circle cx={17} cy={9} r={2.4} />
+                      <path d="M15.5 14.6c2.3.3 4 2.2 4 4.4" />
+                    </>
+                  )}
+                  {t.id === 'leaders' && (
+                    <>
+                      <line x1={5} y1={12} x2={5} y2={19} />
+                      <line x1={11} y1={5} x2={11} y2={19} />
+                      <line x1={17} y1={9} x2={17} y2={19} />
+                    </>
+                  )}
+                  {t.id === 'chat' && (
+                    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+                  )}
+                </svg>
+                {t.id === 'chat' && chatUnread && tab !== 'chat' && (
+                  <span
+                    aria-label="Unread messages"
+                    style={{
+                      position: 'absolute',
+                      top: -1,
+                      right: -3,
+                      width: 6,
+                      height: 6,
+                      borderRadius: 999,
+                      background: '#57f287',
+                    }}
+                  />
                 )}
-                {t.id === 'bets' && (
-                  <>
-                    <path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z" />
-                    <line x1={14} y1={7} x2={14} y2={17} strokeDasharray="2 2" />
-                  </>
-                )}
-                {t.id === 'pool' && (
-                  <>
-                    <circle cx={9} cy={8} r={3} />
-                    <path d="M4 19c0-2.8 2.2-5 5-5s5 2.2 5 5" />
-                    <circle cx={17} cy={9} r={2.4} />
-                    <path d="M15.5 14.6c2.3.3 4 2.2 4 4.4" />
-                  </>
-                )}
-                {t.id === 'leaders' && (
-                  <>
-                    <line x1={5} y1={12} x2={5} y2={19} />
-                    <line x1={11} y1={5} x2={11} y2={19} />
-                    <line x1={17} y1={9} x2={17} y2={19} />
-                  </>
-                )}
-              </svg>
+              </span>
               <span className="flex items-center gap-1 leading-none">
                 <span>{t.label}</span>
                 {t.count != null && <span className="mono" style={{ fontSize: 10, color: '#57f287' }}>{t.count}</span>}
