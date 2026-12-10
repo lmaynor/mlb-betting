@@ -139,12 +139,15 @@ function StateLine({ g, closed, reason, eliminated }: { g: BoardGame; closed: bo
   const base: React.CSSProperties = { fontSize: 11, marginTop: 4, lineHeight: 1.35 }
   if (g.halftime?.open) return <div className="mono" style={{ ...base, color: 'var(--signal)' }}>Halftime &middot; Straight only</div>
   if (g.status === 'live') {
+    const structured = st?.period != null && st?.clock != null
+    const head = structured ? `Q${st.period} ${st.clock}` : (st ? periodFirst(st.detail) : 'In play')
     return (
       <div className="mono" style={{ ...base, color: '#9ca3af' }}>
-        <span style={{ color: '#facc15', fontWeight: 600 }}>{st ? periodFirst(st.detail) : 'In play'}</span>
+        <span style={{ color: '#facc15', fontWeight: 600 }}>{head}</span>
         {st?.downDistance ? ` \u00b7 ${st.downDistance}` : ''}
+        {st?.fieldPos ? ` \u00b7 ${st.fieldPos}` : ''}
         {st?.redZone ? ' \u00b7 Red zone' : ''}
-        <div style={{ color: '#7d8596' }}>{reason || 'Closed at kickoff'}</div>
+        {reason ? <div style={{ color: '#7d8596' }}>{reason}</div> : null}
       </div>
     )
   }
@@ -473,7 +476,7 @@ export function Board({
       </tr>
       {sec.games.map(g => {
         const c = gameClosed(g, now, rules)
-        const closedReason = g.status === 'live' ? 'Closed at kickoff' : c.reason
+        const closedReason = c.reason
         const canAlt = !readOnly && !eliminated && rules.altLinesEnabled && !c.closed && Boolean(g.spread || g.total)
         const isExpanded = canAlt && expandedGameId === g.id
         const spreadRows = isExpanded && g.spread ? ladderRows(g, 'spread', rules) : []
