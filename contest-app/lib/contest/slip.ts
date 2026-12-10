@@ -130,6 +130,19 @@ export function previewRobin(picks: readonly Pick[], sizes: readonly number[], u
 /** `chosen`: the player picked a bet type themselves; until then the slip follows the picks (one price is a straight, two or more a parlay). */
 export interface SlipState { kind: BetKind; picks: Pick[]; teaserPoints: number; robinSizes: number[]; chosen?: boolean; boost: boolean }
 
+/** Profit boosts live on the straight/parlay family only -- never teasers or round robins (OPS-164).
+    Mirrors BOOST_KINDS in contest/slips.py. 'sgpx' is a parlay-family shape derived at placement. */
+export const boostEligible = (kind: BetKind): boolean =>
+  kind === 'straight' || kind === 'parlay' || kind === 'sgp' || kind === 'sgpx'
+
+/** The lit/dim state of the boost balance pills: `remaining` lit of `total`, clamped. The slip
+    renders one pill per entry, in order. */
+export function boostPills(remaining: number, total: number): boolean[] {
+  const n = Math.max(0, Math.floor(total))
+  const lit = Math.min(n, Math.max(0, Math.floor(remaining)))
+  return Array.from({ length: n }, (_, i) => i < lit)
+}
+
 export interface Closed { closed: boolean; reason: string }
 /** Betting closes `closeBufferMin` before kickoff and never opens on a started game. `now` is the server render time, ticked on the client. */
 export function gameClosed(g: BoardGame, now: number, rules: ContestRules): Closed {

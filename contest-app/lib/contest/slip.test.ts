@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test'
 import * as assert from 'node:assert/strict'
 import { SAMPLE_RULES } from './fixture'
-import { deriveKind, effectiveKind, hasSameGameLegs, slipIssue, type SlipState } from './slip'
+import { boostEligible, boostPills, deriveKind, effectiveKind, hasSameGameLegs, slipIssue, type SlipState } from './slip'
 import type { BoardGame, Pick } from './types'
 
 const p = (gameId: number, market: Pick['market'], side: Pick['side'], line: number | null = market === 'ml' ? null : market === 'total' ? 52.5 : -10.5): Pick => ({
@@ -105,5 +105,25 @@ describe('deriveKind and effectiveKind (OPS-161)', () => {
     assert.equal(effectiveKind(mkSlip('parlay', parlayPicks)), 'parlay')
     assert.equal(effectiveKind(mkSlip('sgp', sgpPicks)), 'sgp')
     assert.equal(effectiveKind(mkSlip('round_robin', sgpxPicks)), 'round_robin')
+  })
+})
+
+describe('boostEligible and boostPills (OPS-164)', () => {
+  it('allows boosts on the straight/parlay family only', () => {
+    assert.equal(boostEligible('straight'), true)
+    assert.equal(boostEligible('parlay'), true)
+    assert.equal(boostEligible('sgp'), true)
+    assert.equal(boostEligible('sgpx'), true)
+    assert.equal(boostEligible('teaser'), false)
+    assert.equal(boostEligible('round_robin'), false)
+  })
+
+  it('computes lit/dim boost balance pills with clamping', () => {
+    assert.deepEqual(boostPills(3, 5), [true, true, true, false, false])
+    assert.deepEqual(boostPills(5, 5), [true, true, true, true, true])
+    assert.deepEqual(boostPills(0, 5), [false, false, false, false, false])
+    assert.deepEqual(boostPills(7, 5), [true, true, true, true, true])
+    assert.deepEqual(boostPills(-1, 5), [false, false, false, false, false])
+    assert.deepEqual(boostPills(2, 0), [])
   })
 })
