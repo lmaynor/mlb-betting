@@ -70,6 +70,7 @@ export function AccountSheet({
             <span style={{ color: '#9ca3af' }}>Profit boosts</span>
             <span className="mono">{boostsRemaining} left</span>
           </div>
+          <p style={{ fontSize: 11, color: '#7d8596', margin: '4px 0 0' }}>Straights and parlays only</p>
         </section>
 
         {/* 2. Odds format */}
