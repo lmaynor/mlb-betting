@@ -5,7 +5,7 @@
  * Parlay-family kind derivation (`deriveKind` / `effectiveKind`) mirrors `contest/sgp.py derive_kind`: a parlay whose picks span
  * 2+ games with at least one game carrying 2+ legs derives kind `'sgpx'` at display, payload, and mirror time.
  */
-import { americanToDecimal, boostedPayoutCents, parlayDecimal, payoutCents } from './odds'
+import { americanToDecimal, boostedDecimal, boostedPayoutCents, decimalToAmerican, fmtPrice, parlayDecimal, payoutCents } from './odds'
 import { sgpPairOk, sgpPrice, ticketPrice } from './sgp'
 import type { BetKind, BoardGame, ContestRules, Market, Pick, Side } from './types'
 
@@ -147,7 +147,12 @@ export interface Closed { closed: boolean; reason: string }
 /** Betting closes `closeBufferMin` before kickoff and never opens on a started game. `now` is the server render time, ticked on the client. */
 export function gameClosed(g: BoardGame, now: number, rules: ContestRules): Closed {
   if (rules.halftimeEnabled && g.halftime?.open && g.status !== 'final' && g.status !== 'void') return { closed: false, reason: '' }       // the break: straights only (slipIssue)
-  if (g.status !== 'scheduled') return { closed: true, reason: g.status === 'live' ? 'In play' : g.status === 'void' ? 'Postponed' : 'Final' }
+  if (g.status === 'live') {
+    if (rules.liveEnabled && g.state && !g.state.closed) return { closed: false, reason: '' }
+    if (rules.liveEnabled && g.state?.closed) return { closed: true, reason: 'Closed late' }
+    return { closed: true, reason: 'In play' }
+  }
+  if (g.status !== 'scheduled') return { closed: true, reason: g.status === 'void' ? 'Postponed' : 'Final' }
   if (now >= Date.parse(g.commence) - rules.closeBufferMin * 60_000) return { closed: true, reason: 'Betting closed' }
   return { closed: false, reason: '' }
 }
@@ -179,6 +184,8 @@ export function slipIssue(
     if (s.kind !== 'straight') return 'Halftime bets are straights only'
     if (stake > rules.minStakeCents && stake * 10_000 > balance * rules.halftimeMaxStakeBp) return `Halftime max is ${rules.halftimeMaxStakeBp / 100}% of your bankroll`
   }
+  const hasLive = s.picks.some(p => getGame(p.gameId)?.status === 'live')
+  if (hasLive && (s.kind === 'teaser' || s.kind === 'sgp')) return 'In-play bets are straights and parlays'
   if (s.kind === 'straight') return perBet(stake * n)
   if (s.kind === 'sgp') {
     if (!rules.sgpEnabled) return 'Same-game parlays are off'
@@ -220,4 +227,85 @@ export function slipIssue(
   if (stake < rules.roundRobinMinUnitCents) return perBet(stake * count, rules.roundRobinMinUnitCents, count)       // the per-parlay minimum is the more specific message
   if (stake * count < rules.minStakeCents) return `Round robin total risk must be at least ${usd(rules.minStakeCents)}`
   return perBet(stake * count, rules.roundRobinMinUnitCents, count)
+}
+
+export interface SlipPillModel {
+  count: number
+  label: string
+  oddsLabel: string | null
+  riskCents: number | null
+  payoutCents: number | null
+}
+
+export function slipPillSummary(
+  slip: SlipState,
+  stakeCents: number | null,
+  byId: ReadonlyMap<number, BoardGame>,
+  rules: ContestRules,
+): SlipPillModel | null {
+  const nPicks = slip.picks.length
+  if (nPicks === 0) return null
+
+  const distinct = new Set(slip.picks.map(p => p.gameId)).size
+  const boostBp = slip.boost && boostEligible(slip.kind) ? rules.profitBoostBp : 0
+
+  let label = 'Bet Slip'
+  let rawOdds: number | null = null
+  if (nPicks === 1) {
+    label = 'Straight'
+    rawOdds = slip.picks[0].price
+  } else {
+    if (slip.kind === 'parlay') {
+      label = effectiveKind(slip) === 'sgpx' ? `${nPicks}-Leg SGPx` : `${nPicks}-Leg Parlay`
+      rawOdds = distinct === nPicks
+        ? decimalToAmerican(parlayDecimal(slip.picks.map(p => p.price)))
+        : ticketPrice(slip.picks, byId, rules)
+    } else if (slip.kind === 'sgp') {
+      label = `${nPicks}-Leg SGP`
+      rawOdds = sgpPrice(slip.picks, byId.get(slip.picks[0]?.gameId), rules)
+    } else if (slip.kind === 'teaser') {
+      label = `${nPicks}-Leg Teaser`
+      rawOdds = teaserPrice(rules, slip.teaserPoints, nPicks)
+    } else if (slip.kind === 'round_robin') {
+      label = `${robinCount(nPicks, slip.robinSizes)} Parlays`
+    } else {
+      label = `${nPicks} Straights`
+    }
+  }
+
+  let pillPreview: Preview | null = null
+  if (stakeCents != null && stakeCents > 0) {
+    if (slip.kind === 'straight') {
+      pillPreview = nPicks === 1
+        ? previewStraight(slip.picks[0], stakeCents, boostBp)
+        : {
+            riskCents: stakeCents * nPicks,
+            payoutCents: slip.picks.reduce((s, p) => s + previewStraight(p, stakeCents, boostBp).payoutCents, 0),
+            toWinCents: 0,
+          }
+    } else if (slip.kind === 'parlay') {
+      pillPreview = previewParlay(slip.picks, stakeCents, boostBp, byId, rules)
+    } else if (slip.kind === 'teaser') {
+      pillPreview = previewTeaser(slip.picks, stakeCents, slip.teaserPoints, rules, boostBp)
+    } else if (slip.kind === 'sgp') {
+      pillPreview = previewSgp(slip.picks, byId.get(slip.picks[0]?.gameId), stakeCents, rules, boostBp)
+    } else {
+      pillPreview = previewRobin(slip.picks, slip.robinSizes, stakeCents, boostBp)
+    }
+  }
+
+  let oddsLabel: string | null
+  if (slip.boost && boostEligible(slip.kind) && pillPreview && pillPreview.riskCents > 0 && ((slip.kind === 'straight' && nPicks === 1) || slip.kind !== 'round_robin')) {
+    oddsLabel = fmtPrice(decimalToAmerican(boostedDecimal(pillPreview.payoutCents / pillPreview.riskCents, 0)))
+  } else {
+    oddsLabel = rawOdds != null ? fmtPrice(rawOdds) : null
+  }
+
+  return {
+    count: nPicks,
+    label,
+    oddsLabel,
+    riskCents: pillPreview?.riskCents ?? null,
+    payoutCents: pillPreview?.payoutCents ?? null,
+  }
 }
