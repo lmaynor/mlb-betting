@@ -2,6 +2,7 @@
   "cases": [
     {
       "name": "spread_total_aligned",
+      "kind": "sgp",
       "board": {
         "101": {
           "spread": {
@@ -56,6 +57,7 @@
     },
     {
       "name": "spread_total_crossed",
+      "kind": "sgp",
       "board": {
         "101": {
           "spread": {
@@ -110,6 +112,7 @@
     },
     {
       "name": "ml_total",
+      "kind": "sgp",
       "board": {
         "101": {
           "spread": {
@@ -164,6 +167,7 @@
     },
     {
       "name": "three_leg_same_game",
+      "kind": "parlay",
       "board": {
         "101": {
           "spread": {
@@ -225,6 +229,7 @@
     },
     {
       "name": "group_plus_singleton",
+      "kind": "sgpx",
       "board": {
         "101": {
           "spread": {
@@ -286,6 +291,7 @@
     },
     {
       "name": "two_groups",
+      "kind": "sgpx",
       "board": {
         "101": {
           "spread": {

@@ -52,7 +52,7 @@ export function cashoutOffer(bet: PlacedBet, games: ReadonlyMap<number, BoardGam
   if (bet.status !== 'pending') return { ok: false, reason: 'settled' }
   if (!rules.cashoutEnabled) return { ok: false, reason: 'disabled' }
   if (bet.kind === 'teaser') return { ok: false, reason: 'teaser' }
-  if (bet.kind === 'sgp') return { ok: false, reason: 'sgp' }
+  if (bet.kind === 'sgp' || bet.kind === 'sgpx') return { ok: false, reason: 'sgp' }
   if (new Set(bet.legs.map(l => l.gameId)).size < bet.legs.length) return { ok: false, reason: 'sgp' }
   const remaining: Leg[] = []
   for (const leg of bet.legs) {

@@ -4,7 +4,7 @@
  */
 export type Market = 'spread' | 'total' | 'ml'
 export type Side = 'home' | 'away' | 'over' | 'under'
-export type BetKind = 'straight' | 'parlay' | 'teaser' | 'round_robin' | 'sgp'
+export type BetKind = 'straight' | 'parlay' | 'teaser' | 'round_robin' | 'sgp' | 'sgpx'
 export type BetStatus = 'pending' | 'won' | 'lost' | 'push' | 'void' | 'cashed_out'
 
 export interface TeamRef {

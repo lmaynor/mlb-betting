@@ -1,6 +1,9 @@
 /**
  * Bet-slip math and validation: a TypeScript mirror of contest/slips.py so the slip can preview exactly what the server will price
  * and refuse. The server re-validates everything; this only keeps the UI honest and fast.
+ *
+ * Parlay-family kind derivation (`deriveKind` / `effectiveKind`) mirrors `contest/sgp.py derive_kind`: a parlay whose picks span
+ * 2+ games with at least one game carrying 2+ legs derives kind `'sgpx'` at display, payload, and mirror time.
  */
 import { americanToDecimal, boostedPayoutCents, parlayDecimal, payoutCents } from './odds'
 import { sgpPairOk, sgpPrice, ticketPrice } from './sgp'
@@ -25,6 +28,20 @@ export function hasSameGameLegs(picks: readonly Pick[]): boolean {
     seen.add(p.gameId)
   }
   return false
+}
+
+/** Parlay-family kind derived from pick shape; mirrors contest/sgp.py derive_kind. */
+export function deriveKind(picks: readonly Pick[]): BetKind {
+  if (picks.length <= 1) return 'straight'
+  const games = new Set(picks.map(p => p.gameId))
+  if (games.size >= 2 && games.size < picks.length) return 'sgpx'
+  if (games.size === 1 && sgpPairOk(picks)) return 'sgp'
+  return 'parlay'
+}
+
+/** Effective bet kind for display and placement: a parlay with an SGPx shape becomes 'sgpx' while state stays 'parlay'. */
+export function effectiveKind(s: SlipState): BetKind {
+  return s.kind === 'parlay' && deriveKind(s.picks) === 'sgpx' ? 'sgpx' : s.kind
 }
 
 /** The line a teaser grades on: moved `points` in the bettor's favour. */

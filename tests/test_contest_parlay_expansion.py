@@ -17,7 +17,7 @@ from contest.cashout import CashoutRefused, cashout_offer
 from contest.odds import OPPOSITE, american_to_decimal, devig, payout_cents
 from contest.rules import ContestRules
 from contest.schema import ensure_schema
-from contest.sgp import bvn_cdf, build_group_model, group_conditions, joint_prob, ticket_price
+from contest.sgp import bvn_cdf, build_group_model, derive_kind, group_conditions, joint_prob, ticket_price
 from contest.slips import GameInfo, Leg, Quote, Slip, SlipError, validate_slip, win_decimal
 
 NOW = datetime(2026, 12, 19, 12, 0, tzinfo=timezone.utc)
@@ -60,6 +60,7 @@ def test_fixture_pin_all_cases():
     for case in _load_fixtures():
         board = _board_from_fixture(case["board"])
         legs = _legs_from_picks(case["picks"])
+        assert derive_kind(legs) == case["kind"], case["name"]
         assert ticket_price(legs, board, R) == case["expectedAmerican"], case["name"]
 
 

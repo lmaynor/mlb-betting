@@ -4,10 +4,12 @@ import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { SAMPLE_RULES } from './fixture'
 import { ticketPrice } from './sgp'
-import type { BoardGame, ContestRules, Pick } from './types'
+import { deriveKind } from './slip'
+import type { BetKind, BoardGame, ContestRules, Pick } from './types'
 
 interface FixtureCase {
   name: string
+  kind: BetKind
   board: Record<
     string,
     {
@@ -55,8 +57,9 @@ describe('shared group_fixtures.json cross-check', () => {
   const { cases } = JSON.parse(raw) as { cases: FixtureCase[] }
 
   for (const c of cases) {
-    it(`matches expectedAmerican for ${c.name}`, () => {
+    it(`matches expectedAmerican and derived kind for ${c.name}`, () => {
       const games = toGamesMap(c.board)
+      assert.equal(deriveKind(c.picks), c.kind)
       assert.equal(ticketPrice(c.picks, games, fixtureRules), c.expectedAmerican)
     })
   }
