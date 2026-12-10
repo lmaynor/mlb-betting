@@ -11,7 +11,7 @@ import { altRungs } from '@/lib/contest/margin'
 import { boostedDecimal, decimalToAmerican, fmtLineSigned, fmtMoney, parlayDecimal, parseDollars } from '@/lib/contest/odds'
 import { sgpPairOk, sgpPrice, ticketPrice } from '@/lib/contest/sgp'
 import {
-  effectiveKind, hasSameGameLegs, makePick, previewParlay, previewRobin, previewSgp, previewStraight, previewTeaser,
+  boostEligible, boostPills, effectiveKind, hasSameGameLegs, makePick, previewParlay, previewRobin, previewSgp, previewStraight, previewTeaser,
   robinBreakdown, robinCount, slipIssue, teaserPointOptions, teaserPrice, teasedLine, type Preview, type SlipState,
 } from '@/lib/contest/slip'
 import type { BetKind, BoardGame, ContestRules, Pick, Receipt } from '@/lib/contest/types'
@@ -269,7 +269,7 @@ export function SlipPanel({
   const quick = slip.kind === 'round_robin' ? QUICK_ROBIN : QUICK
   const addStake = (c: number) => onStakeRaw(toInput((stake ?? 0) + c))
 
-  const boostBp = slip.boost ? rules.profitBoostBp : 0
+  const boostBp = slip.boost && boostEligible(slip.kind) ? rules.profitBoostBp : 0
   const computePreview = (bp: number): Preview | null => {
     if (stake == null || n === 0) return null
     let pv: Preview | null = null
@@ -292,8 +292,8 @@ export function SlipPanel({
 
   const bets = slip.kind === 'straight' ? n : slip.kind === 'round_robin' ? robinCount(n, slip.robinSizes) : 1
   const preview = computePreview(boostBp)
-  const isSingleBetKind = (slip.kind === 'straight' && n === 1) || slip.kind === 'parlay' || slip.kind === 'teaser' || slip.kind === 'sgp'
-  const basePreview = slip.boost && isSingleBetKind ? computePreview(0) : null
+  const isSingleBetKind = (slip.kind === 'straight' && n === 1) || slip.kind === 'parlay' || slip.kind === 'sgp'
+  const basePreview = slip.boost && isSingleBetKind && boostEligible(slip.kind) ? computePreview(0) : null
   const boostedOdds = basePreview && basePreview.riskCents > 0
     ? fmtPrice(decimalToAmerican(boostedDecimal(basePreview.payoutCents / basePreview.riskCents, rules.profitBoostBp)))
     : null
@@ -718,11 +718,12 @@ export function SlipPanel({
                 )}
               </div>
 
-              {joined && (() => {
+              {joined && boostEligible(slip.kind) && (() => {
                 const pctRaw = rules.profitBoostBp / 100
                 const pct = Number.isInteger(pctRaw) ? String(pctRaw) : pctRaw.toFixed(1)
                 const disabled = boostsRemaining === 0 && !slip.boost
-                const label = disabled ? 'Profit boost \u00b7 none left' : `Profit boost +${pct}% \u00b7 ${boostsRemaining} left`
+                const label = disabled ? 'Profit boost \u00b7 none left' : `Profit boost +${pct}%`
+                const pills = boostPills(boostsRemaining, rules.profitBoostsPerPlayer)
                 return (
                   <div style={{ marginTop: 10 }}>
                     <button
@@ -782,6 +783,26 @@ export function SlipPanel({
                         </span>
                       </span>
                     </button>
+                    <div aria-hidden="true" style={{ display: 'flex', gap: 4, marginTop: 8 }}>
+                      {pills.map((lit, i) => {
+                        const spokenFor = slip.boost && boostsRemaining > 0 && i === Math.min(pills.length, boostsRemaining) - 1
+                        return (
+                          <span
+                            key={i}
+                            style={{
+                              width: 22,
+                              height: 8,
+                              borderRadius: 999,
+                              background: spokenFor ? 'rgba(87, 242, 135, 0.35)' : lit ? '#57f287' : '#11131a',
+                              border: `1px solid ${lit ? '#57f287' : '#2e3446'}`,
+                            }}
+                          />
+                        )
+                      })}
+                    </div>
+                    <p style={{ fontSize: 11, color: '#7d8596', margin: '6px 0 0' }}>
+                      {`${boostsRemaining} of ${rules.profitBoostsPerPlayer} left \u00b7 straights and parlays only`}
+                    </p>
                   </div>
                 )
               })()}
