@@ -26,7 +26,7 @@ from typing import Mapping, Sequence
 from contest.margin_model import fair_prob_at
 from contest.odds import OPPOSITE, american_to_decimal, devig, payout_cents
 from contest.rules import ContestRules
-from contest.slips import GameInfo, Leg, Quote, win_decimal
+from contest.slips import LIVE_QUOTE_SOURCES, GameInfo, Leg, Quote, live_closed, win_decimal
 
 
 
@@ -65,7 +65,8 @@ def leg_probability(leg: Leg, board: Mapping[tuple, Quote], sigma: float, rules:
 
 
 def cashout_offer(kind: str, stake_cents: int, legs: Sequence[Leg], board: Mapping[tuple, Quote], rules: ContestRules,
-                  games: Mapping[int, GameInfo], now: datetime) -> CashoutOffer:
+                  games: Mapping[int, GameInfo], now: datetime,
+                  leg_results: Sequence[str | None] | None = None) -> CashoutOffer:
     """The current cash-out value of an open straight or parlay, or CashoutRefused."""
     if not rules.cashout_enabled:
         raise CashoutRefused("DISABLED", "cash out is off for this contest")
@@ -75,18 +76,41 @@ def cashout_offer(kind: str, stake_cents: int, legs: Sequence[Leg], board: Mappi
         raise CashoutRefused("SGP", "same-game parlays cannot be cashed out")
     if len({leg.game_id for leg in legs}) < len(legs):
         raise CashoutRefused("SGP", "same-game parlays cannot be cashed out")
+    results = leg_results if leg_results is not None else (None,) * len(legs)
+    remaining: list[Leg] = []
+    for leg, res in zip(legs, results):
+        if res in ("loss", "lost"):
+            raise CashoutRefused("LEG_LOST", "a leg has already lost")
+        if res in ("win", "won", "push", "void"):
+            continue
+        remaining.append(leg)
+    if not remaining:
+        raise CashoutRefused("GAME_CLOSED", "every leg has finished")
     close_before = timedelta(minutes=rules.close_buffer_min)
-    for leg in legs:
+    for leg in remaining:
         g = games.get(leg.game_id)
-        if g is None or g.status != "scheduled" or now >= g.commence_time - close_before:
+        if g is None or g.status != "scheduled":
             raise CashoutRefused("GAME_CLOSED", f"game {leg.game_id} is closed to cash out")
-        for side in (leg.side, OPPOSITE[leg.side]):
-            q = board.get((leg.game_id, leg.market, side))
-            if q is not None and (now - q.fetched_at).total_seconds() > rules.quote_max_age_s:
-                raise CashoutRefused("QUOTE_STALE", "prices are too old to cash out against")
+        if g.is_live:
+            if not rules.live_enabled or live_closed(g.period, g.clock_s, rules):
+                raise CashoutRefused("GAME_CLOSED", f"game {leg.game_id} is closed to cash out")
+            for side in (leg.side, OPPOSITE[leg.side]):
+                q = board.get((leg.game_id, leg.market, side))
+                if q is not None:
+                    if q.source not in LIVE_QUOTE_SOURCES:
+                        raise CashoutRefused("NO_QUOTE", f"no live price for game {leg.game_id} {leg.market}")
+                    if (now - q.fetched_at).total_seconds() > rules.live_quote_max_age_s:
+                        raise CashoutRefused("QUOTE_STALE", "prices are too old to cash out against")
+        else:
+            if now >= g.commence_time - close_before:
+                raise CashoutRefused("GAME_CLOSED", f"game {leg.game_id} is closed to cash out")
+            for side in (leg.side, OPPOSITE[leg.side]):
+                q = board.get((leg.game_id, leg.market, side))
+                if q is not None and (now - q.fetched_at).total_seconds() > rules.quote_max_age_s:
+                    raise CashoutRefused("QUOTE_STALE", "prices are too old to cash out against")
     # a moneyline has no line to move, so it needs no sigma
-    probs = tuple(leg_probability(leg, board, 1.0 if leg.market == "ml" else rules.cashout_sigma(leg.market), rules) for leg in legs)
-    payout = payout_cents(stake_cents, win_decimal(kind, legs, rules))
+    probs = tuple(leg_probability(leg, board, 1.0 if leg.market == "ml" else rules.cashout_sigma(leg.market), rules) for leg in remaining)
+    payout = payout_cents(stake_cents, win_decimal(kind, remaining, rules))
     p = math.prod(probs)
     value = int(math.floor(payout * p * (1 - rules.cashout_margin_bp / 10_000)))
     return CashoutOffer(cents=max(0, min(value, payout)), payout_cents=payout, win_prob=p, leg_probs=probs)

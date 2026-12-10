@@ -159,9 +159,9 @@ def write_quotes(engine, game_id: int, quotes: Mapping[tuple, Quote], fetched_at
 def load_board(engine, contest_id: int) -> dict[tuple, Quote]:
     """Every stored quote of the contest as {(game_id, market, side): Quote}, the form validate_slip and cash out take."""
     with engine.connect() as c:
-        rows = c.execute(text("""SELECT q.game_id, q.market, q.side, q.line, q.price, q.fetched_at FROM contest_quote q
+        rows = c.execute(text("""SELECT q.game_id, q.market, q.side, q.line, q.price, q.fetched_at, q.source FROM contest_quote q
                                  JOIN contest_game g ON g.id = q.game_id WHERE g.contest_id = :c"""), {"c": contest_id}).all()
-    return {(gid, m, s): Quote(None if ln is None else float(ln), int(px), parse_ts(t)) for gid, m, s, ln, px, t in rows}
+    return {(gid, m, s): Quote(None if ln is None else float(ln), int(px), parse_ts(t), src) for gid, m, s, ln, px, t, src in rows}
 
 
 def _valid_name(c, contest_id: int, raw: str, exclude_entry: int | None) -> tuple[str, str]:
@@ -307,11 +307,21 @@ def _games_for(c, contest_id: int, legs) -> dict[int, GameInfo]:
         if leg.game_id in seen:
             continue
         seen.add(leg.game_id)
-        g = c.execute(text("SELECT commence_time, status FROM contest_game WHERE id = :g AND contest_id = :c"),
+        g = c.execute(text("SELECT commence_time, status, state_json FROM contest_game WHERE id = :g AND contest_id = :c"),
                       {"g": leg.game_id, "c": contest_id}).first()
         if g:
             ht = c.execute(text("SELECT 1 FROM contest_halftime WHERE game_id = :g AND state = 'open'"), {"g": leg.game_id}).first() is not None
-            games[leg.game_id] = GameInfo(parse_ts(g[0]), g[1], ht)
+            period, clock_s, is_live = None, None, False
+            if g[2]:
+                try:
+                    st = json.loads(g[2])
+                except (TypeError, ValueError):
+                    st = None
+                if isinstance(st, dict) and g[1] == "scheduled" and "home_score" in st:
+                    is_live = True
+                    period = int(st["period"]) if st.get("period") is not None else None
+                    clock_s = float(st["clock_s"]) if st.get("clock_s") is not None else None
+            games[leg.game_id] = GameInfo(parse_ts(g[0]), g[1], ht, period=period, clock_s=clock_s, is_live=is_live)
     return games
 
 
@@ -360,11 +370,14 @@ def place_bet(engine, contest_id: int, user_id: str, slip: Slip, now: datetime,
             return _bet_dict(c, int(dup[0]))
         if status != "active":
             raise ContestError("ELIMINATED", "this entry is out of the contest")
-        validate_slip(slip, rules, balance, _open_risk(c, entry_id), now, _games_for(c, contest_id, slip.legs), board)
+        games = _games_for(c, contest_id, slip.legs)
+        validate_slip(slip, rules, balance, _open_risk(c, entry_id), now, games, board)
         if board is not None:
             model = sgp.build_group_model(slip.legs, board, rules)
             if model is not None:
                 slip = replace(slip, group_model=model)
+        if phase == "pregame" and any(games[l.game_id].is_live for l in slip.legs):
+            phase = "live"
         if slip.boost:
             _consume_boost(c, entry_id)
         boost_bp, quoted = _boost_figures(slip, rules)
@@ -383,8 +396,11 @@ def place_round_robin(engine, contest_id: int, user_id: str, picks: Sequence[Leg
             return _bet_dicts(c, [int(r[0]) for r in dup])
         if status != "active":
             raise ContestError("ELIMINATED", "this entry is out of the contest")
+        games = _games_for(c, contest_id, picks)
         slips = validate_round_robin(picks, sizes, unit_cents, rules, balance, _open_risk(c, entry_id), now,
-                                     _games_for(c, contest_id, picks), board)
+                                     games, board)
+        if phase == "pregame" and any(games[p.game_id].is_live for p in picks):
+            phase = "live"
         if boost:
             _consume_boost(c, entry_id)
         ids = []
@@ -514,8 +530,8 @@ def adjust(engine, entry_id: int, amount_cents: int, note: str, now: datetime) -
 
 # ------------------------------------------------------------------------------------------------------------ cashing out
 
-def _open_bets_for_cashout(c, entry_id: int, bet_ids: list[int]) -> list[tuple[int, str, int, list[Leg]]]:
-    """-> [(bet id, kind, stake, legs)] for the entry's PENDING bets among `bet_ids`; anything else refuses."""
+def _open_bets_for_cashout(c, entry_id: int, bet_ids: list[int]) -> list[tuple[int, str, int, list[Leg], tuple[str | None, ...]]]:
+    """-> [(bet id, kind, stake, legs, results)] for the entry's PENDING bets among `bet_ids`; anything else refuses."""
     if not bet_ids:
         return []
     # Bets and legs are fetched batched (two queries); the checks below still run in the caller's order, so
@@ -523,7 +539,7 @@ def _open_bets_for_cashout(c, entry_id: int, bet_ids: list[int]) -> list[tuple[i
     bet_stmt = text("SELECT id, kind, stake_cents, status, teaser_points FROM contest_bet WHERE id IN :ids AND entry_id = :e").bindparams(
         sa.bindparam("ids", expanding=True))
     bets_by_id = {int(r[0]): r[1:] for r in c.execute(bet_stmt, {"ids": [int(b) for b in bet_ids], "e": entry_id}).all()}
-    leg_stmt = text("SELECT bet_id, game_id, market, side, line, price FROM contest_leg WHERE bet_id IN :ids ORDER BY bet_id, id").bindparams(
+    leg_stmt = text("SELECT bet_id, game_id, market, side, line, price, result FROM contest_leg WHERE bet_id IN :ids ORDER BY bet_id, id").bindparams(
         sa.bindparam("ids", expanding=True))
     legs_by_id: dict[int, list] = {}
     for row in c.execute(leg_stmt, {"ids": [int(b) for b in bet_ids]}).all():
@@ -535,14 +551,17 @@ def _open_bets_for_cashout(c, entry_id: int, bet_ids: list[int]) -> list[tuple[i
             raise ContestError("NO_BET", f"bet {bid} not found")
         if b[2] != "pending":
             raise ContestError("NOT_PENDING", f"bet {bid} is already {b[2]}")
-        legs = [Leg(g, m, sd, ln, int(pr), float(b[3] or 0)) for g, m, sd, ln, pr in legs_by_id.get(int(bid), [])]
-        out.append((int(bid), b[0], int(b[1]), legs))
+        rows = legs_by_id.get(int(bid), [])
+        legs = [Leg(g, m, sd, ln, int(pr), float(b[3] or 0)) for g, m, sd, ln, pr, _ in rows]
+        results = tuple(res for _, _, _, _, _, res in rows)
+        out.append((int(bid), b[0], int(b[1]), legs, results))
     return out
 
 
 def _offers(c, contest_id: int, rules: ContestRules, bets, now: datetime, board) -> list[tuple[int, CashoutOffer]]:
-    games = _games_for(c, contest_id, [leg for _, _, _, legs in bets for leg in legs])
-    return [(bid, cashout_offer(kind, stake, legs, board, rules, games, now)) for bid, kind, stake, legs in bets]
+    games = _games_for(c, contest_id, [leg for _, _, _, legs, _ in bets for leg in legs])
+    return [(bid, cashout_offer(kind, stake, legs, board, rules, games, now, leg_results=results))
+            for bid, kind, stake, legs, results in bets]
 
 
 def cashout_quote(engine, contest_id: int, user_id: str, bet_ids: list[int], now: datetime, board: Mapping[tuple, Quote]) -> int:
@@ -624,7 +643,7 @@ def admin_log(engine, contest_id: int, limit: int = 100) -> list[dict]:
     return [{"ts": r[0], "actor": r[1], "action": r[2], "detail": json.loads(r[3] or "{}")} for r in rows]
 
 
-RULE_SWITCHES = ("halftime_enabled", "cashout_enabled", "alt_lines_enabled", "sgp_enabled", "blackjack_enabled")
+RULE_SWITCHES = ("halftime_enabled", "live_enabled", "cashout_enabled", "alt_lines_enabled", "sgp_enabled", "blackjack_enabled")
 
 
 def set_rule_switches(engine, contest_id: int, changes: dict) -> ContestRules:
