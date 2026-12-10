@@ -5,7 +5,7 @@
  * Parlay-family kind derivation (`deriveKind` / `effectiveKind`) mirrors `contest/sgp.py derive_kind`: a parlay whose picks span
  * 2+ games with at least one game carrying 2+ legs derives kind `'sgpx'` at display, payload, and mirror time.
  */
-import { americanToDecimal, boostedDecimal, boostedPayoutCents, decimalToAmerican, fmtPrice, parlayDecimal, payoutCents } from './odds'
+import { americanToDecimal, boostedDecimal, boostedPayoutCents, decimalToAmerican, fmtMoney, fmtPrice, parlayDecimal, payoutCents } from './odds'
 import { sgpPairOk, sgpPrice, ticketPrice } from './sgp'
 import type { BetKind, BoardGame, ContestRules, Market, Pick, Side } from './types'
 
@@ -19,6 +19,39 @@ export function makePick(game: BoardGame, market: Market, side: Side): Pick | nu
 }
 
 export const samePick = (a: Pick, b: Pick) => a.gameId === b.gameId && a.market === b.market && a.side === b.side
+
+/**
+ * Line-aware selection identity, for board rendering only (OPS-166): an alt-line pick shares game, market, and
+ * side with the main line and differs only in `line`, so the line-blind samePick would light the main button for
+ * an alt pick. Moneyline picks carry line: null on both sides, so null === null keeps them matching. Mutation
+ * identities (toggle-off, alt replacement) keep using samePick.
+ */
+export const sameSelection = (a: Pick, b: Pick) => samePick(a, b) && a.line === b.line
+
+/**
+ * Pure pick-toggle transition behind the board tap handler (OPS-166); the caller derives the kind from the
+ * result. Rules:
+ * - Tapping a selected pick removes it (samePick identity, line-blind on purpose).
+ * - A leg from a new game always appends, whatever the current kind: an SGP pair plus an outside leg is an
+ *   SGPx, never a replacement of the pair.
+ * - From one pick, a valid same-game second leg forms the SGP pair.
+ * - In SGP state, a same-game tap swaps the leg on the other axis of the pair.
+ * - In parlay state, a same-game leg appends when its market is not already taken in that game (the group
+ *   rule slipIssue enforces); a taken market replaces that game's leg.
+ * - Teasers, round robins, and straights keep the one-leg-per-game replace.
+ */
+export function applyPickToggle(picks: readonly Pick[], p: Pick, kind: BetKind, sgpEnabled: boolean): Pick[] {
+  if (picks.some(x => samePick(x, p))) return picks.filter(x => !samePick(x, p))
+  if (!picks.some(x => x.gameId === p.gameId)) return [...picks, p]
+  if (sgpEnabled && picks.length === 1 && sgpPairOk([picks[0], p])) return [picks[0], p]
+  if (kind === 'sgp' && picks[0]?.gameId === p.gameId) {
+    return [...picks.filter(x => (x.market === 'total') !== (p.market === 'total')), p]
+  }
+  if (kind === 'parlay' && !picks.some(x => x.gameId === p.gameId && x.market === p.market)) {
+    return [...picks, p]
+  }
+  return [...picks.filter(x => x.gameId !== p.gameId), p]
+}
 
 /** True when 2+ selected picks belong to the same game (used to gate SGP visibility in the slip). */
 export function hasSameGameLegs(picks: readonly Pick[]): boolean {
@@ -170,11 +203,10 @@ export function slipIssue(
   const games = new Set(s.picks.map(p => p.gameId))
   const getGame = (id: number) => (gamesById instanceof Map ? gamesById.get(id) : (gamesById as Record<number, BoardGame> | undefined)?.[id])
   if (n === 0) return 'Add a pick'
-  const usd = (c: number) => `$${(c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
   const perBet = (risk: number, min = rules.minStakeCents, parlays = 1): string | null => {
-    const of = `${parlays} parlays x ${usd(stake)} = ${usd(risk)}`
-    const cap = `${rules.maxStakeBp / 100}% of your bankroll (${usd(Math.floor((balance * rules.maxStakeBp) / 10_000))})`
-    if (stake < min) return `Minimum stake is ${usd(min)}${parlays > 1 ? ' per parlay' : ''}`
+    const of = `${parlays} parlays x ${fmtMoney(stake)} = ${fmtMoney(risk)}`
+    const cap = `${rules.maxStakeBp / 100}% of your bankroll (${fmtMoney(Math.floor((balance * rules.maxStakeBp) / 10_000))})`
+    if (stake < min) return `Minimum stake is ${fmtMoney(min)}${parlays > 1 ? ' per parlay' : ''}`
     if (risk > balance) return parlays > 1 ? `${of} is more than your bankroll` : 'Not enough bankroll'
     if (risk > min && risk * 10_000 > balance * rules.maxStakeBp) return parlays > 1 ? `${of} is over ${cap}` : `Maximum is ${cap}`
     return null
@@ -225,7 +257,7 @@ export function slipIssue(
   const count = robinCount(n, s.robinSizes)
   if (count > rules.roundRobinMaxParlays) return `${count} parlays is over the limit of ${rules.roundRobinMaxParlays}`
   if (stake < rules.roundRobinMinUnitCents) return perBet(stake * count, rules.roundRobinMinUnitCents, count)       // the per-parlay minimum is the more specific message
-  if (stake * count < rules.minStakeCents) return `Round robin total risk must be at least ${usd(rules.minStakeCents)}`
+  if (stake * count < rules.minStakeCents) return `Round robin total risk must be at least ${fmtMoney(rules.minStakeCents)}`
   return perBet(stake * count, rules.roundRobinMinUnitCents, count)
 }
 

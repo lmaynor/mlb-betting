@@ -2,6 +2,7 @@
 
 import { Fragment, useEffect, useState } from 'react'
 import { MobileBottomSheet } from '@/components/ui/mobile-sheet'
+import { InstallOnboardingStep } from './install-app'
 import { warmAuthAssets } from '@/lib/auth-warm'
 import { fmtMoney } from '@/lib/contest/odds'
 import {
@@ -320,6 +321,7 @@ export function OnboardingModal({
               </span>
             </div>
           </div>
+          <InstallOnboardingStep />
           <button
             type="button"
             onClick={onClose}

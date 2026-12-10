@@ -46,8 +46,8 @@ export function BetReceipt({ receipt, games, onDone, onViewBets }: { receipt: Re
       </dl>
       <p style={{ fontSize: 12, color: '#7d8596', margin: '12px 0 0' }}>Picks stay hidden until kickoff.</p>
       <div className="flex gap-2" style={{ marginTop: 14 }}>
-        <button type="button" onClick={onViewBets} className="btn-ghost" style={{ flex: 1, height: 40, fontSize: 13, fontWeight: 600 }}>View My Bets</button>
-        <button type="button" onClick={onDone} className="btn-primary" style={{ flex: 1, height: 40, fontSize: 13, fontWeight: 600 }}>Keep Betting</button>
+        <button type="button" onClick={onViewBets} className="btn-ghost" style={{ flex: 1, height: 44, fontSize: 13, fontWeight: 600 }}>View My Bets</button>
+        <button type="button" onClick={onDone} className="btn-primary" style={{ flex: 1, height: 44, fontSize: 13, fontWeight: 600 }}>Keep Betting</button>
       </div>
     </section>
   )

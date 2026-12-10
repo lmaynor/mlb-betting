@@ -14,6 +14,14 @@
   box-sizing: border-box;
 }
 
+/* Mobile tap behavior: no grey tap-highlight flash, and no double-tap zoom delay on controls. */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+button, a, input, select, textarea, summary, [role="button"] {
+  touch-action: manipulation;
+}
+
 html {
   -webkit-text-size-adjust: 100%;
   -ms-text-size-adjust: 100%;

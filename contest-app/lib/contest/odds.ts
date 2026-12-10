@@ -34,11 +34,11 @@ export const fmtPrice = (p: number | null | undefined): string => (p == null ? '
 
 export const fmtLineSigned = (l: number | null | undefined): string => (l == null ? '' : l > 0 ? `+${l}` : l === 0 ? 'PK' : `${l}`)
 
+/** Format cents as whole dollars (half-up on the absolute value); underlying values stay exact cents. `opts.whole` is kept for compatibility and is now redundant. */
 export function fmtMoney(cents: number, opts: { sign?: boolean; whole?: boolean } = {}): string {
   const neg = cents < 0
-  const abs = Math.abs(cents) / 100
-  const body = abs.toLocaleString('en-US', opts.whole && Number.isInteger(abs) ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-  return `${neg ? '-' : opts.sign && cents > 0 ? '+' : ''}$${body}`
+  const dollars = Math.floor((Math.abs(cents) + 50) / 100)
+  return `${neg ? '-' : opts.sign && cents > 0 ? '+' : ''}$${dollars.toLocaleString('en-US')}`
 }
 
 /** "$25" / "25.50" typed by a player -> integer cents, or null when it is not a positive amount with at most two decimals. */

@@ -41,7 +41,7 @@ export function SessionEndedBanner({ inviteCode = '' }: { inviteCode?: string })
         <a
           href={signInHref(inviteCode)}
           className="btn-primary inline-flex items-center justify-center no-underline"
-          style={{ minHeight: 36, padding: '0 14px', fontSize: 13, fontWeight: 600 }}
+          style={{ minHeight: 44, padding: '0 14px', fontSize: 13, fontWeight: 600 }}
         >
           Sign In
         </a>
@@ -75,7 +75,7 @@ export function AuthRetryBanner({ inviteCode = '' }: { inviteCode?: string }) {
         <a
           href={signInHref(inviteCode)}
           className="btn-primary inline-flex items-center justify-center no-underline"
-          style={{ minHeight: 36, padding: '0 14px', fontSize: 13, fontWeight: 600 }}
+          style={{ minHeight: 44, padding: '0 14px', fontSize: 13, fontWeight: 600 }}
         >
           Sign In
         </a>

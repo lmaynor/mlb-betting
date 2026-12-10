@@ -347,7 +347,7 @@ export function SlipPanel({
         flexDirection: 'column',
         ...(inSheet
           ? { flex: 1, minHeight: 0, border: 'none', borderRadius: 0 }
-          : { maxHeight: 'calc(100vh - 80px)' }),
+          : { maxHeight: 'calc(100dvh - 80px)' }),
       }}
     >
       {/* 1. Fixed Top Header */}
@@ -375,7 +375,7 @@ export function SlipPanel({
                 type="button"
                 onClick={() => { onClear(); onStakeRaw(defaultStake); setStakeTouched(false); setKeypadOpen(false) }}
                 className="contest-link"
-                style={{ fontSize: 12, fontWeight: 600, color: '#9ca3af', minHeight: 32, padding: '0 4px', background: 'transparent', border: 'none', cursor: 'pointer' }}
+                style={{ fontSize: 12, fontWeight: 600, color: '#9ca3af', minHeight: 44, padding: '0 4px', background: 'transparent', border: 'none', cursor: 'pointer' }}
               >
                 Clear
               </button>
@@ -420,8 +420,9 @@ export function SlipPanel({
         )}
       </div>
 
-      {/* 2. Independently Scrollable Body */}
-      <div style={{ flex: 1, overflowY: 'auto', minHeight: 0, WebkitOverflowScrolling: 'touch' }}>
+      {/* 2. Independently Scrollable Body. While the keypad is open the leg list keeps a visible floor:
+          the keypad stack compresses first, the legs never squeeze out entirely. */}
+      <div style={{ flex: 1, overflowY: 'auto', minHeight: keypadOpen ? 132 : 0, WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain' }}>
         {n === 0 ? (
           <p style={{ padding: '24px 14px', fontSize: 13, color: '#7d8596', margin: 0, textAlign: 'center' }}>
             Tap any price on the board to start a slip.
@@ -463,7 +464,7 @@ export function SlipPanel({
                         <span className="mono" style={{ fontSize: 13, color: moved ? '#facc15' : slip.kind === 'teaser' || slip.kind === 'sgp' ? '#7d8596' : '#f3f4f6' }}>
                           {slip.kind === 'teaser' ? '' : fmtPrice(p.price)}
                         </span>
-                        <button type="button" aria-label={`Remove ${d.who}`} onClick={() => onRemove(p)} style={{ fontSize: 16, lineHeight: 1, color: '#7d8596', minWidth: 36, minHeight: 36, background: 'transparent', border: 'none', cursor: 'pointer' }}>&times;</button>
+                        <button type="button" aria-label={`Remove ${d.who}`} onClick={() => onRemove(p)} style={{ fontSize: 16, lineHeight: 1, color: '#7d8596', minWidth: 44, minHeight: 44, background: 'transparent', border: 'none', cursor: 'pointer' }}>&times;</button>
                       </div>
                     </div>
                     {canAlt && g && (
@@ -703,7 +704,7 @@ export function SlipPanel({
                 inputMode="none"
                 aria-label="Stake"
                 value={stakeRaw}
-                placeholder="0.00"
+                placeholder="0"
                 onClick={() => setKeypadOpen(o => !o)}
                 onKeyDown={e => {
                   if (e.key === 'Escape') {
@@ -713,7 +714,6 @@ export function SlipPanel({
                   }
                   let key: KeypadKey | null = null
                   if (e.key >= '0' && e.key <= '9') key = e.key as KeypadKey
-                  else if (e.key === '.') key = '.'
                   else if (e.key === 'Backspace' || e.key === 'Delete') key = 'backspace'
                   if (key) {
                     e.preventDefault()
@@ -726,7 +726,7 @@ export function SlipPanel({
                   flex: 1,
                   minWidth: 0,
                   height: '100%',
-                  fontSize: 14,
+                  fontSize: 16,
                   fontWeight: 600,
                   background: 'transparent',
                   border: 'none',
@@ -741,6 +741,7 @@ export function SlipPanel({
 
           {keypadOpen && (
             <CustomStakeKeypad
+              compact
               raw={stakeRaw}
               balanceCents={balanceCents}
               onRaw={next => {

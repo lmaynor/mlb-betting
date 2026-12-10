@@ -214,7 +214,7 @@ export function ticketCardModel(
 }
 
 export function standingsDelta(deltaCents: number): { text: string; color: string } {
-  if (deltaCents === 0) return { text: '+$0.00', color: '#7d8596' }
+  if (deltaCents === 0) return { text: '+$0', color: '#7d8596' }
   if (deltaCents > 0) return { text: fmtMoney(deltaCents, { sign: true }), color: '#57f287' }
   return { text: fmtMoney(deltaCents, { sign: true }), color: '#ef4444' }
 }
