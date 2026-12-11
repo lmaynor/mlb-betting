@@ -28,25 +28,48 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt \
     && pip uninstall -y nvidia-nccl-cu12 2>/dev/null || true
 
-# Copy source
-COPY mlb_core/      ./mlb_core/
-COPY nba/           ./nba/
-COPY nfl/           ./nfl/
-COPY nhl/           ./nhl/
+# Source layers, ordered coldest-first by measured change frequency (git file
+# touches, Sep-Nov 2026, in parentheses) so the most-edited trees land in the
+# LAST layers and a routine change invalidates the fewest layers after it.
+# Reordering COPYs cannot change the final image contents -- no RUN steps
+# intervene between them -- it only moves layer boundaries. Before this
+# reorder, ev/ (367, the hottest tree by 3x) sat mid-file, so the most common
+# deploy invalidated the contest/, scripts/, main.py and setup.py layers plus
+# the editable install below; now an ev/-only change rebuilds just the ev/
+# layer, the accuracy artifact, and the editable install.
+COPY tweet_drafter.py .
+COPY main.py          .
 # soccer/ pillar (EPL + UCL game lines): ev.daily_projections imports soccer.game.run_daily; without it the soccer board never builds
 COPY soccer/        ./soccer/
 # mlb/ pillar: runners/, training/, systems/{HR_Pro, NRFI_Pro_System, ...}
 COPY mlb/           ./mlb/
-COPY ev/            ./ev/
+COPY mlb_core/      ./mlb_core/
+COPY nfl/           ./nfl/
+COPY nhl/           ./nhl/
+# contest/: the play-money Bankroll Challenge engine (main.py registers /api/contest/* from it; OFF unless CONTEST_ENABLED)
+COPY contest/       ./contest/
+COPY nba/           ./nba/
 # One-off ops script reused by mlb.analysis.ev_remediate (Cloud Run Job
 # mlb-ev-remediate). Only this file -- the rest of scripts/ is local/ops tooling.
 COPY scripts/backfill_ev_history.py ./scripts/backfill_ev_history.py
 # Kalshi RFQ recorder (Cloud Run Job mlb-kalshi-rfq-recorder, deploy/setup_kalshi_rfq_recorder.sh): production-readonly, GET-only.
 COPY scripts/kalshi_rfq_daemon.py ./scripts/kalshi_rfq_daemon.py
+# Tape schema v2 derived-Parquet finalize: the daemon imports scripts.rfq_tape_finalize at record-mode
+# startup (previous-day finalize rides the job lifecycle). Without this COPY the in-image import fails
+# with ModuleNotFoundError (seen on the 2026-11-24 verification run); the repo-root run on a dev
+# checkout masks it. Guarded by tests/test_rfq_image_packaging.py.
+COPY scripts/rfq_tape_finalize.py ./scripts/rfq_tape_finalize.py
 # NBA designation banker (official injury reports; disabled by default -- needs --execute + MINUTES_RUN_ENABLED=1).
 COPY scripts/bank_nba_designations.py ./scripts/bank_nba_designations.py
-COPY main.py          .
-COPY tweet_drafter.py .
+COPY scripts/bank_first_scorer.py ./scripts/bank_first_scorer.py
+COPY scripts/derive_first_scorer_outcomes.py ./scripts/derive_first_scorer_outcomes.py
+COPY scripts/bank_action_network.py ./scripts/bank_action_network.py
+# RES-11 Stage 2 shadow (Cloud Run Job res11-shadow, deploy/setup_res11_shadow.sh):
+# ev/res11_shadow.py imports the Stage 1 engine from this driver at runtime.
+COPY scripts/run_res11_stage1.py ./scripts/run_res11_stage1.py
+COPY ev/            ./ev/
+# Generated artifact, refreshed on its own cadence; last of the source layers
+# so its updates bust nothing but the editable install.
 # Out-of-sample accuracy of the projection engine; tweet_drafter's reply_ammo analysis quotes it (optional there).
 COPY beezy-vip/lib/engine-accuracy.json ./engine-accuracy.json
 COPY setup.py         .
@@ -56,6 +79,11 @@ COPY setup.py         .
 # skipping dependency resolution here avoids re-pulling the 300MB nvidia-nccl-cu12 that
 # we uninstalled in the requirements layer. Without --no-deps, `-e .` re-installs nccl
 # and it ends up baked into the final image.
+# This stays AFTER all source on purpose: setup.py calls find_packages() with no
+# filter, so it registers every package present in the tree at install time.
+# Moving this RUN earlier (before the other pillars are copied) would silently
+# shrink the registered package set. It can only move up if setup.py is first
+# pinned to find_packages(include=["mlb_core", "mlb_core.*"]).
 RUN pip install --no-cache-dir -e . --no-deps
 
 # Cloud Run listens on $PORT (default 8080)

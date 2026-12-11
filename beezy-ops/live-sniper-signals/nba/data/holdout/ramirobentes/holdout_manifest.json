@@ -1,0 +1,22 @@
+{
+ "source": "ramirobentes/nba_data GitHub Releases (via nbadatar)",
+ "retrieved": "2026-11-29",
+ "license": "no license file in the data repo; internal research use",
+ "dialect_note": "pbp is a harmonized cross-feed merge (processed derivative), NOT raw playbyplayv3; holdout grading must treat it as its own dialect",
+ "untouched": true,
+ "table_rows": {
+  "pbp": 147543,
+  "possessions": 56953,
+  "lineup_stats": 19594
+ },
+ "games": 286,
+ "date_min": "2026-10-20",
+ "date_max": "2026-11-28",
+ "update_cadence": "daily during the season (frozen copy of 2026-11-29)",
+ "conformity_amendment_2026-11-29": {
+  "ruling": "RUL-20261129-nba-data-layer-conformity section 4 (Job 1 guards)",
+  "lineups_stripped": "lineup_home/lineup_away removed from pbp_regular_2027.parquet; lineup_team/lineup_opp removed from possessions_regular_2027.parquet; lineup_stats_regular_2027.parquet moved to data/quarantine/ramirobentes_stints/",
+  "holdout_mode": "LINEUP-NEUTRAL: score, clock, possession, bonus, timeouts, pre-tip priors only. Never pass ramirobentes lineup columns into starters_on_court.",
+  "originals": "unstripped originals remain in raw/ramirobentes/ for audit"
+ }
+}

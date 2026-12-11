@@ -246,6 +246,8 @@ export interface SportProjectionRow {
   p_over_model: number | null
   /** market-anchored posterior (display only, unvalidated prior; ev/daily_projections.py blend_p_over) */
   p_over_blend?: number | null
+  /** blended probability for the listed side (blend_p_over for the side; display) */
+  p_blend_side?: number | null
   p_model_side: number | null
   p_mkt_side: number | null
   l5_hit_rate: number | null
@@ -263,6 +265,7 @@ export interface SportProjectionRow {
   n_books: number | null
   model_edge: number | null
   market_ev: number | null
+  cons_disp?: number | null
   confluence: boolean
   edge_capped: boolean
   beezy_score: number
@@ -372,6 +375,8 @@ export interface CockpitRow {
   shadow:       boolean          // sweep signal: evidence only, no stake sizing or Beezy score
   player:       string | null
   player_id:    number | string | null
+  player_norm?: string | null
+  game_key?:    string | null
   /** headshot image id resolved server-side by name + team (NFL: nfl.com token; the feed's player_id is not an image id) */
   headshot_id?: number | string | null
   team:         string | null

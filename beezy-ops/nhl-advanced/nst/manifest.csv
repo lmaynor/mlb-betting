@@ -1,0 +1,9 @@
+ts_utc,page_key,endpoint,rows,cols,tokens_total,status
+2026-12-02T22:12:44.804306+00:00,NOTE/ad-hoc-entitlement-probes,-,13,0,140,13 probe pages (130 tokens): auth variants + single-parameter deviation tests, all logged in NST-REPORT.md
+2026-12-02T22:13:06.085740+00:00,probe/playerteams_oi_3v3_r_20082009,playerteams.php,0,0,150,HTTP 401
+2026-12-02T22:13:26.605602+00:00,testset/playerteams_oi_3v3_y_20082009,playerteams.php,87,1,160,ok, 1 tables
+2026-12-02T22:13:46.114001+00:00,testset/teamtable_5v4_n_20122013,teamtable.php,30,1,170,ok, 1 tables
+2026-12-02T22:14:11.006188+00:00,testset/playerreport_8460492_4v5_oi_vp,playerreport.php,14,2,180,ok, 2 tables
+2026-12-02T22:14:31.903393+00:00,testset/playerreport_8466339_ev_oi_vt,playerreport.php,32,1,190,ok, 1 tables
+2026-12-02T22:14:45.913891+00:00,testset/games_20122013_po_tor,games.php,7,1,200,ok, 1 tables
+2026-12-02T22:16:17.231307+00:00,testset/game_20172018_21138,game.php,44944,490,210,ok, 490 tables

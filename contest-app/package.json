@@ -1,0 +1,42 @@
+{
+  "name": "contest-beezy-fyi",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test:search": "tsc lib/contest/search.ts lib/contest/search.test.ts --outDir .test-build --module commonjs --target es2022 --skipLibCheck && node --test .test-build/search.test.js ; STATUS=$?; rm -rf .test-build; exit $STATUS",
+    "test:cashout": "tsc lib/contest/cashout.ts lib/contest/cashout.test.ts --outDir .test-build --module commonjs --target es2022 --strict --skipLibCheck && node --test .test-build/cashout.test.js ; STATUS=$?; rm -rf .test-build; exit $STATUS",
+    "test:links": "tsc lib/clerk-config.ts lib/contest/links.test.ts --outDir .test-build --module commonjs --target es2022 --skipLibCheck && node --test .test-build/contest/links.test.js ; STATUS=$?; rm -rf .test-build; exit $STATUS",
+    "test:onboarding": "tsc lib/contest/onboarding.ts lib/contest/odds.ts lib/contest/onboarding.test.ts --outDir .test-build --module commonjs --target es2022 --skipLibCheck && node --test .test-build/onboarding.test.js ; STATUS=$?; rm -rf .test-build; exit $STATUS",
+    "test:roles": "tsc lib/contest/roles.ts lib/contest/roles.test.ts --outDir .test-build --module commonjs --target es2022 --strict --skipLibCheck && node --test .test-build/roles.test.js ; STATUS=$?; rm -rf .test-build; exit $STATUS",
+    "test:oidc": "tsc lib/contest/oidc.ts lib/contest/oidc.test.ts --outDir .test-build --module commonjs --target es2022 --skipLibCheck && node --test .test-build/oidc.test.js ; STATUS=$?; rm -rf .test-build; exit $STATUS",
+    "test:format": "tsc lib/contest/format.ts lib/contest/odds.ts lib/contest/format.test.ts --outDir .test-build --module commonjs --target es2022 --strict --skipLibCheck && node --test .test-build/format.test.js ; STATUS=$?; rm -rf .test-build; exit $STATUS",
+    "test:filters": "tsc lib/contest/bowl-filters.ts lib/contest/search.ts lib/contest/bowl-filters.test.ts --outDir .test-build --module commonjs --target es2022 --strict --skipLibCheck && node --test .test-build/bowl-filters.test.js ; STATUS=$?; rm -rf .test-build; exit $STATUS",
+    "test:slip": "tsc lib/contest/slip.ts lib/contest/slip.test.ts --outDir .test-build --module commonjs --target es2022 --strict --skipLibCheck && node --test .test-build/slip.test.js ; STATUS=$?; rm -rf .test-build; exit $STATUS",
+    "test:group": "tsc lib/contest/sgp.ts lib/contest/group.test.ts --outDir .test-build --module commonjs --target es2022 --strict --skipLibCheck && node --test .test-build/group.test.js ; STATUS=$?; rm -rf .test-build; exit $STATUS",
+    "test:altlines": "tsc lib/contest/margin.ts lib/contest/altlines.test.ts --outDir .test-build --module commonjs --target es2022 --strict --skipLibCheck && node --test .test-build/altlines.test.js ; STATUS=$?; rm -rf .test-build; exit $STATUS",
+    "test:keypad": "tsc lib/contest/keypad.ts lib/contest/keypad.test.ts --outDir .test-build --module commonjs --target es2022 --strict --skipLibCheck && node --test .test-build/keypad.test.js ; STATUS=$?; rm -rf .test-build; exit $STATUS",
+    "test:ladder": "tsc lib/contest/ladder.ts lib/contest/ladder.test.ts --outDir .test-build --module commonjs --target es2022 --strict --skipLibCheck && node --test .test-build/ladder.test.js ; STATUS=$?; rm -rf .test-build; exit $STATUS",
+    "test:tickets": "tsc lib/contest/tickets.ts lib/contest/tickets.test.ts --outDir .test-build --module commonjs --target es2022 --strict --skipLibCheck && node --test .test-build/tickets.test.js ; STATUS=$?; rm -rf .test-build; exit $STATUS",
+    "test:inputs": "tsc lib/contest/inputs.test.ts --outDir .test-build --module commonjs --target es2022 --strict --skipLibCheck && node --test .test-build/inputs.test.js ; STATUS=$?; rm -rf .test-build; exit $STATUS",
+    "test:install": "tsc lib/contest/install.ts lib/contest/install.test.ts --outDir .test-build --module commonjs --target es2022 --strict --skipLibCheck && node --test .test-build/install.test.js ; STATUS=$?; rm -rf .test-build; exit $STATUS",
+    "test:chat": "tsc lib/contest/chat.ts lib/contest/chat.test.ts --outDir .test-build --module commonjs --target es2022 --strict --skipLibCheck && node --test .test-build/chat.test.js ; STATUS=$?; rm -rf .test-build; exit $STATUS"
+  },
+  "dependencies": {
+    "@clerk/nextjs": "^7.3.4",
+    "next": "16.2.6",
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "tailwindcss": "^4",
+    "typescript": "^5"
+  }
+}

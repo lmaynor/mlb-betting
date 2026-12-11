@@ -1,38 +1,32 @@
 export const dynamic = 'force-dynamic'
 
 import type { Metadata } from 'next'
-import { apiGetTodayAllPredictions, apiGetTodaySlate, apiGetEdgeEnrich, apiGetTodayAlerts, type EdgeAlert } from '@/lib/betting-api'
+import { apiGetTodayAllPredictions, apiGetTodaySlate, apiGetEdgeEnrich, apiGetTodayAlerts, apiGetOddsBoard, type EdgeAlert } from '@/lib/betting-api'
 import type { Bet, CockpitFeed, TodaySlate, SlateGame } from '@/lib/types'
 import { formatCentralDate, siteDateKey } from '@/lib/dates'
-import { limitCockpit } from '@/lib/access-feeds'
+import { limitCockpit, limitOddsBoard } from '@/lib/access-feeds'
+import { withHeadshots } from '@/lib/odds-headshots'
 import { loadCockpit } from '@/lib/cockpit-loader'
 import { withHeadshotIds } from '@/lib/cockpit-headshots'
 import { limitBets } from '@/lib/access-bets'
 import { getViewer } from '@/lib/auth'
 import { EdgeClient, type EdgePick } from './edge-client'
+import { COCKPIT_SPORTS, type CockpitSport } from './cockpit'
+import { PlayerSearch } from '@/components/search/player-search'
 import { headshotUrlByName, playerIdByName } from '@/lib/sport-assets.server'
+import { anyTeamLogoUrl } from '@/lib/sport-assets'
 
 export const metadata: Metadata = {
   title: 'Prop Research',
-  description: 'Multi-sport prop research cockpit: MLB, NFL, NHL and NBA lines with last-10 game logs, volume trends and every book price side by side.',
+  description: 'Multi-sport prop research: MLB, NFL, NHL and NBA lines with last-10 game logs, usage volume and every book price side by side.',
   openGraph: {
     title: 'Prop Research',
-    description: 'Prop research across MLB, NFL, NHL and NBA: price, form and volume for every flagged line.',
+    description: 'Prop research across MLB, NFL, NHL and NBA: every book price and last-10 log for every flagged line.',
   },
 }
 
-const TEAM_SLUG: Record<string, string> = {
-  ARI: 'ari', ATL: 'atl', BAL: 'bal', BOS: 'bos', CHC: 'chc', CIN: 'cin', CLE: 'cle',
-  COL: 'col', CWS: 'cws', DET: 'det', HOU: 'hou', KC: 'kc', LAA: 'laa', LAD: 'lad',
-  MIA: 'mia', MIL: 'mil', MIN: 'min', NYM: 'nym', NYY: 'nyy', OAK: 'oak', PHI: 'phi',
-  PIT: 'pit', SD: 'sd', SEA: 'sea', SF: 'sf', STL: 'stl', TB: 'tb', TEX: 'tex',
-  TOR: 'tor', WSH: 'wsh',
-}
-
-function logoUrl(abbrev: string | null): string | null {
-  const slug = TEAM_SLUG[(abbrev ?? '').toUpperCase()] ?? null
-  return slug ? `/logos/${slug}.png` : null
-}
+// Team logos come from the canonical (league, abbrev) mapping in lib/sport-assets (this board is MLB-only).
+const logoUrl = (abbrev: string | null): string | null => anyTeamLogoUrl('mlb', abbrev)
 
 // edge stored as fraction (0.08) on some rows, already-pct on others -- normalize to pct
 function edgePct(e: number | null): number | null {
@@ -51,9 +45,14 @@ function normName(name: string | null): string {
   return name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
 }
 
-export default async function EdgePage() {
+export default async function EdgePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams
+  // player-search deep link (T-4): ?sport=<league>&prop=<cockpit row id> opens the inspector on that prop
+  const sportParam = typeof sp.sport === 'string' ? sp.sport : undefined
+  const initialSport = sportParam && (COCKPIT_SPORTS as string[]).includes(sportParam) ? (sportParam as CockpitSport) : undefined
+  const initialPropId = typeof sp.prop === 'string' && sp.prop ? sp.prop : null
   const date = siteDateKey()
-  const [rawAll, slate, enrichData, alerts, cockpitAll, viewer] = await Promise.all([
+  const [rawAll, slate, enrichData, alerts, cockpitAll, viewer, nflBoardRaw] = await Promise.all([
     // The model board is model predictions only; pooled +EV rows (system EV) belong to the +EV Terminal.
     apiGetTodayAllPredictions().then(r => r.filter(b => b.system !== 'EV')).catch(() => [] as Bet[]),
     apiGetTodaySlate().catch(() => ({ games: [] } as unknown as TodaySlate)),
@@ -62,7 +61,10 @@ export default async function EdgePage() {
     // the sweep's flagged rows plus the daily projection boards (lib/cockpit-players.ts); fail-soft per source
     loadCockpit(),
     getViewer(),
+    apiGetOddsBoard('nfl', { limit: 3000 }).catch(() => null),
   ])
+
+  const nflBoardRows = nflBoardRaw ? withHeadshots(limitOddsBoard(nflBoardRaw, viewer).board).rows : []
 
   // Prop research is paid per league (lib/access.ts). Cut here so withheld rows are never in the payload; the client only
   // refreshes through /api/edge-cockpit, which applies the same cut.
@@ -131,5 +133,10 @@ export default async function EdgePage() {
     weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
   })
 
-  return <EdgeClient picks={picks} updated={updated} dateKey={date} cockpit={cockpit} lockedBoard={board.locked} />
+  return (
+    <>
+      <PlayerSearch />
+      <EdgeClient picks={picks} updated={updated} dateKey={date} cockpit={cockpit} lockedBoard={board.locked} initialSport={initialSport} initialPropId={initialPropId} nflBoardRows={nflBoardRows} />
+    </>
+  )
 }

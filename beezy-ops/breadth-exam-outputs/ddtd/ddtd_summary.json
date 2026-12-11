@@ -1,0 +1,143 @@
+{
+ "n_player_games": 12818,
+ "marginals": {
+  "P": {
+   "mean_fair": 0.577220158663446,
+   "realized_rate": 0.5830082696208457
+  },
+  "R": {
+   "mean_fair": 0.09873738300445756,
+   "realized_rate": 0.08800124824465595
+  },
+  "A": {
+   "mean_fair": 0.028820137004252892,
+   "realized_rate": 0.022780464971134343
+  }
+ },
+ "realized": {
+  "dd_rate": 0.08784521766266189,
+  "td_rate": 0.0044468715868310185
+ },
+ "independence_control_max_abs_err": 2.220446049250313e-16,
+ "all_rows": {
+  "label": "copula population",
+  "n": 12681,
+  "realized_dd": 0.0887154009936125,
+  "realized_td": 0.004494913650343033,
+  "dd_table_pairwise": 0.09566998325444379,
+  "td_table_pairwise": 0.005045645074823108,
+  "dd_bias_table_pairwise": 0.006954582260831288,
+  "td_bias_table_pairwise": 0.0005507314244800757,
+  "dd_measured": 0.1042042422801094,
+  "td_measured": 0.005625010099624286,
+  "dd_bias_measured": 0.015488841286496899,
+  "td_bias_measured": 0.0011300964492812534,
+  "dd_shipped": 0.09615956588069126,
+  "td_shipped": 0.005133283267986237,
+  "dd_bias_shipped": 0.007444164887078761,
+  "td_bias_shipped": 0.0006383696176432046,
+  "dd_indep": 0.09025865315324727,
+  "td_indep": 0.003479441940975251,
+  "dd_bias_indep": 0.0015432521596347726,
+  "td_bias_indep": -0.0010154717093677815,
+  "dd_ratio_measured_over_shipped": 1.083659658045872,
+  "td_ratio_measured_over_shipped": 1.0957918754853657
+ },
+ "dd_relevant_subset": {
+  "label": "max marginal >= 0.10",
+  "n": 11885,
+  "realized_dd": 0.09331089608750526,
+  "realized_td": 0.004711821623895667,
+  "dd_table_pairwise": 0.10196629590021587,
+  "td_table_pairwise": 0.005382687046615994,
+  "dd_bias_table_pairwise": 0.008655399812710615,
+  "td_bias_table_pairwise": 0.0006708654227203271,
+  "dd_measured": 0.11095609285410914,
+  "td_measured": 0.005999425553397988,
+  "dd_bias_measured": 0.01764519676660388,
+  "td_bias_measured": 0.0012876039295023215,
+  "dd_shipped": 0.10248703115918585,
+  "td_shipped": 0.005476010911510935,
+  "dd_bias_shipped": 0.009176135071680594,
+  "td_bias_shipped": 0.0007641892876152686,
+  "dd_indep": 0.09625184036329586,
+  "td_indep": 0.003712432373509017,
+  "dd_bias_indep": 0.0029409442757905996,
+  "td_bias_indep": -0.0009993892503866496,
+  "dd_ratio_measured_over_shipped": 1.0826354476184297,
+  "td_ratio_measured_over_shipped": 1.0955831992202207
+ },
+ "dd_measured_deciles": [
+  {
+   "decile": 0.0,
+   "n": 1268,
+   "mean_fair": 0.0007113621927960457,
+   "realized": 0.008675078864353312
+  },
+  {
+   "decile": 1.0,
+   "n": 1268,
+   "mean_fair": 0.003519225816688663,
+   "realized": 0.00473186119873817
+  },
+  {
+   "decile": 2.0,
+   "n": 1268,
+   "mean_fair": 0.00892257544218258,
+   "realized": 0.012618296529968454
+  },
+  {
+   "decile": 3.0,
+   "n": 1268,
+   "mean_fair": 0.017882198557082844,
+   "realized": 0.01971608832807571
+  },
+  {
+   "decile": 4.0,
+   "n": 1268,
+   "mean_fair": 0.0321501280069075,
+   "realized": 0.02444794952681388
+  },
+  {
+   "decile": 5.0,
+   "n": 1268,
+   "mean_fair": 0.05528166590943916,
+   "realized": 0.04968454258675079
+  },
+  {
+   "decile": 6.0,
+   "n": 1268,
+   "mean_fair": 0.08739324880984022,
+   "realized": 0.05441640378548896
+  },
+  {
+   "decile": 7.0,
+   "n": 1268,
+   "mean_fair": 0.14119307560104494,
+   "realized": 0.09858044164037855
+  },
+  {
+   "decile": 8.0,
+   "n": 1268,
+   "mean_fair": 0.22910201314079276,
+   "realized": 0.16561514195583596
+  },
+  {
+   "decile": 9.0,
+   "n": 1268,
+   "mean_fair": 0.4658869293243193,
+   "realized": 0.44873817034700314
+  }
+ ],
+ "market_subset": {
+  "n": 2580,
+  "realized_dd": 0.11627906976744186,
+  "realized_td": 0.007751937984496124,
+  "dd_mkt_indep": 0.162073196365245,
+  "td_mkt_indep": 0.00889067968117201,
+  "dd_measured": 0.14421466325207768,
+  "dd_shipped": 0.13560375387767004,
+  "td_measured": 0.010989459539313632,
+  "td_shipped": 0.009811174560066877
+ }
+}

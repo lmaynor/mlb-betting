@@ -1,0 +1,765 @@
+[
+ {
+  "f": "app/analytics/analytics-client.tsx",
+  "l": 62,
+  "kind": "jsx-text",
+  "s": "Analytics are unavailable right now.",
+  "ctx": "<div className={cx(CARD, 'px-5 py-9 text-center text-body-regular text-text-secondary')}>Analytics are unavailable right now.</div>"
+ },
+ {
+  "f": "app/analytics/analytics-client.tsx",
+  "l": 91,
+  "kind": "aria-label",
+  "s": "System filter",
+  "ctx": "<div className=\"mb-3.5 flex flex-wrap gap-1.5\" aria-label=\"System filter\">"
+ },
+ {
+  "f": "app/analytics/analytics-client.tsx",
+  "l": 123,
+  "kind": "title",
+  "s": "BANKROLL GROWTH: +EV ALERTS, FLAT VS KELLY",
+  "ctx": "title=\"BANKROLL GROWTH: +EV ALERTS, FLAT VS KELLY\""
+ },
+ {
+  "f": "app/analytics/analytics-client.tsx",
+  "l": 127,
+  "kind": "label",
+  "s": "Starting bankroll",
+  "ctx": "<Slider label=\"Starting bankroll\" value={bankroll} min={500} max={25000} step={500} onChange={setBankroll} fmt={v => fmtMoney(v)} />"
+ },
+ {
+  "f": "app/analytics/analytics-client.tsx",
+  "l": 128,
+  "kind": "label",
+  "s": "Kelly fraction",
+  "ctx": "<Slider label=\"Kelly fraction\" value={fraction} min={0.1} max={0.5} step={0.05} onChange={setFraction} fmt={v => `${v.toFixed(2)}x`} />"
+ },
+ {
+  "f": "app/analytics/analytics-client.tsx",
+  "l": 131,
+  "kind": "label",
+  "s": "Kelly ending bankroll",
+  "ctx": "<Big label=\"Kelly ending bankroll\" value={fmtMoney(h.kelly_ending_bankroll)} />"
+ },
+ {
+  "f": "app/analytics/analytics-client.tsx",
+  "l": 132,
+  "kind": "label",
+  "s": "KELLY ROI (ON STAKED)",
+  "ctx": "<Big label=\"KELLY ROI (ON STAKED)\" value={h.kelly_roi_pct == null ? '--' : `${h.kelly_roi_pct > 0 ? '+' : ''}${h.kelly_roi_pct.toFixed(2)}%`} />"
+ },
+ {
+  "f": "app/analytics/analytics-client.tsx",
+  "l": 133,
+  "kind": "label",
+  "s": "FLAT $100 P&L",
+  "ctx": "<Big label=\"FLAT $100 P&L\" value={fmtMoney(h.flat_pnl_dollars, true)} />"
+ },
+ {
+  "f": "app/analytics/analytics-client.tsx",
+  "l": 134,
+  "kind": "label",
+  "s": "Flat ROI",
+  "ctx": "<Big label=\"Flat ROI\" value={h.flat_roi_pct == null ? '--' : `${h.flat_roi_pct > 0 ? '+' : ''}${h.flat_roi_pct.toFixed(2)}%`} />"
+ },
+ {
+  "f": "app/analytics/analytics-client.tsx",
+  "l": 191,
+  "kind": "title",
+  "s": "ADVERSE SELECTION: REALIZED RESULTS BY CLAIMED EDGE",
+  "ctx": "<Panel title=\"ADVERSE SELECTION: REALIZED RESULTS BY CLAIMED EDGE\" sub=\"Graded bets grouped by the edge the system claimed at bet time. If real edge exists, rea"
+ },
+ {
+  "f": "app/analytics/analytics-client.tsx",
+  "l": 215,
+  "kind": "jsx-text",
+  "s": "low n",
+  "ctx": "<Td strong>{b.bucket}</Td><Td mono>{b.n}{b.n < 30 && <span className=\"text-warn ml-1.5 text-micro\">low n</span>}</Td>"
+ },
+ {
+  "f": "app/analytics/analytics-client.tsx",
+  "l": 230,
+  "kind": "title",
+  "s": "How model probabilities are controlled",
+  "ctx": "<Panel title=\"How model probabilities are controlled\">"
+ },
+ {
+  "f": "app/analytics/analytics-client.tsx",
+  "l": 253,
+  "kind": "title",
+  "s": "Sportsbook and exchange leaderboard",
+  "ctx": "<Panel title=\"Sportsbook and exchange leaderboard\" sub=\"Where flagged prices came from and how they graded. Bets = how often the book was caught off consensus. "
+ },
+ {
+  "f": "app/analytics/analytics-client.tsx",
+  "l": 255,
+  "kind": "jsx-text",
+  "s": "No graded bets for this selection.",
+  "ctx": "{rows.length === 0 ? <div className=\"py-5 text-text-secondary\">No graded bets for this selection.</div> : ("
+ },
+ {
+  "f": "app/analytics/analytics-client.tsx",
+  "l": 289,
+  "kind": "title",
+  "s": "System health",
+  "ctx": "<Panel title=\"System health\" sub=\"Bets are every graded prediction a system logged, including unstaked log-only ones. Reaching 200 means the sample is big enoug"
+ },
+ {
+  "f": "app/analytics/analytics-client.tsx",
+  "l": 316,
+  "kind": "jsx-text",
+  "s": "System stats unavailable.",
+  "ctx": "{rows.length === 0 && <div className=\"py-3 text-text-secondary\">System stats unavailable.</div>}"
+ },
+ {
+  "f": "app/picks/error.tsx",
+  "l": 5,
+  "kind": "jsx-text",
+  "s": "Failed to load picks.",
+  "ctx": "<p className=\"mono text-compact text-text-secondary mb-3\">Failed to load picks.</p>"
+ },
+ {
+  "f": "app/picks/error.tsx",
+  "l": 6,
+  "kind": "jsx-text",
+  "s": "Try again &rarr;",
+  "ctx": "<button onClick={reset} className=\"mono text-mini text-link bg-transparent bg-none border-0 cursor-pointer\">Try again &rarr;</button>"
+ },
+ {
+  "f": "app/picks/games/game-picks-table.tsx",
+  "l": 40,
+  "kind": "jsx-text",
+  "s": "No game lines are posted yet. Picks appear once a slate and its prices are posted.",
+  "ctx": "return <div role=\"status\" className=\"py-6 text-neutral-300 text-cozy\">No game lines are posted yet. Picks appear once a slate and its prices are posted.</div>"
+ },
+ {
+  "f": "app/picks/games/game-picks-table.tsx",
+  "l": 43,
+  "kind": "jsx-text",
+  "s": "Our model has no side above the market on today&apos;s games. See",
+  "ctx": "return <div role=\"status\" className=\"py-6 text-neutral-300 text-cozy\">Our model has no side above the market on today&apos;s games. See <a className=\"text-link\""
+ },
+ {
+  "f": "app/picks/games/game-picks-table.tsx",
+  "l": 43,
+  "kind": "jsx-text",
+  "s": "every game and line",
+  "ctx": "return <div role=\"status\" className=\"py-6 text-neutral-300 text-cozy\">Our model has no side above the market on today&apos;s games. See <a className=\"text-link\""
+ },
+ {
+  "f": "app/picks/games/game-picks-table.tsx",
+  "l": 53,
+  "kind": "jsx-text",
+  "s": "Model side",
+  "ctx": "<th scope=\"col\" className=\"text-left font-medium px-3 py-2\">Model side</th>"
+ },
+ {
+  "f": "app/picks/games/game-picks-table.tsx",
+  "l": 55,
+  "kind": "jsx-text",
+  "s": "Market fair",
+  "ctx": "<th scope=\"col\" className=\"text-right font-medium px-3 py-2 hidden sm:table-cell\">Market fair</th>"
+ },
+ {
+  "f": "app/picks/games/game-picks-table.tsx",
+  "l": 56,
+  "kind": "title",
+  "s": "Model minus market fair probability. UNVALIDATED.",
+  "ctx": "<th scope=\"col\" className=\"text-right font-medium px-3 py-2\" title=\"Model minus market fair probability. UNVALIDATED.\">Gap</th>"
+ },
+ {
+  "f": "app/picks/games/game-picks-table.tsx",
+  "l": 57,
+  "kind": "jsx-text",
+  "s": "Best price",
+  "ctx": "<th scope=\"col\" className=\"text-right font-medium px-3 py-2\">Best price</th>"
+ },
+ {
+  "f": "app/picks/games/game-picks-table.tsx",
+  "l": 58,
+  "kind": "title",
+  "s": "EV of the best price against the market fair value",
+  "ctx": "<th scope=\"col\" className=\"text-right font-medium px-3 py-2 hidden sm:table-cell\" title=\"EV of the best price against the market fair value\">EV vs market</th>"
+ },
+ {
+  "f": "app/picks/games/game-picks-table.tsx",
+  "l": 58,
+  "kind": "jsx-text",
+  "s": "EV vs market",
+  "ctx": "<th scope=\"col\" className=\"text-right font-medium px-3 py-2 hidden sm:table-cell\" title=\"EV of the best price against the market fair value\">EV vs market</th>"
+ },
+ {
+  "f": "app/picks/games/page.tsx",
+  "l": 48,
+  "kind": "jsx-text",
+  "s": "Game Picks",
+  "ctx": "? <h1 className=\"text-[20px] font-bold text-text-primary m-0\">Game Picks</h1>"
+ },
+ {
+  "f": "app/picks/games/page.tsx",
+  "l": 49,
+  "kind": "jsx-text",
+  "s": "NBA and NHL model picks",
+  "ctx": ": <h2 className=\"text-[20px] font-semibold text-text-primary m-0\">NBA and NHL model picks</h2>}"
+ },
+ {
+  "f": "app/picks/games/page.tsx",
+  "l": 50,
+  "kind": "jsx-text",
+  "s": "Every game and line &rarr;",
+  "ctx": "<Link className=\"text-link text-compact\" href=\"/ev/games\">Every game and line &rarr;</Link>"
+ },
+ {
+  "f": "app/picks/history/page.tsx",
+  "l": 33,
+  "kind": "jsx-text",
+  "s": "Graded history",
+  "ctx": "<h1 className=\"text-[20px] font-bold text-text-primary m-0\">Graded history</h1>"
+ },
+ {
+  "f": "app/picks/history/page.tsx",
+  "l": 34,
+  "kind": "aria-label",
+  "s": "Range",
+  "ctx": "<div role=\"group\" aria-label=\"Range\" className=\"flex gap-1.5\">"
+ },
+ {
+  "f": "app/picks/history/page.tsx",
+  "l": 68,
+  "kind": "jsx-text",
+  "s": "Daily Card",
+  "ctx": "Each day is that day&rsquo;s <Link className=\"text-link\" href=\"/cheat-sheet\">Daily Card</Link>: every official play, no count cap, one row per prop at the best"
+ },
+ {
+  "f": "app/picks/loading.tsx",
+  "l": 6,
+  "kind": "aria-label",
+  "s": "Loading picks",
+  "ctx": "<div className=\"max-w-page mx-auto p-4\" aria-busy=\"true\" aria-label=\"Loading picks\">"
+ },
+ {
+  "f": "app/picks/page.tsx",
+  "l": 46,
+  "kind": "jsx-text",
+  "s": "Top Signals",
+  "ctx": "<h1 className=\"text-title-2-bold text-text-primary\">Top Signals</h1>"
+ },
+ {
+  "f": "app/picks/page.tsx",
+  "l": 83,
+  "kind": "jsx-text",
+  "s": "past days",
+  "ctx": "See <Link href=\"/picks/history\" className=\"text-accent-400 hover:underline\">past days</Link> in the meantime."
+ },
+ {
+  "f": "app/picks/page.tsx",
+  "l": 91,
+  "kind": "jsx-text",
+  "s": "Full boards",
+  "ctx": "<span className=\"text-text-secondary\">Full boards</span>"
+ },
+ {
+  "f": "app/picks/page.tsx",
+  "l": 95,
+  "kind": "jsx-text",
+  "s": "Graded history &rarr;",
+  "ctx": "<Link href=\"/picks/history\" className=\"text-accent-400 hover:underline\">Graded history &rarr;</Link>"
+ },
+ {
+  "f": "app/results/error.tsx",
+  "l": 5,
+  "kind": "jsx-text",
+  "s": "Failed to load results.",
+  "ctx": "<p className=\"mono text-compact text-text-secondary mb-3\">Failed to load results.</p>"
+ },
+ {
+  "f": "app/results/error.tsx",
+  "l": 6,
+  "kind": "jsx-text",
+  "s": "Try again &rarr;",
+  "ctx": "<button onClick={reset} className=\"mono text-mini text-link bg-transparent bg-none border-0 cursor-pointer\">Try again &rarr;</button>"
+ },
+ {
+  "f": "app/results/results-client.tsx",
+  "l": 343,
+  "kind": "jsx-text",
+  "s": "at paper stakes",
+  "ctx": "<span><span className=\"text-text-tertiary\">Models</span> {models.bets.toLocaleString()} bets &middot; {models.winRate}% win &middot; <span style={{ color: model"
+ },
+ {
+  "f": "app/results/results-client.tsx",
+  "l": 344,
+  "kind": "jsx-text",
+  "s": "flat $100",
+  "ctx": "<span><span className=\"text-text-tertiary\">+EV alerts</span> {ev.bets.toLocaleString()} graded &middot; {ev.winRate}% win &middot; <span style={{ color: ev.pnl "
+ },
+ {
+  "f": "app/results/results-client.tsx",
+  "l": 351,
+  "kind": "jsx-text",
+  "s": "Cumulative P&L, full season ($)",
+  "ctx": "<span className={LBL}>Cumulative P&L, full season ($)</span>"
+ },
+ {
+  "f": "app/results/results-client.tsx",
+  "l": 588,
+  "kind": "title",
+  "s": "The same prop flagged at several books shows as one row",
+  "ctx": "<label className=\"mono flex cursor-pointer items-center gap-1.5 text-micro text-text-secondary\" title=\"The same prop flagged at several books shows as one row\">"
+ },
+ {
+  "f": "app/results/results-client.tsx",
+  "l": 593,
+  "kind": "jsx-text",
+  "s": "Export CSV",
+  "ctx": "<button onClick={() => exportCSV(filtered)} className=\"mono button-press-motion cursor-pointer rounded-full border border-separator-border bg-background-primary"
+ },
+ {
+  "f": "app/results/results-client.tsx",
+  "l": 602,
+  "kind": "jsx-text",
+  "s": "No bets match these filters.",
+  "ctx": "<p className=\"mono mb-2 text-xs text-text-secondary\">No bets match these filters.</p>"
+ },
+ {
+  "f": "app/results/results-client.tsx",
+  "l": 603,
+  "kind": "jsx-text",
+  "s": "Try a different system, result, or date range.",
+  "ctx": "<p className=\"times mb-3.5 text-caption-1-regular text-text-secondary\">Try a different system, result, or date range.</p>"
+ },
+ {
+  "f": "app/tools/bet-tracker/page.tsx",
+  "l": 11,
+  "kind": "title",
+  "s": "Personal Bet Tracker",
+  "ctx": "<ToolHeader title=\"Personal Bet Tracker\" hint=\"Coming soon\" />"
+ },
+ {
+  "f": "app/tools/bet-tracker/page.tsx",
+  "l": 11,
+  "kind": "hint",
+  "s": "Coming soon",
+  "ctx": "<ToolHeader title=\"Personal Bet Tracker\" hint=\"Coming soon\" />"
+ },
+ {
+  "f": "app/tools/bet-tracker/page.tsx",
+  "l": 13,
+  "kind": "jsx-text",
+  "s": "Under construction.",
+  "ctx": "<p className=\"text-[14px] text-neutral-300\" style={{ margin: '0 0 6px' }}>Under construction.</p>"
+ },
+ {
+  "f": "app/tools/bet-tracker/page.tsx",
+  "l": 17,
+  "kind": "jsx-text",
+  "s": "See pricing",
+  "ctx": "<Link href=\"/pricing\" className=\"btn btn-primary\">See pricing</Link>"
+ },
+ {
+  "f": "app/tools/boost-ev/page.tsx",
+  "l": 42,
+  "kind": "title",
+  "s": "Boost EV Calculator",
+  "ctx": "<ToolHeader title=\"Boost EV Calculator\" hint=\"Example values shown; edit them\" current=\"/tools/boost-ev\" />"
+ },
+ {
+  "f": "app/tools/boost-ev/page.tsx",
+  "l": 42,
+  "kind": "hint",
+  "s": "Example values shown; edit them",
+  "ctx": "<ToolHeader title=\"Boost EV Calculator\" hint=\"Example values shown; edit them\" current=\"/tools/boost-ev\" />"
+ },
+ {
+  "f": "app/tools/boost-ev/page.tsx",
+  "l": 46,
+  "kind": "jsx-text",
+  "s": "Boosted line you&apos;re offered (American)",
+  "ctx": "<label htmlFor=\"boosted\" style={labelStyle}>Boosted line you&apos;re offered (American)</label>"
+ },
+ {
+  "f": "app/tools/boost-ev/page.tsx",
+  "l": 47,
+  "kind": "placeholder",
+  "s": "+150",
+  "ctx": "<input id=\"boosted\" type=\"number\" value={boosted} onChange={e => setBoosted(e.target.value)} placeholder=\"+150\" style={inputStyle} />"
+ },
+ {
+  "f": "app/tools/boost-ev/page.tsx",
+  "l": 52,
+  "kind": "jsx-text",
+  "s": "Normal price, your side",
+  "ctx": "<label htmlFor=\"sideOdds\" style={labelStyle}>Normal price, your side</label>"
+ },
+ {
+  "f": "app/tools/boost-ev/page.tsx",
+  "l": 53,
+  "kind": "placeholder",
+  "s": "+110",
+  "ctx": "<input id=\"sideOdds\" type=\"number\" value={sideOdds} onChange={e => setSideOdds(e.target.value)} placeholder=\"+110\" style={inputStyle} />"
+ },
+ {
+  "f": "app/tools/boost-ev/page.tsx",
+  "l": 56,
+  "kind": "jsx-text",
+  "s": "Normal price, other side",
+  "ctx": "<label htmlFor=\"otherOdds\" style={labelStyle}>Normal price, other side</label>"
+ },
+ {
+  "f": "app/tools/boost-ev/page.tsx",
+  "l": 57,
+  "kind": "placeholder",
+  "s": "-130",
+  "ctx": "<input id=\"otherOdds\" type=\"number\" value={otherOdds} onChange={e => setOtherOdds(e.target.value)} placeholder=\"-130\" style={inputStyle} />"
+ },
+ {
+  "f": "app/tools/boost-ev/page.tsx",
+  "l": 71,
+  "kind": "jsx-text",
+  "s": "Expected value",
+  "ctx": "<div className=\"ui-heading text-micro text-text-secondary mb-2\">Expected value</div>"
+ },
+ {
+  "f": "app/tools/boost-ev/page.tsx",
+  "l": 80,
+  "kind": "jsx-text",
+  "s": "Kelly fraction",
+  "ctx": "<div className=\"ui-heading text-micro text-text-secondary mb-2\">Kelly fraction</div>"
+ },
+ {
+  "f": "app/tools/boost-ev/page.tsx",
+  "l": 82,
+  "kind": "jsx-text",
+  "s": "of bankroll (full Kelly; bet a quarter of this)",
+  "ctx": "<div className=\"mono text-cozy text-text-secondary mt-1\">of bankroll (full Kelly; bet a quarter of this)</div>"
+ },
+ {
+  "f": "app/tools/boost-ev/page.tsx",
+  "l": 90,
+  "kind": "jsx-text",
+  "s": "How to tell if a boost is actually +EV",
+  "ctx": "New to boosts? <a href=\"/learn/odds-boost-ev\" className=\"text-link underline\">How to tell if a boost is actually +EV</a>."
+ },
+ {
+  "f": "app/tools/clv-tracker/clv-client.tsx",
+  "l": 79,
+  "kind": "jsx-text",
+  "s": "Model edge",
+  "ctx": "<span className=\"text-text-secondary\">Model edge</span>"
+ },
+ {
+  "f": "app/tools/clv-tracker/clv-client.tsx",
+  "l": 85,
+  "kind": "jsx-text",
+  "s": "Open odds",
+  "ctx": "<span className=\"text-text-secondary\">Open odds</span>"
+ },
+ {
+  "f": "app/tools/clv-tracker/clv-client.tsx",
+  "l": 190,
+  "kind": "title",
+  "s": "Each dot is a settled pick: edge at bet time (x) against closing line value (y).",
+  "ctx": "<h1 title=\"Each dot is a settled pick: edge at bet time (x) against closing line value (y).\" className=\"text-[20px] font-bold text-text-primary m-0\">CLV Tracker"
+ },
+ {
+  "f": "app/tools/clv-tracker/clv-client.tsx",
+  "l": 190,
+  "kind": "jsx-text",
+  "s": "CLV Tracker",
+  "ctx": "<h1 title=\"Each dot is a settled pick: edge at bet time (x) against closing line value (y).\" className=\"text-[20px] font-bold text-text-primary m-0\">CLV Tracker"
+ },
+ {
+  "f": "app/tools/clv-tracker/clv-client.tsx",
+  "l": 191,
+  "kind": "jsx-text",
+  "s": "Edge at bet time vs closing line value &middot; axes show the 1st-99th percentile",
+  "ctx": "<span className=\"mono text-compact text-text-secondary\">Edge at bet time vs closing line value &middot; axes show the 1st-99th percentile</span>"
+ },
+ {
+  "f": "app/tools/clv-tracker/clv-client.tsx",
+  "l": 236,
+  "kind": "jsx-text",
+  "s": "No CLV data for this filter",
+  "ctx": "<div className=\"mono text-compact text-text-secondary mb-2\">No CLV data for this filter</div>"
+ },
+ {
+  "f": "app/tools/clv-tracker/clv-client.tsx",
+  "l": 237,
+  "kind": "jsx-text",
+  "s": "CLV is captured as picks approach game time.",
+  "ctx": "<div className=\"mono text-mini text-text-secondary\">CLV is captured as picks approach game time.</div>"
+ },
+ {
+  "f": "app/tools/clv-tracker/clv-client.tsx",
+  "l": 297,
+  "kind": "jsx-text",
+  "s": "TOP RIGHT: edge + positive CLV -- model is finding real value",
+  "ctx": "<span className=\"mono text-micro\" style={{ color: 'var(--signal)60' }}>TOP RIGHT: edge + positive CLV -- model is finding real value</span>"
+ },
+ {
+  "f": "app/tools/clv-tracker/clv-client.tsx",
+  "l": 298,
+  "kind": "jsx-text",
+  "s": "BOTTOM LEFT: no edge, negative CLV",
+  "ctx": "<span className=\"mono text-micro\" style={{ color: 'var(--loss)60' }}>BOTTOM LEFT: no edge, negative CLV</span>"
+ },
+ {
+  "f": "app/tools/clv-tracker/clv-client.tsx",
+  "l": 317,
+  "kind": "label",
+  "s": "Mean CLV",
+  "ctx": "label=\"Mean CLV\""
+ },
+ {
+  "f": "app/tools/clv-tracker/clv-client.tsx",
+  "l": 324,
+  "kind": "label",
+  "s": "Positive CLV",
+  "ctx": "label=\"Positive CLV\""
+ },
+ {
+  "f": "app/tools/clv-tracker/clv-client.tsx",
+  "l": 331,
+  "kind": "label",
+  "s": "Correlation (r)",
+  "ctx": "label=\"Correlation (r)\""
+ },
+ {
+  "f": "app/tools/clv-tracker/clv-client.tsx",
+  "l": 351,
+  "kind": "jsx-text",
+  "s": "What is CLV?",
+  "ctx": "<span className=\"mono text-micro text-text-secondary\">What is CLV?</span>"
+ },
+ {
+  "f": "app/tools/error.tsx",
+  "l": 5,
+  "kind": "jsx-text",
+  "s": "Failed to load tool.",
+  "ctx": "<p className=\"mono text-compact text-text-secondary mb-3\">Failed to load tool.</p>"
+ },
+ {
+  "f": "app/tools/error.tsx",
+  "l": 6,
+  "kind": "jsx-text",
+  "s": "Try again &rarr;",
+  "ctx": "<button onClick={reset} className=\"mono text-mini text-link bg-transparent bg-none border-0 cursor-pointer\">Try again &rarr;</button>"
+ },
+ {
+  "f": "app/tools/kelly-calculator/page.tsx",
+  "l": 29,
+  "kind": "title",
+  "s": "Kelly Calculator",
+  "ctx": "<ToolHeader title=\"Kelly Calculator\" hint=\"Example values shown; edit them\" current=\"/tools/kelly-calculator\" />"
+ },
+ {
+  "f": "app/tools/kelly-calculator/page.tsx",
+  "l": 29,
+  "kind": "hint",
+  "s": "Example values shown; edit them",
+  "ctx": "<ToolHeader title=\"Kelly Calculator\" hint=\"Example values shown; edit them\" current=\"/tools/kelly-calculator\" />"
+ },
+ {
+  "f": "app/tools/kelly-calculator/page.tsx",
+  "l": 33,
+  "kind": "jsx-text",
+  "s": "Bankroll ($)",
+  "ctx": "<label style={labelStyle}>Bankroll ($)</label>"
+ },
+ {
+  "f": "app/tools/kelly-calculator/page.tsx",
+  "l": 34,
+  "kind": "placeholder",
+  "s": "1000",
+  "ctx": "<input type=\"number\" value={bankroll} onChange={e => setBankroll(e.target.value)} placeholder=\"1000\" style={inputStyle} />"
+ },
+ {
+  "f": "app/tools/kelly-calculator/page.tsx",
+  "l": 38,
+  "kind": "jsx-text",
+  "s": "Line (American)",
+  "ctx": "<label style={labelStyle}>Line (American)</label>"
+ },
+ {
+  "f": "app/tools/kelly-calculator/page.tsx",
+  "l": 39,
+  "kind": "placeholder",
+  "s": "-110",
+  "ctx": "<input type=\"number\" value={odds} onChange={e => setOdds(e.target.value)} placeholder=\"-110\" style={inputStyle} />"
+ },
+ {
+  "f": "app/tools/kelly-calculator/page.tsx",
+  "l": 43,
+  "kind": "jsx-text",
+  "s": "Your Win Prob (%)",
+  "ctx": "<label style={labelStyle}>Your Win Prob (%)</label>"
+ },
+ {
+  "f": "app/tools/kelly-calculator/page.tsx",
+  "l": 44,
+  "kind": "placeholder",
+  "s": "55.0",
+  "ctx": "<input type=\"number\" value={prob} onChange={e => setProb(e.target.value)} placeholder=\"55.0\" min=\"0\" max=\"100\" step=\"0.1\" style={inputStyle} />"
+ },
+ {
+  "f": "app/tools/kelly-calculator/page.tsx",
+  "l": 58,
+  "kind": "jsx-text",
+  "s": "Full Kelly",
+  "ctx": "<div className=\"ui-heading text-micro text-text-secondary mb-2\">Full Kelly</div>"
+ },
+ {
+  "f": "app/tools/kelly-calculator/page.tsx",
+  "l": 63,
+  "kind": "jsx-text",
+  "s": "Half Kelly",
+  "ctx": "<div className=\"ui-heading text-micro text-text-secondary mb-2\">Half Kelly</div>"
+ },
+ {
+  "f": "app/tools/kelly-calculator/page.tsx",
+  "l": 69,
+  "kind": "jsx-text",
+  "s": "Kelly Criterion guide",
+  "ctx": "<p className=\"times text-compact text-text-secondary leading-[1.6]\">Half Kelly is recommended for most bettors. Full Kelly maximizes long-run growth but require"
+ },
+ {
+  "f": "app/tools/kelly-calculator/page.tsx",
+  "l": 69,
+  "kind": "jsx-text",
+  "s": "works a full example.",
+  "ctx": "<p className=\"times text-compact text-text-secondary leading-[1.6]\">Half Kelly is recommended for most bettors. Full Kelly maximizes long-run growth but require"
+ },
+ {
+  "f": "app/tools/odds-calculator/page.tsx",
+  "l": 25,
+  "kind": "title",
+  "s": "Odds & Vig Calculator",
+  "ctx": "<ToolHeader title=\"Odds & Vig Calculator\" hint=\"Example values shown; edit them\" current=\"/tools/odds-calculator\" />"
+ },
+ {
+  "f": "app/tools/odds-calculator/page.tsx",
+  "l": 25,
+  "kind": "hint",
+  "s": "Example values shown; edit them",
+  "ctx": "<ToolHeader title=\"Odds & Vig Calculator\" hint=\"Example values shown; edit them\" current=\"/tools/odds-calculator\" />"
+ },
+ {
+  "f": "app/tools/odds-calculator/page.tsx",
+  "l": 29,
+  "kind": "placeholder",
+  "s": "-110",
+  "ctx": "<div><label htmlFor=\"odds1\" style={labelStyle}>Side 1 (American)</label><input id=\"odds1\" type=\"number\" value={odds1} onChange={e => setOdds1(e.target.value)} p"
+ },
+ {
+  "f": "app/tools/odds-calculator/page.tsx",
+  "l": 29,
+  "kind": "jsx-text",
+  "s": "Side 1 (American)",
+  "ctx": "<div><label htmlFor=\"odds1\" style={labelStyle}>Side 1 (American)</label><input id=\"odds1\" type=\"number\" value={odds1} onChange={e => setOdds1(e.target.value)} p"
+ },
+ {
+  "f": "app/tools/odds-calculator/page.tsx",
+  "l": 30,
+  "kind": "placeholder",
+  "s": "-110",
+  "ctx": "<div><label htmlFor=\"odds2\" style={labelStyle}>Side 2 (American)</label><input id=\"odds2\" type=\"number\" value={odds2} onChange={e => setOdds2(e.target.value)} p"
+ },
+ {
+  "f": "app/tools/odds-calculator/page.tsx",
+  "l": 30,
+  "kind": "jsx-text",
+  "s": "Side 2 (American)",
+  "ctx": "<div><label htmlFor=\"odds2\" style={labelStyle}>Side 2 (American)</label><input id=\"odds2\" type=\"number\" value={odds2} onChange={e => setOdds2(e.target.value)} p"
+ },
+ {
+  "f": "app/tools/odds-calculator/page.tsx",
+  "l": 37,
+  "kind": "jsx-text",
+  "s": "Side 1",
+  "ctx": "<div /><div className=\"mono py-[9px] px-3 text-micro text-text-secondary\">Side 1</div>"
+ },
+ {
+  "f": "app/tools/odds-calculator/page.tsx",
+  "l": 38,
+  "kind": "jsx-text",
+  "s": "Side 2",
+  "ctx": "<div className=\"mono py-[9px] px-3 text-micro text-text-secondary\">Side 2</div>"
+ },
+ {
+  "f": "app/tools/odds-calculator/page.tsx",
+  "l": 60,
+  "kind": "jsx-text",
+  "s": "How it works",
+  "ctx": "<div className=\"mono text-micro text-text-secondary mb-2.5\">How it works</div>"
+ },
+ {
+  "f": "app/tools/odds-calculator/page.tsx",
+  "l": 61,
+  "kind": "jsx-text",
+  "s": "how to remove vig",
+  "ctx": "<p className=\"times text-compact text-text-secondary leading-[1.6] mb-2\">Books build a margin (vig) into their lines. Removing the vig reveals the true probabil"
+ },
+ {
+  "f": "app/tools/odds-calculator/page.tsx",
+  "l": 62,
+  "kind": "jsx-text",
+  "s": "If your model assigns a higher probability than the fair probability, you have an edge. Use the",
+  "ctx": "<p className=\"times text-compact text-text-secondary leading-[1.6]\">If your model assigns a higher probability than the fair probability, you have an edge. Use "
+ },
+ {
+  "f": "app/tools/odds-calculator/page.tsx",
+  "l": 62,
+  "kind": "jsx-text",
+  "s": "Kelly Calculator",
+  "ctx": "<p className=\"times text-compact text-text-secondary leading-[1.6]\">If your model assigns a higher probability than the fair probability, you have an edge. Use "
+ },
+ {
+  "f": "app/tools/odds-calculator/page.tsx",
+  "l": 62,
+  "kind": "jsx-text",
+  "s": "to size your stake.",
+  "ctx": "<p className=\"times text-compact text-text-secondary leading-[1.6]\">If your model assigns a higher probability than the fair probability, you have an edge. Use "
+ },
+ {
+  "f": "app/tools/page.tsx",
+  "l": 37,
+  "kind": "jsx-text",
+  "s": "What it does",
+  "ctx": "<tr><th className={TH}>Tool</th><th className={`${TH} hidden md:table-cell`}>What it does</th><th className={`${TH} hidden md:table-cell`}>Access</th></tr>"
+ },
+ {
+  "f": "app/tools/slate/slate-client.tsx",
+  "l": 152,
+  "kind": "jsx-text",
+  "s": "Starters TBA",
+  "ctx": ": <span className=\"text-text-secondary\">Starters TBA</span>"
+ },
+ {
+  "f": "app/tools/slate/slate-client.tsx",
+  "l": 163,
+  "kind": "jsx-text",
+  "s": "No picks today",
+  "ctx": "<span className=\"mono text-micro text-text-secondary\">No picks today</span>"
+ },
+ {
+  "f": "app/tools/slate/slate-client.tsx",
+  "l": 218,
+  "kind": "jsx-text",
+  "s": "Today&apos;s Slate",
+  "ctx": "<h1 className=\"text-[20px] font-bold text-text-primary m-0\">Today&apos;s Slate</h1>"
+ },
+ {
+  "f": "app/tools/slate/slate-client.tsx",
+  "l": 256,
+  "kind": "jsx-text",
+  "s": "Picks only",
+  "ctx": "<span className=\"mono text-micro text-text-secondary select-none\">Picks only</span>"
+ },
+ {
+  "f": "app/tools/slate/slate-client.tsx",
+  "l": 308,
+  "kind": "jsx-text",
+  "s": "Odds Terminal",
+  "ctx": "Model picks only, shown after the ~11:00 AM CT run. +EV scanner plays are in the <a href=\"/ev\" className=\"text-link\">Odds Terminal</a>."
+ }
+]

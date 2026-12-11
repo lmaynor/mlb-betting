@@ -1,0 +1,101 @@
+{
+ "n_books_distribution": {
+  "1": 151,
+  "2": 3629,
+  "3": 8199
+ },
+ "books_in_bank": "gate-mapped: DK 68, FanDuel 69, BetMGM 75, bet365 79, Caesars 123; other BP books present but outside the screen's REAL_BOOKS",
+ "min_books_1": {
+  "panel_rows": 11979,
+  "settled": 11369,
+  "settle_counts": {
+   "unresolved": 237,
+   "ambiguous": 0,
+   "team_mismatch": 373,
+   "push": 0,
+   "settled": 11369,
+   "void_dnp": 0
+  },
+  "settled_dates": 508,
+  "over_rate": 0.4672354648605858,
+  "mean_actual_er": 2.45351394141965,
+  "line_distribution": {
+   "0.5": 109,
+   "1.5": 2590,
+   "2.5": 8080,
+   "3.5": 577,
+   "4.5": 13
+  }
+ },
+ "date_shift_falsification": {
+  "shift_-1d": {
+   "panel_rows": 11979,
+   "settled": 35,
+   "settle_rate": 0.0029217797812839136
+  },
+  "shift_+1d": {
+   "panel_rows": 11979,
+   "settled": 48,
+   "settle_rate": 0.004007012271475081
+  }
+ },
+ "settle_rate_unshifted": 0.9490775523833375,
+ "min_books_3": {
+  "panel_rows": 8199,
+  "settled": 7830,
+  "settle_counts": {
+   "unresolved": 122,
+   "ambiguous": 0,
+   "team_mismatch": 247,
+   "push": 0,
+   "settled": 7830,
+   "void_dnp": 0
+  },
+  "diagnostic_metrics": {
+   "n_oos": 4412,
+   "n_dates": 212,
+   "c": 0.43808184462360245,
+   "t_c": 1.3450912781388313,
+   "d_ll_blend": 0.0004096535345301522,
+   "d_ll_model": 0.0004085913718437917,
+   "ece_blend": 0.03075018729605999,
+   "med_roi": -0.06912988585928599,
+   "n_gated": 56,
+   "model_best_roi": 0.054083295962817864,
+   "model_best_n": 176,
+   "control_best_roi": 0.2221751692244597,
+   "control_best_n": 391,
+   "ctrl_sub_roi": -0.16809187326164185
+  },
+  "diagnostic_verdict_if_it_were_the_gate": "insufficient_data"
+ },
+ "min_books_2": {
+  "panel_rows": 11828,
+  "settled": 11249,
+  "settle_counts": {
+   "unresolved": 213,
+   "ambiguous": 0,
+   "team_mismatch": 366,
+   "push": 0,
+   "settled": 11249,
+   "void_dnp": 0
+  },
+  "diagnostic_metrics": {
+   "n_oos": 6714,
+   "n_dates": 305,
+   "c": 0.6409092796563528,
+   "t_c": 2.583066802877701,
+   "d_ll_blend": -0.0002895993240555894,
+   "d_ll_model": -0.00029037955694966033,
+   "ece_blend": 0.031116412693659858,
+   "med_roi": 0.09784856788679436,
+   "n_gated": 147,
+   "model_best_roi": 0.10511300781988442,
+   "model_best_n": 347,
+   "control_best_roi": 0.21343048947069262,
+   "control_best_n": 554,
+   "ctrl_sub_roi": -0.1083174816508082
+  },
+  "diagnostic_verdict_if_it_were_the_gate": "insufficient_data"
+ }
+}

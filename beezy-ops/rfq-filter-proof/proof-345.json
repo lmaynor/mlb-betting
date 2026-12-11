@@ -1,0 +1,44 @@
+=== RFQ FILTER WINDOW-1 SHADOW PROOF (345 chunk files) ===
+observed=6587 denom_survivors=4840
+
+(a) Primary partition + bitmask overlap
+  primary.DENOMINATOR: 4840
+  primary.EX_EXCLUDED_SERIES: 235
+  primary.EX_PREVIEW_10: 1512
+  overlap(PREVIEW_10 & EXCLUDED_SERIES): 93
+
+(b) In-denominator fire re-grade
+  tier_a: 71
+  tier_b_strict: 60
+  tier_b_nonstrict: 0
+  over_cap: 53
+  stale_zero: 0
+  admitted_raw: 131
+  admitted_deduped: 126
+
+(c) Storage decisions (WINDOW1_SHADOW)
+  COUNTER_ONLY: 0
+  FULL: 6587
+  SLIM: 0
+  dropped: 0
+
+(d) OPEN-1 numeric corroboration: p_yes_true / prod(min(0.99, p_leg))
+  n_unpriced=0: count=119 median=1.119501 min=0.770031 max=2.238151
+  n_unpriced=1: count=39 median=1.101313 min=0.783976 max=2.683344
+  n_unpriced=2: count=31 median=1.210632 min=1.073785 max=1.786117
+  n_unpriced=3: count=20 median=1.089692 min=1.011680 max=1.592671
+  n_unpriced=4: count=22 median=1.126567 min=0.979325 max=1.746891
+  n_unpriced=5: count=20 median=1.110170 min=0.927090 max=1.540855
+  n_unpriced=6: count=11 median=1.108850 min=0.927788 max=1.308323
+  n_unpriced=7: count=13 median=1.129663 min=0.990902 max=1.540903
+  n_unpriced=8: count=7 median=1.133375 min=0.929005 max=1.300057
+  n_unpriced=9: count=7 median=1.134953 min=1.012577 max=1.472819
+  n_unpriced=10: count=4 median=1.199053 min=1.007192 max=1.600055
+  n_unpriced=11: count=3 median=1.062220 min=1.007659 max=1.149891
+
+(e) Shadow-pricing census (sports combos with >=1 unmapped leg, empty family table)
+  eligible: 5248
+  SHADOW_PRICED: 0
+  FAIL_CLOSED_NO_REFERENCE: 5248
+
+RECONCILIATION: PASS

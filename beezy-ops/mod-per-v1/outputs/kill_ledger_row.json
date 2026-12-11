@@ -1,0 +1,35 @@
+[
+ {
+  "slot": "MOD-PER-v1 pooled (Q1 margin, Q1 total, 1H margin, 1H total)",
+  "baseline_LL": 2.206863344663964,
+  "treatment_LL": 2.20138716050544,
+  "paired_SE": 0.0013232282435592909,
+  "slope_before": 0.8681343373625284,
+  "slope_after": 0.8929350474787507,
+  "verdict": "PARTIAL",
+  "baseline": "proportional full-game scaling: prior mean divided by 4 or 2, fit-window full-game residual covariance divided by 4 or 2 (possession-count variance scaling)",
+  "improvement_nats": 0.0054761841585238,
+  "per_slice": {
+   "q1_margin": {
+    "baseline_LL": 0.6732409059357108,
+    "treatment_LL": 0.675455867228584,
+    "improvement": -0.00221496129287313
+   },
+   "q1_total": {
+    "baseline_LL": 3.5584133363482824,
+    "treatment_LL": 3.540664120842175,
+    "improvement": 0.01774921550610742
+   },
+   "h1_margin": {
+    "baseline_LL": 0.6576554829940436,
+    "treatment_LL": 0.6569872150046371,
+    "improvement": 0.0006682679894065569
+   },
+   "h1_total": {
+    "baseline_LL": 3.9381436533778182,
+    "treatment_LL": 3.932441438946364,
+    "improvement": 0.0057022144314542444
+   }
+  }
+ }
+]

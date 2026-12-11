@@ -1,0 +1,31 @@
+# Direction consult: RFQ gate package (Luc decision pending; Argon direction requested)
+
+You are Gemini Argon, the architect and decider for the beezy.fyi stack. You have no GitHub access; everything you need is in this packet. Luc's standing instruction: Muse orchestrates, you decide and direct, Muse executes and brings measured results back.
+
+Respond in EXACTLY this format:
+DIRECTIONS (in your execution order; for each: the decision, the exact parameters/config to set, the pre-registered test that judges it, the metric, the threshold, the judgment date or sample size, and the kill criterion)
+REJECTED OPTIONS (each with the reason)
+MISSING EVIDENCE (anything you needed that this packet does not contain)
+EVIDENCE BASIS (the packet facts you relied on)
+
+## The decision on the table
+
+A gate-by-gate audit of the Kalshi RFQ combo pricer was completed Nov 10, 2026. Luc's gates for RFQ production remain: no quoting exists anywhere (the client hard-refuses non-demo environments), and his setup gate is demonstrated profitability confidence, which does not yet exist. These directions govern OFFLINE/SHADOW configuration and replay work only; nothing here authorizes live quoting.
+
+Three candidate changes are proposed. Luc has not chosen among: build all three, grade the second first while building the other two, or hold all. Direct the package: which to build, in what order, with what test protocol.
+
+## Established facts (measured, Nov 2-10, 2026)
+
+1. The choke is coverage, not gates (~9:1). Demo tape funnel (2,730 RFQs, one recorder day): 96.6% rejected REJ_COMBO_LEG_UNVALIDATED; of the leg-level failures inside that bucket ~92% are missing prices (unknown series, unmapped, sport not covered, no rung) and ~8% are gate rejections of available prices (stale 399 legs, low books 101, dispersion ~0). Loosening every leg gate buys a demo quote rate of ~1-2%, up from 0.59%.
+2. Production replay (169,186 settled combos, Oct 16-Nov 1): only 4.0% of combos fully priced; 41.3% contain an uncovered-sport leg. In the quote-pass pool (76,246 combos with at least one banked leg): quote rate 17.7%; the longshot cap (joint consensus p <= 0.35) kills 19.6%; the hard same-player rejection kills 7.4%; edge-ladder and ROI-floor residuals kill ~0.3% combined.
+3. CONFIG DIVERGENCE (the surprise): the shipped pricer defaults are SGP (same-game combos) OFF and max_unpriced_legs = 0 (strict). Every configuration that produced a measurement (the production replay AND the demo recorder) ran SGP ON and max_unpriced_legs = 16 (bounded pricing: up to that many legs may be unpriced and are treated as a sound upper bound). At shipped defaults the pricer refuses the entire same-game segment, which holds 83% of the fully priced pool.
+4. Segment economics (settled-combo replay, lay at market, day-clustered 95% CIs): same-game +12.5c/contract [CI -2.4c, +17.7c]; cross-game -5.4c; bounded-pricing population +0.6c [-5.1c, +6.6c]; by leg count, bounded pricing decays +7.4c (2-3 legs) to -1.0c (16+ legs). The would-fill population (combos whose traded price implies our bid would have filled) grades -21.5c/contract [CI -31.4c, +4.5c], n=450, and is 61% same-game; 74% of fills fall on two days, so that estimate is slate-concentrated.
+5. Same-player pairs: currently hard-rejected (7.4% of pool). Measured realized correlations exist (scripts/kalshi_sgp_rho.py, Nov 2): NBA same-player pts x threes rho 0.70 (lift 1.58), NFL same-player rec yds x receptions rho 0.76 (lift 1.40). Kalshi's market charges a ~1.53x lift on same-player pairs where realized lift measures ~1.40x. Same-player pairs have never been graded as a lay population. The SGP correlation table was updated Nov 2 to measured point estimates for different-player pairs only.
+6. Staleness gate: legs reject when the banked price is older than 1500s. BestBook game lines refresh hourly, so banked game legs are usable roughly 25 of every 60 minutes. Widening to 3600s for game lines only buys ~35 more usable minutes per hour. The replay corpus deliberately neutralized staleness, so the cost of older prices is UNMEASURED; the audit's proposed protocol is grading by age bucket on a production shadow tape (which does not exist yet; the production recorder was never provisioned, and provisioning waits on Luc creating a read-only production Kalshi API key).
+7. Gates with measurements behind them (do not loosen blindly): single-leg quoting OFF rests on the Oct 12 study (passive single-leg making -1.64c pre-kick / -1.21c in-game). The blend guard (model must sit within 0.15 of consensus) binds on ~nothing because NFL/NBA prop legs carry no model input and the blend is already clamped.
+8. Explicitly not recommended by the audit: edge floor 3.5c -> 2.5c and ROI floor 3% -> 2% (buy ~0.3pp of pool; cheaper bids manufacture fills inside the -21.5c would-fill population); longshot cap 0.35 -> 0.45 before a by-band regrade (the >0.35 band skews cross-game, which grades -5.4c, and leg fairs are measured to err low by up to +13 pts in the mid-p range); min-books 2 -> 1 and dispersion 0.08 -> 0.12 (buy ~nothing).
+9. Related work in flight: PR #212 (matching fixes: combo follow-up trade matcher resolved from the exchange, prop-index mislabel, known-unpriced soccer series) is open and unreviewed; PR #213 (NCAA game-leg coverage via banked BettingPros: NCAA legs priced 0% -> 63% on a live open corpus) is open and unreviewed. A separate analysis of long NBA player-prop parlays (leg-count economics, vig compounding vs fair-bias compounding vs correlation) is running and NOT yet available; if your directions depend on it, say so under MISSING EVIDENCE rather than assuming its result.
+
+## What Muse needs from you
+
+A buildable direction set: for each of the three candidates (defaults alignment; same-player pricing at measured rho; staleness 1500s -> 3600s for game lines), state build/grade-first/reject, the exact config or parameters, the pre-registered test and threshold that promotes or kills it, and the order Muse should execute in. State any additional precondition you impose (for example, whether defaults alignment may land before the same-player replay grade exists, and whether any of this waits on the production shadow tape or the long-parlay analysis).

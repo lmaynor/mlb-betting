@@ -1,0 +1,57 @@
+{
+ "moneyline": {
+  "open_rows": 22132,
+  "events_with_open": 11060,
+  "events_multi_book_open": 253,
+  "books": {
+   "BetMGM": 908,
+   "BetRivers": 226,
+   "Caesars": 76,
+   "DraftKings": 2146,
+   "FanDuel": 5230,
+   "Fanatics": 670,
+   "Hard Rock": 1,
+   "Kalshi": 25,
+   "bet365": 975,
+   "theScore Bet": 1061
+  }
+ },
+ "spread": {
+  "open_rows": 22135,
+  "events_with_open": 11054,
+  "events_multi_book_open": 247,
+  "books": {
+   "BetMGM": 393,
+   "BetRivers": 148,
+   "Caesars": 406,
+   "DraftKings": 3891,
+   "FanDuel": 4805,
+   "Fanatics": 309,
+   "Fliff": 3,
+   "Hard Rock": 1,
+   "Novig": 1,
+   "PartyCasino": 2,
+   "bet365": 950,
+   "theScore Bet": 398
+  }
+ },
+ "total": {
+  "open_rows": 22110,
+  "events_with_open": 11054,
+  "events_multi_book_open": 1,
+  "books": {
+   "BetMGM": 391,
+   "BetRivers": 94,
+   "Caesars": 337,
+   "DraftKings": 4034,
+   "FanDuel": 4593,
+   "Fanatics": 335,
+   "Hard Rock": 5,
+   "Kalshi": 2,
+   "Novig": 1,
+   "PartyCasino": 1,
+   "bet365": 950,
+   "theScore Bet": 312
+  }
+ }
+}

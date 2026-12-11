@@ -1,0 +1,20 @@
+{
+ "n_frame": 12818,
+ "marg_points": {
+  "mean_fair": 0.577220158663446,
+  "realized": 0.5830082696208457
+ },
+ "marg_rebounds": {
+  "mean_fair": 0.09873738300445756,
+  "realized": 0.08800124824465595
+ },
+ "marg_assists": {
+  "mean_fair": 0.028820137004252892,
+  "realized": 0.022780464971134343
+ },
+ "max_fullframe_band_gap_dev_pp_vs_diagnostic": 5.551115123125783e-17,
+ "copula_pop_full_n": 12681,
+ "dd_pre_full_mean": 0.10419602492798613,
+ "dd_realized_full_mean": 0.0887154009936125,
+ "max_fullframe_decile_dev_vs_ddtd_calibration": 6.836153557397348e-06
+}

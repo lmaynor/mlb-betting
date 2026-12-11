@@ -1,0 +1,526 @@
+{
+  "meta": {
+    "ruling": "RUL-20261202-G Section 3A",
+    "run_type": "HISTORICAL_DIAGNOSIS_ONLY",
+    "family": "MOD-NHL-GL-v1 goals-engine rates baseline (engine_p_ml) vs closing consensus (mkt_p_ml)"
+  },
+  "verification": {
+    "pooled": {
+      "n": 1394,
+      "ll_model": 0.6812166986036032,
+      "ll_base": 0.680779580648076,
+      "gain": -0.0004371179555273358,
+      "se": 0.002952193221934102,
+      "z": -0.14806549662117374,
+      "ece": 0.022951342601788147,
+      "slope": 0.8865280976893606,
+      "slope_consensus": 0.8774775859915976,
+      "bias_pp": 0.5408284769582855,
+      "bias_se_pp": 1.3236604710170976
+    },
+    "confirmed_starter": {
+      "n": 427,
+      "ll_model": 0.6902931620643457,
+      "ll_base": 0.6790041840965128,
+      "gain": -0.011288977967832752,
+      "se": 0.005336553074050997,
+      "z": -2.115406295259282,
+      "ece": 0.05752789763864276,
+      "slope": 0.6883488817021274,
+      "slope_consensus": 1.119281021278954,
+      "bias_pp": 3.691287574594736,
+      "bias_se_pp": 2.408798051412422
+    },
+    "backup_starting": {
+      "n": 947,
+      "ll_model": 0.6772178615953931,
+      "ll_base": 0.6812439283122957,
+      "gain": 0.004026066716902582,
+      "se": 0.0035467970273347785,
+      "z": 1.1351274645473433,
+      "ece": 0.02876455648571421,
+      "slope": 0.9768948447948238,
+      "slope_consensus": 0.7878743286552393,
+      "bias_pp": -1.1025513767904351,
+      "bias_se_pp": 1.5994062605723562
+    },
+    "unconfirmed_n": 20,
+    "shard_published": {
+      "pooled": {
+        "ll_engine": 0.6812,
+        "ll_close": 0.6808,
+        "gain": -0.0004
+      },
+      "confirmed_starter": {
+        "n": 427,
+        "gain": -0.0113,
+        "z": -2.12,
+        "slope": 0.688,
+        "slope_consensus": 1.119,
+        "bias_pp": 3.69
+      },
+      "backup_starting": {
+        "n": 947,
+        "gain": 0.004,
+        "z": 1.14,
+        "slope_consensus": 0.788,
+        "bias_pp": -1.1
+      },
+      "unconfirmed_n": 20
+    }
+  },
+  "test1_confound_control": {
+    "strata": {
+      "CONFIRMED_STARTER": {
+        "AWAY_ONLY_B2B": {
+          "n": 46,
+          "ll_model": 0.6756260666403403,
+          "ll_base": 0.6568418854329804,
+          "gain": -0.01878418120735974,
+          "se": 0.022220514916239213,
+          "z": -0.8453531017695667,
+          "ece": 0.16456156696120872,
+          "slope": 0.9156013281859677,
+          "slope_consensus": 0.6637148901610085,
+          "bias_pp": -14.031198871448472,
+          "bias_se_pp": 7.022865021550107
+        },
+        "BOTH_B2B": {
+          "n": 5,
+          "note": "too thin to grade"
+        },
+        "HOME_ONLY_B2B": {
+          "n": 16,
+          "ll_model": 0.7653477574766003,
+          "ll_base": 0.6994275256798944,
+          "gain": -0.06592023179670595,
+          "se": 0.028864540975811703,
+          "z": -2.283778974761687,
+          "ece": 0.24791035665051667,
+          "slope": NaN,
+          "slope_consensus": NaN,
+          "bias_pp": 16.228107881014413,
+          "bias_se_pp": 13.126638924915607
+        },
+        "NEITHER_B2B": {
+          "n": 360,
+          "ll_model": 0.6866734436289543,
+          "ll_base": 0.6789983881606818,
+          "gain": -0.007675055468272471,
+          "se": 0.005431353470015815,
+          "z": -1.4131018190296722,
+          "ece": 0.050032846397750845,
+          "slope": 0.8790788313192183,
+          "slope_consensus": 1.1764118522336995,
+          "bias_pp": 5.003284639775087,
+          "bias_se_pp": 2.6083609225585045
+        },
+        "ANY_B2B": {
+          "n": 67,
+          "ll_model": 0.7097423954485378,
+          "ll_base": 0.6790353264382917,
+          "gain": -0.0307070690102462,
+          "se": 0.01739384124693954,
+          "z": -1.765398946345399,
+          "ece": 0.15154176065919744,
+          "slope": -0.170698579511547,
+          "slope_consensus": 0.7679394999962024,
+          "bias_pp": -3.3582488950310303,
+          "bias_se_pp": 6.24053789165785
+        },
+        "NO_B2B": {
+          "n": 360,
+          "ll_model": 0.6866734436289543,
+          "ll_base": 0.6789983881606818,
+          "gain": -0.007675055468272471,
+          "se": 0.005431353470015815,
+          "z": -1.4131018190296722,
+          "ece": 0.050032846397750845,
+          "slope": 0.8790788313192183,
+          "slope_consensus": 1.1764118522336995,
+          "bias_pp": 5.003284639775087,
+          "bias_se_pp": 2.6083609225585045
+        }
+      },
+      "BACKUP_STARTING": {
+        "AWAY_ONLY_B2B": {
+          "n": 147,
+          "ll_model": 0.6663017846450396,
+          "ll_base": 0.6745178355972342,
+          "gain": 0.008216050952194649,
+          "se": 0.011720437826082654,
+          "z": 0.7010020507860768,
+          "ece": 0.07203608297509398,
+          "slope": 1.0454523220573393,
+          "slope_consensus": 0.4377117183109793,
+          "bias_pp": -7.203608297509398,
+          "bias_se_pp": 3.9824976278407407
+        },
+        "BOTH_B2B": {
+          "n": 67,
+          "ll_model": 0.6706979627629513,
+          "ll_base": 0.6773218583024178,
+          "gain": 0.00662389553946649,
+          "se": 0.010930804064693374,
+          "z": 0.6059842899262782,
+          "ece": 0.09592639749194584,
+          "slope": 0.9662788295331068,
+          "slope_consensus": 0.676221177926394,
+          "bias_pp": -8.45488427606862,
+          "bias_se_pp": 5.925633936505573
+        },
+        "HOME_ONLY_B2B": {
+          "n": 73,
+          "ll_model": 0.6934203930633754,
+          "ll_base": 0.7051015090927063,
+          "gain": 0.011681116029330807,
+          "se": 0.014792498970138684,
+          "z": 0.7896648195082682,
+          "ece": 0.13264718782860235,
+          "slope": 0.42378480054646817,
+          "slope_consensus": 0.3284041209219685,
+          "bias_pp": -6.680430711078731,
+          "bias_se_pp": 5.835495391286334
+        },
+        "NEITHER_B2B": {
+          "n": 660,
+          "ll_model": 0.6785189399837461,
+          "ll_base": 0.680501369104426,
+          "gain": 0.001982429120679891,
+          "se": 0.0039051747986621555,
+          "z": 0.5076415840230856,
+          "ece": 0.04521101731283931,
+          "slope": 1.0285802327094258,
+          "slope_consensus": 0.9427643754353011,
+          "bias_pp": 1.6196408398767939,
+          "bias_se_pp": 1.9184666749727686
+        },
+        "ANY_B2B": {
+          "n": 287,
+          "ll_model": 0.6742258346395992,
+          "ll_base": 0.682951555758965,
+          "gain": 0.008725721119365915,
+          "se": 0.00750854315392162,
+          "z": 1.162105742817577,
+          "ece": 0.07362644976094865,
+          "slope": 0.8523190307886981,
+          "slope_consensus": 0.42554190265779734,
+          "bias_pp": -7.362644976094866,
+          "bias_se_pp": 2.867160397392508
+        },
+        "NO_B2B": {
+          "n": 660,
+          "ll_model": 0.6785189399837461,
+          "ll_base": 0.680501369104426,
+          "gain": 0.001982429120679891,
+          "se": 0.0039051747986621555,
+          "z": 0.5076415840230856,
+          "ece": 0.04521101731283931,
+          "slope": 1.0285802327094258,
+          "slope_consensus": 0.9427643754353011,
+          "bias_pp": 1.6196408398767939,
+          "bias_se_pp": 1.9184666749727686
+        }
+      }
+    },
+    "staged_adjustment": {
+      "raw": {
+        "gain": -0.011288977967832752,
+        "se": 0.005336553074050997,
+        "z": -2.115406295259282
+      },
+      "debiased_only": {
+        "gain": -0.00850883493475362,
+        "se": 0.006831325065283836,
+        "z": -1.2455614179443362,
+        "bias_pp_after": 0.001287574594733787,
+        "slope_after": 0.6881458415841313
+      },
+      "debiased_plus_b2b": {
+        "low": {
+          "b2b_logit": 0.11,
+          "gain": -0.006105290868648495,
+          "se": 0.006548838026942222,
+          "z": -0.9322708614155742,
+          "bias_pp_after": 0.18755703251197756,
+          "slope_after": 0.775015196885962
+        },
+        "mid": {
+          "b2b_logit": 0.21,
+          "gain": -0.004290253543748315,
+          "se": 0.00642375919382344,
+          "z": -0.6678727228557184,
+          "bias_pp_after": 0.3573076742543923,
+          "slope_after": 0.8333486588704153
+        },
+        "high": {
+          "b2b_logit": 0.31,
+          "gain": -0.002826210828691046,
+          "se": 0.0064276109005720426,
+          "z": -0.4396984933296942,
+          "bias_pp_after": 0.5266593452520114,
+          "slope_after": 0.8691812300015219
+        }
+      }
+    },
+    "h3_bar": "adjusted gain > -0.003 AND |z| < 1.0",
+    "h3_clears_at_mid": false,
+    "n_confirmed": 427,
+    "n_confirmed_any_b2b": 67,
+    "notes": [
+      "De-bias removes exactly the +3.69pp slice bias named in the ruling (probability space).",
+      "B2B shift applied in logit space, penalty per tired team; both-B2B games cancel.",
+      "Rest computed from the goalie bank schedule over the 2025-26 window (preseason included); a team's first window game has no prior and is treated as rested."
+    ]
+  },
+  "test2_gsax_residual": {
+    "by_shrinkage": {
+      "k1200": {
+        "k_shrink": 1200,
+        "n": 427,
+        "thin_prior_games": 0,
+        "gsax_diff_sd_goals": 0.16386641187869094,
+        "intercept": {
+          "coef": 0.033029376064796216,
+          "se_classical": 0.010439457523329181,
+          "t_classical": 3.163897739991285,
+          "se_hc1": 0.010370997159854465,
+          "t_hc1": 3.184783059497021,
+          "p_hc1": 0.0015552857110456841
+        },
+        "slope": {
+          "coef": 0.3688237391393612,
+          "se_classical": 0.06364899940827765,
+          "t_classical": 5.794651016798154,
+          "se_hc1": 0.06589403045126484,
+          "t_hc1": 5.597225372519031,
+          "p_hc1": 3.911838453163341e-08
+        },
+        "r2": 0.07322196407406378
+      },
+      "k1500": {
+        "k_shrink": 1500,
+        "n": 427,
+        "thin_prior_games": 0,
+        "gsax_diff_sd_goals": 0.152223552814345,
+        "intercept": {
+          "coef": 0.03310063227853251,
+          "se_classical": 0.010431237452958791,
+          "t_classical": 3.173222010121494,
+          "se_hc1": 0.01036596044648345,
+          "t_hc1": 3.1932045708086387,
+          "p_hc1": 0.001511670317762892
+        },
+        "slope": {
+          "coef": 0.40064563662842523,
+          "se_classical": 0.06846771616904943,
+          "t_classical": 5.851599250648521,
+          "se_hc1": 0.07095693569541893,
+          "t_hc1": 5.646321007268235,
+          "p_hc1": 3.002537907192959e-08
+        },
+        "r2": 0.0745604113088898,
+        "injection": {
+          "beta_used": 0.40064563662842523,
+          "gain_after": -0.012403317894976887,
+          "se_after": 0.005146656170007377,
+          "z_after": -2.4099760087449376,
+          "shortfall_cut_frac": -0.09871043510930555,
+          "slope_after": 0.6475761389832073,
+          "ece_after": 0.064778329508507,
+          "bias_pp_after": 3.7571358675161926
+        }
+      },
+      "k1800": {
+        "k_shrink": 1800,
+        "n": 427,
+        "thin_prior_games": 0,
+        "gsax_diff_sd_goals": 0.14234884242834658,
+        "intercept": {
+          "coef": 0.03316947587146761,
+          "se_classical": 0.010424543490522659,
+          "t_classical": 3.1818636376377745,
+          "se_hc1": 0.010362121373726664,
+          "t_hc1": 3.2010313984132037,
+          "p_hc1": 0.0014721513052402546
+        },
+        "slope": {
+          "coef": 0.4315345599441377,
+          "se_classical": 0.07317451107278918,
+          "t_classical": 5.897334380750089,
+          "se_hc1": 0.0758993005894892,
+          "t_hc1": 5.685619717079423,
+          "p_hc1": 2.4262762687854433e-08
+        },
+        "r2": 0.07564196412969304
+      }
+    },
+    "h1_bars": {
+      "t_slope": ">= 3.0 (HC1)",
+      "shortfall_cut": ">= 50%",
+      "slope_after": ">= 0.85"
+    },
+    "h1_prongs": {
+      "t_clears": true,
+      "cut_clears": false,
+      "slope_clears": false
+    },
+    "go_condition_bar_t": 2.5,
+    "go_bar_clears": true,
+    "notes": [
+      "GSAx from the goalie bank: per goalie-game (game_xg_faced - goals_against), accumulated strictly before game date across all banked seasons (2019 onward); only appearances with shots faced and tracked attempts count.",
+      "Shrinkage: rate = cum GSAx / (cum shots against + k), k = 1,500 shots (ruling range 1,200-1,800; sensitivity reported). GSAx_diff scaled to goals per game at 30 shots faced.",
+      "Injection uses the residual regression's own fitted coefficient, per the ruling's procedure; the injection grade is therefore partly in-sample and is reported as such."
+    ],
+    "h1_confirmed": false,
+    "supplementary_outcome_side": {
+      "y_minus_p_close": {
+        "intercept": {
+          "coef": -0.044472374447374875,
+          "se_classical": 0.023812835851456236,
+          "t_classical": -1.867579935661264,
+          "se_hc1": 0.0238039093810386,
+          "t_hc1": -1.868280278482327,
+          "p_hc1": 0.062410847564737804
+        },
+        "slope_on_gsax_diff": {
+          "coef": -0.15791018006507473,
+          "se_classical": 0.15630077386410265,
+          "t_classical": -1.0102968536955,
+          "se_hc1": 0.15422514467677356,
+          "t_hc1": -1.0238938689020154,
+          "p_hc1": 0.3064678372469356
+        },
+        "r2": 0.0023958923433244905
+      },
+      "y_minus_p_engine": {
+        "intercept": {
+          "coef": -0.036528661099661,
+          "se_classical": 0.024132505694280913,
+          "t_classical": -1.5136704643280292,
+          "se_hc1": 0.024128412799574655,
+          "t_hc1": -1.5139272277497233,
+          "p_hc1": 0.13078759148864338
+        },
+        "slope_on_gsax_diff": {
+          "coef": -0.06127466366570611,
+          "se_classical": 0.1583989970293817,
+          "t_classical": -0.3868374472998725,
+          "se_hc1": 0.1557478032684814,
+          "t_hc1": -0.39342233007344274,
+          "p_hc1": 0.6942048646996466
+        },
+        "r2": 0.00035197774012807326
+      },
+      "outcome_fit_injection": {
+        "coefs": {
+          "intercept": -0.11589646466795103,
+          "logit_engine": 0.6885987449185883,
+          "gsax_diff": -0.24336430658494648
+        },
+        "gain_after": -0.006969279161340549,
+        "se_after": 0.006870619466811047,
+        "z_after": -1.0143596505389483,
+        "shortfall_cut_frac": 0.38264746541280525,
+        "slope_after": 1.0000000000000016,
+        "note": "In-sample sensitivity only: coefficients fit on the graded slice itself. Included to show whether ANY GSAx injection size could have met the ruling's injection prongs on this archive."
+      }
+    }
+  },
+  "test3_backup_overreaction": {
+    "backup_consensus_slope": 0.7878743286552393,
+    "backup_consensus_slope_bar": "< 0.85",
+    "slope_prong_clears": true,
+    "reversion_backup": {
+      "n": 947,
+      "intercept": {
+        "coef": 0.009768038782056138,
+        "se_classical": 0.016358376072045967,
+        "t_classical": 0.5971276573564209,
+        "se_hc1": 0.0163576752254196,
+        "t_hc1": 0.597153241365053,
+        "p_hc1": 0.55054811898103
+      },
+      "slope": {
+        "coef": -0.21075544497336426,
+        "se_classical": 0.07363927999560937,
+        "t_classical": -2.8619976320508598,
+        "se_hc1": 0.07329687106921076,
+        "t_hc1": -2.8753675552447238,
+        "p_hc1": 0.004126191710326355
+      },
+      "r2": 0.00859327268536425
+    },
+    "reversion_confirmed_mirror": {
+      "n": 427,
+      "intercept": {
+        "coef": -0.050275621603130226,
+        "se_classical": 0.02407650914162455,
+        "t_classical": -2.0881607589952265,
+        "se_hc1": 0.024126555952769826,
+        "t_hc1": -2.083829192262246,
+        "p_hc1": 0.03777254980317779
+      },
+      "slope": {
+        "coef": 0.13515052461446475,
+        "se_classical": 0.10645198045567285,
+        "t_classical": 1.269591453685938,
+        "se_hc1": 0.10561502633500282,
+        "t_hc1": 1.2796524254586423,
+        "p_hc1": 0.20136551566881988
+      },
+      "r2": 0.0037782879500363187
+    },
+    "reversion_bar": "slope < 0 with |t_hc1| >= 2.0",
+    "reversion_prong_clears": true,
+    "blend_toward_engine_backup_descriptive": {
+      "w0.10": {
+        "uplift": 0.0009366499207378857,
+        "se": 0.0003578543014522752,
+        "z": 2.6174057903920454
+      },
+      "w0.15": {
+        "uplift": 0.001360991328407745,
+        "se": 0.0005364459009212443,
+        "z": 2.5370523403580867
+      },
+      "w0.20": {
+        "uplift": 0.0017559001275643268,
+        "se": 0.0007148235500969406,
+        "z": 2.4564105747861844
+      },
+      "w0.25": {
+        "uplift": 0.0021212999569674134,
+        "se": 0.0008929949210387573,
+        "z": 2.3754893863224398
+      }
+    },
+    "notes": [
+      "Reversion regression: realized residual (y - p_close) on the market-minus-engine logit gap. A negative slope means games where the market moved away from the engine landed back toward the engine.",
+      "Mirror regression on CONFIRMED_STARTER reported for contrast; under H1 it should be zero or positive (outcomes follow the market's goalie pricing)."
+    ],
+    "h2_confirmed": true
+  },
+  "confirmation_archive": {
+    "banked_archive_landed": false,
+    "bank_dir_files_present_unread": [
+      "goalie_board.csv",
+      "lineup_injuries.csv",
+      "lineup_lines.csv",
+      "lineup_snapshot_index.csv",
+      "verification.json"
+    ],
+    "status": "NOT run as a secondary slice. A bank/ directory exists holding goalie_board.csv and lineup_lines.csv, but the banking lane's own report (nhl-goalie-archive/BANK-REPORT.md) states the normalized bank is HELD pending an explicit go-ahead and that no verified bank exists, so those files' provenance is unsettled; they were not read or used here, and the underlying clone sits under an execution-risk hold whose contents were not processed. Independently, the archive covers Sep 30, 2026 forward (the 2026-27 season), which does not overlap this diagnostic's graded 2025-26 archive in any case. The diagnostic runs on realized starter identity alone."
+  },
+  "verdict": {
+    "h1_confirmed": false,
+    "h2_confirmed": true,
+    "h3_confound_clears_test1": false,
+    "h3_fallback_noise_pattern": false,
+    "go_condition_mechanism_proof": {
+      "h1_route_t>=2.5": true,
+      "h2_route_backup_slope<0.85": true,
+      "note": "RUL-20261202-G Section 4B mechanism proof clears on GSAx t >= 2.5 OR backup slope_consensus < 0.85 OR corrected-engine positive blend uplift. This is reported for the record; it does not reopen anything by itself (all four Go Conditions are required, and Month 1 must close first)."
+    }
+  }
+}

@@ -1,0 +1,180 @@
+{
+  "parlayapi": {
+    "epl": {
+      "league": "epl",
+      "parlay_key": "soccer_epl",
+      "upcoming_matches": 0,
+      "books_per_market": {
+        "h2h": 0,
+        "totals": 0,
+        "btts": 0
+      },
+      "three_way_h2h_book_markets": 0,
+      "soccer_other_prop_events": 0
+    },
+    "ucl": {
+      "league": "ucl",
+      "parlay_key": "soccer_uefa_champs_league",
+      "upcoming_matches": 0,
+      "books_per_market": {
+        "h2h": 0,
+        "totals": 0,
+        "btts": 0
+      },
+      "three_way_h2h_book_markets": 0,
+      "soccer_other_prop_events": 0
+    }
+  },
+  "kalshi": {
+    "epl": {
+      "league": "epl",
+      "kalshi_prefix": "KXEPL",
+      "series": [
+        "KXEPL1H",
+        "KXEPL1HBTTS",
+        "KXEPL1HSCORE",
+        "KXEPL1HSPREAD",
+        "KXEPL1HTOTAL",
+        "KXEPL2H",
+        "KXEPL2HBTTS",
+        "KXEPL2HSPREAD",
+        "KXEPL2HTOTAL",
+        "KXEPLADVANCE",
+        "KXEPLANYGOAL",
+        "KXEPLAST",
+        "KXEPLBTTS",
+        "KXEPLCORNERS",
+        "KXEPLFIRSTGOAL",
+        "KXEPLFTTS",
+        "KXEPLGAME",
+        "KXEPLGOAL",
+        "KXEPLH2H",
+        "KXEPLH2HFINISH",
+        "KXEPLLAST",
+        "KXEPLLEADER",
+        "KXEPLMENTION",
+        "KXEPLPOINTMARGIN",
+        "KXEPLPOY",
+        "KXEPLRELEGATION",
+        "KXEPLSCORE",
+        "KXEPLSEASONSTAT",
+        "KXEPLSOA",
+        "KXEPLSPREAD",
+        "KXEPLTCORNERS",
+        "KXEPLTEAMPOINTS",
+        "KXEPLTEAMTOTAL",
+        "KXEPLTESTIMAGE",
+        "KXEPLTOP",
+        "KXEPLTOP2",
+        "KXEPLTOP4",
+        "KXEPLTOP6",
+        "KXEPLTOTAL"
+      ],
+      "game_series": "KXEPLGAME",
+      "open_game_markets_sampled": 30,
+      "sample_events": {
+        "KXEPLGAME-26NOV23BREEVE": [
+          "KXEPLGAME-26NOV23BREEVE-TIE",
+          "KXEPLGAME-26NOV23BREEVE-EVE",
+          "KXEPLGAME-26NOV23BREEVE-BRE"
+        ],
+        "KXEPLGAME-26NOV22HULBRI": [
+          "KXEPLGAME-26NOV22HULBRI-TIE",
+          "KXEPLGAME-26NOV22HULBRI-HUL",
+          "KXEPLGAME-26NOV22HULBRI-BRI"
+        ],
+        "KXEPLGAME-26NOV22LFCMUN": [
+          "KXEPLGAME-26NOV22LFCMUN-TIE",
+          "KXEPLGAME-26NOV22LFCMUN-MUN",
+          "KXEPLGAME-26NOV22LFCMUN-LFC"
+        ]
+      },
+      "events_with_tie_contract_in_sample": 10
+    },
+    "ucl": {
+      "league": "ucl",
+      "kalshi_prefix": "KXUCL",
+      "series": [
+        "KXUCL",
+        "KXUCL16",
+        "KXUCL16BVBSPO",
+        "KXUCL16PSGSTB",
+        "KXUCL16PSVJUV",
+        "KXUCL16RMAMCI",
+        "KXUCL1H",
+        "KXUCL1HBTTS",
+        "KXUCL1HSCORE",
+        "KXUCL1HSPREAD",
+        "KXUCL1HTOTAL",
+        "KXUCL2H",
+        "KXUCL2HBTTS",
+        "KXUCL2HSPREAD",
+        "KXUCL2HTOTAL",
+        "KXUCL8",
+        "KXUCLACOACH",
+        "KXUCLADVANCE",
+        "KXUCLAST",
+        "KXUCLBOTTOM",
+        "KXUCLBTTS",
+        "KXUCLCORNERS",
+        "KXUCLFINALIST",
+        "KXUCLFIRSTGOAL",
+        "KXUCLFTTS",
+        "KXUCLGAME",
+        "KXUCLGOAL",
+        "KXUCLLEADER",
+        "KXUCLLEAGUE",
+        "KXUCLMOF",
+        "KXUCLMOV",
+        "KXUCLQUAL",
+        "KXUCLRO16",
+        "KXUCLRO4",
+        "KXUCLRO8",
+        "KXUCLROUND",
+        "KXUCLSAVE",
+        "KXUCLSCORE",
+        "KXUCLSHOT",
+        "KXUCLSOA",
+        "KXUCLSOT",
+        "KXUCLSPREAD",
+        "KXUCLTCORNERS",
+        "KXUCLTEAMSHOT",
+        "KXUCLTEAMSOT",
+        "KXUCLTEAMTOTAL",
+        "KXUCLTOP",
+        "KXUCLTOP8",
+        "KXUCLTOTAL",
+        "KXUCLW",
+        "KXUCLWADVANCE",
+        "KXUCLWBTTS",
+        "KXUCLWGAME",
+        "KXUCLWSPREAD",
+        "KXUCLWTOTAL"
+      ],
+      "game_series": "KXUCLWGAME",
+      "open_game_markets_sampled": 27,
+      "sample_events": {
+        "KXUCLWGAME-26NOV12BARARS": [
+          "KXUCLWGAME-26NOV12BARARS-TIE",
+          "KXUCLWGAME-26NOV12BARARS-BAR",
+          "KXUCLWGAME-26NOV12BARARS-ARS"
+        ],
+        "KXUCLWGAME-26NOV11OHLKOE": [
+          "KXUCLWGAME-26NOV11OHLKOE-TIE",
+          "KXUCLWGAME-26NOV11OHLKOE-OHL",
+          "KXUCLWGAME-26NOV11OHLKOE-KOE"
+        ],
+        "KXUCLWGAME-26NOV11JUVOL": [
+          "KXUCLWGAME-26NOV11JUVOL-TIE",
+          "KXUCLWGAME-26NOV11JUVOL-OL",
+          "KXUCLWGAME-26NOV11JUVOL-JUV"
+        ]
+      },
+      "events_with_tie_contract_in_sample": 9
+    }
+  },
+  "bestbook": {
+    "soccer_games_in_latest_crawl": 0,
+    "meta_reason": "no BestBook game-lines file yet (FileNotFoundError)"
+  }
+}

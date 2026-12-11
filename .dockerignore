@@ -1,0 +1,39 @@
+# Build-context trim for the mlb-betting image (companion to Dockerfile).
+# The Dockerfile COPYs only: requirements.txt, setup.py, main.py,
+# tweet_drafter.py, the pillar trees (mlb_core/ nba/ nfl/ nhl/ soccer/ mlb/
+# ev/ contest/), eight named scripts/*.py files, and
+# beezy-vip/lib/engine-accuracy.json. Everything below is never copied, so
+# excluding it only shrinks the context `gcloud builds submit` uploads on
+# every deploy (tests/ alone was ~31MB of a ~67MB context) and keeps stray
+# local files from ever leaking into a build. Nothing inside a copied tree
+# is excluded, so runtime files in the pillars are untouched.
+
+# VCS and local environment
+.git
+.gitignore
+.env
+.env.*
+.venv
+venv
+**/__pycache__
+**/*.pyc
+
+# Trees the image never copies
+tests/
+docs/
+notebooks/
+handoffs/
+deploy/
+mod04/
+
+# Root-level docs and config that are not image inputs
+/*.md
+/*.toml
+/*.yaml
+/*.yml
+
+# beezy-vip: only lib/engine-accuracy.json is copied
+beezy-vip/*
+!beezy-vip/lib/
+beezy-vip/lib/*
+!beezy-vip/lib/engine-accuracy.json

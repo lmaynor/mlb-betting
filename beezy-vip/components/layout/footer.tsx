@@ -6,13 +6,12 @@ import { XMark } from '@/components/ui/x-mark'
 import { DISCORD_URL } from '@/lib/links'
 import { X_URL } from '@/lib/links'
 import { SITE_CONFIG } from '@/lib/site-config'
-import { PRE_LAUNCH } from '@/lib/launch'
 import { InstallAppButton } from '@/components/layout/install-app-button'
-import { WaitlistForm } from '@/components/ui/waitlist-form'
+import { FooterAccountBlock } from '@/components/layout/footer-account-block'
 
 const SOCIAL_BOX = 'button-press-motion inline-flex size-9 items-center justify-center rounded-2lg border border-separator-border bg-background-primary-default no-underline hover:bg-background-primary-hover'
 
-export function Footer() {
+export function Footer({ authDisabled = false, likelySignedIn = false }: { authDisabled?: boolean; likelySignedIn?: boolean }) {
   return (
     <footer className="mt-18 border-t border-separator-border bg-background-secondary-default pb-[env(safe-area-inset-bottom)]">
 
@@ -34,18 +33,15 @@ export function Footer() {
               </a>
               <InstallAppButton />
             </div>
-            {PRE_LAUNCH && (
-              <div className="mt-6 max-w-[320px]">
-                <div className="ui-heading mb-2 text-mini text-text-secondary">Launch waitlist</div>
-                <WaitlistForm source="footer" label="Notify me" />
-              </div>
-            )}
+            <FooterAccountBlock authDisabled={authDisabled} likelySignedIn={likelySignedIn} />
           </div>
+          {/* Columns mirror lib/ia.ts sections exactly: canonical labels, section tab order, each destination once. */}
           {[
-            { title: 'Picks',   links: [['Odds Terminal','/ev'],['Projections','/ev/projections'],['Prop Research','/edge'],['Top Signals','/picks'],['Graded History','/picks/history'],['Daily Card','/cheat-sheet'],['Results','/results'],['Analytics','/analytics']] },
+            { title: 'Scanner', links: [['Odds Screen','/ev'],['Projections','/ev/projections'],['Game Lines','/ev/games'],['Prop Research','/edge'],['Live Candidates','/ev/candidates']] },
+            { title: 'Picks',   links: [["Today's Card",'/picks'],['Past Cards','/picks/history']] },
+            { title: 'Results', links: [['Settled Bets','/results'],['Analytics','/analytics'],['Models','/models']] },
             { title: 'Sports',  links: [['MLB','/picks/mlb'],['NFL','/sports/nfl'],['NHL','/sports/nhl'],['NBA','/sports/nba']] },
-            { title: 'Tools',   links: [['Odds & Vig Calculator','/tools/odds-calculator'],['Kelly Calculator','/tools/kelly-calculator'],['Boost EV Calculator','/tools/boost-ev'],['Slate','/tools/slate']] },
-            { title: 'Company', links: [['Models','/models'],['Results','/results'],['Pricing','/pricing'],['Learn','/learn'],['Contact',`mailto:${SITE_CONFIG.contactEmail}`]] },
+            { title: 'Company', links: [['Pricing','/pricing'],['Learn','/learn'],['Contact',`mailto:${SITE_CONFIG.contactEmail}`]] },
             { title: 'Legal',   links: [['Terms of Service','/legal/terms'],['Privacy Policy','/legal/privacy'],['Responsible Gambling','/legal/responsible-gambling'],['Refund Policy','/legal/refunds'],['Support',`mailto:${SITE_CONFIG.supportEmail}`],[SITE_CONFIG.xHandle,SITE_CONFIG.xUrl]] },
           ].map(col => (
             <div key={col.title}>
@@ -66,7 +62,7 @@ export function Footer() {
         </div>
 
         <div className="border-t border-separator-border pt-5">
-          <p className="times mb-1.5 text-caption-2-regular text-text-secondary">{SITE_CONFIG.riskDisclaimer} Plans and results are paper-tracked and hypothetical; no real money is wagered through beezy.fyi.</p>
+          <p className="times mb-1.5 text-caption-2-regular text-text-secondary">{SITE_CONFIG.riskDisclaimer} All plans and results are paper-tracked and hypothetical; no wagers are placed on beezy.fyi.</p>
           <p className="times mt-3.5 text-caption-1-regular text-text-secondary">
             &copy; <span suppressHydrationWarning>{new Date().getFullYear()}</span> beezy.fyi. Independent quantitative sports analytics.
           </p>

@@ -1,0 +1,399 @@
+{
+  "lock": {
+    "sha256": "86506b8a15703de7c6cd5f04bccf9b9876db4570ca96b2a4131b33786ad2ec53",
+    "rows": 5365,
+    "cohort_n": 227
+  },
+  "completeness": {
+    "n_resolved": 386,
+    "n_banked": 386,
+    "n_missing": 0,
+    "missing_ids": [],
+    "complete": true
+  },
+  "cohort_check": {
+    "n": 227,
+    "invariance": {
+      "case_id_exact_match": true,
+      "games_missed_mismatches": 0,
+      "max_outcome_abs_diff": 3.552713678800501e-15,
+      "designation_mismatches": 0
+    },
+    "fit_provenance": {
+      "dev_fit_rows": 3151,
+      "n_train": 3151,
+      "fit_seasons": [
+        2021,
+        2022,
+        2023
+      ],
+      "used_fallback": false
+    },
+    "comparators": {
+      "canonical_rebuilt": {
+        "cohort_mae": 4.9503365644069195,
+        "primary_calibration_max_abs_diff": 0.04293001945280883,
+        "cohort_calibration_max_abs_diff": 0.04086340323502713,
+        "pin_tolerance": 1e-06
+      },
+      "legacy_export": {
+        "cohort_mae": 4.957516198605187,
+        "primary_calibration_max_abs_diff": 0.04486556780979489
+      }
+    },
+    "rebuilt_cohort_mae": 4.9503365644069195,
+    "export_cohort_mae": 4.957516198605187,
+    "calibration_cohort_bands": {
+      "4-9": {
+        "n": 134,
+        "mean_pred_ratio": 0.8697506313004352,
+        "mean_realized_ratio": 0.8457514280172698,
+        "diff": 0.023999203283165405,
+        "flagged": false
+      },
+      "10+": {
+        "n": 93,
+        "mean_pred_ratio": 0.7895175854162655,
+        "mean_realized_ratio": 0.7486541821812384,
+        "diff": 0.04086340323502713,
+        "flagged": false
+      }
+    },
+    "calibration_cohort_max_abs_diff": 0.04086340323502713,
+    "calibration_primary_bands_rebuilt": {
+      "0": {
+        "n": 916,
+        "mean_pred_ratio": 0.9957999879709502,
+        "mean_realized_ratio": 0.9754428482912288,
+        "diff": 0.020357139679721303,
+        "flagged": false
+      },
+      "1": {
+        "n": 309,
+        "mean_pred_ratio": 0.9555647007490694,
+        "mean_realized_ratio": 0.985316931346642,
+        "diff": -0.029752230597572593,
+        "flagged": false
+      },
+      "2-3": {
+        "n": 291,
+        "mean_pred_ratio": 0.9126288441564699,
+        "mean_realized_ratio": 0.9293203884328822,
+        "diff": -0.016691544276412285,
+        "flagged": false
+      },
+      "4-9": {
+        "n": 219,
+        "mean_pred_ratio": 0.8746483646902865,
+        "mean_realized_ratio": 0.856167534045535,
+        "diff": 0.018480830644751478,
+        "flagged": false
+      },
+      "10+": {
+        "n": 139,
+        "mean_pred_ratio": 0.7995431697398636,
+        "mean_realized_ratio": 0.7566131502870548,
+        "diff": 0.04293001945280883,
+        "flagged": false
+      }
+    },
+    "calibration_primary_bands_export": {
+      "0": {
+        "n": 964,
+        "mean_pred_ratio": 0.996557899390088,
+        "mean_realized_ratio": 0.9780352891959435,
+        "diff": 0.018522610194144473,
+        "flagged": false
+      },
+      "1": {
+        "n": 323,
+        "mean_pred_ratio": 0.9565365672286512,
+        "mean_realized_ratio": 0.9801637790249945,
+        "diff": -0.023627211796343306,
+        "flagged": false
+      },
+      "2-3": {
+        "n": 296,
+        "mean_pred_ratio": 0.9137903701145481,
+        "mean_realized_ratio": 0.9276622666623251,
+        "diff": -0.013871896547776985,
+        "flagged": false
+      },
+      "4-9": {
+        "n": 222,
+        "mean_pred_ratio": 0.8751363270961577,
+        "mean_realized_ratio": 0.8597009689006179,
+        "diff": 0.015435358195539872,
+        "flagged": false
+      },
+      "10+": {
+        "n": 142,
+        "mean_pred_ratio": 0.8007552260817402,
+        "mean_realized_ratio": 0.7558896582719453,
+        "diff": 0.04486556780979489,
+        "flagged": false
+      }
+    },
+    "calibration_primary_max_abs_diff_rebuilt": 0.04293001945280883,
+    "calibration_primary_max_abs_diff_export": 0.04486556780979489,
+    "seasons": {
+      "2024-25": {
+        "n": 126,
+        "naive_mae": 5.985912698412697,
+        "arm_s_mae": 4.669414673103021,
+        "rel_improvement": 0.21993271396336536
+      },
+      "2025-26": {
+        "n": 101,
+        "naive_mae": 7.640264026402641,
+        "arm_s_mae": 5.300793577320692,
+        "rel_improvement": 0.3062028276768166
+      }
+    },
+    "overall": {
+      "n": 227,
+      "naive_mae": 6.721989720998532,
+      "arm_s_mae": 4.9503365644069195,
+      "rel_improvement": 0.26356082501245454
+    },
+    "pooled_fail_lineage": {
+      "recorded_verdict": "FAIL",
+      "recorded_observed_cut": 0.067,
+      "recorded_required_cut": 0.1,
+      "recorded_primary_n": 1947,
+      "status": "Q3 pooled FAIL stands permanently untouched; the rebuilt descriptive figures below are lineage only, never a re-grade",
+      "rebuilt_descriptive": {
+        "primary_n": 1874,
+        "naive_mae": 5.103736596025817,
+        "arm_s_mae": 4.757083114591754,
+        "pooled_cut": 0.06792150709815152
+      }
+    }
+  },
+  "fit_provenance": {
+    "frame_sha256": "86506b8a15703de7c6cd5f04bccf9b9876db4570ca96b2a4131b33786ad2ec53",
+    "dev_fit_rows": 3151,
+    "n_train": 3151,
+    "fit_seasons": [
+      2021,
+      2022,
+      2023
+    ],
+    "used_fallback": false
+  },
+  "comparators": {
+    "canonical_rebuilt": {
+      "cohort_mae": 4.9503365644069195,
+      "primary_calibration_max_abs_diff": 0.04293001945280883,
+      "cohort_calibration_max_abs_diff": 0.04086340323502713,
+      "pin_tolerance": 1e-06
+    },
+    "legacy_export": {
+      "cohort_mae": 4.957516198605187,
+      "primary_calibration_max_abs_diff": 0.04486556780979489
+    }
+  },
+  "bars": {
+    "comparator": "canonical rebuilt Arm S (case_frame.parquet re-grade)",
+    "evaluated_n": {
+      "observed": 187,
+      "required": ">= 150",
+      "pass": true
+    },
+    "cohort_abstention_rate": {
+      "observed": 0.1762114537444934,
+      "required": "<= 0.339",
+      "pass": true
+    },
+    "relative_mae": {
+      "t_mae": 4.615497060676235,
+      "s_mae_same_cases": 4.698911830602006,
+      "required": "MAE_T <= 0.90 * MAE_S-same-cases (rel improvement >= 0.1)",
+      "observed": 0.017751933412013778,
+      "pass": false
+    },
+    "absolute_mae": {
+      "required": ">= 0.4 min",
+      "observed": 0.08341476992577057,
+      "pass": false
+    },
+    "logloss": {
+      "gain_nats": -0.22100344675855607,
+      "p_value": 0.9998483415225053,
+      "n_clusters": 118,
+      "required": "gain >= 0.01 nats and p < 0.05 (date-clustered paired)",
+      "pass": false
+    }
+  },
+  "pooled_fail_lineage": {
+    "recorded_verdict": "FAIL",
+    "recorded_observed_cut": 0.067,
+    "recorded_required_cut": 0.1,
+    "recorded_primary_n": 1947,
+    "status": "Q3 pooled FAIL stands permanently untouched; the rebuilt descriptive figures below are lineage only, never a re-grade",
+    "rebuilt_descriptive": {
+      "primary_n": 1874,
+      "naive_mae": 5.103736596025817,
+      "arm_s_mae": 4.757083114591754,
+      "pooled_cut": 0.06792150709815152
+    }
+  },
+  "preflight": {
+    "n_cases_checked": 227,
+    "n_blurbs_checked": 771,
+    "n_strata_admitted": 0,
+    "strata_dropped_total": 0
+  },
+  "calibration": {
+    "mean_ratio_by_band": {
+      "out": 0.785019122025525,
+      "heavy_restriction": 0.720061831062867,
+      "light_restriction": 0.8400702589381834,
+      "full_workload": 0.879802168183707
+    },
+    "base_rates": {
+      "out": 0.004901960784313725,
+      "heavy_restriction": 0.29901960784313725,
+      "light_restriction": 0.3333333333333333,
+      "full_workload": 0.3627450980392157
+    },
+    "n_by_band": {
+      "out": 35,
+      "heavy_restriction": 44,
+      "light_restriction": 4,
+      "full_workload": 92
+    },
+    "source": "fitted"
+  },
+  "combiner_weight_source": "in-sample dev Arm S fit (ArmSModel on dev seasons of the canonical frame); combiner is informational only, no bar reads it",
+  "grade_report": {
+    "n_cases": 227,
+    "n_shared": 187,
+    "n_abstentions": 40,
+    "abstention_rate": 0.1762114537444934,
+    "s_mae_minutes": 4.698911830602006,
+    "t_mae_minutes": 4.615497060676235,
+    "rel_improvement": 0.017751933412013778,
+    "abs_improvement_minutes": 0.08341476992577057,
+    "t_log_loss": 1.3484856514464785,
+    "base_rate_log_loss": 1.1274822046879225,
+    "logloss_gain_nats": -0.22100344675855607,
+    "logloss_p_value": 0.9998483415225053,
+    "logloss_n_clusters": 118,
+    "combiner_mae_minutes": 4.62228325349437,
+    "combiner_weight": 0.58,
+    "verdict": "KILL"
+  },
+  "report": {
+    "n_cases": 227,
+    "n_shared": 187,
+    "n_abstentions": 40,
+    "abstention_rate": 0.1762114537444934,
+    "s_mae_minutes": 4.698911830602006,
+    "t_mae_minutes": 4.615497060676235,
+    "rel_improvement": 0.017751933412013778,
+    "abs_improvement_minutes": 0.08341476992577057,
+    "t_log_loss": 1.3484856514464785,
+    "base_rate_log_loss": 1.1274822046879225,
+    "logloss_gain_nats": -0.22100344675855607,
+    "logloss_p_value": 0.9998483415225053,
+    "logloss_n_clusters": 118,
+    "combiner_mae_minutes": 4.62228325349437,
+    "combiner_weight": 0.58,
+    "verdict": "KILL"
+  },
+  "grouped": {
+    "n": 358,
+    "abstentions": 49,
+    "rate": 0.13687150837988826
+  },
+  "sensitivity_exhibit": {
+    "status": "diagnostic/non-gating",
+    "is_gating": false,
+    "all": {
+      "n": 187,
+      "s_mae": 4.698911830602006,
+      "t_mae": 4.615497060676235,
+      "rel_improvement": 0.017751933412013778,
+      "abs_improvement": 0.08341476992577057,
+      "logloss_gain": -0.22100344675855607
+    },
+    "invariant_219": {
+      "n": 179,
+      "s_mae": 4.704509409355827,
+      "t_mae": 4.6089076651876875,
+      "rel_improvement": 0.020321299385227556,
+      "abs_improvement": 0.09560174416813982,
+      "logloss_gain": -0.20269727448004407
+    },
+    "moved_8": {
+      "n": 8,
+      "s_mae": 4.573666005985256,
+      "t_mae": 4.762934784732474,
+      "rel_improvement": -0.0413822912515987,
+      "abs_improvement": -0.18926877874721804,
+      "logloss_gain": -0.6306040514902618
+    }
+  },
+  "moved_case_ids": [
+    {
+      "case_id": "401704749-4914336-return",
+      "frame_ts": "2024-11-07 23:30:00+00:00",
+      "export_ts": "2024-11-07 22:30:00+00:00",
+      "delta_minutes": 60.0
+    },
+    {
+      "case_id": "401703388-4397227-return",
+      "frame_ts": "2024-11-16 01:30:00+00:00",
+      "export_ts": "2024-11-16 00:30:00+00:00",
+      "delta_minutes": 60.0
+    },
+    {
+      "case_id": "401704866-4278076-return",
+      "frame_ts": "2024-11-30 21:30:00+00:00",
+      "export_ts": "2024-11-30 18:30:00+00:00",
+      "delta_minutes": 180.0
+    },
+    {
+      "case_id": "401704913-3059318-return",
+      "frame_ts": "2024-12-08 16:30:00+00:00",
+      "export_ts": "2024-12-08 00:30:00+00:00",
+      "delta_minutes": 960.0
+    },
+    {
+      "case_id": "401705142-4433192-return",
+      "frame_ts": "2025-01-17 01:30:00+00:00",
+      "export_ts": "2025-01-16 23:30:00+00:00",
+      "delta_minutes": 120.0
+    },
+    {
+      "case_id": "401705534-3102531-return",
+      "frame_ts": "2025-03-15 20:30:00+00:00",
+      "export_ts": "2025-03-15 17:30:00+00:00",
+      "delta_minutes": 180.0
+    },
+    {
+      "case_id": "401705578-4709138-return",
+      "frame_ts": "2025-03-19 00:30:00+00:00",
+      "export_ts": "2025-03-18 22:30:00+00:00",
+      "delta_minutes": 120.0
+    },
+    {
+      "case_id": "401809809-4914336-return",
+      "frame_ts": "2025-11-27 01:30:00+00:00",
+      "export_ts": "2025-11-27 00:30:00+00:00",
+      "delta_minutes": 60.0
+    }
+  ],
+  "moved_case_id_list": [
+    "401704749-4914336-return",
+    "401703388-4397227-return",
+    "401704866-4278076-return",
+    "401704913-3059318-return",
+    "401705142-4433192-return",
+    "401705534-3102531-return",
+    "401705578-4709138-return",
+    "401809809-4914336-return"
+  ],
+  "verdict": "KILL"
+}

@@ -1,18 +1,17 @@
-import { bookDisplay } from '@/lib/tokens'
 import { MobileBottomSheet } from '@/components/ui/mobile-sheet'
 import { STAT_LABEL, type SideFilter } from '@/lib/odds-screen'
-import { SortKey, HAIR, SHARP_PRESET, MIN_EV, ODDS_MIN, PAGE, MID_COST, MID_GAP, OUTLIER_GAP_OPTIONS, OUTLIER_ODDS_OPTIONS, OUTLIER_MIN_BOOKS, MODES, SGP_ARCHETYPE_OPTIONS, SGP_MIN_EV_OPTIONS } from './odds-constants'
+import { SortKey, HAIR, SHARP_PRESET, MIN_EV, PAGE, MID_COST, MID_GAP, OUTLIER_GAP_OPTIONS, OUTLIER_ODDS_OPTIONS, OUTLIER_MIN_BOOKS, MODES } from './odds-constants'
 import { startLabel } from './odds-format'
 import { Select, Pill, PillGroup, MobileBookChecklist } from './odds-controls'
 import { OddsScreen } from './use-odds-screen'
 
 export function MobileFilterSheet({ odds }: { odds: OddsScreen }) {
-  const { mode, stat, setStat, game, setGame, side, setSide, lines, setLines, minEv, setMinEv, sgpArch, setSgpArch, sgpMinEv, setSgpMinEv, sgpBook, setSgpBook, setQ, method, setMethod, refs, setRefs, setShown, sort, setSort, setLimit, arbView, setArbView, exchanges, setExchanges, outlayText, setOutlayText, midCost, setMidCost, midGap, setMidGap, midPosEv, setMidPosEv, longSub, setLongSub, oddsMin, setOddsMin, useCurve, setUseCurve, outlierGap, setOutlierGap, outlierReqEv, setOutlierReqEv, outlierOddsBand, setOutlierOddsBand, outlierMinBooks, setOutlierMinBooks, outlierView, setOutlierView, myBooks, mobileFiltersOpen, setMobileFiltersOpen, bookList, defaultShown, shownSet, columns, statOptions, games, nRows, refsNote } = odds
+  const { mode, stat, setStat, game, setGame, side, setSide, lines, setLines, minEv, setMinEv, setQ, method, setMethod, refs, setRefs, setShown, sort, setSort, setLimit, arbView, setArbView, exchanges, setExchanges, outlayText, setOutlayText, midCost, setMidCost, midGap, setMidGap, midPosEv, setMidPosEv, useCurve, setUseCurve, outlierGap, setOutlierGap, outlierReqEv, setOutlierReqEv, outlierOddsBand, setOutlierOddsBand, outlierMinBooks, setOutlierMinBooks, outlierView, setOutlierView, myBooks, mobileFiltersOpen, setMobileFiltersOpen, bookList, defaultShown, shownSet, statOptions, games, nRows, refsNote, setLadderSegment, setLadderAll } = odds
   return (
     <MobileBottomSheet
       open={mobileFiltersOpen}
       onClose={() => setMobileFiltersOpen(false)}
-      title="Terminal Filters"
+      title="Filters"
       subtitle={`${MODES.find(m => m.key === mode)?.label} \u00b7 ${nRows} matching lines`}
       footer={
         <div className="flex gap-2">
@@ -37,12 +36,9 @@ export function MobileFilterSheet({ odds }: { odds: OddsScreen }) {
               setMidCost(5)
               setMidGap(0)
               setMidPosEv(false)
-              setLongSub('all')
-              setOddsMin(0)
+              setLadderSegment('curves')
+              setLadderAll(false)
               setUseCurve(true)
-              setSgpArch('all')
-              setSgpMinEv(0)
-              setSgpBook('all')
             }}
             className="btn btn-ghost"
             style={{ flex: 1, padding: '9px 0', fontSize: '12px' }}
@@ -55,7 +51,7 @@ export function MobileFilterSheet({ odds }: { odds: OddsScreen }) {
             className="btn btn-primary"
             style={{ flex: 2, padding: '9px 0', fontSize: '12px' }}
           >
-            Show {nRows} Results
+            Show {nRows} results
           </button>
         </div>
       }
@@ -123,7 +119,7 @@ export function MobileFilterSheet({ odds }: { odds: OddsScreen }) {
               </PillGroup>
             </div>
             <div>
-              <div className="ui-heading mb-1.5 text-micro text-text-secondary">VIEW</div>
+              <div className="ui-heading mb-1.5 text-micro text-text-secondary">View</div>
               <PillGroup>
                 <Pill active={outlierView === 'cards'} onClick={() => setOutlierView('cards')}>Visual Cards</Pill>
                 <Pill active={outlierView === 'table'} onClick={() => setOutlierView('table')}>Compact Table</Pill>
@@ -135,10 +131,10 @@ export function MobileFilterSheet({ odds }: { odds: OddsScreen }) {
         {mode === 'arb' && (
           <>
             <div>
-              <div className="ui-heading mb-1.5 text-micro text-text-secondary">SHOW</div>
+              <div className="ui-heading mb-1.5 text-micro text-text-secondary">Show</div>
               <PillGroup>
-                <Pill active={arbView === 'live'} onClick={() => { setArbView('live'); setLimit(PAGE) }}>LIVE ARBS (&gt; 0%)</Pill>
-                <Pill active={arbView === 'near'} onClick={() => { setArbView('near'); setLimit(PAGE) }}>NEAR ARBS (&gt; -1.5%)</Pill>
+                <Pill active={arbView === 'live'} onClick={() => { setArbView('live'); setLimit(PAGE) }}>Live arbs (&gt; 0%)</Pill>
+                <Pill active={arbView === 'near'} onClick={() => { setArbView('near'); setLimit(PAGE) }}>Near arbs (&gt; -1.5%)</Pill>
               </PillGroup>
             </div>
             <div>
@@ -148,7 +144,7 @@ export function MobileFilterSheet({ odds }: { odds: OddsScreen }) {
               </PillGroup>
             </div>
             <div>
-              <div className="ui-heading mb-1.5 text-micro text-text-secondary">OUTLAY ($)</div>
+              <div className="ui-heading mb-1.5 text-micro text-text-secondary">Outlay ($)</div>
               <input
                 inputMode="decimal"
                 value={outlayText}
@@ -170,7 +166,7 @@ export function MobileFilterSheet({ odds }: { odds: OddsScreen }) {
             <div>
               <div className="ui-heading mb-1.5 text-micro text-text-secondary">Value</div>
               <PillGroup>
-                <Pill active={midPosEv} onClick={() => { setMidPosEv(v => !v); setLimit(PAGE) }}>+EV ONLY</Pill>
+                <Pill active={midPosEv} onClick={() => { setMidPosEv(v => !v); setLimit(PAGE) }}>+EV only</Pill>
               </PillGroup>
             </div>
             <div>
@@ -186,85 +182,13 @@ export function MobileFilterSheet({ odds }: { odds: OddsScreen }) {
               </PillGroup>
             </div>
             <div>
-              <div className="ui-heading mb-1.5 text-micro text-text-secondary">OUTLAY ($)</div>
+              <div className="ui-heading mb-1.5 text-micro text-text-secondary">Outlay ($)</div>
               <input
                 inputMode="decimal"
                 value={outlayText}
                 onChange={e => setOutlayText(e.target.value.replace(/[^0-9.]/g, ''))}
                 style={{ background: 'var(--color-background-secondary-default)', color: 'var(--color-text-primary)', border: `1px solid ${HAIR}`, borderRadius: '6px', height: '34px', padding: '0 10px', fontSize: '12px', width: '120px', fontFamily: 'var(--font-mono), monospace' }}
               />
-            </div>
-          </>
-        )}
-
-        {mode === 'longshots' && (
-          <>
-            <div>
-              <div className="ui-heading mb-1.5 text-micro text-text-secondary">Strategy</div>
-              <PillGroup>
-                <Pill active={longSub === 'all'} onClick={() => { setLongSub('all'); setLimit(PAGE) }}>All</Pill>
-                <Pill active={longSub === 'plus_ev_over'} onClick={() => { setLongSub('plus_ev_over'); setLimit(PAGE) }}>Buy Over</Pill>
-                <Pill active={longSub === 'fade_under'} onClick={() => { setLongSub('fade_under'); setLimit(PAGE) }}>Fade Under</Pill>
-              </PillGroup>
-            </div>
-            <div>
-              <div className="ui-heading mb-1.5 text-micro text-text-secondary">Min payout</div>
-              <PillGroup>
-                {ODDS_MIN.map(m => <Pill key={m.v} active={oddsMin === m.v} onClick={() => { setOddsMin(m.v); setLimit(PAGE) }}>{m.label}</Pill>)}
-              </PillGroup>
-            </div>
-            <div>
-              <div className="ui-heading mb-1.5 text-micro text-text-secondary">Min EV</div>
-              <PillGroup>
-                {MIN_EV.map(m => <Pill key={m.v} active={minEv === m.v} onClick={() => setMinEv(m.v)}>{m.label}</Pill>)}
-              </PillGroup>
-            </div>
-            <div>
-              <div className="ui-heading mb-1.5 text-micro text-text-secondary">Fair source</div>
-              <PillGroup>
-                <Pill active={useCurve} onClick={() => setUseCurve(true)}>Multi-Book + Curve</Pill>
-                <Pill active={!useCurve} onClick={() => setUseCurve(false)}>Exact Books Only</Pill>
-              </PillGroup>
-            </div>
-          </>
-        )}
-
-        {mode === 'sgp' && (
-          <>
-            <div>
-              <div className="ui-heading mb-1.5 text-micro text-text-secondary">Archetype</div>
-              <PillGroup>
-                {SGP_ARCHETYPE_OPTIONS.map(a => (
-                  <Pill key={a.v} active={sgpArch === a.v} onClick={() => { setSgpArch(a.v); setLimit(PAGE) }}>{a.label}</Pill>
-                ))}
-              </PillGroup>
-            </div>
-            <div>
-              <div className="ui-heading mb-1.5 text-micro text-text-secondary">Min EV</div>
-              <PillGroup>
-                {SGP_MIN_EV_OPTIONS.map(e => (
-                  <Pill key={e.v} active={sgpMinEv === e.v} onClick={() => { setSgpMinEv(e.v); setLimit(PAGE) }}>{e.label}</Pill>
-                ))}
-              </PillGroup>
-            </div>
-            <div>
-              <div className="ui-heading mb-1.5 text-micro text-text-secondary">BOOK</div>
-              <Select
-                id="mobile-sgp-book"
-                value={sgpBook}
-                onChange={v => { setSgpBook(v); setLimit(PAGE) }}
-                options={[
-                  { v: 'all', l: 'All Books' },
-                  ...columns.filter(c => !c.offshore).map(c => ({ v: c.key, l: bookDisplay(c.key).label })),
-                ]}
-              />
-            </div>
-            <div>
-              <div className="ui-heading mb-1.5 text-micro text-text-secondary">Fair source</div>
-              <PillGroup>
-                <Pill active={useCurve} onClick={() => setUseCurve(true)}>Multi-Book + Curve</Pill>
-                <Pill active={!useCurve} onClick={() => setUseCurve(false)}>Exact Books Only</Pill>
-              </PillGroup>
             </div>
           </>
         )}

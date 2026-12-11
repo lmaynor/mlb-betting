@@ -1,0 +1,3043 @@
+{
+ "rebounds": {
+  "family": "rebounds",
+  "n_player_games_close_matrix": 88684,
+  "seasons": [
+   2021,
+   2022,
+   2023,
+   2024,
+   2025,
+   2026
+  ],
+  "coverage": {
+   "BetMGM": 68983,
+   "BetRivers": 46141,
+   "Caesars": 51665,
+   "DraftKings": 73546,
+   "FanDuel": 53590,
+   "Fanatics": 22523,
+   "Fliff": 18917,
+   "Hard Rock": 21417,
+   "Kalshi": 2297,
+   "Novig": 16672,
+   "Polymarket": 3701,
+   "Polymarket US": 1678,
+   "ProphetX": 3830,
+   "bet365": 10512,
+   "theScore Bet": 39619
+  },
+  "opener_rows": [
+   {
+    "book": "BetMGM",
+    "n_designated_opens": 10235,
+    "share_of_opens": 0.11540326308786884,
+    "median_open_lead_h": 7.216666666666667,
+    "n_at_modal_line": 9411,
+    "mae_open_vs_cons_close": 0.017724495594495283,
+    "bias_open_vs_cons_close": 0.0018753553994472262,
+    "ll_open_vs_outcome_modal": 0.689024439057743,
+    "ll_open_vs_outcome_own_line": 0.6879681679723351
+   },
+   {
+    "book": "BetRivers",
+    "n_designated_opens": 643,
+    "share_of_opens": 0.007250053557938414,
+    "median_open_lead_h": 11.596944444444444,
+    "n_at_modal_line": 502,
+    "mae_open_vs_cons_close": 0.026686151535783416,
+    "bias_open_vs_cons_close": -0.0026768705237081736,
+    "ll_open_vs_outcome_modal": 0.68952868206808,
+    "ll_open_vs_outcome_own_line": 0.6911845359004756
+   },
+   {
+    "book": "Betr",
+    "n_designated_opens": 1,
+    "share_of_opens": 1.1275355455580737e-05,
+    "median_open_lead_h": 2.0030555555555556,
+    "n_at_modal_line": 1,
+    "mae_open_vs_cons_close": 0.07025749774070716,
+    "bias_open_vs_cons_close": 0.07025749774070716,
+    "ll_open_vs_outcome_modal": 0.7016787455860827,
+    "ll_open_vs_outcome_own_line": 0.7016787455860827
+   },
+   {
+    "book": "Caesars",
+    "n_designated_opens": 3739,
+    "share_of_opens": 0.042158554048416376,
+    "median_open_lead_h": 19.5825,
+    "n_at_modal_line": 3087,
+    "mae_open_vs_cons_close": 0.022444324034132993,
+    "bias_open_vs_cons_close": 0.0032477818588720927,
+    "ll_open_vs_outcome_modal": 0.6911044376467504,
+    "ll_open_vs_outcome_own_line": 0.687467840962773
+   },
+   {
+    "book": "DraftKings",
+    "n_designated_opens": 38578,
+    "share_of_opens": 0.43498066276539366,
+    "median_open_lead_h": 10.689444444444444,
+    "n_at_modal_line": 34343,
+    "mae_open_vs_cons_close": 0.014727065878838657,
+    "bias_open_vs_cons_close": 6.969235382643015e-05,
+    "ll_open_vs_outcome_modal": 0.6895545851146555,
+    "ll_open_vs_outcome_own_line": 0.6889878055163559
+   },
+   {
+    "book": "FanDuel",
+    "n_designated_opens": 24210,
+    "share_of_opens": 0.27297635557960964,
+    "median_open_lead_h": 19.438472222222224,
+    "n_at_modal_line": 19080,
+    "mae_open_vs_cons_close": 0.026291550531209996,
+    "bias_open_vs_cons_close": -0.001677803980021109,
+    "ll_open_vs_outcome_modal": 0.6922153456111856,
+    "ll_open_vs_outcome_own_line": 0.6889971237863168
+   },
+   {
+    "book": "Fanatics",
+    "n_designated_opens": 4405,
+    "share_of_opens": 0.04966794078183315,
+    "median_open_lead_h": 20.080833333333334,
+    "n_at_modal_line": 3146,
+    "mae_open_vs_cons_close": 0.031374617946620435,
+    "bias_open_vs_cons_close": -0.00015007042615365284,
+    "ll_open_vs_outcome_modal": 0.6928643611803111,
+    "ll_open_vs_outcome_own_line": 0.6880184213953087
+   },
+   {
+    "book": "Fliff",
+    "n_designated_opens": 2,
+    "share_of_opens": 2.2550710911161474e-05,
+    "median_open_lead_h": 0.3661111111111111,
+    "n_at_modal_line": 2,
+    "mae_open_vs_cons_close": 4.2517006802772483e-05,
+    "bias_open_vs_cons_close": -4.2517006802772483e-05,
+    "ll_open_vs_outcome_modal": 0.5840559441671411,
+    "ll_open_vs_outcome_own_line": 0.5840559441671411
+   },
+   {
+    "book": "Hard Rock",
+    "n_designated_opens": 325,
+    "share_of_opens": 0.0036644905230637397,
+    "median_open_lead_h": 1.4427777777777777,
+    "n_at_modal_line": 299,
+    "mae_open_vs_cons_close": 0.016871980555655492,
+    "bias_open_vs_cons_close": 0.0005926449096461678,
+    "ll_open_vs_outcome_modal": 0.6796338307310485,
+    "ll_open_vs_outcome_own_line": 0.6785342918920632
+   },
+   {
+    "book": "Kalshi",
+    "n_designated_opens": 1,
+    "share_of_opens": 1.1275355455580737e-05,
+    "median_open_lead_h": 2.321388888888889,
+    "n_at_modal_line": 0,
+    "mae_open_vs_cons_close": null,
+    "bias_open_vs_cons_close": null,
+    "ll_open_vs_outcome_modal": null,
+    "ll_open_vs_outcome_own_line": 0.9679627424184758
+   },
+   {
+    "book": "Novig",
+    "n_designated_opens": 14,
+    "share_of_opens": 0.00015785497637813033,
+    "median_open_lead_h": 0.9793055555555555,
+    "n_at_modal_line": 9,
+    "mae_open_vs_cons_close": 0.011460964739031968,
+    "bias_open_vs_cons_close": 0.0026720042862041554,
+    "ll_open_vs_outcome_modal": 0.4534514460747989,
+    "ll_open_vs_outcome_own_line": 0.515429223600917
+   },
+   {
+    "book": "Polymarket US",
+    "n_designated_opens": 3,
+    "share_of_opens": 3.382606636674221e-05,
+    "median_open_lead_h": 0.6483333333333333,
+    "n_at_modal_line": 0,
+    "mae_open_vs_cons_close": null,
+    "bias_open_vs_cons_close": null,
+    "ll_open_vs_outcome_modal": null,
+    "ll_open_vs_outcome_own_line": 0.45175556206838746
+   },
+   {
+    "book": "PrizePicks",
+    "n_designated_opens": 8,
+    "share_of_opens": 9.02028436446459e-05,
+    "median_open_lead_h": 4.714305555555556,
+    "n_at_modal_line": 7,
+    "mae_open_vs_cons_close": 0.04952824140577602,
+    "bias_open_vs_cons_close": 0.0023884409456889077,
+    "ll_open_vs_outcome_modal": 0.6931471805599453,
+    "ll_open_vs_outcome_own_line": 0.6931471805599453
+   },
+   {
+    "book": "ProphetX",
+    "n_designated_opens": 4,
+    "share_of_opens": 4.510142182232295e-05,
+    "median_open_lead_h": 10.102083333333333,
+    "n_at_modal_line": 4,
+    "mae_open_vs_cons_close": 0.05868449741754388,
+    "bias_open_vs_cons_close": 0.033617021344139394,
+    "ll_open_vs_outcome_modal": 0.7594916469000349,
+    "ll_open_vs_outcome_own_line": 0.7594916469000349
+   },
+   {
+    "book": "Underdog",
+    "n_designated_opens": 375,
+    "share_of_opens": 0.004228258295842777,
+    "median_open_lead_h": 8.616111111111111,
+    "n_at_modal_line": 312,
+    "mae_open_vs_cons_close": 0.02514127473065252,
+    "bias_open_vs_cons_close": 0.0068269171833914965,
+    "ll_open_vs_outcome_modal": 0.6857007112260516,
+    "ll_open_vs_outcome_own_line": 0.6865710697843227
+   },
+   {
+    "book": "bet365",
+    "n_designated_opens": 239,
+    "share_of_opens": 0.002694809953883796,
+    "median_open_lead_h": 6.671666666666667,
+    "n_at_modal_line": 218,
+    "mae_open_vs_cons_close": 0.012729613300670727,
+    "bias_open_vs_cons_close": -0.0008722319107664651,
+    "ll_open_vs_outcome_modal": 0.6746915694460915,
+    "ll_open_vs_outcome_own_line": 0.6730541477909636
+   },
+   {
+    "book": "theScore Bet",
+    "n_designated_opens": 5907,
+    "share_of_opens": 0.06660352467611541,
+    "median_open_lead_h": 13.4625,
+    "n_at_modal_line": 5535,
+    "mae_open_vs_cons_close": 0.023057889216662263,
+    "bias_open_vs_cons_close": 0.002635579030134682,
+    "ll_open_vs_outcome_modal": 0.6870036907411655,
+    "ll_open_vs_outcome_own_line": 0.6871270539438045
+   }
+  ],
+  "close_rows": [
+   {
+    "book": "BetMGM",
+    "n_closes_modal": 68983,
+    "coverage": 0.7778516981642687,
+    "ll_close_vs_outcome": 0.6884574494598364,
+    "mae_vs_loo_consensus": 0.01402214826145406,
+    "bias_vs_loo_consensus": 0.002345043147890294
+   },
+   {
+    "book": "BetRivers",
+    "n_closes_modal": 46141,
+    "coverage": 0.5202855080961617,
+    "ll_close_vs_outcome": 0.689455568724441,
+    "mae_vs_loo_consensus": 0.01785092864212375,
+    "bias_vs_loo_consensus": -0.0002684952645010411
+   },
+   {
+    "book": "Caesars",
+    "n_closes_modal": 51665,
+    "coverage": 0.5825740832619187,
+    "ll_close_vs_outcome": 0.6878775341950156,
+    "mae_vs_loo_consensus": 0.012106166824570795,
+    "bias_vs_loo_consensus": 0.0010469827279230843
+   },
+   {
+    "book": "DraftKings",
+    "n_closes_modal": 73546,
+    "coverage": 0.8293040458256281,
+    "ll_close_vs_outcome": 0.6886008450123452,
+    "mae_vs_loo_consensus": 0.012659649946433243,
+    "bias_vs_loo_consensus": 0.0015786669953061839
+   },
+   {
+    "book": "FanDuel",
+    "n_closes_modal": 53590,
+    "coverage": 0.6042803662441929,
+    "ll_close_vs_outcome": 0.6885107709849174,
+    "mae_vs_loo_consensus": 0.017353412761816237,
+    "bias_vs_loo_consensus": -0.004853142404816682
+   },
+   {
+    "book": "Fanatics",
+    "n_closes_modal": 22523,
+    "coverage": 0.2539691488881873,
+    "ll_close_vs_outcome": 0.6894110457197112,
+    "mae_vs_loo_consensus": 0.015701900156928537,
+    "bias_vs_loo_consensus": -0.0030078434007096296
+   },
+   {
+    "book": "Fliff",
+    "n_closes_modal": 18917,
+    "coverage": 0.21330792476658697,
+    "ll_close_vs_outcome": 0.6884291078204122,
+    "mae_vs_loo_consensus": 0.011111773372911391,
+    "bias_vs_loo_consensus": 0.0010590457552558511
+   },
+   {
+    "book": "Hard Rock",
+    "n_closes_modal": 21417,
+    "coverage": 0.2414979026656443,
+    "ll_close_vs_outcome": 0.6890942091814298,
+    "mae_vs_loo_consensus": 0.019680792775679874,
+    "bias_vs_loo_consensus": 0.002841680971604716
+   },
+   {
+    "book": "Kalshi",
+    "n_closes_modal": 2297,
+    "coverage": 0.025900951693653872,
+    "ll_close_vs_outcome": 0.6867926330241544,
+    "mae_vs_loo_consensus": 0.00944033664210639,
+    "bias_vs_loo_consensus": -0.004783645666448897
+   },
+   {
+    "book": "Novig",
+    "n_closes_modal": 16672,
+    "coverage": 0.1879933246132335,
+    "ll_close_vs_outcome": 0.6880461085655022,
+    "mae_vs_loo_consensus": 0.013684832221014293,
+    "bias_vs_loo_consensus": -0.004562861973646959
+   },
+   {
+    "book": "Polymarket",
+    "n_closes_modal": 3701,
+    "coverage": 0.04173244328176447,
+    "ll_close_vs_outcome": 0.6957979536450234,
+    "mae_vs_loo_consensus": 0.03611454310525178,
+    "bias_vs_loo_consensus": -0.012316639531634617
+   },
+   {
+    "book": "Polymarket US",
+    "n_closes_modal": 1678,
+    "coverage": 0.018921113165847277,
+    "ll_close_vs_outcome": 0.6848002012285069,
+    "mae_vs_loo_consensus": 0.0087879867399662,
+    "bias_vs_loo_consensus": -0.0012696820539531307
+   },
+   {
+    "book": "ProphetX",
+    "n_closes_modal": 3830,
+    "coverage": 0.04318704614135582,
+    "ll_close_vs_outcome": 0.6845668440789188,
+    "mae_vs_loo_consensus": 0.010963561204989933,
+    "bias_vs_loo_consensus": -0.0034881814100657634
+   },
+   {
+    "book": "bet365",
+    "n_closes_modal": 10512,
+    "coverage": 0.11853321906995624,
+    "ll_close_vs_outcome": 0.6893984036203848,
+    "mae_vs_loo_consensus": 0.01107055836609434,
+    "bias_vs_loo_consensus": 0.0007698954683281477
+   },
+   {
+    "book": "theScore Bet",
+    "n_closes_modal": 39619,
+    "coverage": 0.4467434937531009,
+    "ll_close_vs_outcome": 0.6882263642708594,
+    "mae_vs_loo_consensus": 0.012164306548414865,
+    "bias_vs_loo_consensus": 0.00018952354038871957
+   }
+  ],
+  "share_real": [
+   {
+    "book": "BetMGM",
+    "n_disagree_2pt": 17045,
+    "share_real": 0.04117706954143907,
+    "mean_abs_dev": 0.03455835797070449
+   },
+   {
+    "book": "BetRivers",
+    "n_disagree_2pt": 16219,
+    "share_real": 0.21135328477909296,
+    "mean_abs_dev": 0.03397957261579509
+   },
+   {
+    "book": "Caesars",
+    "n_disagree_2pt": 9464,
+    "share_real": 0.30077447055891793,
+    "mean_abs_dev": 0.033559396096372825
+   },
+   {
+    "book": "DraftKings",
+    "n_disagree_2pt": 14815,
+    "share_real": 0.18006293036179846,
+    "mean_abs_dev": 0.032666073395016364
+   },
+   {
+    "book": "FanDuel",
+    "n_disagree_2pt": 17886,
+    "share_real": 0.7063674491485672,
+    "mean_abs_dev": 0.03417101008550193
+   },
+   {
+    "book": "Fanatics",
+    "n_disagree_2pt": 6217,
+    "share_real": 0.20268146463612602,
+    "mean_abs_dev": 0.03551208905713139
+   },
+   {
+    "book": "Fliff",
+    "n_disagree_2pt": 2699,
+    "share_real": 0.42438055272676567,
+    "mean_abs_dev": 0.0365665410703271
+   },
+   {
+    "book": "Hard Rock",
+    "n_disagree_2pt": 7509,
+    "share_real": 0.06024811286037735,
+    "mean_abs_dev": 0.04157158553489876
+   },
+   {
+    "book": "Kalshi",
+    "n_disagree_2pt": 221,
+    "share_real": 0.4889896836414588,
+    "mean_abs_dev": 0.02885397150353303
+   },
+   {
+    "book": "Novig",
+    "n_disagree_2pt": 3696,
+    "share_real": 0.8106736637620985,
+    "mean_abs_dev": 0.03336325630459269
+   },
+   {
+    "book": "Polymarket",
+    "n_disagree_2pt": 1816,
+    "share_real": 0.14790229345880232,
+    "mean_abs_dev": 0.06385472435657731
+   },
+   {
+    "book": "Polymarket US",
+    "n_disagree_2pt": 132,
+    "share_real": 2.0944194080445304,
+    "mean_abs_dev": 0.02833490682863183
+   },
+   {
+    "book": "ProphetX",
+    "n_disagree_2pt": 545,
+    "share_real": 2.070909760674032,
+    "mean_abs_dev": 0.030965788732208486
+   },
+   {
+    "book": "bet365",
+    "n_disagree_2pt": 1727,
+    "share_real": -0.8031425177629109,
+    "mean_abs_dev": 0.03333267682433385
+   },
+   {
+    "book": "theScore Bet",
+    "n_disagree_2pt": 7586,
+    "share_real": 0.16316866834123944,
+    "mean_abs_dev": 0.032607679790644405
+   }
+  ],
+  "support_books": [
+   "BetMGM",
+   "BetRivers",
+   "Caesars",
+   "DraftKings",
+   "FanDuel",
+   "Fanatics",
+   "Fliff",
+   "Hard Rock",
+   "Kalshi",
+   "Novig",
+   "Polymarket",
+   "Polymarket US",
+   "ProphetX",
+   "bet365",
+   "theScore Bet"
+  ],
+  "walk_forward": [
+   {
+    "test_season": 2022,
+    "best_single_book": "BetRivers",
+    "schemes": {
+     "downs": {
+      "ll": 0.6870692766577617,
+      "n": 14030
+     },
+     "equal": {
+      "ll": 0.6872023173834052,
+      "n": 14431
+     },
+     "ours": {
+      "ll": 0.6867866316819493,
+      "n": 14431
+     },
+     "best_single": {
+      "ll": 0.6899085909237859,
+      "n": 7835,
+      "book": "BetRivers"
+     },
+     "kalshi_alone": {
+      "ll": null,
+      "n": 0
+     },
+     "cons_close": {
+      "ll": 0.6872973918114229,
+      "n": 14431
+     }
+    },
+    "ours_weights": {
+     "BetMGM": 0.012,
+     "BetRivers": 0.083,
+     "Caesars": 0.0675,
+     "FanDuel": 0.23,
+     "Fliff": 0.0675,
+     "Hard Rock": 0.0675,
+     "Kalshi": 0.0675,
+     "Novig": 0.0675,
+     "Polymarket": 0.0675,
+     "Polymarket US": 0.0675,
+     "ProphetX": 0.0675,
+     "bet365": 0.0675,
+     "theScore Bet": 0.0675
+    }
+   },
+   {
+    "test_season": 2023,
+    "best_single_book": "FanDuel",
+    "schemes": {
+     "downs": {
+      "ll": 0.6872157955453014,
+      "n": 15641
+     },
+     "equal": {
+      "ll": 0.6872409844215895,
+      "n": 16166
+     },
+     "ours": {
+      "ll": 0.6872651911042209,
+      "n": 16166
+     },
+     "best_single": {
+      "ll": 0.6896268784443086,
+      "n": 10448,
+      "book": "FanDuel"
+     },
+     "kalshi_alone": {
+      "ll": null,
+      "n": 0
+     },
+     "cons_close": {
+      "ll": 0.6874005222287083,
+      "n": 16166
+     }
+    },
+    "ours_weights": {
+     "FanDuel": 0.3673,
+     "Fliff": 0.0703,
+     "Hard Rock": 0.0703,
+     "Kalshi": 0.0703,
+     "Novig": 0.0703,
+     "Polymarket": 0.0703,
+     "Polymarket US": 0.0703,
+     "ProphetX": 0.0703,
+     "bet365": 0.0703,
+     "theScore Bet": 0.0703
+    }
+   },
+   {
+    "test_season": 2024,
+    "best_single_book": "Caesars",
+    "schemes": {
+     "downs": {
+      "ll": 0.6860968064380997,
+      "n": 16333
+     },
+     "equal": {
+      "ll": 0.6858333609727844,
+      "n": 18137
+     },
+     "ours": {
+      "ll": 0.6861140234983026,
+      "n": 18137
+     },
+     "best_single": {
+      "ll": 0.6861501884858057,
+      "n": 10440,
+      "book": "Caesars"
+     },
+     "kalshi_alone": {
+      "ll": null,
+      "n": 0
+     },
+     "cons_close": {
+      "ll": 0.6858700681831845,
+      "n": 18137
+     }
+    },
+    "ours_weights": {
+     "BetRivers": 0.0585,
+     "Caesars": 0.0625,
+     "FanDuel": 0.2764,
+     "Fanatics": 0.051,
+     "Fliff": 0.0686,
+     "Hard Rock": 0.0686,
+     "Kalshi": 0.0686,
+     "Novig": 0.0686,
+     "Polymarket": 0.0686,
+     "Polymarket US": 0.0686,
+     "ProphetX": 0.0686,
+     "theScore Bet": 0.0711
+    }
+   },
+   {
+    "test_season": 2025,
+    "best_single_book": "Hard Rock",
+    "schemes": {
+     "downs": {
+      "ll": 0.6875352633478231,
+      "n": 18752
+     },
+     "equal": {
+      "ll": 0.6876876969131194,
+      "n": 18978
+     },
+     "ours": {
+      "ll": 0.6877176424306988,
+      "n": 18978
+     },
+     "best_single": {
+      "ll": 0.6904634052403834,
+      "n": 15062,
+      "book": "Hard Rock"
+     },
+     "kalshi_alone": {
+      "ll": 0.6898611097505237,
+      "n": 830
+     },
+     "cons_close": {
+      "ll": 0.6879419545868721,
+      "n": 18978
+     }
+    },
+    "ours_weights": {
+     "BetMGM": 0.007,
+     "DraftKings": 0.0451,
+     "FanDuel": 0.4631,
+     "Fliff": 0.0712,
+     "Hard Rock": 0.053,
+     "Kalshi": 0.0712,
+     "Novig": 0.0712,
+     "Polymarket": 0.0712,
+     "Polymarket US": 0.0712,
+     "ProphetX": 0.0712
+    }
+   },
+   {
+    "test_season": 2026,
+    "best_single_book": "ProphetX",
+    "schemes": {
+     "downs": {
+      "ll": 0.6849685849169759,
+      "n": 3660
+     },
+     "equal": {
+      "ll": 0.6852763968550744,
+      "n": 3699
+     },
+     "ours": {
+      "ll": 0.6848729981212415,
+      "n": 3699
+     },
+     "best_single": {
+      "ll": 0.6849363781793949,
+      "n": 3109,
+      "book": "ProphetX"
+     },
+     "kalshi_alone": {
+      "ll": 0.6850565487140748,
+      "n": 1467
+     },
+     "cons_close": {
+      "ll": 0.6853347315260314,
+      "n": 3699
+     }
+    },
+    "ours_weights": {
+     "FanDuel": 0.0273,
+     "Fliff": 0.024,
+     "Hard Rock": 0.01,
+     "Kalshi": 0.076,
+     "Novig": 0.4564,
+     "Polymarket": 0.088,
+     "Polymarket US": 0.0833,
+     "ProphetX": 0.233
+    }
+   }
+  ],
+  "pooled_oos": {
+   "downs": {
+    "ll": 0.6868859569147632,
+    "n": 68416
+   },
+   "equal": {
+    "ll": 0.6868926155391581,
+    "n": 71411
+   },
+   "ours": {
+    "ll": 0.686872437628405,
+    "n": 71411
+   },
+   "best_single": {
+    "ll": 0.6888576451818186,
+    "n": 46894
+   },
+   "cons_close": {
+    "ll": 0.6870278600815395,
+    "n": 71411
+   },
+   "kalshi_alone": {
+    "ll": 0.6867926330241544,
+    "n": 2297
+   }
+  },
+  "stability": {
+   "2021": {
+    "BetMGM": 0.012,
+    "BetRivers": 0.083,
+    "Caesars": 0.0675,
+    "FanDuel": 0.23,
+    "Fliff": 0.0675,
+    "Hard Rock": 0.0675,
+    "Kalshi": 0.0675,
+    "Novig": 0.0675,
+    "Polymarket": 0.0675,
+    "Polymarket US": 0.0675,
+    "ProphetX": 0.0675,
+    "bet365": 0.0675,
+    "theScore Bet": 0.0675
+   },
+   "2022": {
+    "FanDuel": 0.3359,
+    "Fanatics": 0.0664,
+    "Fliff": 0.0664,
+    "Hard Rock": 0.0664,
+    "Kalshi": 0.0664,
+    "Novig": 0.0664,
+    "Polymarket": 0.0664,
+    "Polymarket US": 0.0664,
+    "ProphetX": 0.0664,
+    "bet365": 0.0664,
+    "theScore Bet": 0.0664
+   },
+   "2023": {
+    "BetRivers": 0.0208,
+    "FanDuel": 0.4947,
+    "Fliff": 0.0686,
+    "Hard Rock": 0.0686,
+    "Kalshi": 0.0686,
+    "Novig": 0.0686,
+    "Polymarket": 0.0686,
+    "Polymarket US": 0.0686,
+    "ProphetX": 0.0686
+   },
+   "2024": {
+    "BetMGM": 0.0404,
+    "DraftKings": 0.2832,
+    "FanDuel": 0.4222,
+    "Fanatics": 0.0269,
+    "Fliff": 0.0269,
+    "Hard Rock": 0.0392,
+    "Kalshi": 0.0269,
+    "Novig": 0.0269,
+    "Polymarket": 0.0269,
+    "Polymarket US": 0.0269,
+    "ProphetX": 0.0269,
+    "bet365": 0.0269
+   },
+   "2025": {
+    "Kalshi": 0.0407,
+    "Novig": 0.3285,
+    "Polymarket": 0.0085,
+    "Polymarket US": 0.0071,
+    "ProphetX": 0.6077,
+    "bet365": 0.0071
+   },
+   "2026": {
+    "BetRivers": 0.0061,
+    "Novig": 0.0317,
+    "Polymarket US": 0.0991,
+    "ProphetX": 0.8578
+   }
+  },
+  "derived_weights_full_history": {
+   "Kalshi": 0.0416,
+   "Novig": 0.5109,
+   "Polymarket US": 0.1192,
+   "ProphetX": 0.3273
+  },
+  "downs_weights_on_books": {
+   "BetMGM": 0.0,
+   "BetRivers": 0.0,
+   "Caesars": 0.5,
+   "DraftKings": 1.4,
+   "FanDuel": 1.0,
+   "Fanatics": 0.0,
+   "Fliff": 0.5,
+   "Hard Rock": 0.1,
+   "Kalshi": 7.0,
+   "Novig": 7.0,
+   "Polymarket": 0.0,
+   "Polymarket US": 0.0,
+   "ProphetX": 1.4,
+   "bet365": 0.3,
+   "theScore Bet": 0.0
+  }
+ },
+ "points": {
+  "family": "points",
+  "n_player_games_close_matrix": 86517,
+  "seasons": [
+   2021,
+   2022,
+   2023,
+   2024,
+   2025,
+   2026
+  ],
+  "coverage": {
+   "BetMGM": 61990,
+   "BetRivers": 41462,
+   "Caesars": 49586,
+   "DraftKings": 49068,
+   "FanDuel": 53710,
+   "Fanatics": 21309,
+   "Fliff": 18080,
+   "Hard Rock": 17502,
+   "Kalshi": 846,
+   "Novig": 16800,
+   "Polymarket": 2205,
+   "ProphetX": 3776,
+   "bet365": 9785,
+   "theScore Bet": 37860
+  },
+  "opener_rows": [
+   {
+    "book": "BetMGM",
+    "n_designated_opens": 14182,
+    "share_of_opens": 0.16390638543773475,
+    "median_open_lead_h": 6.472222222222222,
+    "n_at_modal_line": 11694,
+    "mae_open_vs_cons_close": 0.009616579046141232,
+    "bias_open_vs_cons_close": -0.00016521680288213622,
+    "ll_open_vs_outcome_modal": 0.6926852024708445,
+    "ll_open_vs_outcome_own_line": 0.6922838410653269
+   },
+   {
+    "book": "BetRivers",
+    "n_designated_opens": 2138,
+    "share_of_opens": 0.02470962149667726,
+    "median_open_lead_h": 10.056666666666667,
+    "n_at_modal_line": 1701,
+    "mae_open_vs_cons_close": 0.00945073873763697,
+    "bias_open_vs_cons_close": -0.0028294344126181883,
+    "ll_open_vs_outcome_modal": 0.6916789058820605,
+    "ll_open_vs_outcome_own_line": 0.6924733856191769
+   },
+   {
+    "book": "Caesars",
+    "n_designated_opens": 6608,
+    "share_of_opens": 0.07637099104305115,
+    "median_open_lead_h": 18.723750000000003,
+    "n_at_modal_line": 4711,
+    "mae_open_vs_cons_close": 0.01207527867355654,
+    "bias_open_vs_cons_close": 0.0006673851454416516,
+    "ll_open_vs_outcome_modal": 0.6930957270502064,
+    "ll_open_vs_outcome_own_line": 0.692579610096053
+   },
+   {
+    "book": "DraftKings",
+    "n_designated_opens": 19676,
+    "share_of_opens": 0.2274024848309737,
+    "median_open_lead_h": 19.7325,
+    "n_at_modal_line": 14638,
+    "mae_open_vs_cons_close": 0.011477580708925768,
+    "bias_open_vs_cons_close": -0.0003927997977254973,
+    "ll_open_vs_outcome_modal": 0.6928065915591956,
+    "ll_open_vs_outcome_own_line": 0.6922839699205922
+   },
+   {
+    "book": "FanDuel",
+    "n_designated_opens": 29255,
+    "share_of_opens": 0.33811037272464606,
+    "median_open_lead_h": 18.906666666666666,
+    "n_at_modal_line": 18452,
+    "mae_open_vs_cons_close": 0.013537530913944698,
+    "bias_open_vs_cons_close": -0.001807289271286354,
+    "ll_open_vs_outcome_modal": 0.6928228890125573,
+    "ll_open_vs_outcome_own_line": 0.6921224999086592
+   },
+   {
+    "book": "Fanatics",
+    "n_designated_opens": 7800,
+    "share_of_opens": 0.0901473562554175,
+    "median_open_lead_h": 19.51972222222222,
+    "n_at_modal_line": 4348,
+    "mae_open_vs_cons_close": 0.015583440638249638,
+    "bias_open_vs_cons_close": -0.0004173210882659934,
+    "ll_open_vs_outcome_modal": 0.6930879234572873,
+    "ll_open_vs_outcome_own_line": 0.6923553390489025
+   },
+   {
+    "book": "Fliff",
+    "n_designated_opens": 6,
+    "share_of_opens": 6.934412019647501e-05,
+    "median_open_lead_h": 1.7502777777777776,
+    "n_at_modal_line": 4,
+    "mae_open_vs_cons_close": 0.0,
+    "bias_open_vs_cons_close": 0.0,
+    "ll_open_vs_outcome_modal": 0.701028601890875,
+    "ll_open_vs_outcome_own_line": 0.6916392087060373
+   },
+   {
+    "book": "Hard Rock",
+    "n_designated_opens": 149,
+    "share_of_opens": 0.001722045651545796,
+    "median_open_lead_h": 1.0519444444444443,
+    "n_at_modal_line": 116,
+    "mae_open_vs_cons_close": 0.009342125810072252,
+    "bias_open_vs_cons_close": -0.0015198611298787976,
+    "ll_open_vs_outcome_modal": 0.6943061366425792,
+    "ll_open_vs_outcome_own_line": 0.6947457527230744
+   },
+   {
+    "book": "Novig",
+    "n_designated_opens": 13,
+    "share_of_opens": 0.0001502455937590292,
+    "median_open_lead_h": 1.5169444444444444,
+    "n_at_modal_line": 7,
+    "mae_open_vs_cons_close": 0.010318187855753716,
+    "bias_open_vs_cons_close": 0.008739284535137963,
+    "ll_open_vs_outcome_modal": 0.6290384823840958,
+    "ll_open_vs_outcome_own_line": 0.6637660045756666
+   },
+   {
+    "book": "PrizePicks",
+    "n_designated_opens": 10,
+    "share_of_opens": 0.00011557353366079168,
+    "median_open_lead_h": 1.093888888888889,
+    "n_at_modal_line": 7,
+    "mae_open_vs_cons_close": 0.03806636750598974,
+    "bias_open_vs_cons_close": -0.004517343963988689,
+    "ll_open_vs_outcome_modal": 0.6931471805599453,
+    "ll_open_vs_outcome_own_line": 0.6931471805599453
+   },
+   {
+    "book": "ProphetX",
+    "n_designated_opens": 1,
+    "share_of_opens": 1.1557353366079168e-05,
+    "median_open_lead_h": 1.9069444444444446,
+    "n_at_modal_line": 1,
+    "mae_open_vs_cons_close": 0.00970798384591487,
+    "bias_open_vs_cons_close": 0.00970798384591487,
+    "ll_open_vs_outcome_modal": 0.8123187565519865,
+    "ll_open_vs_outcome_own_line": 0.8123187565519865
+   },
+   {
+    "book": "Underdog",
+    "n_designated_opens": 346,
+    "share_of_opens": 0.003998844264663392,
+    "median_open_lead_h": 9.645694444444445,
+    "n_at_modal_line": 245,
+    "mae_open_vs_cons_close": 0.019019342182649192,
+    "bias_open_vs_cons_close": 0.0032174789817592856,
+    "ll_open_vs_outcome_modal": 0.6954112870461648,
+    "ll_open_vs_outcome_own_line": 0.692250197290014
+   },
+   {
+    "book": "bet365",
+    "n_designated_opens": 296,
+    "share_of_opens": 0.0034209765963594337,
+    "median_open_lead_h": 4.686111111111112,
+    "n_at_modal_line": 235,
+    "mae_open_vs_cons_close": 0.008081800026117967,
+    "bias_open_vs_cons_close": -0.0013910910028975963,
+    "ll_open_vs_outcome_modal": 0.692195726509946,
+    "ll_open_vs_outcome_own_line": 0.6923795037733737
+   },
+   {
+    "book": "theScore Bet",
+    "n_designated_opens": 6045,
+    "share_of_opens": 0.06986420109794857,
+    "median_open_lead_h": 10.258611111111112,
+    "n_at_modal_line": 4963,
+    "mae_open_vs_cons_close": 0.014857992182069872,
+    "bias_open_vs_cons_close": -0.0003249783074663602,
+    "ll_open_vs_outcome_modal": 0.6939864709379947,
+    "ll_open_vs_outcome_own_line": 0.6936280775331743
+   }
+  ],
+  "close_rows": [
+   {
+    "book": "BetMGM",
+    "n_closes_modal": 61990,
+    "coverage": 0.7165065825213541,
+    "ll_close_vs_outcome": 0.6927036490311128,
+    "mae_vs_loo_consensus": 0.012478113737040346,
+    "bias_vs_loo_consensus": 0.0003746044711339213
+   },
+   {
+    "book": "BetRivers",
+    "n_closes_modal": 41462,
+    "coverage": 0.4792352947975542,
+    "ll_close_vs_outcome": 0.6923722359015693,
+    "mae_vs_loo_consensus": 0.014024036757549332,
+    "bias_vs_loo_consensus": 0.000351999931073579
+   },
+   {
+    "book": "Caesars",
+    "n_closes_modal": 49586,
+    "coverage": 0.573135915484818,
+    "ll_close_vs_outcome": 0.6923002512600221,
+    "mae_vs_loo_consensus": 0.012292328109544885,
+    "bias_vs_loo_consensus": 0.002892248967102162
+   },
+   {
+    "book": "DraftKings",
+    "n_closes_modal": 49068,
+    "coverage": 0.5671486528659108,
+    "ll_close_vs_outcome": 0.6921319297372827,
+    "mae_vs_loo_consensus": 0.01131761545595856,
+    "bias_vs_loo_consensus": 0.0014852827122124911
+   },
+   {
+    "book": "FanDuel",
+    "n_closes_modal": 53710,
+    "coverage": 0.6208028479951917,
+    "ll_close_vs_outcome": 0.6923332080489905,
+    "mae_vs_loo_consensus": 0.012940501902972593,
+    "bias_vs_loo_consensus": -0.003472538210255523
+   },
+   {
+    "book": "Fanatics",
+    "n_closes_modal": 21309,
+    "coverage": 0.24629841534033775,
+    "ll_close_vs_outcome": 0.6920931303001644,
+    "mae_vs_loo_consensus": 0.011737465667966494,
+    "bias_vs_loo_consensus": -0.00011271120407123663
+   },
+   {
+    "book": "Fliff",
+    "n_closes_modal": 18080,
+    "coverage": 0.2089762705595432,
+    "ll_close_vs_outcome": 0.691831691952451,
+    "mae_vs_loo_consensus": 0.008793314287636104,
+    "bias_vs_loo_consensus": 0.0017705501402250552
+   },
+   {
+    "book": "Hard Rock",
+    "n_closes_modal": 17502,
+    "coverage": 0.2022955026179826,
+    "ll_close_vs_outcome": 0.6928015761079229,
+    "mae_vs_loo_consensus": 0.01231145487619073,
+    "bias_vs_loo_consensus": 0.0008029102941638281
+   },
+   {
+    "book": "Kalshi",
+    "n_closes_modal": 846,
+    "coverage": 0.009778425049412254,
+    "ll_close_vs_outcome": 0.6930333917620998,
+    "mae_vs_loo_consensus": 0.011303226619030672,
+    "bias_vs_loo_consensus": -0.0060583418095767035
+   },
+   {
+    "book": "Novig",
+    "n_closes_modal": 16800,
+    "coverage": 0.19418149034293838,
+    "ll_close_vs_outcome": 0.6921219447354733,
+    "mae_vs_loo_consensus": 0.011002208793779672,
+    "bias_vs_loo_consensus": -0.0036952181999892852
+   },
+   {
+    "book": "Polymarket",
+    "n_closes_modal": 2205,
+    "coverage": 0.025486320607510663,
+    "ll_close_vs_outcome": 0.7006372613095443,
+    "mae_vs_loo_consensus": 0.03864168004580184,
+    "bias_vs_loo_consensus": -0.014519509115713654
+   },
+   {
+    "book": "ProphetX",
+    "n_closes_modal": 3776,
+    "coverage": 0.043644601638984246,
+    "ll_close_vs_outcome": 0.6915498024055952,
+    "mae_vs_loo_consensus": 0.011028679134553914,
+    "bias_vs_loo_consensus": -0.003798542403956924
+   },
+   {
+    "book": "bet365",
+    "n_closes_modal": 9785,
+    "coverage": 0.11309915970271739,
+    "ll_close_vs_outcome": 0.6922508266891483,
+    "mae_vs_loo_consensus": 0.009917540711914573,
+    "bias_vs_loo_consensus": -1.7467927972730312e-05
+   },
+   {
+    "book": "theScore Bet",
+    "n_closes_modal": 37860,
+    "coverage": 0.4376018585942647,
+    "ll_close_vs_outcome": 0.6921927152357255,
+    "mae_vs_loo_consensus": 0.009973563556326814,
+    "bias_vs_loo_consensus": -0.0013227534140085432
+   }
+  ],
+  "share_real": [
+   {
+    "book": "BetMGM",
+    "n_disagree_2pt": 13028,
+    "share_real": -0.11976559178734424,
+    "mean_abs_dev": 0.030831325973420014
+   },
+   {
+    "book": "BetRivers",
+    "n_disagree_2pt": 10229,
+    "share_real": 0.406391233401173,
+    "mean_abs_dev": 0.03026650225676363
+   },
+   {
+    "book": "Caesars",
+    "n_disagree_2pt": 9491,
+    "share_real": 0.4950130933749484,
+    "mean_abs_dev": 0.03181439242032783
+   },
+   {
+    "book": "DraftKings",
+    "n_disagree_2pt": 9148,
+    "share_real": 0.5678973280665908,
+    "mean_abs_dev": 0.028928153046660913
+   },
+   {
+    "book": "FanDuel",
+    "n_disagree_2pt": 11421,
+    "share_real": 0.46381108734844434,
+    "mean_abs_dev": 0.02954584591101758
+   },
+   {
+    "book": "Fanatics",
+    "n_disagree_2pt": 3711,
+    "share_real": 0.3259570390148582,
+    "mean_abs_dev": 0.03170359587112705
+   },
+   {
+    "book": "Fliff",
+    "n_disagree_2pt": 1717,
+    "share_real": 0.657661922325961,
+    "mean_abs_dev": 0.028502349816211484
+   },
+   {
+    "book": "Hard Rock",
+    "n_disagree_2pt": 3724,
+    "share_real": 0.22085892448658173,
+    "mean_abs_dev": 0.031515196063374946
+   },
+   {
+    "book": "Kalshi",
+    "n_disagree_2pt": 133,
+    "share_real": 1.0377856506986616,
+    "mean_abs_dev": 0.029805267294975978
+   },
+   {
+    "book": "Novig",
+    "n_disagree_2pt": 2645,
+    "share_real": 0.6965100178058609,
+    "mean_abs_dev": 0.030274321885506692
+   },
+   {
+    "book": "Polymarket",
+    "n_disagree_2pt": 1142,
+    "share_real": 0.12963948999813146,
+    "mean_abs_dev": 0.06557686813227634
+   },
+   {
+    "book": "ProphetX",
+    "n_disagree_2pt": 572,
+    "share_real": 1.1070968832485502,
+    "mean_abs_dev": 0.029857878941245086
+   },
+   {
+    "book": "bet365",
+    "n_disagree_2pt": 1228,
+    "share_real": -0.22215547041708944,
+    "mean_abs_dev": 0.029769361402228862
+   },
+   {
+    "book": "theScore Bet",
+    "n_disagree_2pt": 5539,
+    "share_real": 0.3986296256218013,
+    "mean_abs_dev": 0.028638227287302986
+   }
+  ],
+  "support_books": [
+   "BetMGM",
+   "BetRivers",
+   "Caesars",
+   "DraftKings",
+   "FanDuel",
+   "Fanatics",
+   "Fliff",
+   "Hard Rock",
+   "Novig",
+   "Polymarket",
+   "ProphetX",
+   "bet365",
+   "theScore Bet"
+  ],
+  "walk_forward": [
+   {
+    "test_season": 2022,
+    "best_single_book": "Fanatics",
+    "schemes": {
+     "downs": {
+      "ll": 0.6920762760015208,
+      "n": 13704
+     },
+     "equal": {
+      "ll": 0.6924442854057017,
+      "n": 14349
+     },
+     "ours": {
+      "ll": 0.6921404165783134,
+      "n": 14349
+     },
+     "best_single": {
+      "ll": null,
+      "n": 0,
+      "book": "Fanatics"
+     },
+     "kalshi_alone": {
+      "ll": null,
+      "n": 0
+     },
+     "cons_close": {
+      "ll": 0.6926203122875532,
+      "n": 14349
+     }
+    },
+    "ours_weights": {
+     "Caesars": 0.0747,
+     "DraftKings": 0.0747,
+     "FanDuel": 0.1098,
+     "Fanatics": 0.2183,
+     "Fliff": 0.0747,
+     "Hard Rock": 0.0747,
+     "Novig": 0.0747,
+     "Polymarket": 0.0747,
+     "ProphetX": 0.0747,
+     "bet365": 0.0747,
+     "theScore Bet": 0.0747
+    }
+   },
+   {
+    "test_season": 2023,
+    "best_single_book": "Fanatics",
+    "schemes": {
+     "downs": {
+      "ll": 0.6914790900789524,
+      "n": 15703
+     },
+     "equal": {
+      "ll": 0.6916702875452402,
+      "n": 16446
+     },
+     "ours": {
+      "ll": 0.6916492198781898,
+      "n": 16359
+     },
+     "best_single": {
+      "ll": 0.6926640796232095,
+      "n": 7617,
+      "book": "Fanatics"
+     },
+     "kalshi_alone": {
+      "ll": null,
+      "n": 0
+     },
+     "cons_close": {
+      "ll": 0.6917309629140932,
+      "n": 16446
+     }
+    },
+    "ours_weights": {
+     "Caesars": 0.0646,
+     "DraftKings": 0.1071,
+     "FanDuel": 0.1607,
+     "Fanatics": 0.1308,
+     "Fliff": 0.0767,
+     "Hard Rock": 0.0767,
+     "Novig": 0.0767,
+     "Polymarket": 0.0767,
+     "ProphetX": 0.0767,
+     "bet365": 0.0767,
+     "theScore Bet": 0.0767
+    }
+   },
+   {
+    "test_season": 2024,
+    "best_single_book": "theScore Bet",
+    "schemes": {
+     "downs": {
+      "ll": 0.6914951861037301,
+      "n": 16580
+     },
+     "equal": {
+      "ll": 0.6914679401682163,
+      "n": 18312
+     },
+     "ours": {
+      "ll": 0.6913417401550926,
+      "n": 18312
+     },
+     "best_single": {
+      "ll": 0.691784129785838,
+      "n": 14014,
+      "book": "theScore Bet"
+     },
+     "kalshi_alone": {
+      "ll": null,
+      "n": 0
+     },
+     "cons_close": {
+      "ll": 0.6915285556073506,
+      "n": 18312
+     }
+    },
+    "ours_weights": {
+     "Caesars": 0.1781,
+     "DraftKings": 0.13,
+     "FanDuel": 0.2643,
+     "Fanatics": 0.0166,
+     "Fliff": 0.0776,
+     "Hard Rock": 0.0776,
+     "Novig": 0.0776,
+     "Polymarket": 0.0776,
+     "ProphetX": 0.0776,
+     "theScore Bet": 0.0178
+    }
+   },
+   {
+    "test_season": 2025,
+    "best_single_book": "theScore Bet",
+    "schemes": {
+     "downs": {
+      "ll": 0.6924627709018986,
+      "n": 19011
+     },
+     "equal": {
+      "ll": 0.6923353747336543,
+      "n": 19257
+     },
+     "ours": {
+      "ll": 0.6924472498898673,
+      "n": 19257
+     },
+     "best_single": {
+      "ll": 0.6932047478603457,
+      "n": 12514,
+      "book": "theScore Bet"
+     },
+     "kalshi_alone": {
+      "ll": 0.6944667774938134,
+      "n": 265
+     },
+     "cons_close": {
+      "ll": 0.6923613883656266,
+      "n": 19257
+     }
+    },
+    "ours_weights": {
+     "Caesars": 0.1708,
+     "DraftKings": 0.2211,
+     "FanDuel": 0.2807,
+     "Fanatics": 0.0077,
+     "Fliff": 0.0766,
+     "Hard Rock": 0.0087,
+     "Novig": 0.0766,
+     "Polymarket": 0.0766,
+     "ProphetX": 0.0766
+    }
+   },
+   {
+    "test_season": 2026,
+    "best_single_book": "Fanatics",
+    "schemes": {
+     "downs": {
+      "ll": 0.6903121233025238,
+      "n": 3905
+     },
+     "equal": {
+      "ll": 0.6910697989152789,
+      "n": 3917
+     },
+     "ours": {
+      "ll": 0.6905007338561714,
+      "n": 3917
+     },
+     "best_single": {
+      "ll": 0.6922112974317055,
+      "n": 2192,
+      "book": "Fanatics"
+     },
+     "kalshi_alone": {
+      "ll": 0.6923796099739687,
+      "n": 581
+     },
+     "cons_close": {
+      "ll": 0.6911450307632441,
+      "n": 3917
+     }
+    },
+    "ours_weights": {
+     "Caesars": 0.0057,
+     "DraftKings": 0.0073,
+     "FanDuel": 0.0086,
+     "Fliff": 0.3544,
+     "Novig": 0.3864,
+     "ProphetX": 0.2372
+    }
+   }
+  ],
+  "pooled_oos": {
+   "downs": {
+    "ll": 0.6918070069887642,
+    "n": 68903
+   },
+   "equal": {
+    "ll": 0.6919173259115526,
+    "n": 72281
+   },
+   "ours": {
+    "ll": 0.691819409325337,
+    "n": 72194
+   },
+   "cons_close": {
+    "ll": 0.6919924396264244,
+    "n": 72281
+   },
+   "best_single": {
+    "ll": 0.6924835971049724,
+    "n": 36337
+   },
+   "kalshi_alone": {
+    "ll": 0.6930333917620998,
+    "n": 846
+   }
+  },
+  "stability": {
+   "2021": {
+    "Caesars": 0.0747,
+    "DraftKings": 0.0747,
+    "FanDuel": 0.1098,
+    "Fanatics": 0.2183,
+    "Fliff": 0.0747,
+    "Hard Rock": 0.0747,
+    "Novig": 0.0747,
+    "Polymarket": 0.0747,
+    "ProphetX": 0.0747,
+    "bet365": 0.0747,
+    "theScore Bet": 0.0747
+   },
+   "2022": {
+    "DraftKings": 0.0395,
+    "FanDuel": 0.3365,
+    "Fanatics": 0.0778,
+    "Fliff": 0.0778,
+    "Hard Rock": 0.0778,
+    "Novig": 0.0778,
+    "Polymarket": 0.0778,
+    "ProphetX": 0.0778,
+    "bet365": 0.0778,
+    "theScore Bet": 0.0778
+   },
+   "2023": {
+    "BetRivers": 0.2103,
+    "Caesars": 0.3622,
+    "DraftKings": 0.0335,
+    "FanDuel": 0.0188,
+    "Fliff": 0.0751,
+    "Hard Rock": 0.0751,
+    "Novig": 0.0751,
+    "Polymarket": 0.0751,
+    "ProphetX": 0.0751
+   },
+   "2024": {
+    "Caesars": 0.0794,
+    "DraftKings": 0.2814,
+    "FanDuel": 0.117,
+    "Fanatics": 0.0778,
+    "Fliff": 0.0778,
+    "Hard Rock": 0.0392,
+    "Novig": 0.0778,
+    "Polymarket": 0.0778,
+    "ProphetX": 0.0778,
+    "bet365": 0.0778,
+    "theScore Bet": 0.0162
+   },
+   "2025": {
+    "BetRivers": 0.234,
+    "Fanatics": 0.1487,
+    "Fliff": 0.1285,
+    "Hard Rock": 0.045,
+    "Novig": 0.0593,
+    "Polymarket": 0.1348,
+    "ProphetX": 0.1765,
+    "bet365": 0.0731
+   },
+   "2026": {
+    "BetRivers": 0.0759,
+    "DraftKings": 0.1123,
+    "FanDuel": 0.0981,
+    "Fliff": 0.1721,
+    "Novig": 0.2482,
+    "Polymarket": 0.0304,
+    "ProphetX": 0.1776,
+    "bet365": 0.079,
+    "theScore Bet": 0.0054
+   }
+  },
+  "derived_weights_full_history": {
+   "Caesars": 0.0035,
+   "DraftKings": 0.0045,
+   "FanDuel": 0.0054,
+   "Fliff": 0.279,
+   "Novig": 0.4886,
+   "ProphetX": 0.219
+  },
+  "downs_weights_on_books": {
+   "BetMGM": 0.0,
+   "BetRivers": 0.0,
+   "Caesars": 0.5,
+   "DraftKings": 1.4,
+   "FanDuel": 1.0,
+   "Fanatics": 0.0,
+   "Fliff": 0.5,
+   "Hard Rock": 0.1,
+   "Kalshi": 7.0,
+   "Novig": 7.0,
+   "Polymarket": 0.0,
+   "ProphetX": 1.4,
+   "bet365": 0.3,
+   "theScore Bet": 0.0
+  }
+ },
+ "assists": {
+  "family": "assists",
+  "n_player_games_close_matrix": 86379,
+  "seasons": [
+   2021,
+   2022,
+   2023,
+   2024,
+   2025,
+   2026
+  ],
+  "coverage": {
+   "BetMGM": 68564,
+   "BetRivers": 31015,
+   "Caesars": 43345,
+   "DraftKings": 58220,
+   "FanDuel": 34869,
+   "Fanatics": 17718,
+   "Fliff": 16140,
+   "Hard Rock": 14628,
+   "Kalshi": 2052,
+   "Polymarket": 3108,
+   "Polymarket US": 1483,
+   "ProphetX": 2692,
+   "bet365": 25865,
+   "theScore Bet": 36137
+  },
+  "opener_rows": [
+   {
+    "book": "BetMGM",
+    "n_designated_opens": 16650,
+    "share_of_opens": 0.19274402667160584,
+    "median_open_lead_h": 7.026527777777778,
+    "n_at_modal_line": 15944,
+    "mae_open_vs_cons_close": 0.015563255620641604,
+    "bias_open_vs_cons_close": -0.0019098535786880554,
+    "ll_open_vs_outcome_modal": 0.6813117937140327,
+    "ll_open_vs_outcome_own_line": 0.6800182792013206
+   },
+   {
+    "book": "BetRivers",
+    "n_designated_opens": 555,
+    "share_of_opens": 0.006424800889053528,
+    "median_open_lead_h": 12.484722222222222,
+    "n_at_modal_line": 456,
+    "mae_open_vs_cons_close": 0.028717732758914906,
+    "bias_open_vs_cons_close": -0.003264679880615972,
+    "ll_open_vs_outcome_modal": 0.686851284756786,
+    "ll_open_vs_outcome_own_line": 0.6814083823383388
+   },
+   {
+    "book": "Betr",
+    "n_designated_opens": 10,
+    "share_of_opens": 0.00011576217818114465,
+    "median_open_lead_h": 15.224722222222223,
+    "n_at_modal_line": 8,
+    "mae_open_vs_cons_close": 0.04586951987713439,
+    "bias_open_vs_cons_close": 0.03177353853039859,
+    "ll_open_vs_outcome_modal": 0.6769274345426141,
+    "ll_open_vs_outcome_own_line": 0.6347236731849664
+   },
+   {
+    "book": "Caesars",
+    "n_designated_opens": 5992,
+    "share_of_opens": 0.06936469716614188,
+    "median_open_lead_h": 16.78152777777778,
+    "n_at_modal_line": 5544,
+    "mae_open_vs_cons_close": 0.018354776674526518,
+    "bias_open_vs_cons_close": -0.0025259118892256046,
+    "ll_open_vs_outcome_modal": 0.6813749355400417,
+    "ll_open_vs_outcome_own_line": 0.6775611757542408
+   },
+   {
+    "book": "DraftKings",
+    "n_designated_opens": 31984,
+    "share_of_opens": 0.37025375069457306,
+    "median_open_lead_h": 9.789444444444445,
+    "n_at_modal_line": 29172,
+    "mae_open_vs_cons_close": 0.015117734822482591,
+    "bias_open_vs_cons_close": -0.0019765580317180455,
+    "ll_open_vs_outcome_modal": 0.6837686867648792,
+    "ll_open_vs_outcome_own_line": 0.6825053794328604
+   },
+   {
+    "book": "FanDuel",
+    "n_designated_opens": 15315,
+    "share_of_opens": 0.17728977588442305,
+    "median_open_lead_h": 19.799722222222222,
+    "n_at_modal_line": 12121,
+    "mae_open_vs_cons_close": 0.029384523535339133,
+    "bias_open_vs_cons_close": -0.00029055109406832,
+    "ll_open_vs_outcome_modal": 0.6914600700953728,
+    "ll_open_vs_outcome_own_line": 0.6876749593288639
+   },
+   {
+    "book": "Fanatics",
+    "n_designated_opens": 4036,
+    "share_of_opens": 0.04672161511390999,
+    "median_open_lead_h": 19.260555555555555,
+    "n_at_modal_line": 3065,
+    "mae_open_vs_cons_close": 0.033219508083527985,
+    "bias_open_vs_cons_close": 0.006987627914773671,
+    "ll_open_vs_outcome_modal": 0.6901901705111966,
+    "ll_open_vs_outcome_own_line": 0.6858573253606525
+   },
+   {
+    "book": "Fliff",
+    "n_designated_opens": 6,
+    "share_of_opens": 6.945730690868679e-05,
+    "median_open_lead_h": 2.1358333333333333,
+    "n_at_modal_line": 6,
+    "mae_open_vs_cons_close": 0.015406669475606741,
+    "bias_open_vs_cons_close": -0.006018842258322166,
+    "ll_open_vs_outcome_modal": 0.6368263100244987,
+    "ll_open_vs_outcome_own_line": 0.6368263100244987
+   },
+   {
+    "book": "Hard Rock",
+    "n_designated_opens": 209,
+    "share_of_opens": 0.0024194295239859235,
+    "median_open_lead_h": 2.433333333333333,
+    "n_at_modal_line": 185,
+    "mae_open_vs_cons_close": 0.01827478574248177,
+    "bias_open_vs_cons_close": 0.003320401148477797,
+    "ll_open_vs_outcome_modal": 0.672597469970181,
+    "ll_open_vs_outcome_own_line": 0.6736843510268059
+   },
+   {
+    "book": "Kalshi",
+    "n_designated_opens": 4,
+    "share_of_opens": 4.630487127245786e-05,
+    "median_open_lead_h": 4.176388888888889,
+    "n_at_modal_line": 2,
+    "mae_open_vs_cons_close": 0.045066236442534324,
+    "bias_open_vs_cons_close": 0.045066236442534324,
+    "ll_open_vs_outcome_modal": 0.5280463129841906,
+    "ll_open_vs_outcome_own_line": 0.6446990320766063
+   },
+   {
+    "book": "Novig",
+    "n_designated_opens": 8,
+    "share_of_opens": 9.260974254491573e-05,
+    "median_open_lead_h": 1.721111111111111,
+    "n_at_modal_line": 4,
+    "mae_open_vs_cons_close": 0.030269811703415583,
+    "bias_open_vs_cons_close": -0.028175183650650748,
+    "ll_open_vs_outcome_modal": 0.6586195475671165,
+    "ll_open_vs_outcome_own_line": 0.6618868430052369
+   },
+   {
+    "book": "Polymarket",
+    "n_designated_opens": 1,
+    "share_of_opens": 1.1576217818114466e-05,
+    "median_open_lead_h": 14.703611111111112,
+    "n_at_modal_line": 1,
+    "mae_open_vs_cons_close": 0.0,
+    "bias_open_vs_cons_close": 0.0,
+    "ll_open_vs_outcome_modal": 0.6931471805599453,
+    "ll_open_vs_outcome_own_line": 0.6931471805599453
+   },
+   {
+    "book": "Polymarket US",
+    "n_designated_opens": 3,
+    "share_of_opens": 3.4728653454343394e-05,
+    "median_open_lead_h": 4.453888888888889,
+    "n_at_modal_line": 3,
+    "mae_open_vs_cons_close": 0.0331594200543188,
+    "bias_open_vs_cons_close": -0.0331594200543188,
+    "ll_open_vs_outcome_modal": 0.6046724483145813,
+    "ll_open_vs_outcome_own_line": 0.6046724483145813
+   },
+   {
+    "book": "PrizePicks",
+    "n_designated_opens": 9,
+    "share_of_opens": 0.0001041859603630302,
+    "median_open_lead_h": 9.579166666666667,
+    "n_at_modal_line": 7,
+    "mae_open_vs_cons_close": 0.06757224523564416,
+    "bias_open_vs_cons_close": 0.05445271170794737,
+    "ll_open_vs_outcome_modal": 0.6931471805599453,
+    "ll_open_vs_outcome_own_line": 0.6931471805599453
+   },
+   {
+    "book": "ProphetX",
+    "n_designated_opens": 4,
+    "share_of_opens": 4.630487127245786e-05,
+    "median_open_lead_h": 9.0175,
+    "n_at_modal_line": 4,
+    "mae_open_vs_cons_close": 0.06655671537056952,
+    "bias_open_vs_cons_close": 0.06655671537056952,
+    "ll_open_vs_outcome_modal": 0.5406197349958373,
+    "ll_open_vs_outcome_own_line": 0.5406197349958373
+   },
+   {
+    "book": "Underdog",
+    "n_designated_opens": 346,
+    "share_of_opens": 0.004005371365067605,
+    "median_open_lead_h": 9.512916666666667,
+    "n_at_modal_line": 313,
+    "mae_open_vs_cons_close": 0.02826143695278736,
+    "bias_open_vs_cons_close": 0.003597412095842813,
+    "ll_open_vs_outcome_modal": 0.6931327019295005,
+    "ll_open_vs_outcome_own_line": 0.6923898394496644
+   },
+   {
+    "book": "bet365",
+    "n_designated_opens": 6616,
+    "share_of_opens": 0.07658825708464531,
+    "median_open_lead_h": 21.17986111111111,
+    "n_at_modal_line": 5764,
+    "mae_open_vs_cons_close": 0.026162766435234453,
+    "bias_open_vs_cons_close": -0.002417506906441418,
+    "ll_open_vs_outcome_modal": 0.6884512194925385,
+    "ll_open_vs_outcome_own_line": 0.6854499418063535
+   },
+   {
+    "book": "theScore Bet",
+    "n_designated_opens": 4636,
+    "share_of_opens": 0.053667345804778666,
+    "median_open_lead_h": 10.208333333333332,
+    "n_at_modal_line": 4417,
+    "mae_open_vs_cons_close": 0.02191082771774376,
+    "bias_open_vs_cons_close": -0.0007163904859044551,
+    "ll_open_vs_outcome_modal": 0.6846440363378519,
+    "ll_open_vs_outcome_own_line": 0.6840570748247027
+   }
+  ],
+  "close_rows": [
+   {
+    "book": "BetMGM",
+    "n_closes_modal": 68564,
+    "coverage": 0.7937577420437838,
+    "ll_close_vs_outcome": 0.6836339965314991,
+    "mae_vs_loo_consensus": 0.01306782622140305,
+    "bias_vs_loo_consensus": -0.0003684675667542847
+   },
+   {
+    "book": "BetRivers",
+    "n_closes_modal": 31015,
+    "coverage": 0.359057178249343,
+    "ll_close_vs_outcome": 0.6880665610043686,
+    "mae_vs_loo_consensus": 0.018293551637761495,
+    "bias_vs_loo_consensus": 0.0007769721340382031
+   },
+   {
+    "book": "Caesars",
+    "n_closes_modal": 43345,
+    "coverage": 0.5018002060686046,
+    "ll_close_vs_outcome": 0.6846471369701698,
+    "mae_vs_loo_consensus": 0.01371776366741829,
+    "bias_vs_loo_consensus": 0.0012633065118756268
+   },
+   {
+    "book": "DraftKings",
+    "n_closes_modal": 58220,
+    "coverage": 0.6740064135958972,
+    "ll_close_vs_outcome": 0.6854775618545215,
+    "mae_vs_loo_consensus": 0.013512187429215556,
+    "bias_vs_loo_consensus": 0.0007961815601446445
+   },
+   {
+    "book": "FanDuel",
+    "n_closes_modal": 34869,
+    "coverage": 0.40367450421977563,
+    "ll_close_vs_outcome": 0.6882321456105068,
+    "mae_vs_loo_consensus": 0.018796822783112333,
+    "bias_vs_loo_consensus": -0.003555580366576961
+   },
+   {
+    "book": "Fanatics",
+    "n_closes_modal": 17718,
+    "coverage": 0.20511929982981975,
+    "ll_close_vs_outcome": 0.6863519321480559,
+    "mae_vs_loo_consensus": 0.015932990638575006,
+    "bias_vs_loo_consensus": 0.002968646428612457
+   },
+   {
+    "book": "Fliff",
+    "n_closes_modal": 16140,
+    "coverage": 0.1868509707220505,
+    "ll_close_vs_outcome": 0.6851005717120854,
+    "mae_vs_loo_consensus": 0.01276710443514181,
+    "bias_vs_loo_consensus": 0.000182474755170371
+   },
+   {
+    "book": "Hard Rock",
+    "n_closes_modal": 14628,
+    "coverage": 0.16934671621574687,
+    "ll_close_vs_outcome": 0.6866030274082972,
+    "mae_vs_loo_consensus": 0.01822123474526414,
+    "bias_vs_loo_consensus": 0.0006869715870168298
+   },
+   {
+    "book": "Kalshi",
+    "n_closes_modal": 2052,
+    "coverage": 0.02375577397284062,
+    "ll_close_vs_outcome": 0.685876789738847,
+    "mae_vs_loo_consensus": 0.011504822344055865,
+    "bias_vs_loo_consensus": -0.0071123030791331865
+   },
+   {
+    "book": "Polymarket",
+    "n_closes_modal": 3108,
+    "coverage": 0.03598096759629076,
+    "ll_close_vs_outcome": 0.6959578698852334,
+    "mae_vs_loo_consensus": 0.03636422994537926,
+    "bias_vs_loo_consensus": -0.012002955401005176
+   },
+   {
+    "book": "Polymarket US",
+    "n_closes_modal": 1483,
+    "coverage": 0.017168524757174775,
+    "ll_close_vs_outcome": 0.6817351517555978,
+    "mae_vs_loo_consensus": 0.010069971062941184,
+    "bias_vs_loo_consensus": -0.0024155131206778373
+   },
+   {
+    "book": "ProphetX",
+    "n_closes_modal": 2692,
+    "coverage": 0.031164982229477074,
+    "ll_close_vs_outcome": 0.6831111611165368,
+    "mae_vs_loo_consensus": 0.012607180202925823,
+    "bias_vs_loo_consensus": -0.005915037342941904
+   },
+   {
+    "book": "bet365",
+    "n_closes_modal": 25865,
+    "coverage": 0.29943620555922157,
+    "ll_close_vs_outcome": 0.6849283167713598,
+    "mae_vs_loo_consensus": 0.013146609871587065,
+    "bias_vs_loo_consensus": 0.00013447392390389197
+   },
+   {
+    "book": "theScore Bet",
+    "n_closes_modal": 36137,
+    "coverage": 0.4183539980782366,
+    "ll_close_vs_outcome": 0.6851234151352142,
+    "mae_vs_loo_consensus": 0.012302431155229505,
+    "bias_vs_loo_consensus": -7.210059790346909e-05
+   }
+  ],
+  "share_real": [
+   {
+    "book": "BetMGM",
+    "n_disagree_2pt": 14122,
+    "share_real": 0.16060113737356718,
+    "mean_abs_dev": 0.03623138154915562
+   },
+   {
+    "book": "BetRivers",
+    "n_disagree_2pt": 10915,
+    "share_real": 0.40768324104935455,
+    "mean_abs_dev": 0.035192779746072024
+   },
+   {
+    "book": "Caesars",
+    "n_disagree_2pt": 9286,
+    "share_real": 0.5194695641775138,
+    "mean_abs_dev": 0.036501724911884866
+   },
+   {
+    "book": "DraftKings",
+    "n_disagree_2pt": 12042,
+    "share_real": 0.32701963447263444,
+    "mean_abs_dev": 0.035075091709927286
+   },
+   {
+    "book": "FanDuel",
+    "n_disagree_2pt": 12577,
+    "share_real": 0.6703326134164425,
+    "mean_abs_dev": 0.03612516129365997
+   },
+   {
+    "book": "Fanatics",
+    "n_disagree_2pt": 4794,
+    "share_real": 0.28113052460806626,
+    "mean_abs_dev": 0.03669646250206304
+   },
+   {
+    "book": "Fliff",
+    "n_disagree_2pt": 2893,
+    "share_real": 0.7188123029612623,
+    "mean_abs_dev": 0.03785937985504366
+   },
+   {
+    "book": "Hard Rock",
+    "n_disagree_2pt": 4596,
+    "share_real": 0.12279243006294525,
+    "mean_abs_dev": 0.041201411792699184
+   },
+   {
+    "book": "Kalshi",
+    "n_disagree_2pt": 329,
+    "share_real": 0.6520050215090758,
+    "mean_abs_dev": 0.03152471285494575
+   },
+   {
+    "book": "Polymarket",
+    "n_disagree_2pt": 1597,
+    "share_real": 0.0017972619745452048,
+    "mean_abs_dev": 0.061492822292828125
+   },
+   {
+    "book": "Polymarket US",
+    "n_disagree_2pt": 168,
+    "share_real": -1.0532752533009115,
+    "mean_abs_dev": 0.029186247225177424
+   },
+   {
+    "book": "ProphetX",
+    "n_disagree_2pt": 481,
+    "share_real": 1.070695771269336,
+    "mean_abs_dev": 0.03256020438533414
+   },
+   {
+    "book": "bet365",
+    "n_disagree_2pt": 5307,
+    "share_real": -0.5487805783053341,
+    "mean_abs_dev": 0.03775612751065863
+   },
+   {
+    "book": "theScore Bet",
+    "n_disagree_2pt": 6810,
+    "share_real": 0.41097042406539197,
+    "mean_abs_dev": 0.03514898796173099
+   }
+  ],
+  "support_books": [
+   "BetMGM",
+   "BetRivers",
+   "Caesars",
+   "DraftKings",
+   "FanDuel",
+   "Fanatics",
+   "Fliff",
+   "Hard Rock",
+   "Kalshi",
+   "Polymarket",
+   "Polymarket US",
+   "ProphetX",
+   "bet365",
+   "theScore Bet"
+  ],
+  "walk_forward": [
+   {
+    "test_season": 2022,
+    "best_single_book": "DraftKings",
+    "schemes": {
+     "downs": {
+      "ll": 0.68131368904499,
+      "n": 13089
+     },
+     "equal": {
+      "ll": 0.6798433802598477,
+      "n": 14302
+     },
+     "ours": {
+      "ll": 0.6795972583196929,
+      "n": 14302
+     },
+     "best_single": {
+      "ll": 0.6831985894056549,
+      "n": 10757,
+      "book": "DraftKings"
+     },
+     "kalshi_alone": {
+      "ll": null,
+      "n": 0
+     },
+     "cons_close": {
+      "ll": 0.6801370780664945,
+      "n": 14302
+     }
+    },
+    "ours_weights": {
+     "BetRivers": 0.0389,
+     "Caesars": 0.0727,
+     "DraftKings": 0.0628,
+     "FanDuel": 0.2441,
+     "Fliff": 0.0727,
+     "Hard Rock": 0.0727,
+     "Kalshi": 0.0727,
+     "Polymarket": 0.0727,
+     "Polymarket US": 0.0727,
+     "ProphetX": 0.0727,
+     "bet365": 0.0727,
+     "theScore Bet": 0.0727
+    }
+   },
+   {
+    "test_season": 2023,
+    "best_single_book": "DraftKings",
+    "schemes": {
+     "downs": {
+      "ll": 0.6840012233819226,
+      "n": 15744
+     },
+     "equal": {
+      "ll": 0.6840426591559692,
+      "n": 16176
+     },
+     "ours": {
+      "ll": 0.683835489090683,
+      "n": 16174
+     },
+     "best_single": {
+      "ll": 0.6868119356493659,
+      "n": 8911,
+      "book": "DraftKings"
+     },
+     "kalshi_alone": {
+      "ll": null,
+      "n": 0
+     },
+     "cons_close": {
+      "ll": 0.6841855387328704,
+      "n": 16176
+     }
+    },
+    "ours_weights": {
+     "BetRivers": 0.0841,
+     "Caesars": 0.1339,
+     "FanDuel": 0.1559,
+     "Fanatics": 0.0454,
+     "Fliff": 0.0726,
+     "Hard Rock": 0.0726,
+     "Kalshi": 0.0726,
+     "Polymarket": 0.0726,
+     "Polymarket US": 0.0726,
+     "ProphetX": 0.0726,
+     "bet365": 0.0726,
+     "theScore Bet": 0.0726
+    }
+   },
+   {
+    "test_season": 2024,
+    "best_single_book": "BetMGM",
+    "schemes": {
+     "downs": {
+      "ll": 0.6833612018981685,
+      "n": 15677
+     },
+     "equal": {
+      "ll": 0.6823514073695027,
+      "n": 18010
+     },
+     "ours": {
+      "ll": 0.6825966837884903,
+      "n": 17826
+     },
+     "best_single": {
+      "ll": 0.6828914489322632,
+      "n": 16041,
+      "book": "BetMGM"
+     },
+     "kalshi_alone": {
+      "ll": null,
+      "n": 0
+     },
+     "cons_close": {
+      "ll": 0.6823165727990276,
+      "n": 18010
+     }
+    },
+    "ours_weights": {
+     "Caesars": 0.2852,
+     "FanDuel": 0.1761,
+     "Fliff": 0.0728,
+     "Hard Rock": 0.0728,
+     "Kalshi": 0.0728,
+     "Polymarket": 0.0728,
+     "Polymarket US": 0.0728,
+     "ProphetX": 0.0728,
+     "theScore Bet": 0.0955
+    }
+   },
+   {
+    "test_season": 2025,
+    "best_single_book": "BetMGM",
+    "schemes": {
+     "downs": {
+      "ll": 0.6845204299727199,
+      "n": 15846
+     },
+     "equal": {
+      "ll": 0.68409413011171,
+      "n": 17482
+     },
+     "ours": {
+      "ll": 0.6841676251165766,
+      "n": 17482
+     },
+     "best_single": {
+      "ll": 0.6849041720952095,
+      "n": 13792,
+      "book": "BetMGM"
+     },
+     "kalshi_alone": {
+      "ll": 0.6910547048567048,
+      "n": 641
+     },
+     "cons_close": {
+      "ll": 0.684170310823592,
+      "n": 17482
+     }
+    },
+    "ours_weights": {
+     "BetRivers": 0.0168,
+     "Caesars": 0.1147,
+     "FanDuel": 0.222,
+     "Fliff": 0.0811,
+     "Hard Rock": 0.0784,
+     "Kalshi": 0.0811,
+     "Polymarket": 0.0811,
+     "Polymarket US": 0.0811,
+     "ProphetX": 0.0811,
+     "theScore Bet": 0.162
+    }
+   },
+   {
+    "test_season": 2026,
+    "best_single_book": "BetMGM",
+    "schemes": {
+     "downs": {
+      "ll": 0.6820096000981327,
+      "n": 3063
+     },
+     "equal": {
+      "ll": 0.6823617278105171,
+      "n": 3179
+     },
+     "ours": {
+      "ll": 0.6823583954922794,
+      "n": 3176
+     },
+     "best_single": {
+      "ll": 0.6834733681548487,
+      "n": 2038,
+      "book": "BetMGM"
+     },
+     "kalshi_alone": {
+      "ll": 0.6835245263862272,
+      "n": 1411
+     },
+     "cons_close": {
+      "ll": 0.6826607552455747,
+      "n": 3179
+     }
+    },
+    "ours_weights": {
+     "BetRivers": 0.0575,
+     "Caesars": 0.0729,
+     "FanDuel": 0.242,
+     "Fliff": 0.1986,
+     "Kalshi": 0.1035,
+     "Polymarket US": 0.0727,
+     "ProphetX": 0.0865,
+     "theScore Bet": 0.1643
+    }
+   }
+  ],
+  "pooled_oos": {
+   "downs": {
+    "ll": 0.6833218725845686,
+    "n": 63419
+   },
+   "equal": {
+    "ll": 0.6826693725293294,
+    "n": 69149
+   },
+   "ours": {
+    "ll": 0.6826524414243916,
+    "n": 68960
+   },
+   "best_single": {
+    "ll": 0.6841950209155644,
+    "n": 51539
+   },
+   "cons_close": {
+    "ll": 0.682787475681559,
+    "n": 69149
+   },
+   "kalshi_alone": {
+    "ll": 0.685876789738847,
+    "n": 2052
+   }
+  },
+  "stability": {
+   "2021": {
+    "BetRivers": 0.0389,
+    "Caesars": 0.0727,
+    "DraftKings": 0.0628,
+    "FanDuel": 0.2441,
+    "Fliff": 0.0727,
+    "Hard Rock": 0.0727,
+    "Kalshi": 0.0727,
+    "Polymarket": 0.0727,
+    "Polymarket US": 0.0727,
+    "ProphetX": 0.0727,
+    "bet365": 0.0727,
+    "theScore Bet": 0.0727
+   },
+   "2022": {
+    "BetRivers": 0.0876,
+    "Caesars": 0.0943,
+    "FanDuel": 0.1277,
+    "Fanatics": 0.0767,
+    "Fliff": 0.0767,
+    "Hard Rock": 0.0767,
+    "Kalshi": 0.0767,
+    "Polymarket": 0.0767,
+    "Polymarket US": 0.0767,
+    "ProphetX": 0.0767,
+    "bet365": 0.0767,
+    "theScore Bet": 0.0767
+   },
+   "2023": {
+    "BetRivers": 0.043,
+    "Caesars": 0.1894,
+    "DraftKings": 0.0909,
+    "FanDuel": 0.0923,
+    "Fanatics": 0.0773,
+    "Fliff": 0.0729,
+    "Hard Rock": 0.0729,
+    "Kalshi": 0.0729,
+    "Polymarket": 0.0729,
+    "Polymarket US": 0.0729,
+    "ProphetX": 0.0729,
+    "theScore Bet": 0.0696
+   },
+   "2024": {
+    "BetMGM": 0.0615,
+    "BetRivers": 0.1454,
+    "DraftKings": 0.1301,
+    "FanDuel": 0.2044,
+    "Fanatics": 0.0679,
+    "Fliff": 0.0679,
+    "Kalshi": 0.0679,
+    "Polymarket": 0.0679,
+    "Polymarket US": 0.0679,
+    "ProphetX": 0.0679,
+    "theScore Bet": 0.0514
+   },
+   "2025": {
+    "BetMGM": 0.0527,
+    "BetRivers": 0.1512,
+    "FanDuel": 0.089,
+    "Fanatics": 0.0852,
+    "Fliff": 0.2071,
+    "Kalshi": 0.0878,
+    "Polymarket US": 0.0726,
+    "ProphetX": 0.0919,
+    "bet365": 0.0726,
+    "theScore Bet": 0.0891
+   },
+   "2026": {
+    "BetMGM": 0.1481,
+    "Caesars": 0.0846,
+    "DraftKings": 0.0357,
+    "FanDuel": 0.1216,
+    "Fliff": 0.0337,
+    "Hard Rock": 0.079,
+    "Kalshi": 0.1314,
+    "Polymarket": 0.0752,
+    "Polymarket US": 0.0869,
+    "ProphetX": 0.0506,
+    "bet365": 0.0724,
+    "theScore Bet": 0.0808
+   }
+  },
+  "derived_weights_full_history": {
+   "BetRivers": 0.0175,
+   "Caesars": 0.033,
+   "FanDuel": 0.0885,
+   "Fliff": 0.0987,
+   "Hard Rock": 0.0039,
+   "Kalshi": 0.525,
+   "Polymarket US": 0.1077,
+   "ProphetX": 0.0692,
+   "theScore Bet": 0.0555
+  },
+  "downs_weights_on_books": {
+   "BetMGM": 0.0,
+   "BetRivers": 0.0,
+   "Caesars": 0.5,
+   "DraftKings": 1.4,
+   "FanDuel": 1.0,
+   "Fanatics": 0.0,
+   "Fliff": 0.5,
+   "Hard Rock": 0.1,
+   "Kalshi": 7.0,
+   "Polymarket": 0.0,
+   "Polymarket US": 0.0,
+   "ProphetX": 1.4,
+   "bet365": 0.3,
+   "theScore Bet": 0.0
+  }
+ },
+ "threes": {
+  "family": "threes",
+  "n_player_games_close_matrix": 72623,
+  "seasons": [
+   2021,
+   2022,
+   2023,
+   2024,
+   2025,
+   2026
+  ],
+  "coverage": {
+   "BetMGM": 58548,
+   "BetRivers": 38227,
+   "Caesars": 50071,
+   "DraftKings": 52482,
+   "FanDuel": 45472,
+   "Fanatics": 12397,
+   "Hard Rock": 16859,
+   "Kalshi": 2815,
+   "Novig": 14587,
+   "Polymarket US": 2501,
+   "ProphetX": 2722,
+   "bet365": 23306,
+   "theScore Bet": 23015
+  },
+  "opener_rows": [
+   {
+    "book": "BetMGM",
+    "n_designated_opens": 10204,
+    "share_of_opens": 0.1405025817555938,
+    "median_open_lead_h": 8.712361111111111,
+    "n_at_modal_line": 9866,
+    "mae_open_vs_cons_close": 0.014514473562924526,
+    "bias_open_vs_cons_close": -0.001221635591771435,
+    "ll_open_vs_outcome_modal": 0.6670575247228692,
+    "ll_open_vs_outcome_own_line": 0.6657007090738637
+   },
+   {
+    "book": "BetRivers",
+    "n_designated_opens": 2662,
+    "share_of_opens": 0.03665404475043029,
+    "median_open_lead_h": 9.4325,
+    "n_at_modal_line": 2597,
+    "mae_open_vs_cons_close": 0.010346826882510774,
+    "bias_open_vs_cons_close": -0.0030548209009761003,
+    "ll_open_vs_outcome_modal": 0.6846757217223874,
+    "ll_open_vs_outcome_own_line": 0.682328358579214
+   },
+   {
+    "book": "Betr",
+    "n_designated_opens": 1,
+    "share_of_opens": 1.3769363166953529e-05,
+    "median_open_lead_h": 18.607777777777777,
+    "n_at_modal_line": 1,
+    "mae_open_vs_cons_close": 0.05117370197146398,
+    "bias_open_vs_cons_close": -0.05117370197146398,
+    "ll_open_vs_outcome_modal": 0.5708333255555187,
+    "ll_open_vs_outcome_own_line": 0.5708333255555187
+   },
+   {
+    "book": "Caesars",
+    "n_designated_opens": 2651,
+    "share_of_opens": 0.0365025817555938,
+    "median_open_lead_h": 16.001666666666665,
+    "n_at_modal_line": 2514,
+    "mae_open_vs_cons_close": 0.01646504177757812,
+    "bias_open_vs_cons_close": -0.0011255803876283864,
+    "ll_open_vs_outcome_modal": 0.6738384430271146,
+    "ll_open_vs_outcome_own_line": 0.6731088189787706
+   },
+   {
+    "book": "DraftKings",
+    "n_designated_opens": 22745,
+    "share_of_opens": 0.313184165232358,
+    "median_open_lead_h": 17.821666666666665,
+    "n_at_modal_line": 21159,
+    "mae_open_vs_cons_close": 0.012692297009029631,
+    "bias_open_vs_cons_close": -0.0012139303457067918,
+    "ll_open_vs_outcome_modal": 0.6692011182951293,
+    "ll_open_vs_outcome_own_line": 0.668951222766735
+   },
+   {
+    "book": "FanDuel",
+    "n_designated_opens": 21917,
+    "share_of_opens": 0.30178313253012046,
+    "median_open_lead_h": 19.04222222222222,
+    "n_at_modal_line": 20201,
+    "mae_open_vs_cons_close": 0.022632375927026473,
+    "bias_open_vs_cons_close": -0.00044240885366272247,
+    "ll_open_vs_outcome_modal": 0.6817502736978701,
+    "ll_open_vs_outcome_own_line": 0.6796008134988061
+   },
+   {
+    "book": "Fanatics",
+    "n_designated_opens": 3612,
+    "share_of_opens": 0.049734939759036145,
+    "median_open_lead_h": 20.92013888888889,
+    "n_at_modal_line": 3200,
+    "mae_open_vs_cons_close": 0.030256523284185217,
+    "bias_open_vs_cons_close": -0.0010246151619094567,
+    "ll_open_vs_outcome_modal": 0.6811144963775072,
+    "ll_open_vs_outcome_own_line": 0.6761227319259383
+   },
+   {
+    "book": "Hard Rock",
+    "n_designated_opens": 327,
+    "share_of_opens": 0.004502581755593804,
+    "median_open_lead_h": 2.7255555555555557,
+    "n_at_modal_line": 322,
+    "mae_open_vs_cons_close": 0.01877635432683264,
+    "bias_open_vs_cons_close": -0.00266257700300011,
+    "ll_open_vs_outcome_modal": 0.6629298793143096,
+    "ll_open_vs_outcome_own_line": 0.6593984409605836
+   },
+   {
+    "book": "Kalshi",
+    "n_designated_opens": 1,
+    "share_of_opens": 1.3769363166953529e-05,
+    "median_open_lead_h": 5.0625,
+    "n_at_modal_line": 0,
+    "mae_open_vs_cons_close": null,
+    "bias_open_vs_cons_close": null,
+    "ll_open_vs_outcome_modal": null,
+    "ll_open_vs_outcome_own_line": 1.0352697540558045
+   },
+   {
+    "book": "Novig",
+    "n_designated_opens": 42,
+    "share_of_opens": 0.0005783132530120482,
+    "median_open_lead_h": 1.1009722222222222,
+    "n_at_modal_line": 42,
+    "mae_open_vs_cons_close": 0.004687001133982763,
+    "bias_open_vs_cons_close": -0.00019452739670163837,
+    "ll_open_vs_outcome_modal": 0.744512163237342,
+    "ll_open_vs_outcome_own_line": 0.744512163237342
+   },
+   {
+    "book": "Polymarket US",
+    "n_designated_opens": 1,
+    "share_of_opens": 1.3769363166953529e-05,
+    "median_open_lead_h": 17.123055555555556,
+    "n_at_modal_line": 0,
+    "mae_open_vs_cons_close": null,
+    "bias_open_vs_cons_close": null,
+    "ll_open_vs_outcome_modal": null,
+    "ll_open_vs_outcome_own_line": 0.33544974164460284
+   },
+   {
+    "book": "PrizePicks",
+    "n_designated_opens": 12,
+    "share_of_opens": 0.00016523235800344234,
+    "median_open_lead_h": 14.486527777777777,
+    "n_at_modal_line": 11,
+    "mae_open_vs_cons_close": 0.04596209882585481,
+    "bias_open_vs_cons_close": -0.010943066250193877,
+    "ll_open_vs_outcome_modal": 0.6931471805599453,
+    "ll_open_vs_outcome_own_line": 0.6931471805599453
+   },
+   {
+    "book": "bet365",
+    "n_designated_opens": 5116,
+    "share_of_opens": 0.07044406196213425,
+    "median_open_lead_h": 21.439722222222223,
+    "n_at_modal_line": 4818,
+    "mae_open_vs_cons_close": 0.021002704453592102,
+    "bias_open_vs_cons_close": -0.0005307526868731884,
+    "ll_open_vs_outcome_modal": 0.6735337188401352,
+    "ll_open_vs_outcome_own_line": 0.6724187260656906
+   },
+   {
+    "book": "theScore Bet",
+    "n_designated_opens": 3334,
+    "share_of_opens": 0.045907056798623065,
+    "median_open_lead_h": 8.82263888888889,
+    "n_at_modal_line": 3268,
+    "mae_open_vs_cons_close": 0.016964033410804366,
+    "bias_open_vs_cons_close": 8.796529788765293e-05,
+    "ll_open_vs_outcome_modal": 0.6701372870082856,
+    "ll_open_vs_outcome_own_line": 0.6704270325563988
+   }
+  ],
+  "close_rows": [
+   {
+    "book": "BetMGM",
+    "n_closes_modal": 58548,
+    "coverage": 0.8061908761687069,
+    "ll_close_vs_outcome": 0.6747097263957931,
+    "mae_vs_loo_consensus": 0.012069485357818308,
+    "bias_vs_loo_consensus": 0.00037721657612719704
+   },
+   {
+    "book": "BetRivers",
+    "n_closes_modal": 38227,
+    "coverage": 0.5263759415061344,
+    "ll_close_vs_outcome": 0.6814803173548954,
+    "mae_vs_loo_consensus": 0.017659438286878198,
+    "bias_vs_loo_consensus": -0.00024246221427598173
+   },
+   {
+    "book": "Caesars",
+    "n_closes_modal": 50071,
+    "coverage": 0.6894647701141512,
+    "ll_close_vs_outcome": 0.6740420788720087,
+    "mae_vs_loo_consensus": 0.010523178501105191,
+    "bias_vs_loo_consensus": 0.0007422320073161873
+   },
+   {
+    "book": "DraftKings",
+    "n_closes_modal": 52482,
+    "coverage": 0.7226636189636891,
+    "ll_close_vs_outcome": 0.6753934974089093,
+    "mae_vs_loo_consensus": 0.01170021860250914,
+    "bias_vs_loo_consensus": 0.0006189218738801356
+   },
+   {
+    "book": "FanDuel",
+    "n_closes_modal": 45472,
+    "coverage": 0.6261377249631659,
+    "ll_close_vs_outcome": 0.6801166431597647,
+    "mae_vs_loo_consensus": 0.016128892009572564,
+    "bias_vs_loo_consensus": -0.0002506596311566805
+   },
+   {
+    "book": "Fanatics",
+    "n_closes_modal": 12397,
+    "coverage": 0.17070349613758726,
+    "ll_close_vs_outcome": 0.6772652848571463,
+    "mae_vs_loo_consensus": 0.01402692062715072,
+    "bias_vs_loo_consensus": -0.005812698268237206
+   },
+   {
+    "book": "Hard Rock",
+    "n_closes_modal": 16859,
+    "coverage": 0.23214408658414,
+    "ll_close_vs_outcome": 0.6814791530175701,
+    "mae_vs_loo_consensus": 0.017931571693501725,
+    "bias_vs_loo_consensus": 0.0037955930734203235
+   },
+   {
+    "book": "Kalshi",
+    "n_closes_modal": 2815,
+    "coverage": 0.038761824766258626,
+    "ll_close_vs_outcome": 0.6837072066332037,
+    "mae_vs_loo_consensus": 0.010930277960417553,
+    "bias_vs_loo_consensus": -0.006364813939696749
+   },
+   {
+    "book": "Novig",
+    "n_closes_modal": 14587,
+    "coverage": 0.2008592319237707,
+    "ll_close_vs_outcome": 0.681566356736196,
+    "mae_vs_loo_consensus": 0.012709152764343567,
+    "bias_vs_loo_consensus": -0.0022067412584413034
+   },
+   {
+    "book": "Polymarket US",
+    "n_closes_modal": 2501,
+    "coverage": 0.03443812566266885,
+    "ll_close_vs_outcome": 0.6847784935948599,
+    "mae_vs_loo_consensus": 0.009565614425803908,
+    "bias_vs_loo_consensus": -0.0008345829912316169
+   },
+   {
+    "book": "ProphetX",
+    "n_closes_modal": 2722,
+    "coverage": 0.037481238726023436,
+    "ll_close_vs_outcome": 0.6820467351849399,
+    "mae_vs_loo_consensus": 0.010378815059564159,
+    "bias_vs_loo_consensus": -0.004134107918324988
+   },
+   {
+    "book": "bet365",
+    "n_closes_modal": 23306,
+    "coverage": 0.3209176156314115,
+    "ll_close_vs_outcome": 0.6735108974629577,
+    "mae_vs_loo_consensus": 0.010426889257225597,
+    "bias_vs_loo_consensus": 0.0006643487810733336
+   },
+   {
+    "book": "theScore Bet",
+    "n_closes_modal": 23015,
+    "coverage": 0.31691062060228853,
+    "ll_close_vs_outcome": 0.6735617675725593,
+    "mae_vs_loo_consensus": 0.010599855082908087,
+    "bias_vs_loo_consensus": 0.00040294932135657226
+   }
+  ],
+  "share_real": [
+   {
+    "book": "BetMGM",
+    "n_disagree_2pt": 10933,
+    "share_real": 0.27376189135029527,
+    "mean_abs_dev": 0.03460180672506085
+   },
+   {
+    "book": "BetRivers",
+    "n_disagree_2pt": 12590,
+    "share_real": -0.024332101839766973,
+    "mean_abs_dev": 0.034092704401810905
+   },
+   {
+    "book": "Caesars",
+    "n_disagree_2pt": 6574,
+    "share_real": 0.44559333120233574,
+    "mean_abs_dev": 0.03398967966381712
+   },
+   {
+    "book": "DraftKings",
+    "n_disagree_2pt": 9853,
+    "share_real": 0.4087617345084385,
+    "mean_abs_dev": 0.03230799461007755
+   },
+   {
+    "book": "FanDuel",
+    "n_disagree_2pt": 12875,
+    "share_real": 0.3114278883725552,
+    "mean_abs_dev": 0.033377350514002584
+   },
+   {
+    "book": "Fanatics",
+    "n_disagree_2pt": 2786,
+    "share_real": 0.2582391114908039,
+    "mean_abs_dev": 0.033265924286651045
+   },
+   {
+    "book": "Hard Rock",
+    "n_disagree_2pt": 5330,
+    "share_real": 0.34948949472390295,
+    "mean_abs_dev": 0.039107860680463465
+   },
+   {
+    "book": "Kalshi",
+    "n_disagree_2pt": 413,
+    "share_real": 1.8962174696295946,
+    "mean_abs_dev": 0.0294068145921324
+   },
+   {
+    "book": "Novig",
+    "n_disagree_2pt": 2921,
+    "share_real": 0.25260587729858913,
+    "mean_abs_dev": 0.032702805540738
+   },
+   {
+    "book": "Polymarket US",
+    "n_disagree_2pt": 255,
+    "share_real": 0.6676976793124202,
+    "mean_abs_dev": 0.029489176437214704
+   },
+   {
+    "book": "ProphetX",
+    "n_disagree_2pt": 352,
+    "share_real": 0.49074791084201047,
+    "mean_abs_dev": 0.029425416983502702
+   },
+   {
+    "book": "bet365",
+    "n_disagree_2pt": 3100,
+    "share_real": 0.0700576000411735,
+    "mean_abs_dev": 0.03499772818424193
+   },
+   {
+    "book": "theScore Bet",
+    "n_disagree_2pt": 3361,
+    "share_real": 0.11785287146987682,
+    "mean_abs_dev": 0.03228303959940044
+   }
+  ],
+  "support_books": [
+   "BetMGM",
+   "BetRivers",
+   "Caesars",
+   "DraftKings",
+   "FanDuel",
+   "Fanatics",
+   "Hard Rock",
+   "Kalshi",
+   "Novig",
+   "Polymarket US",
+   "ProphetX",
+   "bet365",
+   "theScore Bet"
+  ],
+  "walk_forward": [
+   {
+    "test_season": 2022,
+    "best_single_book": "FanDuel",
+    "schemes": {
+     "downs": {
+      "ll": 0.6664476519161842,
+      "n": 13045
+     },
+     "equal": {
+      "ll": 0.6660241428531837,
+      "n": 13235
+     },
+     "ours": {
+      "ll": 0.6659807546777136,
+      "n": 13235
+     },
+     "best_single": {
+      "ll": 0.6788150071285796,
+      "n": 8454,
+      "book": "FanDuel"
+     },
+     "kalshi_alone": {
+      "ll": null,
+      "n": 0
+     },
+     "cons_close": {
+      "ll": 0.6659999193239377,
+      "n": 13235
+     }
+    },
+    "ours_weights": {
+     "BetMGM": 0.23,
+     "Caesars": 0.077,
+     "DraftKings": 0.077,
+     "Fanatics": 0.077,
+     "Hard Rock": 0.077,
+     "Kalshi": 0.077,
+     "Novig": 0.077,
+     "Polymarket US": 0.077,
+     "ProphetX": 0.077,
+     "bet365": 0.077,
+     "theScore Bet": 0.077
+    }
+   },
+   {
+    "test_season": 2023,
+    "best_single_book": "DraftKings",
+    "schemes": {
+     "downs": {
+      "ll": 0.6728804933707562,
+      "n": 14085
+     },
+     "equal": {
+      "ll": 0.6727222115917538,
+      "n": 14229
+     },
+     "ours": {
+      "ll": 0.6728590715458006,
+      "n": 14229
+     },
+     "best_single": {
+      "ll": 0.6730057410172166,
+      "n": 13458,
+      "book": "DraftKings"
+     },
+     "kalshi_alone": {
+      "ll": null,
+      "n": 0
+     },
+     "cons_close": {
+      "ll": 0.6727659455502784,
+      "n": 14229
+     }
+    },
+    "ours_weights": {
+     "BetMGM": 0.0512,
+     "Caesars": 0.2906,
+     "DraftKings": 0.0339,
+     "Fanatics": 0.078,
+     "Hard Rock": 0.078,
+     "Kalshi": 0.078,
+     "Novig": 0.078,
+     "Polymarket US": 0.078,
+     "ProphetX": 0.078,
+     "bet365": 0.078,
+     "theScore Bet": 0.078
+    }
+   },
+   {
+    "test_season": 2024,
+    "best_single_book": "DraftKings",
+    "schemes": {
+     "downs": {
+      "ll": 0.6733141468285853,
+      "n": 15166
+     },
+     "equal": {
+      "ll": 0.6717984693026483,
+      "n": 16468
+     },
+     "ours": {
+      "ll": 0.6720185346971645,
+      "n": 16230
+     },
+     "best_single": {
+      "ll": 0.6776727384276913,
+      "n": 11511,
+      "book": "DraftKings"
+     },
+     "kalshi_alone": {
+      "ll": null,
+      "n": 0
+     },
+     "cons_close": {
+      "ll": 0.6719287008829583,
+      "n": 16468
+     }
+    },
+    "ours_weights": {
+     "BetMGM": 0.0373,
+     "BetRivers": 0.0396,
+     "Caesars": 0.2288,
+     "DraftKings": 0.0352,
+     "FanDuel": 0.0193,
+     "Hard Rock": 0.0775,
+     "Kalshi": 0.0775,
+     "Novig": 0.0775,
+     "Polymarket US": 0.0775,
+     "ProphetX": 0.0775,
+     "bet365": 0.2525
+    }
+   },
+   {
+    "test_season": 2025,
+    "best_single_book": "Caesars",
+    "schemes": {
+     "downs": {
+      "ll": 0.6776063071381314,
+      "n": 15219
+     },
+     "equal": {
+      "ll": 0.6757184861784512,
+      "n": 16391
+     },
+     "ours": {
+      "ll": 0.6759752809710915,
+      "n": 16391
+     },
+     "best_single": {
+      "ll": 0.6783104825269736,
+      "n": 13620,
+      "book": "Caesars"
+     },
+     "kalshi_alone": {
+      "ll": 0.6855187905931026,
+      "n": 588
+     },
+     "cons_close": {
+      "ll": 0.6758186633646531,
+      "n": 16391
+     }
+    },
+    "ours_weights": {
+     "BetRivers": 0.041,
+     "Caesars": 0.1648,
+     "DraftKings": 0.192,
+     "FanDuel": 0.1595,
+     "Hard Rock": 0.0371,
+     "Kalshi": 0.0774,
+     "Novig": 0.0774,
+     "Polymarket US": 0.0774,
+     "ProphetX": 0.0774,
+     "bet365": 0.0954
+    }
+   },
+   {
+    "test_season": 2026,
+    "best_single_book": "theScore Bet",
+    "schemes": {
+     "downs": {
+      "ll": 0.6800030351630528,
+      "n": 3181
+     },
+     "equal": {
+      "ll": 0.6798232357913517,
+      "n": 3249
+     },
+     "ours": {
+      "ll": 0.6799508962299228,
+      "n": 3249
+     },
+     "best_single": {
+      "ll": null,
+      "n": 0,
+      "book": "theScore Bet"
+     },
+     "kalshi_alone": {
+      "ll": 0.6832288898983944,
+      "n": 2227
+     },
+     "cons_close": {
+      "ll": 0.6800556706574568,
+      "n": 3249
+     }
+    },
+    "ours_weights": {
+     "BetMGM": 0.0154,
+     "BetRivers": 0.0247,
+     "Caesars": 0.112,
+     "DraftKings": 0.1124,
+     "FanDuel": 0.0497,
+     "Fanatics": 0.2189,
+     "Hard Rock": 0.0779,
+     "Kalshi": 0.1635,
+     "Polymarket US": 0.0771,
+     "ProphetX": 0.0767,
+     "bet365": 0.0715
+    }
+   }
+  ],
+  "pooled_oos": {
+   "downs": {
+    "ll": 0.6731645209299615,
+    "n": 60696
+   },
+   "equal": {
+    "ll": 0.6722239110286612,
+    "n": 63572
+   },
+   "ours": {
+    "ll": 0.6723765927869374,
+    "n": 63334
+   },
+   "best_single": {
+    "ll": 0.676727525815387,
+    "n": 47043
+   },
+   "cons_close": {
+    "ll": 0.6723001007173581,
+    "n": 63572
+   },
+   "kalshi_alone": {
+    "ll": 0.6837072066332037,
+    "n": 2815
+   }
+  },
+  "stability": {
+   "2021": {
+    "BetMGM": 0.23,
+    "Caesars": 0.077,
+    "DraftKings": 0.077,
+    "Fanatics": 0.077,
+    "Hard Rock": 0.077,
+    "Kalshi": 0.077,
+    "Novig": 0.077,
+    "Polymarket US": 0.077,
+    "ProphetX": 0.077,
+    "bet365": 0.077,
+    "theScore Bet": 0.077
+   },
+   "2022": {
+    "BetRivers": 0.0638,
+    "Caesars": 0.3211,
+    "Fanatics": 0.0769,
+    "Hard Rock": 0.0769,
+    "Kalshi": 0.0769,
+    "Novig": 0.0769,
+    "Polymarket US": 0.0769,
+    "ProphetX": 0.0769,
+    "bet365": 0.0769,
+    "theScore Bet": 0.0769
+   },
+   "2023": {
+    "BetMGM": 0.0107,
+    "Caesars": 0.1144,
+    "DraftKings": 0.0269,
+    "FanDuel": 0.3712,
+    "Hard Rock": 0.0784,
+    "Kalshi": 0.0784,
+    "Novig": 0.0784,
+    "Polymarket US": 0.0784,
+    "ProphetX": 0.0784,
+    "bet365": 0.085
+   },
+   "2024": {
+    "DraftKings": 0.2344,
+    "FanDuel": 0.2648,
+    "Fanatics": 0.0784,
+    "Hard Rock": 0.0579,
+    "Kalshi": 0.0784,
+    "Novig": 0.0784,
+    "Polymarket US": 0.0784,
+    "ProphetX": 0.0784,
+    "bet365": 0.0475
+   },
+   "2025": {
+    "Kalshi": 0.7002,
+    "Polymarket US": 0.0737,
+    "ProphetX": 0.072,
+    "bet365": 0.0737,
+    "theScore Bet": 0.0737
+   },
+   "2026": {
+    "BetMGM": 0.0648,
+    "BetRivers": 0.0305,
+    "Caesars": 0.0668,
+    "FanDuel": 0.0949,
+    "Hard Rock": 0.1056,
+    "Kalshi": 0.1787,
+    "Novig": 0.1059,
+    "Polymarket US": 0.083,
+    "ProphetX": 0.1143,
+    "bet365": 0.0777,
+    "theScore Bet": 0.0777
+   }
+  },
+  "derived_weights_full_history": {
+   "Kalshi": 0.6084,
+   "Polymarket US": 0.1421,
+   "ProphetX": 0.2491
+  },
+  "downs_weights_on_books": {
+   "BetMGM": 0.0,
+   "BetRivers": 0.0,
+   "Caesars": 0.5,
+   "DraftKings": 1.4,
+   "FanDuel": 1.0,
+   "Fanatics": 0.0,
+   "Hard Rock": 0.1,
+   "Kalshi": 7.0,
+   "Novig": 7.0,
+   "Polymarket US": 0.0,
+   "ProphetX": 1.4,
+   "bet365": 0.3,
+   "theScore Bet": 0.0
+  }
+ }
+}

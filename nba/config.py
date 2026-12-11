@@ -205,6 +205,25 @@ ODDS_BANK_DEFAULT_BUDGET = {
 # the MLB snapshot job and the historical puller (was 500 / none / 2500).
 PARLAY_RESERVE_FLOOR = int(os.environ.get("PARLAY_RESERVE_FLOOR", "500"))
 
+# -- Prop CLV banker (Argon Data Direction 1, 2026-11-10; ev/prop_clv_banker.py) ------------------------------------------------
+# Verified plan cost (Argon D1 Step 1): the 100,000-credit plan is $20/month (confirmed by Luc 2026-11-10 on the
+# upgrade from the starter tier). Recorded here and in docs/DATA_LICENSES.md.
+# REALLOCATION, NOT NEW BUDGET: Argon D1 shifts 10,000 credits/month to a T-15 closing-snapshot job. The closing job
+# spends through the SAME per-sport credit ledger against the SAME accumulator caps above (34,400 per sport,
+# UNCHANGED), so parlay_budget_total() does not move and no cap is raised. The figures below are a carve-out
+# INSIDE those caps -- a monthly sub-cap on closing-window spend, tracked on the job's own sub-ledger
+# (OddsAccum/{sport}/_credits_closing/{month}.json) -- funded by the accumulators pacing ~20k against a 34.4k cap.
+CLV_CLOSING_MONTHLY_BUDGET = {
+    "basketball_nba": 5000,
+    "icehockey_nhl": 5000,
+}
+CLV_CLOSING_TARGET_LEAD_MIN = 15.0      # the closing snapshot targets T-15 minutes before game start
+CLV_CLOSING_CAPTURE_WINDOW_MIN = 20.0   # a capture firing buys only events starting within this window (not yet started)
+CLV_CLOSING_MAX_AGE_MIN = 60.0          # a close older than this before start is stale, not a valid CLV close
+                                        # (== nfl.props.lines.CLOSE_FRESH_MIN, the repo's existing freshness bar)
+CLV_COVERAGE_TARGET = 0.92              # Argon D1 pre-registered test (Nov 24, 2026): >= 92% of settled prop rows
+                                        # carry valid paired CLV, with zero credit-cap overruns
+
 
 def parlay_budget_total(mlb_active: bool = False) -> int:
     """Everything that may be spent in one month across all sports and tools (excludes the reserve floor).
@@ -226,8 +245,75 @@ def oddsaccum_csv_key(sport: str, date: str, kind: str, hhmm: str) -> str:
     return f"{ODDSACCUM_PREFIX}/{sport}/{date}/{kind}_{hhmm}.csv"
 
 
+# -- First-scorer micro markets (first basket / first TD; spike 2026-11-11) -----
+# Forward-only banking: ParlayAPI is the only carrier and keeps no historical props, so these markets
+# are banked by nba.odds.first_scorer from the day the job is provisioned. NOT added to
+# PARLAY_PROP_MARKETS / _ALT: the props accumulator's best-book flattening would destroy the per-book
+# outcome sets this market is made of, and its spend is budgeted separately at provisioning time
+# (carved from the existing basketball_nba cap; the pinned total in tests/test_parlay_budget.py is
+# unchanged). NFL first-TD uses the accumulator ledger for americanfootball_nfl, whose default budget
+# is 0, so its job MUST set ODDS_BANK_BUDGET_AMERICANFOOTBALL_NFL (see deploy/setup_first_scorer_banking.sh).
+FIRST_SCORER_MARKETS = {
+    "basketball_nba": ["player_first_basket", "player_first_team_basket"],
+    "americanfootball_nfl": ["player_1st_td"],
+}
+FIRST_SCORER_SNAPSHOTS = (120, 30, 5)          # minutes before tip/kick: T-120, T-30, T-5
+FIRST_SCORER_MIN_OUTCOMES = 8                  # completeness gate: a book must list >=8 outcomes
+FIRST_SCORER_PREFIX = "FirstScorer"
+
+
+def first_scorer_raw_key(sport: str, date: str, event_id: str, snapshot: str) -> str:
+    return f"{FIRST_SCORER_PREFIX}/{sport}/raw/{date}/{event_id}_{snapshot}.json"
+
+
+def first_scorer_summary_key(sport: str, date: str, snapshot: str) -> str:
+    return f"{FIRST_SCORER_PREFIX}/{sport}/{date}/summary_{snapshot}.json"
+
+
+def first_scorer_latest_key(sport: str) -> str:
+    return f"{FIRST_SCORER_PREFIX}/{sport}/latest.json"
+
+
 def oddsaccum_latest_key(sport: str) -> str:
     return f"{ODDSACCUM_PREFIX}/{sport}/latest.json"
+
+
+# ---------------------------------------------------------------------------
+# Action Network props backfill (BNK-11; discovery spike BNK-10). The web
+# scoreboard markets endpoint is date-addressable with real-book rows from
+# Jan 2025 forward (consensus-only before that), so historical NBA props --
+# main boards plus one-sided milestone stacks, with the Open book (id 30) in
+# every response -- are backfillable, unlike ParlayAPI, which keeps no
+# history. Layout mirrors Odds/bettingpros_nba/ (BNK-10's recommendation):
+# raw gzipped JSON per (market, date) with the normalized parquet beside it.
+# Raw-first: the untouched response body lands BEFORE any normalized row
+# exists, so the panel stays re-derivable whatever later analysis finds.
+# See nba/odds/action_network.py and scripts/bank_action_network.py.
+ACTION_NETWORK_PREFIX = "Odds/actionnetwork_nba"
+
+
+def action_network_prefix(league: str = "nba") -> str:
+    return f"Odds/actionnetwork_{league}"
+
+
+def action_network_raw_key(market: str, date: str, league: str = "nba") -> str:
+    """date is ISO (YYYY-MM-DD); market is the slug (points, rebounds,
+    rebounds_milestone_10plus, gamelines, ...)."""
+    return f"{action_network_prefix(league)}/{market}/{date}.json.gz"
+
+
+def action_network_parquet_key(market: str, date: str, league: str = "nba") -> str:
+    return f"{action_network_prefix(league)}/{market}/{date}.parquet"
+
+
+def action_network_checkpoint_key(shard: str, league: str = "nba") -> str:
+    return f"{action_network_prefix(league)}/checkpoints/{shard}.json"
+
+
+def action_network_manifest_key(league: str) -> str:
+    """The league's verified-markets manifest (written by the league probe,
+    read by the runner): which candidate types actually return rows."""
+    return f"{action_network_prefix(league)}/verified_markets.json"
 
 
 def oddsaccum_latest_kind_key(sport: str, kind: str) -> str:

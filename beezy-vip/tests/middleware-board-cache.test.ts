@@ -49,10 +49,10 @@ describe('board CDN cache (middleware)', () => {
     '/picks/nfl?tier=official',   // filtered variants are never shared
     '/picks/nfl/systems',         // already ISR
     '/picks/nfl/projections',     // a redirect, not a board
-    '/picks/games',               // not a sport board
+    '/picks/games/',              // trailing-slash variant: not the bare address (OPS-66 caches the bare one)
     '/picks/history',
     '/picks',                     // Top Signals: not covered by the board rule
-    '/ev',
+    '/ev/candidates',             // a filtered board: not covered by any rule (OPS-66 caches bare /ev)
     '/picks/golf',                // not a registered sport
   ])('does not cache %s', async (path) => {
     expect(await cacheControl(path)).not.toContain('s-maxage')

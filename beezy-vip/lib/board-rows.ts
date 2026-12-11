@@ -7,7 +7,7 @@ import { isOffshore as hideOff, isOffshore } from '@/lib/offshore'
 import { getSystemByStat } from '@/lib/pick-systems'
 import type { MlbProjectionRow } from '@/lib/mlb-projections'
 import { probToAmerican } from '@/lib/odds'
-import { matchesBook, matchesSignal, matchesTier, type PickFilters, type PickSort } from '@/lib/picks-filters'
+import { matchesBand, matchesBook, matchesSignal, type PickFilters, type PickSort } from '@/lib/picks-filters'
 import type { SportSlug } from '@/lib/sports'
 import { playerSlug } from '@/lib/sport-assets'
 import { matchesSearch, searchHaystack } from '@/lib/team-directory'
@@ -43,6 +43,8 @@ export interface BoardRow {
   pModel: number | null
   /** the market's de-vigged consensus probability for the listed side, 0-1 */
   pFair: number | null
+  /** the blended probability for the listed side (model blended with the market), 0-1; null when the feed carries none */
+  pBlend: number | null
   nBooks: number | null
   /** share of the last 5 / 10 games that cleared the listed side, 0-1 */
   l5: number | null
@@ -61,6 +63,8 @@ export interface BoardRow {
   engine?: string | null
   /** the backend's verdict on the row (ev/model_picks.py): 'official' = a daily play. Null for MLB rows and boards written before the stamp. */
   tier?: 'official' | 'tracked' | null
+  /** consensus dispersion stamped by the feed: MAD of per-book de-vigged fairs at the row's line */
+  disp?: number | null
   /** the model's own 10th / 90th percentile for the stat, in the stat's unit; null when the board does not carry them */
   p10?: number | null
   p90?: number | null
@@ -124,6 +128,7 @@ export function fromSportProjections(rows: SportProjectionRow[]): BoardRow[] {
       avgSzn: r.szn_avg ?? null,
       pModel: r.has_line ? r.p_model_side : null,
       pFair: r.has_line ? r.p_mkt_side : null,
+      pBlend: r.has_line ? (r.p_blend_side ?? forSide(r.p_over_blend, side)) : null,
       nBooks: r.n_books,
       l5: r.has_line ? forSide(r.l5_hit_rate, side) : null,
       l10: r.has_line ? forSide(r.l10_hit_rate, side) : null,
@@ -137,6 +142,7 @@ export function fromSportProjections(rows: SportProjectionRow[]): BoardRow[] {
       result: null,
       engine: rowEngineLabel(r),
       tier: r.pick_tier ?? null,
+      disp: r.cons_disp ?? null,
       p10: r.proj_p10 ?? null,
       p90: r.proj_p90 ?? null,
     }
@@ -168,6 +174,7 @@ export function fromMlbProjections(rows: MlbProjectionRow[]): BoardRow[] {
       pModel: r.pModel,
       // the edge is model probability minus the de-vigged market, so the market's own number is the difference
       pFair: r.pModel != null && r.edge != null ? r.pModel - r.edge : null,
+      pBlend: null,
       nBooks: null,
       l5: null,
       l10: null,
@@ -225,7 +232,7 @@ export function applyPickFilters(rows: BoardRow[], f: PickFilters): BoardRow[] {
     (!f.game || r.gameKey === f.game) &&
     (!f.market || r.system === f.market) &&
     matchesSignal({ score: r.score, hasLine: r.hasLine, confluence: r.confluence, edge: r.modelEdge ?? r.marketEv }, f.signal) &&
-    matchesTier(r.score, f.tier) &&
+    matchesBand(r.score, f.band) &&
     (!f.result || (f.result === 'pending' ? r.result == null : r.result === f.result)) &&
     matchesBook(r.book, f) &&
     matchesSearch(rowSearchText(r), f.q))

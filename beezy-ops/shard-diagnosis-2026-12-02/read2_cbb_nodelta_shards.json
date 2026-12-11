@@ -1,0 +1,185 @@
+{
+ "taxonomy": "SHARD_TAXONOMY v1.0",
+ "run_type": "HISTORICAL_DIAGNOSIS_ONLY",
+ "family": "MOD-CBB-GL-v1 ratings core WITHOUT availability delta (p_nodelta); defensive diagnosis only",
+ "population": "graded rows, seasons 2025+2026 (the population behind the pooled ECE 0.0244 Tier-2 read)",
+ "spread_proxy": "B1 uses |pred_margin_torvik| (Torvik-prior-implied spread); no CBB market spread archive exists.",
+ "price_proxy": "B3 bands p_torvik (Torvik-prior home win probability) as the market-price proxy; no CBB closing archive exists.",
+ "pooled_p_full_check": {
+  "n_rows": 11230,
+  "n_games": 11230,
+  "ece": 0.024351787237262702,
+  "ece_error_mass": 273.47057067446013,
+  "slope": 0.8997856358043228,
+  "bias_pp": 1.0356498626640174,
+  "bias_se_cluster": 0.0040727064802539535,
+  "ll_model": 0.5464296430341118
+ },
+ "pooled_p_nodelta": {
+  "n_rows": 11230,
+  "n_games": 11230,
+  "ece": 0.022313219860083854,
+  "ece_error_mass": 250.57745902874169,
+  "slope": 0.9007889662734205,
+  "bias_pp": 1.03875091614856,
+  "bias_se_cluster": 0.004071581955270231,
+  "ll_model": 0.5462645045314999
+ },
+ "axes": {
+  "D3": {
+   "buckets": [
+    {
+     "n_rows": 3964,
+     "n_games": 3964,
+     "ece": 0.03368556084749845,
+     "ece_error_mass": 133.52956319948385,
+     "slope": 0.854391499448797,
+     "bias_pp": -0.6293004547067099,
+     "bias_se_cluster": 0.00641337060516508,
+     "ll_model": 0.4855279819276413,
+     "axis": "D3",
+     "bucket": "EARLY_NONCONF",
+     "ece_error_mass_share": 0.3350676290495114
+    },
+    {
+     "n_rows": 4873,
+     "n_games": 4873,
+     "ece": 0.040160850738108135,
+     "ece_error_mass": 195.70382564680094,
+     "slope": 0.9448356812215533,
+     "bias_pp": 3.844547381391456,
+     "bias_se_cluster": 0.0063446698972253815,
+     "ll_model": 0.5767100374367646,
+     "axis": "D3",
+     "bucket": "MID_CONF",
+     "ece_error_mass_share": 0.4910823886799476
+    },
+    {
+     "n_rows": 2393,
+     "n_games": 2393,
+     "ece": 0.028951889188928916,
+     "ece_error_mass": 69.2818708291069,
+     "slope": 0.9110768466553967,
+     "bias_pp": -1.9117256994211633,
+     "bias_se_cluster": 0.009172740733470101,
+     "ll_model": 0.5848764952353617,
+     "axis": "D3",
+     "bucket": "LATE_TOURNEY",
+     "ece_error_mass_share": 0.17384998227054102
+    }
+   ]
+  },
+  "B1": {
+   "buckets": [
+    {
+     "n_rows": 3545,
+     "n_games": 3545,
+     "ece": 0.0393959538434976,
+     "ece_error_mass": 139.658656375199,
+     "slope": 0.7562741830495575,
+     "bias_pp": 1.4475875768681843,
+     "bias_se_cluster": 0.008018733207675675,
+     "ll_model": 0.648638397803602,
+     "axis": "B1",
+     "bucket": "PICKEM",
+     "ece_error_mass_share": 0.3930836448946035
+    },
+    {
+     "n_rows": 4315,
+     "n_games": 4315,
+     "ece": 0.033182090462217366,
+     "ece_error_mass": 143.18072034446794,
+     "slope": 0.8518478215249184,
+     "bias_pp": 1.9499839318960266,
+     "bias_se_cluster": 0.006900589321466666,
+     "ll_model": 0.5983691826523818,
+     "axis": "B1",
+     "bucket": "MODERATE",
+     "ece_error_mass_share": 0.4029968559946213
+    },
+    {
+     "n_rows": 3370,
+     "n_games": 3370,
+     "ece": 0.021498677249897773,
+     "ece_error_mass": 72.45054233215549,
+     "slope": 0.971088968841995,
+     "bias_pp": -0.5580729488963618,
+     "bias_se_cluster": 0.005898151648355189,
+     "ll_model": 0.37185882567654244,
+     "axis": "B1",
+     "bucket": "BLOWOUT",
+     "ece_error_mass_share": 0.2039194991107752
+    }
+   ]
+  },
+  "B3": {
+   "buckets": [
+    {
+     "n_rows": 35,
+     "n_games": 35,
+     "ece": 0.15880661876096996,
+     "ece_error_mass": 5.558231656633949,
+     "slope": 0.7140751083969852,
+     "bias_pp": -11.005225531405639,
+     "bias_se_cluster": 0.07494538786880595,
+     "ll_model": 0.6081557164408272,
+     "axis": "B3",
+     "bucket": "TAIL_LOW",
+     "ece_error_mass_share": 0.014273134903901984
+    },
+    {
+     "n_rows": 648,
+     "n_games": 648,
+     "ece": 0.04864468761600484,
+     "ece_error_mass": 31.52175757517114,
+     "slope": 0.8977997753649775,
+     "bias_pp": 3.733289848378153,
+     "bias_se_cluster": 0.017109848959696347,
+     "ll_model": 0.5642593065435954,
+     "axis": "B3",
+     "bucket": "DOG_BAND",
+     "ece_error_mass_share": 0.08094558234929325
+    },
+    {
+     "n_rows": 4599,
+     "n_games": 4599,
+     "ece": 0.03877252252739044,
+     "ece_error_mass": 178.31483110346863,
+     "slope": 0.7728413414994627,
+     "bias_pp": 1.3244045626816892,
+     "bias_se_cluster": 0.007003189347604651,
+     "ll_model": 0.643167584489815,
+     "axis": "B3",
+     "bucket": "CORE_BAND",
+     "ece_error_mass_share": 0.4578995257724861
+    },
+    {
+     "n_rows": 4311,
+     "n_games": 4311,
+     "ece": 0.032603146820358926,
+     "ece_error_mass": 140.55216594256734,
+     "slope": 0.8288877871963155,
+     "bias_pp": 1.3884389875138536,
+     "bias_se_cluster": 0.006586510230714262,
+     "ll_model": 0.5536812046715532,
+     "axis": "B3",
+     "bucket": "FAV_BAND",
+     "ece_error_mass_share": 0.3609277463524762
+    },
+    {
+     "n_rows": 1637,
+     "n_games": 1637,
+     "ece": 0.020447242097508304,
+     "ece_error_mass": 33.472135313621095,
+     "slope": 1.0495079804532264,
+     "bias_pp": -1.4937771525637318,
+     "bias_se_cluster": 0.006575121609030272,
+     "ll_model": 0.2460461275292244,
+     "axis": "B3",
+     "bucket": "TAIL_HIGH",
+     "ece_error_mass_share": 0.08595401062184245
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,112 @@
+{
+  "note": "All prongs computed on identical rows per arm. Liquidity prong of RUL-20261202 (Kalshi touch/depth) is not gradable from build inputs and is not read here, as in v1.1. Prong 2a floor: the ruling fixes 0.67 = 0.85 x 0.79, where 0.79 is the consensus slope on the STRICT-SPLIT population (reproduced here: 0.791). On the pooled WF rows the same consensus slopes 1.222 under this harness (fold heterogeneity inflates the pooled logit slope); the Dec 6 read must pin one population before applying 2a. Both arms fail 2a under either floor.",
+  "prong1_bias": {
+    "archive_wf_pp": {
+      "v1_mixture": 0.9473122125836064,
+      "v2_mean": 1.1299247761976772,
+      "bar": 1.25
+    },
+    "bank": {
+      "v1_guard_pp": -0.6303232778683054,
+      "v2_guard_pp": -3.5016987070707604,
+      "v2_ci95_pp": [
+        -9.38646912836108,
+        2.7384001010917305
+      ],
+      "mean_p_minus_close_pp": {
+        "v2": -2.8916414004805024
+      },
+      "bar_pp": 1.5
+    }
+  },
+  "prong2a_relative_slope": {
+    "floor_per_ruling": 0.67,
+    "cap": 1.15,
+    "cons_slope_split_population": 0.7907668651815282,
+    "cons_slope_wf_pooled": 1.2216396484319085,
+    "slope_wf": {
+      "v1_mixture": 0.4461939300994228,
+      "v2_mean": 0.5856172452906562
+    },
+    "slope_split": {
+      "v1_mixture": 0.27768596620125535,
+      "v2_mean": 0.6113736114660877
+    }
+  },
+  "prong2b_linefree_beta": {
+    "bar": [
+      0.85,
+      1.15
+    ],
+    "v1": 1.1130913671107259,
+    "v2": 0.9446539547067425
+  },
+  "prong3_blend_gate": {
+    "v2_grid": {
+      "0.1": {
+        "gain": 0.0008741896415926937,
+        "se": 0.00020039238499922727,
+        "slope_blend": 1.7656136530945834
+      },
+      "0.15": {
+        "gain": 0.0012435998917348977,
+        "se": 0.0003004846135152806,
+        "slope_blend": 1.839886987192938
+      },
+      "0.2": {
+        "gain": 0.0015679507535220967,
+        "se": 0.0004005601394178833,
+        "slope_blend": 1.8113241213159892
+      },
+      "0.25": {
+        "gain": 0.0018472388038933162,
+        "se": 0.0005006584379765097,
+        "slope_blend": 1.7215397901971141
+      },
+      "0.3": {
+        "gain": 0.0020814194163038206,
+        "se": 0.0006008192106322512,
+        "slope_blend": 1.6038748905800764
+      },
+      "0.35": {
+        "gain": 0.002270406251775829,
+        "se": 0.0007010825641063396,
+        "slope_blend": 1.479278262594027
+      }
+    },
+    "v2_w_star": 0.35,
+    "v1_grid": {
+      "0.1": {
+        "gain": 0.000486644002522497,
+        "se": 0.00017828708889304615,
+        "slope": 1.516975153564403
+      },
+      "0.15": {
+        "gain": 0.0006741950254969064,
+        "se": 0.0002674211635755725,
+        "slope": 1.533933848359584
+      },
+      "0.2": {
+        "gain": 0.000824575188916582,
+        "se": 0.0003565877034391222,
+        "slope": 1.4851245849547612
+      },
+      "0.25": {
+        "gain": 0.0009377567500192758,
+        "se": 0.00044581595439430947,
+        "slope": 1.3974097178934508
+      },
+      "0.3": {
+        "gain": 0.0010136836514745796,
+        "se": 0.0005351354035700555,
+        "slope": 1.2928047869837862
+      },
+      "0.35": {
+        "gain": 0.0010522711706662056,
+        "se": 0.0006245758752373906,
+        "slope": 1.185571180017416
+      }
+    },
+    "v1_w_star": 0.35
+  }
+}

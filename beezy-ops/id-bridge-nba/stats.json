@@ -1,0 +1,97 @@
+{
+ "espn_games_banked": 311,
+ "espn_player_game_rows": 8205,
+ "espn_distinct_players": 505,
+ "nba_games_in_trunk_ext": 310,
+ "nba_distinct_players": 485,
+ "games_bridged_espn_nba": 310,
+ "bp_player_events_in_window": 5035,
+ "bp_distinct_players_in_window": 367,
+ "bp_player_events_in_bridged_games": 4337,
+ "bp_distinct_players_in_bridged_games": 342,
+ "nba_player_rows_in_bridged_games": 6872,
+ "nba_distinct_players_in_bridged_games": 485,
+ "pts_check_pairs_games": 6872,
+ "pts_agree": 6862,
+ "baseline_espn_to_nba_name_date": {
+  "unique_agree": 6874,
+  "unique_wrong": 0,
+  "ambiguous": 0,
+  "none": 1307,
+  "no_bridge_verdict": 0
+ },
+ "baseline_bp_to_nba_name_date": {
+  "unique_agree": 4112,
+  "unique_wrong": 0,
+  "ambiguous": 0,
+  "none": 225,
+  "no_bridge_verdict": 0
+ },
+ "crosswalk_rows": 505,
+ "espn_with_nba": 485,
+ "espn_with_bp": 333,
+ "espn_with_both": 333,
+ "espn_with_synthetic_nba": 59,
+ "nba_bp_pairs_accepted": 333,
+ "conflict_pairs_espn_nba": 0,
+ "conflict_pair_examples_espn_nba": [],
+ "conflict_pairs_espn_bp": 0,
+ "conflict_pairs_nba_bp": 0,
+ "unresolved_rows": 333,
+ "norm_classes": {
+  "whitespace_case": {
+   "count": 19414,
+   "examples": [
+    "'Paul George' -> 'paul george'",
+    "'Jayson Tatum' -> 'jayson tatum'",
+    "'Mitchell Robinson' -> 'mitchell robinson'",
+    "'Derrick White' -> 'derrick white'",
+    "'Jordan Walsh' -> 'jordan walsh'"
+   ]
+  },
+  "punctuation_removed": {
+   "count": 1499,
+   "examples": [
+    "'Chris Cenac Jr.' -> 'Chris Cenac Jr'",
+    "'Ron Harper Jr.' -> 'Ron Harper Jr'",
+    "'Labaron Philon Jr.' -> 'Labaron Philon Jr'",
+    "'Kevin McCullar Jr.' -> 'Kevin McCullar Jr'",
+    "\"De'Aaron Fox\" -> 'DeAaron Fox'"
+   ]
+  },
+  "suffix_stripped": {
+   "count": 1209,
+   "examples": [
+    "'Chris Cenac Jr.' -> 'chris cenac'",
+    "'Ron Harper Jr.' -> 'ron harper'",
+    "'Ronald Holland II' -> 'ronald holland'",
+    "'Labaron Philon Jr.' -> 'labaron philon'",
+    "'Kevin McCullar Jr.' -> 'kevin mccullar'"
+   ]
+  },
+  "hyphen_split": {
+   "count": 398,
+   "examples": [
+    "'Kentavious Caldwell-Pope' -> 'Kentavious Caldwell Pope'",
+    "'Karl-Anthony Towns' -> 'Karl Anthony Towns'",
+    "'Shai Gilgeous-Alexander' -> 'Shai Gilgeous Alexander'",
+    "'Nickeil Alexander-Walker' -> 'Nickeil Alexander Walker'",
+    "'Dorian Finney-Smith' -> 'Dorian Finney Smith'"
+   ]
+  },
+  "diacritics_folded": {
+   "count": 178,
+   "examples": [
+    "'Nikola Joki\u0107' -> 'Nikola Jokic'",
+    "'Luka Don\u010di\u0107' -> 'Luka Doncic'",
+    "'Alperen \u015eeng\u00fcn' -> 'Alperen Sengun'",
+    "'Nikola Joki\u0107' -> 'Nikola Jokic'",
+    "'Nikola Joki\u0107' -> 'Nikola Jokic'"
+   ]
+  }
+ },
+ "bp_window_loaded": [
+  "2026-10-18",
+  "2026-12-02"
+ ]
+}

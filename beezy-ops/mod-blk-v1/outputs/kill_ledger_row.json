@@ -1,0 +1,9 @@
+{
+ "slot": "blocks",
+ "baseline_LL": 0.7578114891289613,
+ "treatment_LL": 0.6612750011467841,
+ "paired_SE": 0.004202363124679776,
+ "slope_before": 0.03489327984834969,
+ "slope_after": 0.7481142979562233,
+ "verdict": "PARTIAL"
+}

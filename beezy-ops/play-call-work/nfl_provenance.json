@@ -1,0 +1,22 @@
+{
+ "source": "nflverse PBP mirror (local copy of GCS NFL/nflverse), pbp_2021..pbp_2025",
+ "raw_pbp_rows_5_seasons": 247284,
+ "run_pass_plays_used": 175790,
+ "per_season": {
+  "2021": 35608,
+  "2022": 35304,
+  "2023": 35474,
+  "2024": 34902,
+  "2025": 34502
+ },
+ "league_pass_rate": 0.5767,
+ "bucket_counts": {
+  "A": 1160,
+  "B": 423,
+  "C": 93,
+  "D": 16,
+  "E": 4,
+  "F": 1
+ },
+ "thin_threshold_n": 150
+}

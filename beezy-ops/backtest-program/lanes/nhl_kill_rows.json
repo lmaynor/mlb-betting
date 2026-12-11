@@ -1,0 +1,56 @@
+[
+ {
+  "slot": "nhl_saves",
+  "baseline_LL": 0.6922053601166216,
+  "treatment_LL": 0.6941449890672157,
+  "paired_SE": 0.0017520414166221827,
+  "slope_before": 0.4970962225207649,
+  "slope_after": 0.4461939300994232,
+  "verdict": "DEAD-ON-PRICE"
+ },
+ {
+  "slot": "nhl_goals",
+  "baseline_LL": 0.4689542055822563,
+  "treatment_LL": 0.47004681478316895,
+  "paired_SE": 0.0017379404719564864,
+  "slope_before": 0.8043113505306513,
+  "slope_after": 0.8043113505306513,
+  "verdict": "BLEND-ONLY"
+ },
+ {
+  "slot": "nhl_sog",
+  "baseline_LL": 0.6814687051995942,
+  "treatment_LL": 0.6831149701673078,
+  "paired_SE": 0.0007045976958172654,
+  "slope_before": 0.8955025417712245,
+  "slope_after": 0.8955025417712245,
+  "verdict": "DEAD-ON-PRICE"
+ },
+ {
+  "slot": "nhl_game_lines",
+  "baseline_LL": 0.680779580648076,
+  "treatment_LL": 0.6971816278188009,
+  "paired_SE": 0.004152502387447005,
+  "slope_before": 0.42542194895440333,
+  "slope_after": 0.42542194895440333,
+  "verdict": "DEAD-ON-PRICE"
+ },
+ {
+  "slot": "nhl_points",
+  "baseline_LL": 0.6711152007453757,
+  "treatment_LL": 0.6809326060527428,
+  "paired_SE": 0.00078174929973088,
+  "slope_before": 0.8057681134911877,
+  "slope_after": 0.7055296255943294,
+  "verdict": "DEAD-ON-PRICE"
+ },
+ {
+  "slot": "nhl_blocked_shots",
+  "baseline_LL": 0.6894694183168657,
+  "treatment_LL": 0.690557508571969,
+  "paired_SE": 0.002627201634764805,
+  "slope_before": 0.5884272904336029,
+  "slope_after": 0.5568892457112422,
+  "verdict": "BLEND-ONLY"
+ }
+]

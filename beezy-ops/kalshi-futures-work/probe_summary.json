@@ -1,0 +1,3613 @@
+{
+ "KXNBA": {
+  "events": [
+   "KXNBA-27"
+  ],
+  "n_events": 1,
+  "n_markets": 30,
+  "n_live": 30,
+  "n_two_sided": 17,
+  "median_spread_cents": 1.0,
+  "spread_minmax": [
+   1.0,
+   1.0
+  ],
+  "volume_contracts": 68462349.56,
+  "open_interest_contracts": 51851428.56999999,
+  "sample": [
+   {
+    "ticker": "KXNBA-27-ATL",
+    "yes_sub_title": "Atlanta",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0100",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "1920854.52",
+    "open_interest_fp": "1780853.13"
+   },
+   {
+    "ticker": "KXNBA-27-BOS",
+    "yes_sub_title": "Boston",
+    "status": "active",
+    "yes_bid_dollars": "0.0900",
+    "yes_ask_dollars": "0.1000",
+    "last_price_dollars": "0.1000",
+    "volume_fp": "2720382.22",
+    "open_interest_fp": "2520854.43"
+   },
+   {
+    "ticker": "KXNBA-27-BKN",
+    "yes_sub_title": "Brooklyn",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0100",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "17706.63",
+    "open_interest_fp": "17704.63"
+   },
+   {
+    "ticker": "KXNBA-27-CHA",
+    "yes_sub_title": "Charlotte",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0100",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "259824.04",
+    "open_interest_fp": "248569.63"
+   }
+  ]
+ },
+ "KXNBAEAST": {
+  "events": [
+   "KXNBAEAST-27"
+  ],
+  "n_events": 1,
+  "n_markets": 15,
+  "n_live": 15,
+  "n_two_sided": 11,
+  "median_spread_cents": 1.0,
+  "spread_minmax": [
+   1.0,
+   1.0
+  ],
+  "volume_contracts": 5882749.46,
+  "open_interest_contracts": 4534371.53,
+  "sample": [
+   {
+    "ticker": "KXNBAEAST-27-ATL",
+    "yes_sub_title": "Atlanta",
+    "status": "active",
+    "yes_bid_dollars": "0.0200",
+    "yes_ask_dollars": "0.0300",
+    "last_price_dollars": "0.0300",
+    "volume_fp": "117172.53",
+    "open_interest_fp": "106345.97"
+   },
+   {
+    "ticker": "KXNBAEAST-27-BOS",
+    "yes_sub_title": "Boston",
+    "status": "active",
+    "yes_bid_dollars": "0.2100",
+    "yes_ask_dollars": "0.2200",
+    "last_price_dollars": "0.2200",
+    "volume_fp": "894825.08",
+    "open_interest_fp": "849598.26"
+   },
+   {
+    "ticker": "KXNBAEAST-27-BKN",
+    "yes_sub_title": "Brooklyn",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0100",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "7787.70",
+    "open_interest_fp": "7787.70"
+   },
+   {
+    "ticker": "KXNBAEAST-27-CHA",
+    "yes_sub_title": "Charlotte",
+    "status": "active",
+    "yes_bid_dollars": "0.0100",
+    "yes_ask_dollars": "0.0200",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "153135.00",
+    "open_interest_fp": "139373.96"
+   }
+  ]
+ },
+ "KXNBAWEST": {
+  "events": [
+   "KXNBAWEST-27"
+  ],
+  "n_events": 1,
+  "n_markets": 15,
+  "n_live": 15,
+  "n_two_sided": 9,
+  "median_spread_cents": 1.0,
+  "spread_minmax": [
+   1.0,
+   2.0
+  ],
+  "volume_contracts": 3465482.81,
+  "open_interest_contracts": 2782721.9100000006,
+  "sample": [
+   {
+    "ticker": "KXNBAWEST-27-DAL",
+    "yes_sub_title": "Dallas",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0100",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "468451.09",
+    "open_interest_fp": "331831.32"
+   },
+   {
+    "ticker": "KXNBAWEST-27-DEN",
+    "yes_sub_title": "Denver",
+    "status": "active",
+    "yes_bid_dollars": "0.0500",
+    "yes_ask_dollars": "0.0600",
+    "last_price_dollars": "0.0600",
+    "volume_fp": "82794.25",
+    "open_interest_fp": "73918.19"
+   },
+   {
+    "ticker": "KXNBAWEST-27-HOU",
+    "yes_sub_title": "Houston",
+    "status": "active",
+    "yes_bid_dollars": "0.1000",
+    "yes_ask_dollars": "0.1100",
+    "last_price_dollars": "0.1000",
+    "volume_fp": "459703.03",
+    "open_interest_fp": "336191.53"
+   },
+   {
+    "ticker": "KXNBAWEST-27-LAL",
+    "yes_sub_title": "Los Angeles L",
+    "status": "active",
+    "yes_bid_dollars": "0.0700",
+    "yes_ask_dollars": "0.0800",
+    "last_price_dollars": "0.0800",
+    "volume_fp": "302846.12",
+    "open_interest_fp": "252699.56"
+   }
+  ]
+ },
+ "KXNBAATLANTIC": {
+  "events": [
+   "KXNBAATLANTIC-26"
+  ],
+  "n_events": 1,
+  "n_markets": 5,
+  "n_live": 5,
+  "n_two_sided": 4,
+  "median_spread_cents": 3.5,
+  "spread_minmax": [
+   1.0,
+   5.0
+  ],
+  "volume_contracts": 93377.54000000001,
+  "open_interest_contracts": 82469.86,
+  "sample": [
+   {
+    "ticker": "KXNBAATLANTIC-26-BOS",
+    "yes_sub_title": "Boston",
+    "status": "active",
+    "yes_bid_dollars": "0.5400",
+    "yes_ask_dollars": "0.5900",
+    "last_price_dollars": "0.5300",
+    "volume_fp": "31841.72",
+    "open_interest_fp": "28747.92"
+   },
+   {
+    "ticker": "KXNBAATLANTIC-26-NYK",
+    "yes_sub_title": "New York",
+    "status": "active",
+    "yes_bid_dollars": "0.1600",
+    "yes_ask_dollars": "0.1800",
+    "last_price_dollars": "0.2000",
+    "volume_fp": "5104.01",
+    "open_interest_fp": "4436.29"
+   },
+   {
+    "ticker": "KXNBAATLANTIC-26-TOR",
+    "yes_sub_title": "Toronto",
+    "status": "active",
+    "yes_bid_dollars": "0.0100",
+    "yes_ask_dollars": "0.0600",
+    "last_price_dollars": "0.0900",
+    "volume_fp": "24321.08",
+    "open_interest_fp": "22547.96"
+   },
+   {
+    "ticker": "KXNBAATLANTIC-26-PHI",
+    "yes_sub_title": "Philadelphia",
+    "status": "active",
+    "yes_bid_dollars": "0.2800",
+    "yes_ask_dollars": "0.2900",
+    "last_price_dollars": "0.2900",
+    "volume_fp": "31403.96",
+    "open_interest_fp": "26030.92"
+   }
+  ]
+ },
+ "KXNBACENTRAL": {
+  "events": [
+   "KXNBACENTRAL-26"
+  ],
+  "n_events": 1,
+  "n_markets": 5,
+  "n_live": 5,
+  "n_two_sided": 3,
+  "median_spread_cents": 1.0,
+  "spread_minmax": [
+   1.0,
+   1.0
+  ],
+  "volume_contracts": 41971.060000000005,
+  "open_interest_contracts": 37563.52,
+  "sample": [
+   {
+    "ticker": "KXNBACENTRAL-26-DET",
+    "yes_sub_title": "Detroit",
+    "status": "active",
+    "yes_bid_dollars": "0.6500",
+    "yes_ask_dollars": "0.6600",
+    "last_price_dollars": "0.6600",
+    "volume_fp": "9562.34",
+    "open_interest_fp": "8182.67"
+   },
+   {
+    "ticker": "KXNBACENTRAL-26-CLE",
+    "yes_sub_title": "Cleveland",
+    "status": "active",
+    "yes_bid_dollars": "0.2100",
+    "yes_ask_dollars": "0.2200",
+    "last_price_dollars": "0.2400",
+    "volume_fp": "8438.07",
+    "open_interest_fp": "8010.04"
+   },
+   {
+    "ticker": "KXNBACENTRAL-26-CHI",
+    "yes_sub_title": "Chicago",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0100",
+    "last_price_dollars": "0.0200",
+    "volume_fp": "2120.17",
+    "open_interest_fp": "1996.67"
+   },
+   {
+    "ticker": "KXNBACENTRAL-26-MIL",
+    "yes_sub_title": "Milwaukee",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0100",
+    "last_price_dollars": "0.0200",
+    "volume_fp": "9607.29",
+    "open_interest_fp": "9598.29"
+   }
+  ]
+ },
+ "KXNBASOUTHEAST": {
+  "events": [
+   "KXNBASOUTHEAST-26"
+  ],
+  "n_events": 1,
+  "n_markets": 5,
+  "n_live": 5,
+  "n_two_sided": 4,
+  "median_spread_cents": 3.5,
+  "spread_minmax": [
+   1.0,
+   8.0
+  ],
+  "volume_contracts": 169311.33000000002,
+  "open_interest_contracts": 104438.58,
+  "sample": [
+   {
+    "ticker": "KXNBASOUTHEAST-26-ORL",
+    "yes_sub_title": "Orlando",
+    "status": "active",
+    "yes_bid_dollars": "0.1600",
+    "yes_ask_dollars": "0.1900",
+    "last_price_dollars": "0.1700",
+    "volume_fp": "20844.63",
+    "open_interest_fp": "14872.31"
+   },
+   {
+    "ticker": "KXNBASOUTHEAST-26-MIA",
+    "yes_sub_title": "Miami",
+    "status": "active",
+    "yes_bid_dollars": "0.4900",
+    "yes_ask_dollars": "0.5300",
+    "last_price_dollars": "0.5300",
+    "volume_fp": "29464.56",
+    "open_interest_fp": "22727.18"
+   },
+   {
+    "ticker": "KXNBASOUTHEAST-26-ATL",
+    "yes_sub_title": "Atlanta",
+    "status": "active",
+    "yes_bid_dollars": "0.2200",
+    "yes_ask_dollars": "0.3000",
+    "last_price_dollars": "0.2200",
+    "volume_fp": "22328.82",
+    "open_interest_fp": "17513.17"
+   },
+   {
+    "ticker": "KXNBASOUTHEAST-26-CHA",
+    "yes_sub_title": "Charlotte",
+    "status": "active",
+    "yes_bid_dollars": "0.0300",
+    "yes_ask_dollars": "0.0400",
+    "last_price_dollars": "0.0400",
+    "volume_fp": "13990.24",
+    "open_interest_fp": "11398.92"
+   }
+  ]
+ },
+ "KXNBANORTHWEST": {
+  "events": [
+   "KXNBANORTHWEST-26"
+  ],
+  "n_events": 1,
+  "n_markets": 5,
+  "n_live": 5,
+  "n_two_sided": 4,
+  "median_spread_cents": 3.0,
+  "spread_minmax": [
+   2.0,
+   5.0
+  ],
+  "volume_contracts": 133607.69999999998,
+  "open_interest_contracts": 94975.15,
+  "sample": [
+   {
+    "ticker": "KXNBANORTHWEST-26-OKC",
+    "yes_sub_title": "Oklahoma City",
+    "status": "active",
+    "yes_bid_dollars": "0.3800",
+    "yes_ask_dollars": "0.4000",
+    "last_price_dollars": "0.3900",
+    "volume_fp": "33552.84",
+    "open_interest_fp": "28106.00"
+   },
+   {
+    "ticker": "KXNBANORTHWEST-26-DEN",
+    "yes_sub_title": "Denver",
+    "status": "active",
+    "yes_bid_dollars": "0.1100",
+    "yes_ask_dollars": "0.1400",
+    "last_price_dollars": "0.0900",
+    "volume_fp": "10402.40",
+    "open_interest_fp": "8133.48"
+   },
+   {
+    "ticker": "KXNBANORTHWEST-26-MIN",
+    "yes_sub_title": "Minnesota",
+    "status": "active",
+    "yes_bid_dollars": "0.2400",
+    "yes_ask_dollars": "0.2700",
+    "last_price_dollars": "0.3000",
+    "volume_fp": "52195.38",
+    "open_interest_fp": "31121.31"
+   },
+   {
+    "ticker": "KXNBANORTHWEST-26-POR",
+    "yes_sub_title": "Portland",
+    "status": "active",
+    "yes_bid_dollars": "0.1500",
+    "yes_ask_dollars": "0.2000",
+    "last_price_dollars": "0.1500",
+    "volume_fp": "31748.34",
+    "open_interest_fp": "21929.88"
+   }
+  ]
+ },
+ "KXNBAPACIFIC": {
+  "events": [
+   "KXNBAPACIFIC-26"
+  ],
+  "n_events": 1,
+  "n_markets": 5,
+  "n_live": 5,
+  "n_two_sided": 3,
+  "median_spread_cents": 2.0,
+  "spread_minmax": [
+   2.0,
+   3.0
+  ],
+  "volume_contracts": 89654.48,
+  "open_interest_contracts": 71091.97,
+  "sample": [
+   {
+    "ticker": "KXNBAPACIFIC-26-LAL",
+    "yes_sub_title": "Los Angeles L",
+    "status": "active",
+    "yes_bid_dollars": "0.8100",
+    "yes_ask_dollars": "0.8300",
+    "last_price_dollars": "0.8100",
+    "volume_fp": "22062.20",
+    "open_interest_fp": "17760.23"
+   },
+   {
+    "ticker": "KXNBAPACIFIC-26-PHX",
+    "yes_sub_title": "Phoenix",
+    "status": "active",
+    "yes_bid_dollars": "0.0300",
+    "yes_ask_dollars": "0.0500",
+    "last_price_dollars": "0.0300",
+    "volume_fp": "6751.91",
+    "open_interest_fp": "4890.55"
+   },
+   {
+    "ticker": "KXNBAPACIFIC-26-GSW",
+    "yes_sub_title": "Golden State",
+    "status": "active",
+    "yes_bid_dollars": "0.0900",
+    "yes_ask_dollars": "0.1200",
+    "last_price_dollars": "0.1400",
+    "volume_fp": "32316.13",
+    "open_interest_fp": "22823.62"
+   },
+   {
+    "ticker": "KXNBAPACIFIC-26-LAC",
+    "yes_sub_title": "Los Angeles C",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0100",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "11078.23",
+    "open_interest_fp": "10506.18"
+   }
+  ]
+ },
+ "KXNBASOUTHWEST": {
+  "events": [
+   "KXNBASOUTHWEST-26"
+  ],
+  "n_events": 1,
+  "n_markets": 5,
+  "n_live": 5,
+  "n_two_sided": 2,
+  "median_spread_cents": 1.5,
+  "spread_minmax": [
+   1.0,
+   2.0
+  ],
+  "volume_contracts": 51243.74999999999,
+  "open_interest_contracts": 40326.509999999995,
+  "sample": [
+   {
+    "ticker": "KXNBASOUTHWEST-26-SAS",
+    "yes_sub_title": "San Antonio",
+    "status": "active",
+    "yes_bid_dollars": "0.7200",
+    "yes_ask_dollars": "0.7400",
+    "last_price_dollars": "0.7400",
+    "volume_fp": "4241.84",
+    "open_interest_fp": "3919.25"
+   },
+   {
+    "ticker": "KXNBASOUTHWEST-26-HOU",
+    "yes_sub_title": "Houston",
+    "status": "active",
+    "yes_bid_dollars": "0.2700",
+    "yes_ask_dollars": "0.2800",
+    "last_price_dollars": "0.2700",
+    "volume_fp": "30936.64",
+    "open_interest_fp": "20792.42"
+   },
+   {
+    "ticker": "KXNBASOUTHWEST-26-MEM",
+    "yes_sub_title": "Memphis",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0500",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "4910.32",
+    "open_interest_fp": "4816.32"
+   },
+   {
+    "ticker": "KXNBASOUTHWEST-26-DAL",
+    "yes_sub_title": "Dallas",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0400",
+    "last_price_dollars": "0.0700",
+    "volume_fp": "2748.60",
+    "open_interest_fp": "2392.17"
+   }
+  ]
+ },
+ "KXNBAWINS": {
+  "events": [
+   "KXNBAWINS-27ATL",
+   "KXNBAWINS-27BKN",
+   "KXNBAWINS-27BOS",
+   "KXNBAWINS-27CHA",
+   "KXNBAWINS-27CHI",
+   "KXNBAWINS-27CLE",
+   "KXNBAWINS-27DAL",
+   "KXNBAWINS-27DEN",
+   "KXNBAWINS-27DET",
+   "KXNBAWINS-27GSW",
+   "KXNBAWINS-27HOU",
+   "KXNBAWINS-27IND",
+   "KXNBAWINS-27LAC",
+   "KXNBAWINS-27LAL",
+   "KXNBAWINS-27MEM",
+   "KXNBAWINS-27MIA",
+   "KXNBAWINS-27MIL",
+   "KXNBAWINS-27MIN",
+   "KXNBAWINS-27NOP",
+   "KXNBAWINS-27NYK",
+   "KXNBAWINS-27OKC",
+   "KXNBAWINS-27ORL",
+   "KXNBAWINS-27PHI",
+   "KXNBAWINS-27PHX",
+   "KXNBAWINS-27POR",
+   "KXNBAWINS-27SAC",
+   "KXNBAWINS-27SAS",
+   "KXNBAWINS-27TOR",
+   "KXNBAWINS-27UTA",
+   "KXNBAWINS-27WAS"
+  ],
+  "n_events": 30,
+  "n_markets": 312,
+  "n_live": 312,
+  "n_two_sided": 258,
+  "median_spread_cents": 4.0,
+  "spread_minmax": [
+   1.0,
+   11.0
+  ],
+  "volume_contracts": 3185147.2000000007,
+  "open_interest_contracts": 1974366.8299999982,
+  "sample": [
+   {
+    "ticker": "KXNBAWINS-27ATL-20",
+    "yes_sub_title": "20+ wins",
+    "status": "active",
+    "yes_bid_dollars": "0.9500",
+    "yes_ask_dollars": "1.0000",
+    "last_price_dollars": "0.9800",
+    "volume_fp": "10.00",
+    "open_interest_fp": "10.00"
+   },
+   {
+    "ticker": "KXNBAWINS-27ATL-25",
+    "yes_sub_title": "25+ wins",
+    "status": "active",
+    "yes_bid_dollars": "0.9400",
+    "yes_ask_dollars": "1.0000",
+    "last_price_dollars": "0.9800",
+    "volume_fp": "5.00",
+    "open_interest_fp": "5.00"
+   },
+   {
+    "ticker": "KXNBAWINS-27ATL-30",
+    "yes_sub_title": "30+ wins",
+    "status": "active",
+    "yes_bid_dollars": "0.9200",
+    "yes_ask_dollars": "0.9800",
+    "last_price_dollars": "0.9100",
+    "volume_fp": "51.00",
+    "open_interest_fp": "50.00"
+   },
+   {
+    "ticker": "KXNBAWINS-27ATL-35",
+    "yes_sub_title": "35+ wins",
+    "status": "active",
+    "yes_bid_dollars": "0.8300",
+    "yes_ask_dollars": "0.8800",
+    "last_price_dollars": "0.8800",
+    "volume_fp": "1220.92",
+    "open_interest_fp": "882.14"
+   }
+  ]
+ },
+ "KXNBAPLAYOFF": {
+  "events": [
+   "KXNBAPLAYOFF-27"
+  ],
+  "n_events": 1,
+  "n_markets": 30,
+  "n_live": 30,
+  "n_two_sided": 30,
+  "median_spread_cents": 2.0,
+  "spread_minmax": [
+   1.0,
+   5.0
+  ],
+  "volume_contracts": 527250.23,
+  "open_interest_contracts": 320338.62000000005,
+  "sample": [
+   {
+    "ticker": "KXNBAPLAYOFF-27-BOS",
+    "yes_sub_title": "Boston",
+    "status": "active",
+    "yes_bid_dollars": "0.9600",
+    "yes_ask_dollars": "0.9700",
+    "last_price_dollars": "0.9700",
+    "volume_fp": "8803.25",
+    "open_interest_fp": "5416.27"
+   },
+   {
+    "ticker": "KXNBAPLAYOFF-27-BKN",
+    "yes_sub_title": "Brooklyn",
+    "status": "active",
+    "yes_bid_dollars": "0.0300",
+    "yes_ask_dollars": "0.0400",
+    "last_price_dollars": "0.0400",
+    "volume_fp": "10916.52",
+    "open_interest_fp": "7710.29"
+   },
+   {
+    "ticker": "KXNBAPLAYOFF-27-NYK",
+    "yes_sub_title": "New York",
+    "status": "active",
+    "yes_bid_dollars": "0.9200",
+    "yes_ask_dollars": "0.9300",
+    "last_price_dollars": "0.9200",
+    "volume_fp": "6442.20",
+    "open_interest_fp": "3680.43"
+   },
+   {
+    "ticker": "KXNBAPLAYOFF-27-PHI",
+    "yes_sub_title": "Philadelphia",
+    "status": "active",
+    "yes_bid_dollars": "0.9300",
+    "yes_ask_dollars": "0.9400",
+    "last_price_dollars": "0.9400",
+    "volume_fp": "49478.38",
+    "open_interest_fp": "40042.08"
+   }
+  ]
+ },
+ "KXNBAMVP": {
+  "events": [
+   "KXNBAMVP-27"
+  ],
+  "n_events": 1,
+  "n_markets": 54,
+  "n_live": 54,
+  "n_two_sided": 9,
+  "median_spread_cents": 1.0,
+  "spread_minmax": [
+   1.0,
+   1.0
+  ],
+  "volume_contracts": 7804624.710000002,
+  "open_interest_contracts": 6667051.010000002,
+  "sample": [
+   {
+    "ticker": "KXNBAMVP-27-SGILGEOUSALEXANDER2",
+    "yes_sub_title": "Shai Gilgeous-Alexander",
+    "status": "active",
+    "yes_bid_dollars": "0.0500",
+    "yes_ask_dollars": "0.0600",
+    "last_price_dollars": "0.0600",
+    "volume_fp": "410920.23",
+    "open_interest_fp": "340187.24"
+   },
+   {
+    "ticker": "KXNBAMVP-27-VWEMBANYAMA1",
+    "yes_sub_title": "Victor Wembanyama",
+    "status": "active",
+    "yes_bid_dollars": "0.4300",
+    "yes_ask_dollars": "0.4400",
+    "last_price_dollars": "0.4300",
+    "volume_fp": "525569.67",
+    "open_interest_fp": "463657.87"
+   },
+   {
+    "ticker": "KXNBAMVP-27-JTATUM0",
+    "yes_sub_title": "Jayson Tatum",
+    "status": "active",
+    "yes_bid_dollars": "0.0300",
+    "yes_ask_dollars": "0.0400",
+    "last_price_dollars": "0.0300",
+    "volume_fp": "489812.88",
+    "open_interest_fp": "433889.40"
+   },
+   {
+    "ticker": "KXNBAMVP-27-JBROWN7",
+    "yes_sub_title": "Jaylen Brown",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0100",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "180949.54",
+    "open_interest_fp": "172632.69"
+   }
+  ]
+ },
+ "KXNBADPOY": {
+  "events": [
+   "KXNBADPOY-27"
+  ],
+  "n_events": 1,
+  "n_markets": 48,
+  "n_live": 48,
+  "n_two_sided": 7,
+  "median_spread_cents": 3.0,
+  "spread_minmax": [
+   1.0,
+   7.0
+  ],
+  "volume_contracts": 131401.53999999998,
+  "open_interest_contracts": 115327.33,
+  "sample": [
+   {
+    "ticker": "KXNBADPOY-27-VWEMBANYAMA1",
+    "yes_sub_title": "Victor Wembanyama",
+    "status": "active",
+    "yes_bid_dollars": "0.6700",
+    "yes_ask_dollars": "0.7400",
+    "last_price_dollars": "0.7000",
+    "volume_fp": "24842.27",
+    "open_interest_fp": "16460.40"
+   },
+   {
+    "ticker": "KXNBADPOY-27-CHOLMGREN7",
+    "yes_sub_title": "Chet Holmgren",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0200",
+    "last_price_dollars": "0.0200",
+    "volume_fp": "11368.63",
+    "open_interest_fp": "10893.49"
+   },
+   {
+    "ticker": "KXNBADPOY-27-EMOBLEY4",
+    "yes_sub_title": "Evan Mobley",
+    "status": "active",
+    "yes_bid_dollars": "0.0100",
+    "yes_ask_dollars": "0.0200",
+    "last_price_dollars": "0.0200",
+    "volume_fp": "2180.90",
+    "open_interest_fp": "1989.33"
+   },
+   {
+    "ticker": "KXNBADPOY-27-ATHOMPSON1",
+    "yes_sub_title": "Amen Thompson",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0200",
+    "last_price_dollars": "0.0200",
+    "volume_fp": "10497.17",
+    "open_interest_fp": "9724.42"
+   }
+  ]
+ },
+ "KXNBAROY": {
+  "events": [
+   "KXNBAROY-27"
+  ],
+  "n_events": 1,
+  "n_markets": 18,
+  "n_live": 18,
+  "n_two_sided": 6,
+  "median_spread_cents": 1.0,
+  "spread_minmax": [
+   1.0,
+   2.0
+  ],
+  "volume_contracts": 3476657.3199999994,
+  "open_interest_contracts": 2678556.57,
+  "sample": [
+   {
+    "ticker": "KXNBAROY-27-ADYB",
+    "yes_sub_title": "AJ Dybantsa",
+    "status": "active",
+    "yes_bid_dollars": "0.0500",
+    "yes_ask_dollars": "0.0600",
+    "last_price_dollars": "0.0600",
+    "volume_fp": "328735.10",
+    "open_interest_fp": "234253.10"
+   },
+   {
+    "ticker": "KXNBAROY-27-DPET",
+    "yes_sub_title": "Darryn Peterson",
+    "status": "active",
+    "yes_bid_dollars": "0.0700",
+    "yes_ask_dollars": "0.0900",
+    "last_price_dollars": "0.0900",
+    "volume_fp": "289343.87",
+    "open_interest_fp": "233721.76"
+   },
+   {
+    "ticker": "KXNBAROY-27-CBOO",
+    "yes_sub_title": "Cameron Boozer",
+    "status": "active",
+    "yes_bid_dollars": "0.3000",
+    "yes_ask_dollars": "0.3100",
+    "last_price_dollars": "0.3100",
+    "volume_fp": "325061.00",
+    "open_interest_fp": "267395.72"
+   },
+   {
+    "ticker": "KXNBAROY-27-CWIL",
+    "yes_sub_title": "Caleb Wilson",
+    "status": "active",
+    "yes_bid_dollars": "0.0100",
+    "yes_ask_dollars": "0.0200",
+    "last_price_dollars": "0.0200",
+    "volume_fp": "372902.43",
+    "open_interest_fp": "259777.63"
+   }
+  ]
+ },
+ "KXNBAMIMP": {
+  "events": [
+   "KXNBAMIMP-27"
+  ],
+  "n_events": 1,
+  "n_markets": 49,
+  "n_live": 49,
+  "n_two_sided": 12,
+  "median_spread_cents": 1.0,
+  "spread_minmax": [
+   1.0,
+   6.0
+  ],
+  "volume_contracts": 114870.98000000003,
+  "open_interest_contracts": 95408.37000000001,
+  "sample": [
+   {
+    "ticker": "KXNBAMIMP-27-BMILLER24",
+    "yes_sub_title": "Brandon Miller",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0200",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "7584.00",
+    "open_interest_fp": "5817.73"
+   },
+   {
+    "ticker": "KXNBAMIMP-27-DHARPER2",
+    "yes_sub_title": "Dylan Harper",
+    "status": "active",
+    "yes_bid_dollars": "0.0100",
+    "yes_ask_dollars": "0.0300",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "10637.62",
+    "open_interest_fp": "8123.23"
+   },
+   {
+    "ticker": "KXNBAMIMP-27-PPRITCHARD11",
+    "yes_sub_title": "Payton Pritchard",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0200",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "399.82",
+    "open_interest_fp": "369.66"
+   },
+   {
+    "ticker": "KXNBAMIMP-27-KWARE9",
+    "yes_sub_title": "Kel'el Ware",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0200",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "776.15",
+    "open_interest_fp": "670.41"
+   }
+  ]
+ },
+ "KXNBASIXTH": {
+  "events": [
+   "KXNBASIXTH-27"
+  ],
+  "n_events": 1,
+  "n_markets": 86,
+  "n_live": 86,
+  "n_two_sided": 15,
+  "median_spread_cents": 1.0,
+  "spread_minmax": [
+   1.0,
+   3.0
+  ],
+  "volume_contracts": 661012.6900000003,
+  "open_interest_contracts": 562152.5200000003,
+  "sample": [
+   {
+    "ticker": "KXNBASIXTH-27-PPRITCHARD11",
+    "yes_sub_title": "Payton Pritchard",
+    "status": "active",
+    "yes_bid_dollars": "0.2900",
+    "yes_ask_dollars": "0.3200",
+    "last_price_dollars": "0.3200",
+    "volume_fp": "71910.44",
+    "open_interest_fp": "64545.18"
+   },
+   {
+    "ticker": "KXNBASIXTH-27-DHUNTER15",
+    "yes_sub_title": "De'Andre Hunter",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0100",
+    "last_price_dollars": "0.0000",
+    "volume_fp": "0.00",
+    "open_interest_fp": "0.00"
+   },
+   {
+    "ticker": "KXNBASIXTH-27-NREID11",
+    "yes_sub_title": "Naz Reid",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0100",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "33.00",
+    "open_interest_fp": "33.00"
+   },
+   {
+    "ticker": "KXNBASIXTH-27-BBEAL0",
+    "yes_sub_title": "Bradley Beal",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0100",
+    "last_price_dollars": "0.0000",
+    "volume_fp": "0.00",
+    "open_interest_fp": "0.00"
+   }
+  ]
+ },
+ "KXNBACLUTCH": {
+  "events": [
+   "KXNBACLUTCH-27"
+  ],
+  "n_events": 1,
+  "n_markets": 54,
+  "n_live": 54,
+  "n_two_sided": 6,
+  "median_spread_cents": 12.5,
+  "spread_minmax": [
+   7.0,
+   18.0
+  ],
+  "volume_contracts": 1553.92,
+  "open_interest_contracts": 1494.93,
+  "sample": [
+   {
+    "ticker": "KXNBACLUTCH-27-SGILGEOUSALEXANDER2",
+    "yes_sub_title": "Shai Gilgeous-Alexander",
+    "status": "active",
+    "yes_bid_dollars": "0.0900",
+    "yes_ask_dollars": "0.1600",
+    "last_price_dollars": "0.1500",
+    "volume_fp": "104.25",
+    "open_interest_fp": "103.25"
+   },
+   {
+    "ticker": "KXNBACLUTCH-27-AEDWARDS5",
+    "yes_sub_title": "Anthony Edwards",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0300",
+    "last_price_dollars": "0.0200",
+    "volume_fp": "1.00",
+    "open_interest_fp": "1.00"
+   },
+   {
+    "ticker": "KXNBACLUTCH-27-JMURRAY27",
+    "yes_sub_title": "Jamal Murray",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0300",
+    "last_price_dollars": "0.0300",
+    "volume_fp": "1.78",
+    "open_interest_fp": "1.78"
+   },
+   {
+    "ticker": "KXNBACLUTCH-27-JBRUNSON11",
+    "yes_sub_title": "Jalen Brunson",
+    "status": "active",
+    "yes_bid_dollars": "0.0100",
+    "yes_ask_dollars": "0.1600",
+    "last_price_dollars": "0.1300",
+    "volume_fp": "141.15",
+    "open_interest_fp": "141.15"
+   }
+  ]
+ },
+ "KXNBASTATLEADER": {
+  "events": [
+   "KXNBASTATLEADER-27PM",
+   "KXNBASTATLEADER-272D",
+   "KXNBASTATLEADER-273D",
+   "KXNBASTATLEADER-273PM",
+   "KXNBASTATLEADER-27APG",
+   "KXNBASTATLEADER-27BPG",
+   "KXNBASTATLEADER-27EFF",
+   "KXNBASTATLEADER-27MPG",
+   "KXNBASTATLEADER-27PPG",
+   "KXNBASTATLEADER-27RPG",
+   "KXNBASTATLEADER-27SPG"
+  ],
+  "n_events": 11,
+  "n_markets": 693,
+  "n_live": 693,
+  "n_two_sided": 75,
+  "median_spread_cents": 5.0,
+  "spread_minmax": [
+   1.0,
+   61.0
+  ],
+  "volume_contracts": 276370.86000000004,
+  "open_interest_contracts": 203447.38000000003,
+  "sample": [
+   {
+    "ticker": "KXNBASTATLEADER-27PM-SGILGEOUSALEXANDER2",
+    "yes_sub_title": "Shai Gilgeous-Alexander",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0100",
+    "last_price_dollars": "0.0000",
+    "volume_fp": "0.00",
+    "open_interest_fp": "0.00"
+   },
+   {
+    "ticker": "KXNBASTATLEADER-27PM-VWEMBANYAMA1",
+    "yes_sub_title": "Victor Wembanyama",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.9400",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "1.00",
+    "open_interest_fp": "1.00"
+   },
+   {
+    "ticker": "KXNBASTATLEADER-27PM-CHOLMGREN7",
+    "yes_sub_title": "Chet Holmgren",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0100",
+    "last_price_dollars": "0.0000",
+    "volume_fp": "0.00",
+    "open_interest_fp": "0.00"
+   },
+   {
+    "ticker": "KXNBASTATLEADER-27PM-JCHAMPAGNIE30",
+    "yes_sub_title": "Julian Champagnie",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0100",
+    "last_price_dollars": "0.0000",
+    "volume_fp": "0.00",
+    "open_interest_fp": "0.00"
+   }
+  ]
+ },
+ "KXNBADRAFTOU": {
+  "events": [
+   "KXNBADRAFTOU-26"
+  ],
+  "n_events": 1,
+  "n_markets": 0,
+  "n_live": 0,
+  "n_two_sided": 0,
+  "median_spread_cents": null,
+  "spread_minmax": null,
+  "volume_contracts": 0.0,
+  "open_interest_contracts": 0.0,
+  "sample": []
+ },
+ "KXNBADRAFT1": {
+  "events": [
+   "KXNBADRAFT1-26",
+   "KXNBADRAFT1-25"
+  ],
+  "n_events": 2,
+  "n_markets": 0,
+  "n_live": 0,
+  "n_two_sided": 0,
+  "median_spread_cents": null,
+  "spread_minmax": null,
+  "volume_contracts": 0.0,
+  "open_interest_contracts": 0.0,
+  "sample": []
+ },
+ "KXSB": {
+  "events": [
+   "KXSB-27"
+  ],
+  "n_events": 1,
+  "n_markets": 32,
+  "n_live": 32,
+  "n_two_sided": 15,
+  "median_spread_cents": 1.0,
+  "spread_minmax": [
+   1.0,
+   2.0
+  ],
+  "volume_contracts": 254596696.95999998,
+  "open_interest_contracts": 182967128.67999998,
+  "sample": [
+   {
+    "ticker": "KXSB-27-ARI",
+    "yes_sub_title": "Arizona",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0100",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "687262.92",
+    "open_interest_fp": "687163.92"
+   },
+   {
+    "ticker": "KXSB-27-ATL",
+    "yes_sub_title": "Atlanta",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0100",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "7143021.16",
+    "open_interest_fp": "5818329.09"
+   },
+   {
+    "ticker": "KXSB-27-BAL",
+    "yes_sub_title": "Baltimore",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0100",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "6788762.32",
+    "open_interest_fp": "4346278.21"
+   },
+   {
+    "ticker": "KXSB-27-BUF",
+    "yes_sub_title": "Buffalo",
+    "status": "active",
+    "yes_bid_dollars": "0.1400",
+    "yes_ask_dollars": "0.1500",
+    "last_price_dollars": "0.1500",
+    "volume_fp": "12189253.03",
+    "open_interest_fp": "7569454.92"
+   }
+  ]
+ },
+ "KXNFLAFCCHAMP": {
+  "events": [
+   "KXNFLAFCCHAMP-27"
+  ],
+  "n_events": 1,
+  "n_markets": 16,
+  "n_live": 16,
+  "n_two_sided": 8,
+  "median_spread_cents": 1.0,
+  "spread_minmax": [
+   1.0,
+   1.0
+  ],
+  "volume_contracts": 15731708.72,
+  "open_interest_contracts": 12383957.640000002,
+  "sample": [
+   {
+    "ticker": "KXNFLAFCCHAMP-27-BAL",
+    "yes_sub_title": "Baltimore",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0100",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "885308.05",
+    "open_interest_fp": "556582.44"
+   },
+   {
+    "ticker": "KXNFLAFCCHAMP-27-BUF",
+    "yes_sub_title": "Buffalo",
+    "status": "active",
+    "yes_bid_dollars": "0.2600",
+    "yes_ask_dollars": "0.2700",
+    "last_price_dollars": "0.2700",
+    "volume_fp": "1170051.48",
+    "open_interest_fp": "661062.22"
+   },
+   {
+    "ticker": "KXNFLAFCCHAMP-27-CIN",
+    "yes_sub_title": "Cincinnati",
+    "status": "active",
+    "yes_bid_dollars": "0.1600",
+    "yes_ask_dollars": "0.1700",
+    "last_price_dollars": "0.1700",
+    "volume_fp": "1224513.95",
+    "open_interest_fp": "914863.05"
+   },
+   {
+    "ticker": "KXNFLAFCCHAMP-27-CLE",
+    "yes_sub_title": "Cleveland",
+    "status": "active",
+    "yes_bid_dollars": "0.0100",
+    "yes_ask_dollars": "0.0200",
+    "last_price_dollars": "0.0200",
+    "volume_fp": "1375685.53",
+    "open_interest_fp": "1291047.68"
+   }
+  ]
+ },
+ "KXNFLNFCCHAMP": {
+  "events": [
+   "KXNFLNFCCHAMP-27"
+  ],
+  "n_events": 1,
+  "n_markets": 16,
+  "n_live": 16,
+  "n_two_sided": 11,
+  "median_spread_cents": 1.0,
+  "spread_minmax": [
+   1.0,
+   2.0
+  ],
+  "volume_contracts": 18729695.520000003,
+  "open_interest_contracts": 13089074.48,
+  "sample": [
+   {
+    "ticker": "KXNFLNFCCHAMP-27-ARI",
+    "yes_sub_title": "Arizona",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0100",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "132168.87",
+    "open_interest_fp": "132063.87"
+   },
+   {
+    "ticker": "KXNFLNFCCHAMP-27-ATL",
+    "yes_sub_title": "Atlanta",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0100",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "877168.63",
+    "open_interest_fp": "624655.26"
+   },
+   {
+    "ticker": "KXNFLNFCCHAMP-27-CAR",
+    "yes_sub_title": "Carolina",
+    "status": "active",
+    "yes_bid_dollars": "0.0100",
+    "yes_ask_dollars": "0.0200",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "803426.54",
+    "open_interest_fp": "643097.75"
+   },
+   {
+    "ticker": "KXNFLNFCCHAMP-27-CHI",
+    "yes_sub_title": "Chicago",
+    "status": "active",
+    "yes_bid_dollars": "0.1800",
+    "yes_ask_dollars": "0.1900",
+    "last_price_dollars": "0.1900",
+    "volume_fp": "2027004.64",
+    "open_interest_fp": "1517160.28"
+   }
+  ]
+ },
+ "KXNFLNFCNORTH": {
+  "events": [
+   "KXNFLNFCNORTH-27"
+  ],
+  "n_events": 1,
+  "n_markets": 4,
+  "n_live": 4,
+  "n_two_sided": 4,
+  "median_spread_cents": 1.0,
+  "spread_minmax": [
+   1.0,
+   1.0
+  ],
+  "volume_contracts": 5564469.63,
+  "open_interest_contracts": 3408119.9600000004,
+  "sample": [
+   {
+    "ticker": "KXNFLNFCNORTH-27-DET",
+    "yes_sub_title": "Detroit",
+    "status": "active",
+    "yes_bid_dollars": "0.2700",
+    "yes_ask_dollars": "0.2800",
+    "last_price_dollars": "0.2700",
+    "volume_fp": "405392.53",
+    "open_interest_fp": "312415.89"
+   },
+   {
+    "ticker": "KXNFLNFCNORTH-27-CHI",
+    "yes_sub_title": "Chicago",
+    "status": "active",
+    "yes_bid_dollars": "0.3000",
+    "yes_ask_dollars": "0.3100",
+    "last_price_dollars": "0.3100",
+    "volume_fp": "2047188.15",
+    "open_interest_fp": "1047758.52"
+   },
+   {
+    "ticker": "KXNFLNFCNORTH-27-GB",
+    "yes_sub_title": "Green Bay",
+    "status": "active",
+    "yes_bid_dollars": "0.0100",
+    "yes_ask_dollars": "0.0200",
+    "last_price_dollars": "0.0200",
+    "volume_fp": "1564260.04",
+    "open_interest_fp": "1161838.16"
+   },
+   {
+    "ticker": "KXNFLNFCNORTH-27-MIN",
+    "yes_sub_title": "Minnesota",
+    "status": "active",
+    "yes_bid_dollars": "0.3900",
+    "yes_ask_dollars": "0.4000",
+    "last_price_dollars": "0.4000",
+    "volume_fp": "1547628.91",
+    "open_interest_fp": "886107.39"
+   }
+  ]
+ },
+ "KXNFLPLAYOFF": {
+  "events": [
+   "KXNFLPLAYOFF-27"
+  ],
+  "n_events": 1,
+  "n_markets": 32,
+  "n_live": 32,
+  "n_two_sided": 29,
+  "median_spread_cents": 1.0,
+  "spread_minmax": [
+   1.0,
+   2.0
+  ],
+  "volume_contracts": 4421841.43,
+  "open_interest_contracts": 1968915.0800000005,
+  "sample": [
+   {
+    "ticker": "KXNFLPLAYOFF-27-ARI",
+    "yes_sub_title": "Arizona",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0100",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "125551.25",
+    "open_interest_fp": "52581.69"
+   },
+   {
+    "ticker": "KXNFLPLAYOFF-27-ATL",
+    "yes_sub_title": "Atlanta",
+    "status": "active",
+    "yes_bid_dollars": "0.1000",
+    "yes_ask_dollars": "0.1100",
+    "last_price_dollars": "0.1100",
+    "volume_fp": "100827.61",
+    "open_interest_fp": "41830.28"
+   },
+   {
+    "ticker": "KXNFLPLAYOFF-27-BAL",
+    "yes_sub_title": "Baltimore",
+    "status": "active",
+    "yes_bid_dollars": "0.1000",
+    "yes_ask_dollars": "0.1100",
+    "last_price_dollars": "0.1100",
+    "volume_fp": "77692.35",
+    "open_interest_fp": "37312.21"
+   },
+   {
+    "ticker": "KXNFLPLAYOFF-27-BUF",
+    "yes_sub_title": "Buffalo",
+    "status": "active",
+    "yes_bid_dollars": "0.9700",
+    "yes_ask_dollars": "0.9800",
+    "last_price_dollars": "0.9800",
+    "volume_fp": "45897.77",
+    "open_interest_fp": "21311.87"
+   }
+  ]
+ },
+ "KXNFLWINS-DEN": {
+  "events": [
+   "KXNFLWINS-DEN-25B",
+   "KXNFLWINS-DEN-25"
+  ],
+  "n_events": 2,
+  "n_markets": 0,
+  "n_live": 0,
+  "n_two_sided": 0,
+  "median_spread_cents": null,
+  "spread_minmax": null,
+  "volume_contracts": 0.0,
+  "open_interest_contracts": 0.0,
+  "sample": []
+ },
+ "KXNFLMVP": {
+  "events": [
+   "KXNFLMVP-27"
+  ],
+  "n_events": 1,
+  "n_markets": 49,
+  "n_live": 49,
+  "n_two_sided": 10,
+  "median_spread_cents": 1.0,
+  "spread_minmax": [
+   1.0,
+   1.0
+  ],
+  "volume_contracts": 47401865.8,
+  "open_interest_contracts": 36655038.19,
+  "sample": [
+   {
+    "ticker": "KXNFLMVP-27-AJEA",
+    "yes_sub_title": "Ashton Jeanty",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0100",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "20816.19",
+    "open_interest_fp": "20816.19"
+   },
+   {
+    "ticker": "KXNFLMVP-27-LJAC",
+    "yes_sub_title": "Lamar Jackson",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0100",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "1192358.66",
+    "open_interest_fp": "972768.16"
+   },
+   {
+    "ticker": "KXNFLMVP-27-JALL",
+    "yes_sub_title": "Josh Allen",
+    "status": "active",
+    "yes_bid_dollars": "0.1600",
+    "yes_ask_dollars": "0.1700",
+    "last_price_dollars": "0.1700",
+    "volume_fp": "2022296.58",
+    "open_interest_fp": "1336565.55"
+   },
+   {
+    "ticker": "KXNFLMVP-27-PMAH",
+    "yes_sub_title": "Patrick Mahomes",
+    "status": "active",
+    "yes_bid_dollars": "0.0400",
+    "yes_ask_dollars": "0.0500",
+    "last_price_dollars": "0.0500",
+    "volume_fp": "2180272.36",
+    "open_interest_fp": "1556561.03"
+   }
+  ]
+ },
+ "KXNFLOPOTY": {
+  "events": [
+   "KXNFLOPOTY-27"
+  ],
+  "n_events": 1,
+  "n_markets": 69,
+  "n_live": 69,
+  "n_two_sided": 10,
+  "median_spread_cents": 1.0,
+  "spread_minmax": [
+   1.0,
+   1.0
+  ],
+  "volume_contracts": 6633821.339999997,
+  "open_interest_contracts": 5823643.46,
+  "sample": [
+   {
+    "ticker": "KXNFLOPOTY-27-SBAR",
+    "yes_sub_title": "Saquon Barkley",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0100",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "61361.00",
+    "open_interest_fp": "59784.24"
+   },
+   {
+    "ticker": "KXNFLOPOTY-27-JCHA",
+    "yes_sub_title": "Ja'Marr Chase",
+    "status": "active",
+    "yes_bid_dollars": "0.0300",
+    "yes_ask_dollars": "0.0400",
+    "last_price_dollars": "0.0400",
+    "volume_fp": "232998.26",
+    "open_interest_fp": "205634.12"
+   },
+   {
+    "ticker": "KXNFLOPOTY-27-JGIB",
+    "yes_sub_title": "Jahmyr Gibbs",
+    "status": "active",
+    "yes_bid_dollars": "0.4700",
+    "yes_ask_dollars": "0.4800",
+    "last_price_dollars": "0.4800",
+    "volume_fp": "327103.31",
+    "open_interest_fp": "221158.75"
+   },
+   {
+    "ticker": "KXNFLOPOTY-27-DHEN",
+    "yes_sub_title": "Derrick Henry",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0100",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "167211.61",
+    "open_interest_fp": "154734.97"
+   }
+  ]
+ },
+ "KXNFLDROY": {
+  "events": [],
+  "n_events": 0,
+  "n_markets": 0,
+  "n_live": 0,
+  "n_two_sided": 0,
+  "median_spread_cents": null,
+  "spread_minmax": null,
+  "volume_contracts": 0.0,
+  "open_interest_contracts": 0.0,
+  "sample": []
+ },
+ "KXNFLOROTY": {
+  "events": [
+   "KXNFLOROTY-27"
+  ],
+  "n_events": 1,
+  "n_markets": 43,
+  "n_live": 43,
+  "n_two_sided": 14,
+  "median_spread_cents": 1.0,
+  "spread_minmax": [
+   1.0,
+   2.0
+  ],
+  "volume_contracts": 8511483.429999998,
+  "open_interest_contracts": 6678827.309999998,
+  "sample": [
+   {
+    "ticker": "KXNFLOROTY-27-FMEN",
+    "yes_sub_title": "Fernando Mendoza",
+    "status": "active",
+    "yes_bid_dollars": "0.2500",
+    "yes_ask_dollars": "0.2600",
+    "last_price_dollars": "0.2600",
+    "volume_fp": "701783.54",
+    "open_interest_fp": "464337.38"
+   },
+   {
+    "ticker": "KXNFLOROTY-27-TSIM",
+    "yes_sub_title": "Ty Simpson",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0100",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "105524.12",
+    "open_interest_fp": "103470.09"
+   },
+   {
+    "ticker": "KXNFLOROTY-27-GNUS",
+    "yes_sub_title": "Garrett Nussmeier",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0100",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "10834.37",
+    "open_interest_fp": "10834.37"
+   },
+   {
+    "ticker": "KXNFLOROTY-27-DALL",
+    "yes_sub_title": "Drew Allar",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0100",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "85300.67",
+    "open_interest_fp": "82730.37"
+   }
+  ]
+ },
+ "KXNFLCPOTY": {
+  "events": [
+   "KXNFLCPOTY-27"
+  ],
+  "n_events": 1,
+  "n_markets": 21,
+  "n_live": 21,
+  "n_two_sided": 8,
+  "median_spread_cents": 1.0,
+  "spread_minmax": [
+   1.0,
+   2.0
+  ],
+  "volume_contracts": 2964493.77,
+  "open_interest_contracts": 2328976.37,
+  "sample": [
+   {
+    "ticker": "KXNFLCPOTY-27-PMAHOMES15",
+    "yes_sub_title": "Patrick Mahomes",
+    "status": "active",
+    "yes_bid_dollars": "0.6700",
+    "yes_ask_dollars": "0.6900",
+    "last_price_dollars": "0.6900",
+    "volume_fp": "322396.74",
+    "open_interest_fp": "209337.53"
+   },
+   {
+    "ticker": "KXNFLCPOTY-27-KMURRAY1",
+    "yes_sub_title": "Kyler Murray",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0100",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "158260.87",
+    "open_interest_fp": "134504.67"
+   },
+   {
+    "ticker": "KXNFLCPOTY-27-MPARSONS1",
+    "yes_sub_title": "Micah Parsons",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0100",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "108139.43",
+    "open_interest_fp": "91297.01"
+   },
+   {
+    "ticker": "KXNFLCPOTY-27-DJONES17",
+    "yes_sub_title": "Daniel Jones",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0100",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "100410.60",
+    "open_interest_fp": "71142.38"
+   }
+  ]
+ },
+ "KXNFLSBMVP": {
+  "events": [
+   "KXNFLSBMVP-26"
+  ],
+  "n_events": 1,
+  "n_markets": 0,
+  "n_live": 0,
+  "n_two_sided": 0,
+  "median_spread_cents": null,
+  "spread_minmax": null,
+  "volume_contracts": 0.0,
+  "open_interest_contracts": 0.0,
+  "sample": []
+ },
+ "KXLEADERNFLPYDS": {
+  "events": [
+   "KXLEADERNFLPYDS-27"
+  ],
+  "n_events": 1,
+  "n_markets": 29,
+  "n_live": 29,
+  "n_two_sided": 7,
+  "median_spread_cents": 3.0,
+  "spread_minmax": [
+   1.0,
+   4.0
+  ],
+  "volume_contracts": 420486.88,
+  "open_interest_contracts": 340072.0200000001,
+  "sample": [
+   {
+    "ticker": "KXLEADERNFLPYDS-27-MSTAFFORD9",
+    "yes_sub_title": "Matthew Stafford",
+    "status": "active",
+    "yes_bid_dollars": "0.0100",
+    "yes_ask_dollars": "0.0400",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "17498.43",
+    "open_interest_fp": "14224.78"
+   },
+   {
+    "ticker": "KXLEADERNFLPYDS-27-JGOFF16",
+    "yes_sub_title": "Jared Goff",
+    "status": "active",
+    "yes_bid_dollars": "0.0100",
+    "yes_ask_dollars": "0.0500",
+    "last_price_dollars": "0.0600",
+    "volume_fp": "23704.53",
+    "open_interest_fp": "21748.83"
+   },
+   {
+    "ticker": "KXLEADERNFLPYDS-27-DPRESCOTT4",
+    "yes_sub_title": "Dak Prescott",
+    "status": "active",
+    "yes_bid_dollars": "0.0700",
+    "yes_ask_dollars": "0.0900",
+    "last_price_dollars": "0.0900",
+    "volume_fp": "40034.23",
+    "open_interest_fp": "28792.47"
+   },
+   {
+    "ticker": "KXLEADERNFLPYDS-27-DMAYE10",
+    "yes_sub_title": "Drake Maye",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0100",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "16360.71",
+    "open_interest_fp": "15145.17"
+   }
+  ]
+ },
+ "KXNFLSEASONPASSYDS": {
+  "events": [
+   "KXNFLSEASONPASSYDS-27C3000",
+   "KXNFLSEASONPASSYDS-27C3500",
+   "KXNFLSEASONPASSYDS-27C4000",
+   "KXNFLSEASONPASSYDS-27C4500"
+  ],
+  "n_events": 4,
+  "n_markets": 120,
+  "n_live": 120,
+  "n_two_sided": 82,
+  "median_spread_cents": 13.0,
+  "spread_minmax": [
+   1.0,
+   94.0
+  ],
+  "volume_contracts": 356003.32,
+  "open_interest_contracts": 237239.06,
+  "sample": [
+   {
+    "ticker": "KXNFLSEASONPASSYDS-27C3000-JALLEN17",
+    "yes_sub_title": "Josh Allen",
+    "status": "active",
+    "yes_bid_dollars": "0.9000",
+    "yes_ask_dollars": "0.9700",
+    "last_price_dollars": "0.8900",
+    "volume_fp": "1926.68",
+    "open_interest_fp": "1430.59"
+   },
+   {
+    "ticker": "KXNFLSEASONPASSYDS-27C3000-LJACKSON8",
+    "yes_sub_title": "Lamar Jackson",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0200",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "1702.08",
+    "open_interest_fp": "796.92"
+   },
+   {
+    "ticker": "KXNFLSEASONPASSYDS-27C3000-JDANIELS5",
+    "yes_sub_title": "Jayden Daniels",
+    "status": "active",
+    "yes_bid_dollars": "0.5000",
+    "yes_ask_dollars": "0.5200",
+    "last_price_dollars": "0.5000",
+    "volume_fp": "3244.41",
+    "open_interest_fp": "1874.83"
+   },
+   {
+    "ticker": "KXNFLSEASONPASSYDS-27C3000-DMAYE10",
+    "yes_sub_title": "Drake Maye",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.9800",
+    "last_price_dollars": "0.8800",
+    "volume_fp": "887.03",
+    "open_interest_fp": "769.56"
+   }
+  ]
+ },
+ "KXNFLDRAFT1ST": {
+  "events": [
+   "KXNFLDRAFT1ST-27"
+  ],
+  "n_events": 1,
+  "n_markets": 32,
+  "n_live": 32,
+  "n_two_sided": 9,
+  "median_spread_cents": 1.0,
+  "spread_minmax": [
+   1.0,
+   6.0
+  ],
+  "volume_contracts": 153303.43000000002,
+  "open_interest_contracts": 127611.93000000001,
+  "sample": [
+   {
+    "ticker": "KXNFLDRAFT1ST-27-ARI",
+    "yes_sub_title": "Arizona",
+    "status": "active",
+    "yes_bid_dollars": "0.0100",
+    "yes_ask_dollars": "0.0200",
+    "last_price_dollars": "0.0600",
+    "volume_fp": "12803.48",
+    "open_interest_fp": "9440.44"
+   },
+   {
+    "ticker": "KXNFLDRAFT1ST-27-ATL",
+    "yes_sub_title": "Atlanta",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0200",
+    "last_price_dollars": "0.0200",
+    "volume_fp": "7074.40",
+    "open_interest_fp": "4247.36"
+   },
+   {
+    "ticker": "KXNFLDRAFT1ST-27-BAL",
+    "yes_sub_title": "Baltimore",
+    "status": "active",
+    "yes_bid_dollars": "0.0100",
+    "yes_ask_dollars": "0.0200",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "3246.00",
+    "open_interest_fp": "3246.00"
+   },
+   {
+    "ticker": "KXNFLDRAFT1ST-27-BUF",
+    "yes_sub_title": "Buffalo",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0100",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "216.80",
+    "open_interest_fp": "210.80"
+   }
+  ]
+ },
+ "KXMLB": {
+  "events": [
+   "KXMLB-27"
+  ],
+  "n_events": 1,
+  "n_markets": 30,
+  "n_live": 30,
+  "n_two_sided": 30,
+  "median_spread_cents": 0.7,
+  "spread_minmax": [
+   0.1,
+   2.5
+  ],
+  "volume_contracts": 417148.68999999994,
+  "open_interest_contracts": 321578.76,
+  "sample": [
+   {
+    "ticker": "KXMLB-27-SEA",
+    "yes_sub_title": "Seattle",
+    "status": "active",
+    "yes_bid_dollars": "0.0340",
+    "yes_ask_dollars": "0.0430",
+    "last_price_dollars": "0.0430",
+    "volume_fp": "10715.76",
+    "open_interest_fp": "10162.90"
+   },
+   {
+    "ticker": "KXMLB-27-MIL",
+    "yes_sub_title": "Milwaukee",
+    "status": "active",
+    "yes_bid_dollars": "0.1230",
+    "yes_ask_dollars": "0.1320",
+    "last_price_dollars": "0.1230",
+    "volume_fp": "120861.57",
+    "open_interest_fp": "60800.79"
+   },
+   {
+    "ticker": "KXMLB-27-COL",
+    "yes_sub_title": "Colorado",
+    "status": "active",
+    "yes_bid_dollars": "0.0100",
+    "yes_ask_dollars": "0.0120",
+    "last_price_dollars": "0.0130",
+    "volume_fp": "82.43",
+    "open_interest_fp": "81.43"
+   },
+   {
+    "ticker": "KXMLB-27-KC",
+    "yes_sub_title": "Kansas City",
+    "status": "active",
+    "yes_bid_dollars": "0.0100",
+    "yes_ask_dollars": "0.0140",
+    "last_price_dollars": "0.0150",
+    "volume_fp": "21.95",
+    "open_interest_fp": "20.25"
+   }
+  ]
+ },
+ "KXMLBAL": {
+  "events": [
+   "KXMLBAL-26",
+   "KXMLBAL-25"
+  ],
+  "n_events": 2,
+  "n_markets": 15,
+  "n_live": 0,
+  "n_two_sided": 0,
+  "median_spread_cents": null,
+  "spread_minmax": null,
+  "volume_contracts": 0.0,
+  "open_interest_contracts": 0.0,
+  "sample": []
+ },
+ "KXMLBNL": {
+  "events": [
+   "KXMLBNL-26",
+   "KXMLBNL-25"
+  ],
+  "n_events": 2,
+  "n_markets": 15,
+  "n_live": 0,
+  "n_two_sided": 0,
+  "median_spread_cents": null,
+  "spread_minmax": null,
+  "volume_contracts": 0.0,
+  "open_interest_contracts": 0.0,
+  "sample": []
+ },
+ "KXMLBALEAST": {
+  "events": [
+   "KXMLBALEAST-26",
+   "KXMLBALEAST-25"
+  ],
+  "n_events": 2,
+  "n_markets": 5,
+  "n_live": 0,
+  "n_two_sided": 0,
+  "median_spread_cents": null,
+  "spread_minmax": null,
+  "volume_contracts": 0.0,
+  "open_interest_contracts": 0.0,
+  "sample": []
+ },
+ "KXMLBPLAYOFFS": {
+  "events": [
+   "KXMLBPLAYOFFS-26",
+   "KXMLBPLAYOFFS-25"
+  ],
+  "n_events": 2,
+  "n_markets": 30,
+  "n_live": 0,
+  "n_two_sided": 0,
+  "median_spread_cents": null,
+  "spread_minmax": null,
+  "volume_contracts": 0.0,
+  "open_interest_contracts": 0.0,
+  "sample": []
+ },
+ "KXMLBWINS-NYY": {
+  "events": [
+   "KXMLBWINS-NYY-26",
+   "KXMLBWINS-NYY-25"
+  ],
+  "n_events": 2,
+  "n_markets": 4,
+  "n_live": 0,
+  "n_two_sided": 0,
+  "median_spread_cents": null,
+  "spread_minmax": null,
+  "volume_contracts": 0.0,
+  "open_interest_contracts": 0.0,
+  "sample": []
+ },
+ "KXMLBALMVP": {
+  "events": [
+   "KXMLBALMVP-26",
+   "KXMLBALMVP-25"
+  ],
+  "n_events": 2,
+  "n_markets": 49,
+  "n_live": 0,
+  "n_two_sided": 0,
+  "median_spread_cents": null,
+  "spread_minmax": null,
+  "volume_contracts": 0.0,
+  "open_interest_contracts": 0.0,
+  "sample": []
+ },
+ "KXMLBALCY": {
+  "events": [
+   "KXMLBALCY-26",
+   "KXMLBALCY-25"
+  ],
+  "n_events": 2,
+  "n_markets": 42,
+  "n_live": 0,
+  "n_two_sided": 0,
+  "median_spread_cents": null,
+  "spread_minmax": null,
+  "volume_contracts": 0.0,
+  "open_interest_contracts": 0.0,
+  "sample": []
+ },
+ "KXMLBALROTY": {
+  "events": [
+   "KXMLBALROTY-26",
+   "KXMLBALROTY-25"
+  ],
+  "n_events": 2,
+  "n_markets": 30,
+  "n_live": 0,
+  "n_two_sided": 0,
+  "median_spread_cents": null,
+  "spread_minmax": null,
+  "volume_contracts": 0.0,
+  "open_interest_contracts": 0.0,
+  "sample": []
+ },
+ "KXLEADERMLBHR": {
+  "events": [
+   "KXLEADERMLBHR-26"
+  ],
+  "n_events": 1,
+  "n_markets": 33,
+  "n_live": 0,
+  "n_two_sided": 0,
+  "median_spread_cents": null,
+  "spread_minmax": null,
+  "volume_contracts": 0.0,
+  "open_interest_contracts": 0.0,
+  "sample": []
+ },
+ "KXNHL": {
+  "events": [
+   "KXNHL-27"
+  ],
+  "n_events": 1,
+  "n_markets": 32,
+  "n_live": 32,
+  "n_two_sided": 19,
+  "median_spread_cents": 1.0,
+  "spread_minmax": [
+   1.0,
+   1.0
+  ],
+  "volume_contracts": 6688128.99,
+  "open_interest_contracts": 5870916.85,
+  "sample": [
+   {
+    "ticker": "KXNHL-27-ANA",
+    "yes_sub_title": "Anaheim Ducks",
+    "status": "active",
+    "yes_bid_dollars": "0.0100",
+    "yes_ask_dollars": "0.0200",
+    "last_price_dollars": "0.0200",
+    "volume_fp": "266143.77",
+    "open_interest_fp": "252176.30"
+   },
+   {
+    "ticker": "KXNHL-27-UTA",
+    "yes_sub_title": "Utah Mammoth",
+    "status": "active",
+    "yes_bid_dollars": "0.0200",
+    "yes_ask_dollars": "0.0300",
+    "last_price_dollars": "0.0300",
+    "volume_fp": "240285.20",
+    "open_interest_fp": "220596.61"
+   },
+   {
+    "ticker": "KXNHL-27-BOS",
+    "yes_sub_title": "Boston Bruins",
+    "status": "active",
+    "yes_bid_dollars": "0.0200",
+    "yes_ask_dollars": "0.0300",
+    "last_price_dollars": "0.0300",
+    "volume_fp": "416812.73",
+    "open_interest_fp": "372288.32"
+   },
+   {
+    "ticker": "KXNHL-27-BUF",
+    "yes_sub_title": "Buffalo Sabres",
+    "status": "active",
+    "yes_bid_dollars": "0.0100",
+    "yes_ask_dollars": "0.0200",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "146126.56",
+    "open_interest_fp": "136735.19"
+   }
+  ]
+ },
+ "KXNHLEAST": {
+  "events": [
+   "KXNHLEAST-27"
+  ],
+  "n_events": 1,
+  "n_markets": 16,
+  "n_live": 16,
+  "n_two_sided": 11,
+  "median_spread_cents": 1.0,
+  "spread_minmax": [
+   1.0,
+   3.0
+  ],
+  "volume_contracts": 272701.05,
+  "open_interest_contracts": 215280.64,
+  "sample": [
+   {
+    "ticker": "KXNHLEAST-27-TOR",
+    "yes_sub_title": "Toronto Maple Leafs",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0200",
+    "last_price_dollars": "0.0200",
+    "volume_fp": "8226.49",
+    "open_interest_fp": "7439.00"
+   },
+   {
+    "ticker": "KXNHLEAST-27-TB",
+    "yes_sub_title": "Tampa Bay Lightning",
+    "status": "active",
+    "yes_bid_dollars": "0.1100",
+    "yes_ask_dollars": "0.1400",
+    "last_price_dollars": "0.1400",
+    "volume_fp": "16396.78",
+    "open_interest_fp": "13658.11"
+   },
+   {
+    "ticker": "KXNHLEAST-27-FLA",
+    "yes_sub_title": "Florida Panthers",
+    "status": "active",
+    "yes_bid_dollars": "0.1200",
+    "yes_ask_dollars": "0.1300",
+    "last_price_dollars": "0.1300",
+    "volume_fp": "13391.56",
+    "open_interest_fp": "11169.68"
+   },
+   {
+    "ticker": "KXNHLEAST-27-OTT",
+    "yes_sub_title": "Ottawa Senators",
+    "status": "active",
+    "yes_bid_dollars": "0.0400",
+    "yes_ask_dollars": "0.0500",
+    "last_price_dollars": "0.0500",
+    "volume_fp": "12411.65",
+    "open_interest_fp": "11685.28"
+   }
+  ]
+ },
+ "KXNHLWEST": {
+  "events": [
+   "KXNHLWEST-27"
+  ],
+  "n_events": 1,
+  "n_markets": 16,
+  "n_live": 16,
+  "n_two_sided": 11,
+  "median_spread_cents": 1.0,
+  "spread_minmax": [
+   1.0,
+   4.0
+  ],
+  "volume_contracts": 226939.16,
+  "open_interest_contracts": 184905.32,
+  "sample": [
+   {
+    "ticker": "KXNHLWEST-27-WPG",
+    "yes_sub_title": "Winnipeg Jets",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0100",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "1652.98",
+    "open_interest_fp": "1335.28"
+   },
+   {
+    "ticker": "KXNHLWEST-27-DAL",
+    "yes_sub_title": "Dallas Stars",
+    "status": "active",
+    "yes_bid_dollars": "0.1100",
+    "yes_ask_dollars": "0.1200",
+    "last_price_dollars": "0.1200",
+    "volume_fp": "12934.36",
+    "open_interest_fp": "9973.71"
+   },
+   {
+    "ticker": "KXNHLWEST-27-COL",
+    "yes_sub_title": "Colorado Avalanche",
+    "status": "active",
+    "yes_bid_dollars": "0.1500",
+    "yes_ask_dollars": "0.1600",
+    "last_price_dollars": "0.1600",
+    "volume_fp": "12791.73",
+    "open_interest_fp": "10049.76"
+   },
+   {
+    "ticker": "KXNHLWEST-27-MIN",
+    "yes_sub_title": "Minnesota Wild",
+    "status": "active",
+    "yes_bid_dollars": "0.2200",
+    "yes_ask_dollars": "0.2400",
+    "last_price_dollars": "0.2200",
+    "volume_fp": "22254.87",
+    "open_interest_fp": "19846.56"
+   }
+  ]
+ },
+ "KXNHLATLANTIC": {
+  "events": [
+   "KXNHLATLANTIC-27"
+  ],
+  "n_events": 1,
+  "n_markets": 8,
+  "n_live": 8,
+  "n_two_sided": 6,
+  "median_spread_cents": 1.5,
+  "spread_minmax": [
+   1.0,
+   2.0
+  ],
+  "volume_contracts": 85398.5,
+  "open_interest_contracts": 70236.59000000001,
+  "sample": [
+   {
+    "ticker": "KXNHLATLANTIC-27-TB",
+    "yes_sub_title": "Tampa Bay Lightning",
+    "status": "active",
+    "yes_bid_dollars": "0.4200",
+    "yes_ask_dollars": "0.4300",
+    "last_price_dollars": "0.4200",
+    "volume_fp": "16162.23",
+    "open_interest_fp": "15772.70"
+   },
+   {
+    "ticker": "KXNHLATLANTIC-27-TOR",
+    "yes_sub_title": "Toronto Maple Leafs",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0100",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "7382.77",
+    "open_interest_fp": "6395.11"
+   },
+   {
+    "ticker": "KXNHLATLANTIC-27-FLA",
+    "yes_sub_title": "Florida Panthers",
+    "status": "active",
+    "yes_bid_dollars": "0.1200",
+    "yes_ask_dollars": "0.1400",
+    "last_price_dollars": "0.1500",
+    "volume_fp": "7525.49",
+    "open_interest_fp": "4705.18"
+   },
+   {
+    "ticker": "KXNHLATLANTIC-27-OTT",
+    "yes_sub_title": "Ottawa Senators",
+    "status": "active",
+    "yes_bid_dollars": "0.1300",
+    "yes_ask_dollars": "0.1400",
+    "last_price_dollars": "0.1300",
+    "volume_fp": "12342.42",
+    "open_interest_fp": "10734.33"
+   }
+  ]
+ },
+ "KXNHLPRES": {
+  "events": [
+   "KXNHLPRES-27"
+  ],
+  "n_events": 1,
+  "n_markets": 32,
+  "n_live": 32,
+  "n_two_sided": 9,
+  "median_spread_cents": 3.0,
+  "spread_minmax": [
+   1.0,
+   13.0
+  ],
+  "volume_contracts": 91198.94999999998,
+  "open_interest_contracts": 86556.78999999998,
+  "sample": [
+   {
+    "ticker": "KXNHLPRES-27-ANA",
+    "yes_sub_title": "Anaheim Ducks",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0100",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "937.19",
+    "open_interest_fp": "937.19"
+   },
+   {
+    "ticker": "KXNHLPRES-27-UTA",
+    "yes_sub_title": "Utah Mammoth",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0200",
+    "last_price_dollars": "0.0200",
+    "volume_fp": "3464.62",
+    "open_interest_fp": "3464.62"
+   },
+   {
+    "ticker": "KXNHLPRES-27-BOS",
+    "yes_sub_title": "Boston Bruins",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0200",
+    "last_price_dollars": "0.0700",
+    "volume_fp": "4316.27",
+    "open_interest_fp": "3701.63"
+   },
+   {
+    "ticker": "KXNHLPRES-27-BUF",
+    "yes_sub_title": "Buffalo Sabres",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0100",
+    "last_price_dollars": "0.0200",
+    "volume_fp": "2936.17",
+    "open_interest_fp": "2936.17"
+   }
+  ]
+ },
+ "KXNHLPLAYOFF": {
+  "events": [
+   "KXNHLPLAYOFF-27"
+  ],
+  "n_events": 1,
+  "n_markets": 32,
+  "n_live": 32,
+  "n_two_sided": 31,
+  "median_spread_cents": 3.0,
+  "spread_minmax": [
+   1.0,
+   6.0
+  ],
+  "volume_contracts": 187626.53,
+  "open_interest_contracts": 130522.73000000003,
+  "sample": [
+   {
+    "ticker": "KXNHLPLAYOFF-27-ANA",
+    "yes_sub_title": "Anaheim Ducks",
+    "status": "active",
+    "yes_bid_dollars": "0.4200",
+    "yes_ask_dollars": "0.4300",
+    "last_price_dollars": "0.4300",
+    "volume_fp": "5688.83",
+    "open_interest_fp": "3538.12"
+   },
+   {
+    "ticker": "KXNHLPLAYOFF-27-UTA",
+    "yes_sub_title": "Utah Mammoth",
+    "status": "active",
+    "yes_bid_dollars": "0.6900",
+    "yes_ask_dollars": "0.7200",
+    "last_price_dollars": "0.7300",
+    "volume_fp": "2727.85",
+    "open_interest_fp": "1852.85"
+   },
+   {
+    "ticker": "KXNHLPLAYOFF-27-BOS",
+    "yes_sub_title": "Boston Bruins",
+    "status": "active",
+    "yes_bid_dollars": "0.6400",
+    "yes_ask_dollars": "0.6600",
+    "last_price_dollars": "0.6100",
+    "volume_fp": "11277.25",
+    "open_interest_fp": "7870.04"
+   },
+   {
+    "ticker": "KXNHLPLAYOFF-27-BUF",
+    "yes_sub_title": "Buffalo Sabres",
+    "status": "active",
+    "yes_bid_dollars": "0.3100",
+    "yes_ask_dollars": "0.3300",
+    "last_price_dollars": "0.3300",
+    "volume_fp": "7279.42",
+    "open_interest_fp": "4405.84"
+   }
+  ]
+ },
+ "KXNHLSEASONPTS": {
+  "events": [
+   "KXNHLSEASONPTS-27ANA",
+   "KXNHLSEASONPTS-27BOS",
+   "KXNHLSEASONPTS-27BUF",
+   "KXNHLSEASONPTS-27CAR",
+   "KXNHLSEASONPTS-27CBJ",
+   "KXNHLSEASONPTS-27CGY",
+   "KXNHLSEASONPTS-27CHI",
+   "KXNHLSEASONPTS-27COL",
+   "KXNHLSEASONPTS-27DAL",
+   "KXNHLSEASONPTS-27DET",
+   "KXNHLSEASONPTS-27EDM",
+   "KXNHLSEASONPTS-27FLA",
+   "KXNHLSEASONPTS-27LA",
+   "KXNHLSEASONPTS-27MIN",
+   "KXNHLSEASONPTS-27MTL",
+   "KXNHLSEASONPTS-27NJ",
+   "KXNHLSEASONPTS-27NSH",
+   "KXNHLSEASONPTS-27NYI",
+   "KXNHLSEASONPTS-27NYR",
+   "KXNHLSEASONPTS-27OTT",
+   "KXNHLSEASONPTS-27PHI",
+   "KXNHLSEASONPTS-27PIT",
+   "KXNHLSEASONPTS-27SEA",
+   "KXNHLSEASONPTS-27SJ",
+   "KXNHLSEASONPTS-27STL",
+   "KXNHLSEASONPTS-27TB",
+   "KXNHLSEASONPTS-27TOR",
+   "KXNHLSEASONPTS-27UTA",
+   "KXNHLSEASONPTS-27VAN",
+   "KXNHLSEASONPTS-27VGK",
+   "KXNHLSEASONPTS-27WPG",
+   "KXNHLSEASONPTS-27WSH"
+  ],
+  "n_events": 32,
+  "n_markets": 320,
+  "n_live": 320,
+  "n_two_sided": 274,
+  "median_spread_cents": 7.0,
+  "spread_minmax": [
+   1.0,
+   12.0
+  ],
+  "volume_contracts": 213441.18999999994,
+  "open_interest_contracts": 126854.16999999998,
+  "sample": [
+   {
+    "ticker": "KXNHLSEASONPTS-27ANA-70",
+    "yes_sub_title": "70+ points",
+    "status": "active",
+    "yes_bid_dollars": "0.9200",
+    "yes_ask_dollars": "0.9800",
+    "last_price_dollars": "0.0000",
+    "volume_fp": "0.00",
+    "open_interest_fp": "0.00"
+   },
+   {
+    "ticker": "KXNHLSEASONPTS-27ANA-75",
+    "yes_sub_title": "75+ points",
+    "status": "active",
+    "yes_bid_dollars": "0.8800",
+    "yes_ask_dollars": "0.9600",
+    "last_price_dollars": "0.8900",
+    "volume_fp": "180.00",
+    "open_interest_fp": "175.00"
+   },
+   {
+    "ticker": "KXNHLSEASONPTS-27ANA-80",
+    "yes_sub_title": "80+ points",
+    "status": "active",
+    "yes_bid_dollars": "0.7700",
+    "yes_ask_dollars": "0.8600",
+    "last_price_dollars": "0.8700",
+    "volume_fp": "613.04",
+    "open_interest_fp": "98.00"
+   },
+   {
+    "ticker": "KXNHLSEASONPTS-27ANA-85",
+    "yes_sub_title": "85+ points",
+    "status": "active",
+    "yes_bid_dollars": "0.6200",
+    "yes_ask_dollars": "0.7000",
+    "last_price_dollars": "0.5600",
+    "volume_fp": "23.37",
+    "open_interest_fp": "21.37"
+   }
+  ]
+ },
+ "KXNHLHART": {
+  "events": [
+   "KXNHLHART-27"
+  ],
+  "n_events": 1,
+  "n_markets": 39,
+  "n_live": 39,
+  "n_two_sided": 15,
+  "median_spread_cents": 1.8,
+  "spread_minmax": [
+   0.1,
+   9.8
+  ],
+  "volume_contracts": 91326.46999999999,
+  "open_interest_contracts": 78965.15999999997,
+  "sample": [
+   {
+    "ticker": "KXNHLHART-27-CMCDAVID97",
+    "yes_sub_title": "Connor McDavid",
+    "status": "active",
+    "yes_bid_dollars": "0.8000",
+    "yes_ask_dollars": "0.8300",
+    "last_price_dollars": "0.8000",
+    "volume_fp": "12097.82",
+    "open_interest_fp": "8075.25"
+   },
+   {
+    "ticker": "KXNHLHART-27-NMACKINNON29",
+    "yes_sub_title": "Nathan MacKinnon",
+    "status": "active",
+    "yes_bid_dollars": "0.0010",
+    "yes_ask_dollars": "0.0200",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "5100.21",
+    "open_interest_fp": "3337.61"
+   },
+   {
+    "ticker": "KXNHLHART-27-KKAPRIZOV97",
+    "yes_sub_title": "Kirill Kaprizov",
+    "status": "active",
+    "yes_bid_dollars": "0.0560",
+    "yes_ask_dollars": "0.0990",
+    "last_price_dollars": "0.0990",
+    "volume_fp": "7382.00",
+    "open_interest_fp": "5689.50"
+   },
+   {
+    "ticker": "KXNHLHART-27-LDRAISAITL29",
+    "yes_sub_title": "Leon Draisaitl",
+    "status": "active",
+    "yes_bid_dollars": "0.0100",
+    "yes_ask_dollars": "0.0200",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "1664.77",
+    "open_interest_fp": "1659.77"
+   }
+  ]
+ },
+ "KXNHLNORRIS": {
+  "events": [
+   "KXNHLNORRIS-27"
+  ],
+  "n_events": 1,
+  "n_markets": 35,
+  "n_live": 35,
+  "n_two_sided": 7,
+  "median_spread_cents": 3.0,
+  "spread_minmax": [
+   1.0,
+   10.0
+  ],
+  "volume_contracts": 28537.840000000004,
+  "open_interest_contracts": 25691.08,
+  "sample": [
+   {
+    "ticker": "KXNHLNORRIS-27-CMAKAR8",
+    "yes_sub_title": "Cale Makar",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0800",
+    "last_price_dollars": "0.1100",
+    "volume_fp": "2396.07",
+    "open_interest_fp": "1753.45"
+   },
+   {
+    "ticker": "KXNHLNORRIS-27-QHUGHES43",
+    "yes_sub_title": "Quinn Hughes",
+    "status": "active",
+    "yes_bid_dollars": "0.2400",
+    "yes_ask_dollars": "0.3400",
+    "last_price_dollars": "0.3600",
+    "volume_fp": "3123.00",
+    "open_interest_fp": "2755.34"
+   },
+   {
+    "ticker": "KXNHLNORRIS-27-ZWERENSKI8",
+    "yes_sub_title": "Zach Werenski",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0400",
+    "last_price_dollars": "0.0400",
+    "volume_fp": "289.64",
+    "open_interest_fp": "286.90"
+   },
+   {
+    "ticker": "KXNHLNORRIS-27-AFOX23",
+    "yes_sub_title": "Adam Fox",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0300",
+    "last_price_dollars": "0.0700",
+    "volume_fp": "2652.58",
+    "open_interest_fp": "2476.33"
+   }
+  ]
+ },
+ "KXNHLVEZINA": {
+  "events": [
+   "KXNHLVEZINA-27"
+  ],
+  "n_events": 1,
+  "n_markets": 48,
+  "n_live": 48,
+  "n_two_sided": 10,
+  "median_spread_cents": 3.5,
+  "spread_minmax": [
+   1.0,
+   10.0
+  ],
+  "volume_contracts": 70650.01000000001,
+  "open_interest_contracts": 51950.840000000004,
+  "sample": [
+   {
+    "ticker": "KXNHLVEZINA-27-CHELLEBUYCK37",
+    "yes_sub_title": "Connor Hellebuyck",
+    "status": "active",
+    "yes_bid_dollars": "0.1900",
+    "yes_ask_dollars": "0.2900",
+    "last_price_dollars": "0.3100",
+    "volume_fp": "5707.52",
+    "open_interest_fp": "3574.50"
+   },
+   {
+    "ticker": "KXNHLVEZINA-27-ISHESTERKIN31",
+    "yes_sub_title": "Igor Shesterkin",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0200",
+    "last_price_dollars": "0.0500",
+    "volume_fp": "5953.56",
+    "open_interest_fp": "2984.07"
+   },
+   {
+    "ticker": "KXNHLVEZINA-27-AVASILEVSKIY88",
+    "yes_sub_title": "Andrei Vasilevskiy",
+    "status": "active",
+    "yes_bid_dollars": "0.0100",
+    "yes_ask_dollars": "0.0200",
+    "last_price_dollars": "0.0200",
+    "volume_fp": "2458.87",
+    "open_interest_fp": "2371.71"
+   },
+   {
+    "ticker": "KXNHLVEZINA-27-JOETTINGER29",
+    "yes_sub_title": "Jake Oettinger",
+    "status": "active",
+    "yes_bid_dollars": "0.0300",
+    "yes_ask_dollars": "0.0500",
+    "last_price_dollars": "0.0500",
+    "volume_fp": "2807.62",
+    "open_interest_fp": "2748.36"
+   }
+  ]
+ },
+ "KXNHLCALDER": {
+  "events": [
+   "KXNHLCALDER-27"
+  ],
+  "n_events": 1,
+  "n_markets": 40,
+  "n_live": 40,
+  "n_two_sided": 11,
+  "median_spread_cents": 1.0,
+  "spread_minmax": [
+   1.0,
+   12.0
+  ],
+  "volume_contracts": 50571.259999999995,
+  "open_interest_contracts": 28421.529999999977,
+  "sample": [
+   {
+    "ticker": "KXNHLCALDER-27-PMARTONE94",
+    "yes_sub_title": "Porter Martone",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0200",
+    "last_price_dollars": "0.0200",
+    "volume_fp": "1158.53",
+    "open_interest_fp": "984.91"
+   },
+   {
+    "ticker": "KXNHLCALDER-27-ISTENBERG",
+    "yes_sub_title": "Ivar Stenberg",
+    "status": "active",
+    "yes_bid_dollars": "0.1100",
+    "yes_ask_dollars": "0.1200",
+    "last_price_dollars": "0.2200",
+    "volume_fp": "4287.27",
+    "open_interest_fp": "2507.64"
+   },
+   {
+    "ticker": "KXNHLCALDER-27-GMCKENNA",
+    "yes_sub_title": "Gavin McKenna",
+    "status": "active",
+    "yes_bid_dollars": "0.0700",
+    "yes_ask_dollars": "0.1100",
+    "last_price_dollars": "0.1100",
+    "volume_fp": "2038.84",
+    "open_interest_fp": "1472.09"
+   },
+   {
+    "ticker": "KXNHLCALDER-27-CHUTSON",
+    "yes_sub_title": "Cole Hutson",
+    "status": "active",
+    "yes_bid_dollars": "0.1600",
+    "yes_ask_dollars": "0.1800",
+    "last_price_dollars": "0.2000",
+    "volume_fp": "3670.27",
+    "open_interest_fp": "2596.81"
+   }
+  ]
+ },
+ "KXCONNSMYTHE": {
+  "events": [
+   "KXCONNSMYTHE-26",
+   "KXCONNSMYTHE-25"
+  ],
+  "n_events": 2,
+  "n_markets": 0,
+  "n_live": 0,
+  "n_two_sided": 0,
+  "median_spread_cents": null,
+  "spread_minmax": null,
+  "volume_contracts": 0.0,
+  "open_interest_contracts": 0.0,
+  "sample": []
+ },
+ "KXHEISMAN": {
+  "events": [
+   "KXHEISMAN-27"
+  ],
+  "n_events": 1,
+  "n_markets": 52,
+  "n_live": 52,
+  "n_two_sided": 6,
+  "median_spread_cents": 1.0,
+  "spread_minmax": [
+   1.0,
+   2.0
+  ],
+  "volume_contracts": 46721735.980000004,
+  "open_interest_contracts": 33856569.18,
+  "sample": [
+   {
+    "ticker": "KXHEISMAN-27-JSMIT",
+    "yes_sub_title": "Jeremiah Smith",
+    "status": "active",
+    "yes_bid_dollars": "0.6200",
+    "yes_ask_dollars": "0.6300",
+    "last_price_dollars": "0.6200",
+    "volume_fp": "3307163.81",
+    "open_interest_fp": "1743718.13"
+   },
+   {
+    "ticker": "KXHEISMAN-27-JSAYI",
+    "yes_sub_title": "Julian Sayin",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0100",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "1154854.17",
+    "open_interest_fp": "894822.79"
+   },
+   {
+    "ticker": "KXHEISMAN-27-GSTOC",
+    "yes_sub_title": "Gunner Stockton",
+    "status": "active",
+    "yes_bid_dollars": "0.0200",
+    "yes_ask_dollars": "0.0300",
+    "last_price_dollars": "0.0300",
+    "volume_fp": "1569964.49",
+    "open_interest_fp": "1096110.31"
+   },
+   {
+    "ticker": "KXHEISMAN-27-MTONE",
+    "yes_sub_title": "Malachi Toney",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0100",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "3278989.97",
+    "open_interest_fp": "1893156.40"
+   }
+  ]
+ },
+ "KXNCAAFPLAYOFF": {
+  "events": [
+   "KXNCAAFPLAYOFF-26"
+  ],
+  "n_events": 1,
+  "n_markets": 61,
+  "n_live": 61,
+  "n_two_sided": 24,
+  "median_spread_cents": 1.0,
+  "spread_minmax": [
+   1.0,
+   3.0
+  ],
+  "volume_contracts": 4900542.690000001,
+  "open_interest_contracts": 2905066.4499999997,
+  "sample": [
+   {
+    "ticker": "KXNCAAFPLAYOFF-26-OSU",
+    "yes_sub_title": "Ohio St.",
+    "status": "active",
+    "yes_bid_dollars": "0.2400",
+    "yes_ask_dollars": "0.2500",
+    "last_price_dollars": "0.2500",
+    "volume_fp": "231793.92",
+    "open_interest_fp": "119715.25"
+   },
+   {
+    "ticker": "KXNCAAFPLAYOFF-26-TEX",
+    "yes_sub_title": "Texas",
+    "status": "active",
+    "yes_bid_dollars": "0.9500",
+    "yes_ask_dollars": "0.9600",
+    "last_price_dollars": "0.9500",
+    "volume_fp": "206270.43",
+    "open_interest_fp": "111007.66"
+   },
+   {
+    "ticker": "KXNCAAFPLAYOFF-26-ND",
+    "yes_sub_title": "Notre Dame",
+    "status": "active",
+    "yes_bid_dollars": "0.9500",
+    "yes_ask_dollars": "0.9600",
+    "last_price_dollars": "0.9600",
+    "volume_fp": "172916.73",
+    "open_interest_fp": "101781.91"
+   },
+   {
+    "ticker": "KXNCAAFPLAYOFF-26-IND",
+    "yes_sub_title": "Indiana",
+    "status": "active",
+    "yes_bid_dollars": "0.8800",
+    "yes_ask_dollars": "0.8900",
+    "last_price_dollars": "0.8800",
+    "volume_fp": "70801.22",
+    "open_interest_fp": "35383.56"
+   }
+  ]
+ },
+ "KXNCAAFWINS": {
+  "events": [
+   "KXNCAAFWINS-26ALA",
+   "KXNCAAFWINS-26ARIZ",
+   "KXNCAAFWINS-26ARK",
+   "KXNCAAFWINS-26ASU",
+   "KXNCAAFWINS-26AUB",
+   "KXNCAAFWINS-26BAY",
+   "KXNCAAFWINS-26BC",
+   "KXNCAAFWINS-26BSU",
+   "KXNCAAFWINS-26BYU",
+   "KXNCAAFWINS-26CAL",
+   "KXNCAAFWINS-26CIN",
+   "KXNCAAFWINS-26CLEM",
+   "KXNCAAFWINS-26COLO",
+   "KXNCAAFWINS-26CONN",
+   "KXNCAAFWINS-26DUKE",
+   "KXNCAAFWINS-26FLA",
+   "KXNCAAFWINS-26FSU",
+   "KXNCAAFWINS-26GT",
+   "KXNCAAFWINS-26HOU",
+   "KXNCAAFWINS-26ILL",
+   "KXNCAAFWINS-26IND",
+   "KXNCAAFWINS-26IOWA",
+   "KXNCAAFWINS-26KSU",
+   "KXNCAAFWINS-26KU",
+   "KXNCAAFWINS-26LOU",
+   "KXNCAAFWINS-26LSU",
+   "KXNCAAFWINS-26MASS",
+   "KXNCAAFWINS-26MD",
+   "KXNCAAFWINS-26MIA",
+   "KXNCAAFWINS-26MICH",
+   "KXNCAAFWINS-26MINN",
+   "KXNCAAFWINS-26MISS",
+   "KXNCAAFWINS-26MIZZ",
+   "KXNCAAFWINS-26MSST",
+   "KXNCAAFWINS-26MSU",
+   "KXNCAAFWINS-26NAVY",
+   "KXNCAAFWINS-26NCST",
+   "KXNCAAFWINS-26ND",
+   "KXNCAAFWINS-26NEB",
+   "KXNCAAFWINS-26NW",
+   "KXNCAAFWINS-26OKLA",
+   "KXNCAAFWINS-26OKST",
+   "KXNCAAFWINS-26ORE",
+   "KXNCAAFWINS-26OSU",
+   "KXNCAAFWINS-26PITT",
+   "KXNCAAFWINS-26PSU",
+   "KXNCAAFWINS-26PUR",
+   "KXNCAAFWINS-26RUTG",
+   "KXNCAAFWINS-26SCAR",
+   "KXNCAAFWINS-26SMU",
+   "KXNCAAFWINS-26STAN",
+   "KXNCAAFWINS-26SYR",
+   "KXNCAAFWINS-26TCU",
+   "KXNCAAFWINS-26TENN",
+   "KXNCAAFWINS-26TEX",
+   "KXNCAAFWINS-26TTU",
+   "KXNCAAFWINS-26TULN",
+   "KXNCAAFWINS-26TXAM",
+   "KXNCAAFWINS-26UCF",
+   "KXNCAAFWINS-26UCLA",
+   "KXNCAAFWINS-26UGA",
+   "KXNCAAFWINS-26UK",
+   "KXNCAAFWINS-26UNC",
+   "KXNCAAFWINS-26UNLV",
+   "KXNCAAFWINS-26USC",
+   "KXNCAAFWINS-26UTAH",
+   "KXNCAAFWINS-26UVA",
+   "KXNCAAFWINS-26VAN",
+   "KXNCAAFWINS-26VT",
+   "KXNCAAFWINS-26WAKE",
+   "KXNCAAFWINS-26WASH",
+   "KXNCAAFWINS-26WIS",
+   "KXNCAAFWINS-26WVU"
+  ],
+  "n_events": 73,
+  "n_markets": 621,
+  "n_live": 148,
+  "n_two_sided": 142,
+  "median_spread_cents": 5.0,
+  "spread_minmax": [
+   1.0,
+   18.0
+  ],
+  "volume_contracts": 2414062.1800000006,
+  "open_interest_contracts": 1312888.2699999998,
+  "sample": [
+   {
+    "ticker": "KXNCAAFWINS-26ALA-9",
+    "yes_sub_title": "9+ wins",
+    "status": "active",
+    "yes_bid_dollars": "0.9400",
+    "yes_ask_dollars": "1.0000",
+    "last_price_dollars": "0.9400",
+    "volume_fp": "69084.78",
+    "open_interest_fp": "40751.41"
+   },
+   {
+    "ticker": "KXNCAAFWINS-26ALA-10",
+    "yes_sub_title": "10+ wins",
+    "status": "active",
+    "yes_bid_dollars": "0.8700",
+    "yes_ask_dollars": "0.8800",
+    "last_price_dollars": "0.8800",
+    "volume_fp": "33924.61",
+    "open_interest_fp": "16427.35"
+   },
+   {
+    "ticker": "KXNCAAFWINS-26ARIZ-8",
+    "yes_sub_title": "8+ wins",
+    "status": "active",
+    "yes_bid_dollars": "0.9400",
+    "yes_ask_dollars": "0.9500",
+    "last_price_dollars": "0.9300",
+    "volume_fp": "10789.26",
+    "open_interest_fp": "8323.85"
+   },
+   {
+    "ticker": "KXNCAAFWINS-26ARIZ-9",
+    "yes_sub_title": "9+ wins",
+    "status": "active",
+    "yes_bid_dollars": "0.5300",
+    "yes_ask_dollars": "0.5800",
+    "last_price_dollars": "0.5200",
+    "volume_fp": "3069.75",
+    "open_interest_fp": "1517.38"
+   }
+  ]
+ },
+ "KXNCAAFTOPSEED": {
+  "events": [
+   "KXNCAAFTOPSEED-27T4"
+  ],
+  "n_events": 1,
+  "n_markets": 52,
+  "n_live": 52,
+  "n_two_sided": 46,
+  "median_spread_cents": 1.0,
+  "spread_minmax": [
+   1.0,
+   4.0
+  ],
+  "volume_contracts": 133588.92,
+  "open_interest_contracts": 96087.66,
+  "sample": [
+   {
+    "ticker": "KXNCAAFTOPSEED-27T4-OSU",
+    "yes_sub_title": "Ohio St.",
+    "status": "active",
+    "yes_bid_dollars": "0.0100",
+    "yes_ask_dollars": "0.0200",
+    "last_price_dollars": "0.0100",
+    "volume_fp": "3991.75",
+    "open_interest_fp": "1793.06"
+   },
+   {
+    "ticker": "KXNCAAFTOPSEED-27T4-TEX",
+    "yes_sub_title": "Texas",
+    "status": "active",
+    "yes_bid_dollars": "0.3100",
+    "yes_ask_dollars": "0.3200",
+    "last_price_dollars": "0.3100",
+    "volume_fp": "9427.42",
+    "open_interest_fp": "8362.71"
+   },
+   {
+    "ticker": "KXNCAAFTOPSEED-27T4-ND",
+    "yes_sub_title": "Notre Dame",
+    "status": "active",
+    "yes_bid_dollars": "0.3800",
+    "yes_ask_dollars": "0.3900",
+    "last_price_dollars": "0.4000",
+    "volume_fp": "23763.77",
+    "open_interest_fp": "15222.69"
+   },
+   {
+    "ticker": "KXNCAAFTOPSEED-27T4-IND",
+    "yes_sub_title": "Indiana",
+    "status": "active",
+    "yes_bid_dollars": "0.4200",
+    "yes_ask_dollars": "0.4300",
+    "last_price_dollars": "0.4000",
+    "volume_fp": "8147.66",
+    "open_interest_fp": "6718.97"
+   }
+  ]
+ },
+ "KXMARMAD": {
+  "events": [
+   "KXMARMAD-27"
+  ],
+  "n_events": 1,
+  "n_markets": 74,
+  "n_live": 74,
+  "n_two_sided": 44,
+  "median_spread_cents": 0.1,
+  "spread_minmax": [
+   0.1,
+   1.0
+  ],
+  "volume_contracts": 25885237.299999997,
+  "open_interest_contracts": 21945313.15999999,
+  "sample": [
+   {
+    "ticker": "KXMARMAD-27-BUT",
+    "yes_sub_title": "Butler",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0010",
+    "last_price_dollars": "0.0010",
+    "volume_fp": "25130.90",
+    "open_interest_fp": "25130.90"
+   },
+   {
+    "ticker": "KXMARMAD-27-CREI",
+    "yes_sub_title": "Creighton",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0010",
+    "last_price_dollars": "0.0010",
+    "volume_fp": "152236.74",
+    "open_interest_fp": "148553.21"
+   },
+   {
+    "ticker": "KXMARMAD-27-GTWN",
+    "yes_sub_title": "Georgetown",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0020",
+    "last_price_dollars": "0.0020",
+    "volume_fp": "416163.22",
+    "open_interest_fp": "289758.04"
+   },
+   {
+    "ticker": "KXMARMAD-27-MARQ",
+    "yes_sub_title": "Marquette",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0010",
+    "last_price_dollars": "0.0010",
+    "volume_fp": "320432.31",
+    "open_interest_fp": "272753.68"
+   }
+  ]
+ },
+ "KXMARMADROUND": {
+  "events": [
+   "KXMARMADROUND-27R76",
+   "KXMARMADROUND-27R64",
+   "KXMARMADROUND-27F4",
+   "KXMARMADROUND-27R16",
+   "KXMARMADROUND-27R32",
+   "KXMARMADROUND-27R8",
+   "KXMARMADROUND-27T2"
+  ],
+  "n_events": 7,
+  "n_markets": 811,
+  "n_live": 811,
+  "n_two_sided": 388,
+  "median_spread_cents": 47.5,
+  "spread_minmax": [
+   3.0,
+   99.0
+  ],
+  "volume_contracts": 410136.4300000002,
+  "open_interest_contracts": 385192.9400000002,
+  "sample": [
+   {
+    "ticker": "KXMARMADROUND-27R76-MICH",
+    "yes_sub_title": "Michigan",
+    "status": "active",
+    "yes_bid_dollars": "0.8900",
+    "yes_ask_dollars": "0.9400",
+    "last_price_dollars": "0.9200",
+    "volume_fp": "15.00",
+    "open_interest_fp": "15.00"
+   },
+   {
+    "ticker": "KXMARMADROUND-27R76-DUKE",
+    "yes_sub_title": "Duke",
+    "status": "active",
+    "yes_bid_dollars": "0.9000",
+    "yes_ask_dollars": "1.0000",
+    "last_price_dollars": "0.0000",
+    "volume_fp": "0.00",
+    "open_interest_fp": "0.00"
+   },
+   {
+    "ticker": "KXMARMADROUND-27R76-ARIZ",
+    "yes_sub_title": "Arizona",
+    "status": "active",
+    "yes_bid_dollars": "0.0500",
+    "yes_ask_dollars": "0.9800",
+    "last_price_dollars": "0.0000",
+    "volume_fp": "0.00",
+    "open_interest_fp": "0.00"
+   },
+   {
+    "ticker": "KXMARMADROUND-27R76-FLA",
+    "yes_sub_title": "Florida",
+    "status": "active",
+    "yes_bid_dollars": "0.9000",
+    "yes_ask_dollars": "1.0000",
+    "last_price_dollars": "0.0000",
+    "volume_fp": "0.00",
+    "open_interest_fp": "0.00"
+   }
+  ]
+ },
+ "KXBIG10REG": {
+  "events": [
+   "KXBIG10REG-26"
+  ],
+  "n_events": 1,
+  "n_markets": 0,
+  "n_live": 0,
+  "n_two_sided": 0,
+  "median_spread_cents": null,
+  "spread_minmax": null,
+  "volume_contracts": 0.0,
+  "open_interest_contracts": 0.0,
+  "sample": []
+ },
+ "KXNCAAMBNAISMITH": {
+  "events": [
+   "KXNCAAMBNAISMITH-26"
+  ],
+  "n_events": 1,
+  "n_markets": 0,
+  "n_live": 0,
+  "n_two_sided": 0,
+  "median_spread_cents": null,
+  "spread_minmax": null,
+  "volume_contracts": 0.0,
+  "open_interest_contracts": 0.0,
+  "sample": []
+ },
+ "KXNCAAMBWINS": {
+  "events": [
+   "KXNCAAMBWINS-26BYU",
+   "KXNCAAMBWINS-26IND",
+   "KXNCAAMBWINS-26TTU",
+   "KXNCAAMBWINS-26BAY",
+   "KXNCAAMBWINS-26ISU",
+   "KXNCAAMBWINS-26MIA",
+   "KXNCAAMBWINS-26NCST",
+   "KXNCAAMBWINS-26UCLA",
+   "KXNCAAMBWINS-26USC",
+   "KXNCAAMBWINS-26VAN",
+   "KXNCAAMBWINS-26NEB",
+   "KXNCAAMBWINS-26OSU",
+   "KXNCAAMBWINS-26ALA",
+   "KXNCAAMBWINS-26ARIZ",
+   "KXNCAAMBWINS-26ARK",
+   "KXNCAAMBWINS-26CONN",
+   "KXNCAAMBWINS-26DUKE",
+   "KXNCAAMBWINS-26FLA",
+   "KXNCAAMBWINS-26GONZ",
+   "KXNCAAMBWINS-26HOU",
+   "KXNCAAMBWINS-26ILL",
+   "KXNCAAMBWINS-26KU",
+   "KXNCAAMBWINS-26LOU",
+   "KXNCAAMBWINS-26MICH",
+   "KXNCAAMBWINS-26MSU",
+   "KXNCAAMBWINS-26PUR",
+   "KXNCAAMBWINS-26SJU",
+   "KXNCAAMBWINS-26TENN",
+   "KXNCAAMBWINS-26TEX",
+   "KXNCAAMBWINS-26UK",
+   "KXNCAAMBWINS-26UNC",
+   "KXNCAAMBWINS-26UVA"
+  ],
+  "n_events": 32,
+  "n_markets": 172,
+  "n_live": 172,
+  "n_two_sided": 150,
+  "median_spread_cents": 8.0,
+  "spread_minmax": [
+   1.0,
+   99.0
+  ],
+  "volume_contracts": 28272.789999999994,
+  "open_interest_contracts": 23460.559999999994,
+  "sample": [
+   {
+    "ticker": "KXNCAAMBWINS-26BYU-15",
+    "yes_sub_title": "15+ wins",
+    "status": "active",
+    "yes_bid_dollars": "0.0100",
+    "yes_ask_dollars": "1.0000",
+    "last_price_dollars": "0.0000",
+    "volume_fp": "0.00",
+    "open_interest_fp": "0.00"
+   },
+   {
+    "ticker": "KXNCAAMBWINS-26BYU-18",
+    "yes_sub_title": "18+ wins",
+    "status": "active",
+    "yes_bid_dollars": "0.0100",
+    "yes_ask_dollars": "0.9700",
+    "last_price_dollars": "0.0000",
+    "volume_fp": "0.00",
+    "open_interest_fp": "0.00"
+   },
+   {
+    "ticker": "KXNCAAMBWINS-26BYU-21",
+    "yes_sub_title": "21+ wins",
+    "status": "active",
+    "yes_bid_dollars": "0.2100",
+    "yes_ask_dollars": "0.7600",
+    "last_price_dollars": "0.6400",
+    "volume_fp": "213.08",
+    "open_interest_fp": "213.08"
+   },
+   {
+    "ticker": "KXNCAAMBWINS-26BYU-24",
+    "yes_sub_title": "24+ wins",
+    "status": "active",
+    "yes_bid_dollars": "0.0100",
+    "yes_ask_dollars": "0.9400",
+    "last_price_dollars": "0.2800",
+    "volume_fp": "70.00",
+    "open_interest_fp": "70.00"
+   }
+  ]
+ },
+ "KXWNBA": {
+  "events": [
+   "KXWNBA-27"
+  ],
+  "n_events": 1,
+  "n_markets": 15,
+  "n_live": 15,
+  "n_two_sided": 8,
+  "median_spread_cents": 6.0,
+  "spread_minmax": [
+   2.0,
+   13.0
+  ],
+  "volume_contracts": 2577.9900000000002,
+  "open_interest_contracts": 2265.0299999999997,
+  "sample": [
+   {
+    "ticker": "KXWNBA-27-ATL",
+    "yes_sub_title": "Atlanta",
+    "status": "active",
+    "yes_bid_dollars": "0.1200",
+    "yes_ask_dollars": "0.1600",
+    "last_price_dollars": "0.1600",
+    "volume_fp": "53.18",
+    "open_interest_fp": "53.18"
+   },
+   {
+    "ticker": "KXWNBA-27-CHI",
+    "yes_sub_title": "Chicago",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0200",
+    "last_price_dollars": "0.0000",
+    "volume_fp": "0.00",
+    "open_interest_fp": "0.00"
+   },
+   {
+    "ticker": "KXWNBA-27-HOU",
+    "yes_sub_title": "Houston",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0200",
+    "last_price_dollars": "0.0000",
+    "volume_fp": "0.00",
+    "open_interest_fp": "0.00"
+   },
+   {
+    "ticker": "KXWNBA-27-IND",
+    "yes_sub_title": "Indiana",
+    "status": "active",
+    "yes_bid_dollars": "0.0500",
+    "yes_ask_dollars": "0.1100",
+    "last_price_dollars": "0.1100",
+    "volume_fp": "20.61",
+    "open_interest_fp": "15.61"
+   }
+  ]
+ },
+ "KXWNBAEAST": {
+  "events": [],
+  "n_events": 0,
+  "n_markets": 0,
+  "n_live": 0,
+  "n_two_sided": 0,
+  "median_spread_cents": null,
+  "spread_minmax": null,
+  "volume_contracts": 0.0,
+  "open_interest_contracts": 0.0,
+  "sample": []
+ },
+ "KXWNBAWEST": {
+  "events": [],
+  "n_events": 0,
+  "n_markets": 0,
+  "n_live": 0,
+  "n_two_sided": 0,
+  "median_spread_cents": null,
+  "spread_minmax": null,
+  "volume_contracts": 0.0,
+  "open_interest_contracts": 0.0,
+  "sample": []
+ },
+ "KXWNBAWINS": {
+  "events": [
+   "KXWNBAWINS-26WSH",
+   "KXWNBAWINS-26TOR",
+   "KXWNBAWINS-26SEA",
+   "KXWNBAWINS-26PHX",
+   "KXWNBAWINS-26PDX",
+   "KXWNBAWINS-26NY",
+   "KXWNBAWINS-26MIN",
+   "KXWNBAWINS-26LV",
+   "KXWNBAWINS-26LA",
+   "KXWNBAWINS-26IND",
+   "KXWNBAWINS-26GS",
+   "KXWNBAWINS-26DAL",
+   "KXWNBAWINS-26CONN",
+   "KXWNBAWINS-26CHI",
+   "KXWNBAWINS-26ATL"
+  ],
+  "n_events": 15,
+  "n_markets": 12,
+  "n_live": 0,
+  "n_two_sided": 0,
+  "median_spread_cents": null,
+  "spread_minmax": null,
+  "volume_contracts": 0.0,
+  "open_interest_contracts": 0.0,
+  "sample": []
+ },
+ "KXWNBAPLAYOFF": {
+  "events": [
+   "KXWNBAPLAYOFF-27"
+  ],
+  "n_events": 1,
+  "n_markets": 15,
+  "n_live": 15,
+  "n_two_sided": 3,
+  "median_spread_cents": 93.0,
+  "spread_minmax": [
+   90.0,
+   93.0
+  ],
+  "volume_contracts": 11.05,
+  "open_interest_contracts": 11.05,
+  "sample": [
+   {
+    "ticker": "KXWNBAPLAYOFF-27-ATL",
+    "yes_sub_title": "Atlanta",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.9500",
+    "last_price_dollars": "0.0000",
+    "volume_fp": "0.00",
+    "open_interest_fp": "0.00"
+   },
+   {
+    "ticker": "KXWNBAPLAYOFF-27-CHI",
+    "yes_sub_title": "Chicago",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.9500",
+    "last_price_dollars": "0.0000",
+    "volume_fp": "0.00",
+    "open_interest_fp": "0.00"
+   },
+   {
+    "ticker": "KXWNBAPLAYOFF-27-HOU",
+    "yes_sub_title": "Houston",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.9500",
+    "last_price_dollars": "0.0000",
+    "volume_fp": "0.00",
+    "open_interest_fp": "0.00"
+   },
+   {
+    "ticker": "KXWNBAPLAYOFF-27-IND",
+    "yes_sub_title": "Indiana",
+    "status": "active",
+    "yes_bid_dollars": "0.0400",
+    "yes_ask_dollars": "0.9400",
+    "last_price_dollars": "0.9400",
+    "volume_fp": "11.05",
+    "open_interest_fp": "11.05"
+   }
+  ]
+ },
+ "KXWNBAMVP": {
+  "events": [
+   "KXWNBAMVP-27"
+  ],
+  "n_events": 1,
+  "n_markets": 83,
+  "n_live": 83,
+  "n_two_sided": 4,
+  "median_spread_cents": 6.5,
+  "spread_minmax": [
+   1.0,
+   22.0
+  ],
+  "volume_contracts": 889.4500000000002,
+  "open_interest_contracts": 748.6200000000001,
+  "sample": [
+   {
+    "ticker": "KXWNBAMVP-27-AWILSON22",
+    "yes_sub_title": "A'ja Wilson",
+    "status": "active",
+    "yes_bid_dollars": "0.2900",
+    "yes_ask_dollars": "0.5100",
+    "last_price_dollars": "0.5200",
+    "volume_fp": "704.60",
+    "open_interest_fp": "563.77"
+   },
+   {
+    "ticker": "KXWNBAMVP-27-CCLARK22",
+    "yes_sub_title": "Caitlin Clark",
+    "status": "active",
+    "yes_bid_dollars": "0.1700",
+    "yes_ask_dollars": "0.2400",
+    "last_price_dollars": "0.2400",
+    "volume_fp": "118.70",
+    "open_interest_fp": "118.70"
+   },
+   {
+    "ticker": "KXWNBAMVP-27-NCOLLIER24",
+    "yes_sub_title": "Napheesa Collier",
+    "status": "active",
+    "yes_bid_dollars": "0.0400",
+    "yes_ask_dollars": "0.1000",
+    "last_price_dollars": "0.1600",
+    "volume_fp": "40.75",
+    "open_interest_fp": "40.75"
+   },
+   {
+    "ticker": "KXWNBAMVP-27-BSTEWART30",
+    "yes_sub_title": "Breanna Stewart",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0300",
+    "last_price_dollars": "0.0200",
+    "volume_fp": "1.00",
+    "open_interest_fp": "1.00"
+   }
+  ]
+ },
+ "KXWNBADPOY": {
+  "events": [
+   "KXWNBADPOY-27"
+  ],
+  "n_events": 1,
+  "n_markets": 85,
+  "n_live": 85,
+  "n_two_sided": 2,
+  "median_spread_cents": 17.5,
+  "spread_minmax": [
+   8.0,
+   27.0
+  ],
+  "volume_contracts": 254.26999999999998,
+  "open_interest_contracts": 254.26999999999998,
+  "sample": [
+   {
+    "ticker": "KXWNBADPOY-27-AREESE5",
+    "yes_sub_title": "Angel Reese",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0900",
+    "last_price_dollars": "0.0800",
+    "volume_fp": "7.00",
+    "open_interest_fp": "7.00"
+   },
+   {
+    "ticker": "KXWNBADPOY-27-AWILSON22",
+    "yes_sub_title": "A'ja Wilson",
+    "status": "active",
+    "yes_bid_dollars": "0.1800",
+    "yes_ask_dollars": "0.4500",
+    "last_price_dollars": "0.4200",
+    "volume_fp": "217.00",
+    "open_interest_fp": "217.00"
+   },
+   {
+    "ticker": "KXWNBADPOY-27-NCOLLIER24",
+    "yes_sub_title": "Napheesa Collier",
+    "status": "active",
+    "yes_bid_dollars": "0.0000",
+    "yes_ask_dollars": "0.0200",
+    "last_price_dollars": "0.0000",
+    "volume_fp": "0.00",
+    "open_interest_fp": "0.00"
+   },
+   {
+    "ticker": "KXWNBADPOY-27-GWILLIAMS1",
+    "yes_sub_title": "Gabby Williams",
+    "status": "active",
+    "yes_bid_dollars": "0.0300",
+    "yes_ask_dollars": "0.1100",
+    "last_price_dollars": "0.1100",
+    "volume_fp": "22.87",
+    "open_interest_fp": "22.87"
+   }
+  ]
+ },
+ "KXWNBAROY": {
+  "events": [
+   "KXWNBAROY-26"
+  ],
+  "n_events": 1,
+  "n_markets": 20,
+  "n_live": 0,
+  "n_two_sided": 0,
+  "median_spread_cents": null,
+  "spread_minmax": null,
+  "volume_contracts": 0.0,
+  "open_interest_contracts": 0.0,
+  "sample": []
+ },
+ "KXWNBAMIMP": {
+  "events": [
+   "KXWNBAMIMP-26"
+  ],
+  "n_events": 1,
+  "n_markets": 24,
+  "n_live": 0,
+  "n_two_sided": 0,
+  "median_spread_cents": null,
+  "spread_minmax": null,
+  "volume_contracts": 0.0,
+  "open_interest_contracts": 0.0,
+  "sample": []
+ },
+ "KXWNBA6POY": {
+  "events": [
+   "KXWNBA6POY-26"
+  ],
+  "n_events": 1,
+  "n_markets": 29,
+  "n_live": 0,
+  "n_two_sided": 0,
+  "median_spread_cents": null,
+  "spread_minmax": null,
+  "volume_contracts": 0.0,
+  "open_interest_contracts": 0.0,
+  "sample": []
+ },
+ "KXLEADERWNBAPTS": {
+  "events": [
+   "KXLEADERWNBAPTS-26"
+  ],
+  "n_events": 1,
+  "n_markets": 30,
+  "n_live": 0,
+  "n_two_sided": 0,
+  "median_spread_cents": null,
+  "spread_minmax": null,
+  "volume_contracts": 0.0,
+  "open_interest_contracts": 0.0,
+  "sample": []
+ }
+}

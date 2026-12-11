@@ -1,0 +1,149 @@
+{
+ "game_lines": {
+  "('NBA', 'moneyline', 'live')": {
+   "n": 2,
+   "both": 2,
+   "med_spread": 0.66,
+   "med_touch": 44.65
+  },
+  "('NBA', 'moneyline', 'not_started')": {
+   "n": 4,
+   "both": 4,
+   "med_spread": 0.99,
+   "med_touch": 121.0
+  },
+  "('NBA', 'spread', 'live')": {
+   "n": 66,
+   "both": 25,
+   "med_spread": 14.07,
+   "med_touch": 100.0
+  },
+  "('NBA', 'spread', 'not_started')": {
+   "n": 132,
+   "both": 115,
+   "med_spread": 3.59,
+   "med_touch": 24.66
+  },
+  "('NBA', 'total', 'live')": {
+   "n": 62,
+   "both": 23,
+   "med_spread": 5.5,
+   "med_touch": 6.0
+  },
+  "('NBA', 'total', 'not_started')": {
+   "n": 132,
+   "both": 132,
+   "med_spread": 3.45,
+   "med_touch": 18.07
+  },
+  "('NCAAB', 'moneyline', 'live')": {
+   "n": 9,
+   "both": 4,
+   "med_spread": 3.27,
+   "med_touch": 71.04
+  },
+  "('NCAAB', 'moneyline', 'not_started')": {
+   "n": 3,
+   "both": 3,
+   "med_spread": 0.92,
+   "med_touch": 42.51
+  },
+  "('NCAAB', 'spread', 'live')": {
+   "n": 280,
+   "both": 110,
+   "med_spread": 36.22,
+   "med_touch": 61.23
+  },
+  "('NCAAB', 'spread', 'not_started')": {
+   "n": 93,
+   "both": 39,
+   "med_spread": 5.18,
+   "med_touch": 36.6
+  },
+  "('NCAAB', 'total', 'live')": {
+   "n": 293,
+   "both": 115,
+   "med_spread": 26.56,
+   "med_touch": 25.0
+  },
+  "('NCAAB', 'total', 'not_started')": {
+   "n": 91,
+   "both": 91,
+   "med_spread": 3.46,
+   "med_touch": 44.33
+  },
+  "('NCAAF', 'moneyline', 'live')": {
+   "n": 1,
+   "both": 0,
+   "med_spread": null,
+   "med_touch": null
+  },
+  "('NCAAF', 'moneyline', 'not_started')": {
+   "n": 8,
+   "both": 8,
+   "med_spread": 0.97,
+   "med_touch": 57.05
+  },
+  "('NCAAF', 'spread', 'live')": {
+   "n": 33,
+   "both": 0,
+   "med_spread": null,
+   "med_touch": null
+  },
+  "('NCAAF', 'spread', 'not_started')": {
+   "n": 264,
+   "both": 262,
+   "med_spread": 3.44,
+   "med_touch": 56.17
+  },
+  "('NCAAF', 'total', 'live')": {
+   "n": 33,
+   "both": 0,
+   "med_spread": null,
+   "med_touch": null
+  },
+  "('NCAAF', 'total', 'not_started')": {
+   "n": 264,
+   "both": 264,
+   "med_spread": 3.48,
+   "med_touch": 21.83
+  },
+  "('NFL', 'moneyline', 'not_started')": {
+   "n": 8,
+   "both": 8,
+   "med_spread": 0.76,
+   "med_touch": 414.14
+  },
+  "('NFL', 'spread', 'not_started')": {
+   "n": 264,
+   "both": 264,
+   "med_spread": 2.25,
+   "med_touch": 355.46
+  },
+  "('NFL', 'total', 'not_started')": {
+   "n": 264,
+   "both": 263,
+   "med_spread": 2.41,
+   "med_touch": 184.75
+  },
+  "('NHL', 'moneyline', 'live')": {
+   "n": 1,
+   "both": 1,
+   "med_spread": 0.96,
+   "med_touch": 14.68
+  },
+  "('NHL', 'spread', 'live')": {
+   "n": 9,
+   "both": 2,
+   "med_spread": 52.64,
+   "med_touch": 24.9
+  },
+  "('NHL', 'total', 'live')": {
+   "n": 18,
+   "both": 3,
+   "med_spread": 16.14,
+   "med_touch": 20.49
+  }
+ },
+ "main_rung_spread_median": 1.37
+}

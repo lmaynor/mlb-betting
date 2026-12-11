@@ -534,85 +534,6 @@ def build_sgp_proxy_candidates(
                         )
                     )
 
-        # ----------------------------------------------------------------------
-        # Archetype 3: NHL 1+ Goal + 1+ Assist
-        #
-        # Not compared to Over 1.5 Points: two goals is 2+ points but is not "1+ goal AND 1+ assist", so the events differ.
-        # ----------------------------------------------------------------------
-        r_goal = stat_map.get(("goals", 0.5))
-        r_ast = stat_map.get(("assists", 0.5))
-        if r_goal and r_ast and sp == "nhl":
-            arch = SGP_ARCHETYPES["nhl_goal_ast_vs_pts"]
-            books_g = {str(b.get("book", "")).lower(): b for b in r_goal.get("books", []) if b.get("over") is not None}
-            books_a = {str(b.get("book", "")).lower(): b for b in r_ast.get("books", []) if b.get("over") is not None}
-            common = set(books_g.keys()).intersection(books_a.keys()).intersection(allowed_books)
-
-            for b_name in sorted(common):
-                f_goal = _fair_excl(r_goal, b_name)
-                f_ast = _fair_excl(r_ast, b_name)
-                if f_goal is None or f_ast is None:
-                    continue
-                p_true = copula_joint([f_goal, f_ast], arch.rho_true)
-                b_g = books_g[b_name]
-                b_a = books_a[b_name]
-                am_g, am_a = int(b_g["over"]), int(b_a["over"])
-                q_g, q_a = american_to_implied_prob(am_g), american_to_implied_prob(am_a)
-                p_naive = q_g * q_a
-
-                pred = predict_book_sgp_odds(b_name, arch.key, [am_g, am_a])
-                ev_pct = (p_true * pred.decimal - 1.0) * 100.0
-                if ev_pct < min_ev_pct:
-                    continue
-
-                legs = [
-                    SgpLegCandidate(
-                        stat="goals",
-                        line=0.5,
-                        side="OVER",
-                        book_american=am_g,
-                        fair_prob=round(f_goal, 4),
-                        label="1+ Goal",
-                        sid=b_g.get("over_sid") or b_g.get("sid"),
-                    ),
-                    SgpLegCandidate(
-                        stat="assists",
-                        line=0.5,
-                        side="OVER",
-                        book_american=am_a,
-                        fair_prob=round(f_ast, 4),
-                        label="1+ Assist",
-                        sid=b_a.get("over_sid") or b_a.get("sid"),
-                    ),
-                ]
-                dlink = build_sgp_deeplink(b_name, game_key, [leg.__dict__ for leg in legs], sport="nhl")
-                raw_candidates.append(
-                    SgpCandidate(
-                        archetype=arch.key,
-                        archetype_label=arch.label,
-                        sport="nhl",
-                        player=player,
-                        player_norm=player_norm,
-                        game_key=game_key,
-                        commence=commence,
-                        away=away,
-                        home=home,
-                        book=b_name,
-                        legs=legs,
-                        naive_product_american=int(implied_to_american(p_naive)),
-                        est_sgp_dec=pred.decimal,
-                        est_sgp_american=pred.american,
-                        fair_joint_prob=round(p_true, 4),
-                        fair_joint_american=int(implied_to_american(p_true)),
-                        rho_true=arch.rho_true,
-                        rho_book=pred.rho_used,
-                        hold_book=pred.hold_used,
-                        ev_pct=round(ev_pct, 2),
-                        team=team,
-                        player_id=p_id,
-                        deeplink=dlink,
-                    )
-                )
-
     # --------------------------------------------------------------------------
     # Multi-Player Teammate Combos (NHL Linemates, NFL QB+WR, NBA Ast+Pts)
     # --------------------------------------------------------------------------
@@ -632,6 +553,9 @@ def build_sgp_proxy_candidates(
 
         # ----------------------------------------------------------------------
         # Teammate 1: NHL Linemates 1+ Point Stack
+        #
+        # Pairs are restricted to skaters sharing a line_id annotated from
+        # nhl.data.lines (real shared-5v5 lines); skaters without a line_id never pair.
         # ----------------------------------------------------------------------
         if sp == "nhl":
             arch = SGP_ARCHETYPES["nhl_linemate_pts_stack"]
@@ -639,91 +563,99 @@ def build_sgp_proxy_candidates(
             for pn, pl_rows in team_players.items():
                 pts_row = next((r for r in pl_rows if str(r.get("stat")).lower() == "points" and float(r.get("line", 0.0)) == 0.5), None)
                 if pts_row:
+                    line_id = pts_row.get("line_id")
+                    if not line_id:
+                        continue
                     f_pts = _fair_prob_of_row(pts_row)
                     if f_pts is not None and 0.04 <= f_pts <= 0.88 and (_n_books_backing(pts_row) >= 2 or pts_row.get("curve_fair_over") is not None):
                         skaters.append({
                             "player": pts_row.get("player", pn),
                             "player_norm": pn,
                             "fair_prob": f_pts,
+                            "line_id": line_id,
                             "row": pts_row,
                         })
-            skaters.sort(key=lambda s: s["fair_prob"], reverse=True)
-            top_skaters = skaters[:3]
 
-            for i in range(len(top_skaters)):
-                for j in range(i + 1, len(top_skaters)):
-                    s1 = top_skaters[i]
-                    s2 = top_skaters[j]
-                    b1_map = {str(b.get("book", "")).lower(): b for b in s1["row"].get("books", []) if b.get("over") is not None}
-                    b2_map = {str(b.get("book", "")).lower(): b for b in s2["row"].get("books", []) if b.get("over") is not None}
-                    common = set(b1_map.keys()).intersection(b2_map.keys()).intersection(allowed_books)
+            by_line: Dict[str, List[Dict[str, Any]]] = {}
+            for s in skaters:
+                by_line.setdefault(s["line_id"], []).append(s)
 
-                    for b_name in sorted(common):
-                        b1 = b1_map[b_name]
-                        b2 = b2_map[b_name]
-                        am1, am2 = int(b1["over"]), int(b2["over"])
-                        q1, q2 = american_to_implied_prob(am1), american_to_implied_prob(am2)
-                        p_naive = q1 * q2
+            for lid in sorted(by_line.keys()):
+                group = by_line[lid]
+                for i in range(len(group)):
+                    for j in range(i + 1, len(group)):
+                        s1 = group[i]
+                        s2 = group[j]
+                        b1_map = {str(b.get("book", "")).lower(): b for b in s1["row"].get("books", []) if b.get("over") is not None}
+                        b2_map = {str(b.get("book", "")).lower(): b for b in s2["row"].get("books", []) if b.get("over") is not None}
+                        common = set(b1_map.keys()).intersection(b2_map.keys()).intersection(allowed_books)
 
-                        fa = _fair_excl(s1["row"], b_name)
-                        fb = _fair_excl(s2["row"], b_name)
-                        if fa is None or fb is None:
-                            continue
-                        p_true = copula_joint([fa, fb], arch.rho_true)
-                        pred = predict_book_sgp_odds(b_name, arch.key, [am1, am2])
-                        ev_pct = (p_true * pred.decimal - 1.0) * 100.0
-                        if ev_pct < min_ev_pct:
-                            continue
+                        for b_name in sorted(common):
+                            b1 = b1_map[b_name]
+                            b2 = b2_map[b_name]
+                            am1, am2 = int(b1["over"]), int(b2["over"])
+                            q1, q2 = american_to_implied_prob(am1), american_to_implied_prob(am2)
+                            p_naive = q1 * q2
 
-                        legs = [
-                            SgpLegCandidate(
-                                stat="points",
-                                line=0.5,
-                                side="OVER",
-                                book_american=am1,
-                                fair_prob=round(fa, 4),
-                                label=f"{s1['player']} 1+ Pt",
-                                sid=b1.get("over_sid") or b1.get("sid"),
-                            ),
-                            SgpLegCandidate(
-                                stat="points",
-                                line=0.5,
-                                side="OVER",
-                                book_american=am2,
-                                fair_prob=round(fb, 4),
-                                label=f"{s2['player']} 1+ Pt",
-                                sid=b2.get("over_sid") or b2.get("sid"),
-                            ),
-                        ]
-                        dlink = build_sgp_deeplink(b_name, game_key, [leg.__dict__ for leg in legs], sport="nhl")
-                        pair_player = f"{s1['player']} + {s2['player']} ({team_code})"
-                        pair_norm = f"{s1['player_norm']}+{s2['player_norm']}"
-                        raw_candidates.append(
-                            SgpCandidate(
-                                archetype=arch.key,
-                                archetype_label=arch.label,
-                                sport="nhl",
-                                player=pair_player,
-                                player_norm=pair_norm,
-                                game_key=game_key,
-                                commence=commence,
-                                away=away,
-                                home=home,
-                                book=b_name,
-                                legs=legs,
-                                naive_product_american=int(implied_to_american(p_naive)),
-                                est_sgp_dec=pred.decimal,
-                                est_sgp_american=pred.american,
-                                fair_joint_prob=round(p_true, 4),
-                                fair_joint_american=int(implied_to_american(p_true)),
-                                rho_true=arch.rho_true,
-                                rho_book=pred.rho_used,
-                                hold_book=pred.hold_used,
-                                ev_pct=round(ev_pct, 2),
-                                team=team_code,
-                                deeplink=dlink,
+                            fa = _fair_excl(s1["row"], b_name)
+                            fb = _fair_excl(s2["row"], b_name)
+                            if fa is None or fb is None:
+                                continue
+                            p_true = copula_joint([fa, fb], arch.rho_true)
+                            pred = predict_book_sgp_odds(b_name, arch.key, [am1, am2])
+                            ev_pct = (p_true * pred.decimal - 1.0) * 100.0
+                            if ev_pct < min_ev_pct:
+                                continue
+
+                            legs = [
+                                SgpLegCandidate(
+                                    stat="points",
+                                    line=0.5,
+                                    side="OVER",
+                                    book_american=am1,
+                                    fair_prob=round(fa, 4),
+                                    label=f"{s1['player']} 1+ Pt",
+                                    sid=b1.get("over_sid") or b1.get("sid"),
+                                ),
+                                SgpLegCandidate(
+                                    stat="points",
+                                    line=0.5,
+                                    side="OVER",
+                                    book_american=am2,
+                                    fair_prob=round(fb, 4),
+                                    label=f"{s2['player']} 1+ Pt",
+                                    sid=b2.get("over_sid") or b2.get("sid"),
+                                ),
+                            ]
+                            dlink = build_sgp_deeplink(b_name, game_key, [leg.__dict__ for leg in legs], sport="nhl")
+                            pair_player = f"{s1['player']} + {s2['player']} ({team_code})"
+                            pair_norm = f"{s1['player_norm']}+{s2['player_norm']}"
+                            raw_candidates.append(
+                                SgpCandidate(
+                                    archetype=arch.key,
+                                    archetype_label=arch.label,
+                                    sport="nhl",
+                                    player=pair_player,
+                                    player_norm=pair_norm,
+                                    game_key=game_key,
+                                    commence=commence,
+                                    away=away,
+                                    home=home,
+                                    book=b_name,
+                                    legs=legs,
+                                    naive_product_american=int(implied_to_american(p_naive)),
+                                    est_sgp_dec=pred.decimal,
+                                    est_sgp_american=pred.american,
+                                    fair_joint_prob=round(p_true, 4),
+                                    fair_joint_american=int(implied_to_american(p_true)),
+                                    rho_true=arch.rho_true,
+                                    rho_book=pred.rho_used,
+                                    hold_book=pred.hold_used,
+                                    ev_pct=round(ev_pct, 2),
+                                    team=team_code,
+                                    deeplink=dlink,
+                                )
                             )
-                        )
 
         # ----------------------------------------------------------------------
         # Teammate 2: NFL QB Pass Yds + WR Rec Yds Stack
@@ -983,3 +915,95 @@ def save_sgp_candidates(
     }
     with open(path, "w", encoding="utf-8") as fh:
         json.dump(payload, fh, indent=2, sort_keys=True)
+
+
+# ------------------------------------------------------------------------------
+# Module 6.2 Function 2: Cross-Game Parlay Amplifier (RES-12b)
+# ------------------------------------------------------------------------------
+
+@dataclass
+class CrossGameParlayAmplifier:
+    legs: List[Any]
+    book: str
+    ev_parlay: float
+    kelly_fraction: float
+
+    def __iter__(self):
+        yield self
+
+    def __getitem__(self, index):
+        if index == 0:
+            return self
+        raise IndexError("CrossGameParlayAmplifier index out of range")
+
+    def __len__(self):
+        return 1
+
+
+def build_cross_game_parlay_amplifiers(
+    ev_signals: Sequence[Any],
+    max_legs: int = 3,
+) -> Optional[CrossGameParlayAmplifier]:
+    """Takes independent single-leg +EV plays (ev >= 4.0%, different games) at the same book,
+    forms the top combination of up to max_legs legs, and computes multiplicative parlay EV
+    and Quarter-Kelly stake sizing.
+    """
+    def _val(s: Any, key: str, default: Any = None) -> Any:
+        if isinstance(s, dict):
+            return s.get(key, default)
+        return getattr(s, key, default)
+
+    qualifying = []
+    for s in ev_signals:
+        ev = float(_val(s, "ev", 0.0))
+        if ev >= 0.04:
+            qualifying.append(s)
+
+    if not qualifying:
+        return None
+
+    by_book: Dict[str, List[Any]] = {}
+    for s in qualifying:
+        b = str(_val(s, "book") or "")
+        by_book.setdefault(b, []).append(s)
+
+    best_amp: Optional[CrossGameParlayAmplifier] = None
+    best_ev = -1.0
+
+    for book, sigs in by_book.items():
+        sigs_by_game: Dict[str, List[Any]] = {}
+        for s in sigs:
+            gid = str(_val(s, "game_id") or "")
+            sigs_by_game.setdefault(gid, []).append(s)
+
+        game_tops = []
+        for gid, g_sigs in sigs_by_game.items():
+            best_in_game = max(g_sigs, key=lambda s: float(_val(s, "ev", 0.0)))
+            game_tops.append(best_in_game)
+
+        game_tops.sort(key=lambda s: float(_val(s, "ev", 0.0)), reverse=True)
+        chosen_legs = game_tops[:max_legs]
+        if len(chosen_legs) < 2:
+            continue
+
+        prod_pd = math.prod(float(_val(s, "p_lambda")) * float(_val(s, "d_book")) for s in chosen_legs)
+        ev_parlay = prod_pd - 1.0
+
+        prod_d = math.prod(float(_val(s, "d_book")) for s in chosen_legs)
+        if prod_d > 1.0 and ev_parlay > 0.0:
+            kelly_fraction = 0.25 * ev_parlay / (prod_d - 1.0)
+        else:
+            kelly_fraction = 0.0
+
+        amp = CrossGameParlayAmplifier(
+            legs=chosen_legs,
+            book=book,
+            ev_parlay=ev_parlay,
+            kelly_fraction=kelly_fraction,
+        )
+
+        if ev_parlay > best_ev:
+            best_ev = ev_parlay
+            best_amp = amp
+
+    return best_amp

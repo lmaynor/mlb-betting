@@ -1,0 +1,411 @@
+{
+ "filled_pre_regime_excluded": 0,
+ "filled_total": 313,
+ "gate_pass_total": 2064,
+ "gate_pass_with_close": 1644,
+ "groups": {
+  "ALL": {
+   "admitted": true,
+   "all_intent_drift_pp": {
+    "ci_hi": -0.005232803833578964,
+    "ci_lo": -0.038147731446226386,
+    "mean": -0.021690267639902675,
+    "n": 1644,
+    "n_days": 4,
+    "se": 0.005171324895254307
+   },
+   "bars": {
+    "bar1_volume_span": {
+     "days_bar": 7,
+     "game_days": 3,
+     "n_bar": 150,
+     "n_filled": 313,
+     "pass": false
+    },
+    "bar2_consensus_confirm": {
+     "ci_lo": 2.62144647640177,
+     "ci_lo_bar_exclusive": 0.5,
+     "mean": 2.744147703180212,
+     "mean_bar": 1.5,
+     "n": 283,
+     "pass": true
+    },
+    "bar3_same_book": {
+     "ci_lo": 0.29724001849867254,
+     "ci_lo_bar_inclusive": 0.0,
+     "mean": 0.8829392156862744,
+     "mean_bar": 0.5,
+     "n": 204,
+     "pass": true
+    },
+    "bar4_all_intent_drift": {
+     "bar": -0.5,
+     "mean": -0.021690267639902675,
+     "n": 1644,
+     "pass": true,
+     "population": 2064
+    },
+    "bar5_filled_drift": {
+     "bar": -1.0,
+     "mean": -0.9980434628975265,
+     "n": 283,
+     "pass": true
+    },
+    "bar6_retention": {
+     "bar": 0.5,
+     "mean_consensus_confirm_gross_pct": 3.1141477031802123,
+     "mean_entry_dislocation_pct": 5.262176678445229,
+     "n": 283,
+     "pass": true,
+     "ratio": 0.5917983932269494
+    }
+   },
+   "consensus_confirm_net": {
+    "ci_hi": 2.866848929958654,
+    "ci_lo": 2.62144647640177,
+    "mean": 2.744147703180212,
+    "n": 283,
+    "n_days": 3,
+    "se": 0.0285175761292701
+   },
+   "criterion7_moved_quote": {
+    "ci_lo": 0.35657085851120973,
+    "mean": 1.5488955223880596,
+    "n": 134,
+    "note": "DIAGNOSTIC ONLY: RUL-20261116 as rendered specifies no pass bar for criterion 7; none is invented here",
+    "pass": null
+   },
+   "fill_selection_diagnostic_pp": -0.9764,
+   "filled_drift_pp": {
+    "ci_hi": -0.5644767989333226,
+    "ci_lo": -1.4316101268617305,
+    "mean": -0.9980434628975265,
+    "n": 283,
+    "n_days": 3,
+    "se": 0.10076729199324683
+   },
+   "move_rate": 0.6568627450980392,
+   "n_days": 3,
+   "n_filled": 313,
+   "reasons": [
+    "bar1 volume/span: 313 fills over 3 game days (bar 150 fills / 7 days)"
+   ],
+   "retention": {
+    "mean_consensus_confirm_gross_pct": 3.1141477031802123,
+    "mean_entry_dislocation_pct": 5.262176678445229,
+    "n": 283,
+    "ratio": 0.5917983932269494
+   },
+   "same_book_net": {
+    "ci_hi": 1.4686384128738763,
+    "ci_lo": 0.29724001849867254,
+    "mean": 0.8829392156862744,
+    "n": 204,
+    "n_days": 3,
+    "se": 0.13612513813581867
+   },
+   "venue_classification": {
+    "active_cutoff": 0.8,
+    "closing_hold": null,
+    "governing": "dual_bar",
+    "hold_bar": 0.045,
+    "move_rate": 0.6568627450980392,
+    "note": "Active-Exchange requires move rate >= 80% AND closing hold <= 4.5%; hold is unmeasured in Phase 0, so the Dual Bar governs (ruling Q2)"
+   },
+   "verdict": "FAIL"
+  },
+  "NBA_REB": {
+   "admitted": true,
+   "all_intent_drift_pp": {
+    "ci_hi": 0.059166787346132545,
+    "ci_lo": -0.04823475141798884,
+    "mean": 0.005466017964071856,
+    "n": 668,
+    "n_days": 3,
+    "se": 0.01248085140842582
+   },
+   "bars": {
+    "bar2_consensus_confirm": {
+     "ci_lo": 1.8310307346517738,
+     "ci_lo_bar_exclusive": 0.0,
+     "mean": 2.8745445544554458,
+     "mean_bar": 1.5,
+     "n": 101,
+     "pass": true
+    },
+    "bar3_same_book": {
+     "ci_lo": 0.3085367708554365,
+     "ci_lo_bar_inclusive": 0.0,
+     "mean": 1.9765635135135136,
+     "mean_bar": 0.5,
+     "n": 74,
+     "pass": true
+    },
+    "bar4_all_intent_drift": {
+     "bar": -0.5,
+     "mean": 0.005466017964071856,
+     "n": 668,
+     "pass": true,
+     "population": 852
+    },
+    "bar5_filled_drift": {
+     "bar": -1.0,
+     "mean": -0.8754544554455446,
+     "n": 101,
+     "pass": true
+    }
+   },
+   "consensus_confirm_net": {
+    "ci_hi": 3.9180583742591177,
+    "ci_lo": 1.8310307346517738,
+    "mean": 2.8745445544554458,
+    "n": 101,
+    "n_days": 3,
+    "se": 0.24252801361090465
+   },
+   "criterion7_moved_quote": {
+    "ci_lo": 1.0786665067254535,
+    "mean": 2.8418509433962265,
+    "n": 53,
+    "note": "DIAGNOSTIC ONLY: RUL-20261116 as rendered specifies no pass bar for criterion 7; none is invented here",
+    "pass": null
+   },
+   "fill_selection_diagnostic_pp": -0.8809,
+   "filled_drift_pp": {
+    "ci_hi": 0.004765230476617588,
+    "ci_lo": -1.7556741413677068,
+    "mean": -0.8754544554455446,
+    "n": 101,
+    "n_days": 3,
+    "se": 0.20457604673417776
+   },
+   "graduation": null,
+   "move_rate": 0.7162162162162162,
+   "n_days": 3,
+   "n_filled": 122,
+   "reasons": [],
+   "retention": {
+    "mean_consensus_confirm_gross_pct": 3.244544554455446,
+    "mean_entry_dislocation_pct": 5.056141584158416,
+    "n": 101,
+    "ratio": 0.6417036588969439
+   },
+   "same_book_net": {
+    "ci_hi": 3.6445902561715906,
+    "ci_lo": 0.3085367708554365,
+    "mean": 1.9765635135135136,
+    "n": 74,
+    "n_days": 3,
+    "se": 0.3876740344683143
+   },
+   "venue_classification": {
+    "active_cutoff": 0.8,
+    "closing_hold": null,
+    "governing": "dual_bar",
+    "hold_bar": 0.045,
+    "move_rate": 0.7162162162162162,
+    "note": "Active-Exchange requires move rate >= 80% AND closing hold <= 4.5%; hold is unmeasured in Phase 0, so the Dual Bar governs (ruling Q2)"
+   },
+   "verdict": "PASS"
+  },
+  "NBA_THREES": {
+   "admitted": true,
+   "all_intent_drift_pp": {
+    "ci_hi": 0.06448122456276262,
+    "ci_lo": -0.11731217694371501,
+    "mean": -0.02641547619047619,
+    "n": 504,
+    "n_days": 3,
+    "se": 0.021125734857651818
+   },
+   "bars": {
+    "bar2_consensus_confirm": {
+     "ci_lo": 1.2938125820016408,
+     "ci_lo_bar_exclusive": 0.0,
+     "mean": 2.9409283582089554,
+     "mean_bar": 1.5,
+     "n": 67,
+     "pass": true
+    },
+    "bar3_same_book": {
+     "ci_lo": -3.0591802395524894,
+     "ci_lo_bar_inclusive": 0.0,
+     "mean": 1.6888454545454545,
+     "mean_bar": 0.5,
+     "n": 44,
+     "pass": false
+    },
+    "bar4_all_intent_drift": {
+     "bar": -0.5,
+     "mean": -0.02641547619047619,
+     "n": 504,
+     "pass": true,
+     "population": 606
+    },
+    "bar5_filled_drift": {
+     "bar": -1.0,
+     "mean": -0.6886522388059702,
+     "n": 67,
+     "pass": true
+    }
+   },
+   "consensus_confirm_net": {
+    "ci_hi": 4.58804413441627,
+    "ci_lo": 1.2938125820016408,
+    "mean": 2.9409283582089554,
+    "n": 67,
+    "n_days": 3,
+    "se": 0.3828140172268159
+   },
+   "criterion7_moved_quote": {
+    "ci_lo": -3.683705992481102,
+    "mean": 2.9582629629629626,
+    "n": 27,
+    "note": "DIAGNOSTIC ONLY: RUL-20261116 as rendered specifies no pass bar for criterion 7; none is invented here",
+    "pass": null
+   },
+   "fill_selection_diagnostic_pp": -0.6622,
+   "filled_drift_pp": {
+    "ci_hi": 0.10385983825686229,
+    "ci_lo": -1.4811643158688026,
+    "mean": -0.6886522388059702,
+    "n": 67,
+    "n_days": 3,
+    "se": 0.18419150390251937
+   },
+   "graduation": null,
+   "move_rate": 0.6136363636363636,
+   "n_days": 3,
+   "n_filled": 68,
+   "reasons": [
+    "bar3 same-book: mean 1.6888454545454545, lo CI -3.0591802395524894 (bar mean >= 0.5%, lo CI >= 0.0%)"
+   ],
+   "retention": {
+    "mean_consensus_confirm_gross_pct": 3.310928358208955,
+    "mean_entry_dislocation_pct": 4.816414925373134,
+    "n": 67,
+    "ratio": 0.6874258986215672
+   },
+   "same_book_net": {
+    "ci_hi": 6.436871148643398,
+    "ci_lo": -3.0591802395524894,
+    "mean": 1.6888454545454545,
+    "n": 44,
+    "n_days": 3,
+    "se": 1.1035112504593003
+   },
+   "venue_classification": {
+    "active_cutoff": 0.8,
+    "closing_hold": null,
+    "governing": "dual_bar",
+    "hold_bar": 0.045,
+    "move_rate": 0.6136363636363636,
+    "note": "Active-Exchange requires move rate >= 80% AND closing hold <= 4.5%; hold is unmeasured in Phase 0, so the Dual Bar governs (ruling Q2)"
+   },
+   "verdict": "FAIL"
+  },
+  "NHL_SOG": {
+   "admitted": true,
+   "all_intent_drift_pp": {
+    "ci_hi": 0.008291472762946478,
+    "ci_lo": -0.11844698123752276,
+    "mean": -0.05507775423728814,
+    "n": 472,
+    "n_days": 4,
+    "se": 0.01991211191686876
+   },
+   "bars": {
+    "bar2_consensus_confirm": {
+     "ci_lo": 1.6754985619976102,
+     "ci_lo_bar_exclusive": 0.0,
+     "mean": 2.514979130434783,
+     "mean_bar": 1.5,
+     "n": 115,
+     "pass": true
+    },
+    "bar3_same_book": {
+     "ci_lo": -0.9536212564289464,
+     "ci_lo_bar_inclusive": 0.0,
+     "mean": -0.4704104651162791,
+     "mean_bar": 0.5,
+     "n": 86,
+     "pass": false
+    },
+    "bar4_all_intent_drift": {
+     "bar": -0.5,
+     "mean": -0.05507775423728814,
+     "n": 472,
+     "pass": true,
+     "population": 606
+    },
+    "bar5_filled_drift": {
+     "bar": -1.0,
+     "mean": -1.2859626086956524,
+     "n": 115,
+     "pass": false
+    }
+   },
+   "consensus_confirm_net": {
+    "ci_hi": 3.3544596988719553,
+    "ci_lo": 1.6754985619976102,
+    "mean": 2.514979130434783,
+    "n": 115,
+    "n_days": 3,
+    "se": 0.19510767453594977
+   },
+   "criterion7_moved_quote": {
+    "ci_lo": -1.0762483140381442,
+    "mean": -0.4248,
+    "n": 54,
+    "note": "DIAGNOSTIC ONLY: RUL-20261116 as rendered specifies no pass bar for criterion 7; none is invented here",
+    "pass": null
+   },
+   "fill_selection_diagnostic_pp": -1.2309,
+   "filled_drift_pp": {
+    "ci_hi": -0.6926319750048998,
+    "ci_lo": -1.8792932423864048,
+    "mean": -1.2859626086956524,
+    "n": 115,
+    "n_days": 3,
+    "se": 0.13789879661640791
+   },
+   "graduation": null,
+   "move_rate": 0.627906976744186,
+   "n_days": 3,
+   "n_filled": 123,
+   "reasons": [
+    "bar3 same-book: mean -0.4704104651162791, lo CI -0.9536212564289464 (bar mean >= 0.5%, lo CI >= 0.0%)",
+    "bar5 filled drift: mean -1.2859626086956524pp (bar >= -1.0pp)"
+   ],
+   "retention": {
+    "mean_consensus_confirm_gross_pct": 2.8849791304347825,
+    "mean_entry_dislocation_pct": 5.702833913043479,
+    "n": 115,
+    "ratio": 0.5058851747087145
+   },
+   "same_book_net": {
+    "ci_hi": 0.012800326196388101,
+    "ci_lo": -0.9536212564289464,
+    "mean": -0.4704104651162791,
+    "n": 86,
+    "n_days": 3,
+    "se": 0.11230531991848774
+   },
+   "venue_classification": {
+    "active_cutoff": 0.8,
+    "closing_hold": null,
+    "governing": "dual_bar",
+    "hold_bar": 0.045,
+    "move_rate": 0.627906976744186,
+    "note": "Active-Exchange requires move rate >= 80% AND closing hold <= 4.5%; hold is unmeasured in Phase 0, so the Dual Bar governs (ruling Q2)"
+   },
+   "verdict": "FAIL"
+  }
+ },
+ "phase1_deferred": {
+  "fill_rate_bar": "non-gating in Phase 0 (no depth banked)",
+  "slippage_bar": "non-gating in Phase 0 (no depth banked)"
+ },
+ "regime_start": "2026-11-13T00:00:00+00:00",
+ "spec": "RUL-20261116-autopilot-clv-drift"
+}

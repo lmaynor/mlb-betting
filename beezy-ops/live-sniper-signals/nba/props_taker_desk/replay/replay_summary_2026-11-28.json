@@ -1,0 +1,33 @@
+{
+  "date": "2026-11-28",
+  "mode": "replay_candlestick",
+  "n_prob_rows": 75,
+  "n_decisions": 601,
+  "n_fires": 13,
+  "n_fires_graded": 11,
+  "n_fires_ungraded_nan_actual": 2,
+  "fire_stake_usd": 249.87,
+  "fire_pnl_usd": -68.04,
+  "reason_counts": {
+    "PASS_PRICE_BAND": 252,
+    "PASS_NO_EDGE": 187,
+    "NEAR_MISS": 45,
+    "PASS_INJURY_FLAG": 44,
+    "FIRE_BLOCKED_EXPOSURE": 39,
+    "REPLAY_NO_CANDLES": 21,
+    "FIRE": 10,
+    "FIRE_CAPPED_EXPOSURE": 3
+  },
+  "unmatched_players": [
+    "OKCMIL:Alex Caruso",
+    "ORLWAS:Jamal Cain",
+    "PHIHOU:LeBron James",
+    "PHIHOU:Dominick Barlow"
+  ],
+  "caveats": [
+    "Hourly candlestick closes, not the live book; depth unknown (sizes are upper bounds).",
+    "One decision per (player, strike, side) at the last pregame candle close.",
+    "Probabilities are the frozen model's next-day panel scores (hindsight-free inputs, post-hoc run).",
+    "Small n: a single slate; fires are single-digit. Evidence, not a verdict."
+  ]
+}

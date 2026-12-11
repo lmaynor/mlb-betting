@@ -1,0 +1,9 @@
+{
+ "matched_pitcher_games": 70652,
+ "outs_exact": 0.913364094434694,
+ "walks_exact": 0.9821802638283418,
+ "hits_exact": 0.9979759950178339,
+ "ks_exact": 0.997395685897073,
+ "all_four_exact": 0.89589820528789,
+ "outs_abs_diff_total": 6636
+}

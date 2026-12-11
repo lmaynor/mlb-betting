@@ -2,7 +2,16 @@
 
 import { LockedNotice } from '@/components/picks/locked-notice'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ResearchTabs } from '@/components/picks/research-tabs'
+import {
+  Button as AriaButton,
+  ListBox as AriaListBox,
+  ListBoxItem as AriaListBoxItem,
+  Popover as AriaPopover,
+  Select as AriaSelect,
+  Tab as AriaTab,
+  TabList as AriaTabList,
+  Tabs as AriaTabs,
+} from 'react-aria-components'
 import type { Bet, CockpitFeed, CockpitRow } from '@/lib/types'
 import type { EdgeAlert, PlayerStatus, SeasonStats } from '@/lib/betting-api'
 import { SYSTEM_COLOR, SYSTEM_PILL, systemLabel, teamAbbrev, teamLogoSrc, bookText } from '@/lib/tokens'
@@ -10,6 +19,8 @@ import { Cockpit, COCKPIT_SPORTS, useCockpitFeed, type CockpitSport } from './co
 import { MobileBottomSheet, useIsMobile } from '@/components/ui/mobile-sheet'
 import { cx } from '@/utils/cx'
 import { HeadshotImg } from '@/components/ui/sport-assets'
+import type { BoardRow } from '@/lib/odds-screen'
+import { LadderSectionForRow } from '@/app/ev/ladder-card'
 
 export interface EdgePick extends Bet {
   headshotUrl: string | null
@@ -37,7 +48,7 @@ export interface EdgePick extends Bet {
 }
 
 // -- sport switcher: ALL SPORTS | MLB | NFL | NHL | NBA (all five drive the prop cockpit; MLB also keeps the model board) --
-const SPORT_TAB_LABEL: Record<CockpitSport, string> = { all: 'ALL SPORTS', mlb: 'MLB', nfl: 'NFL', nhl: 'NHL', nba: 'NBA' }
+const SPORT_TAB_LABEL: Record<CockpitSport, string> = { all: 'All sports', mlb: 'MLB', nfl: 'NFL', nhl: 'NHL', nba: 'NBA' }
 type View = 'cockpit' | 'board'
 
 const PITCHER_SYSTEMS = new Set(['K', 'OUTS', 'PITCHER_ER'])
@@ -199,10 +210,6 @@ function FormSparkline({ rf, color }: { rf: NonNullable<EdgePick['recentForm']>;
   const lineY = hasLine ? ya(rf.line as number) : null
   const overCount = games.filter(succ).length
   const pct = Math.round((overCount / games.length) * 100)
-  const n3 = Math.min(3, games.length)
-  const f3 = games.slice(0, n3).reduce((a, b) => a + b.value, 0) / n3
-  const l3 = games.slice(-n3).reduce((a, b) => a + b.value, 0) / n3
-  const trend = l3 > f3 + 0.3 ? 'trending up' : l3 < f3 - 0.3 ? 'cooling off' : 'holding steady'
   const statL = rf.stat.replace(/_/g, ' ')
   return (
     <div className="edge-ctx edge-ctx-wide">
@@ -210,8 +217,8 @@ function FormSparkline({ rf, color }: { rf: NonNullable<EdgePick['recentForm']>;
       <Take>
         {hasLine
           ? <>Cleared the <b>{rf.line}</b> line in <b>{overCount} of {games.length}</b>{' '}
-              <span className="mono">({pct}%)</span> &mdash; {trend}.</>
-          : <>{rf.stat === 'home_runs' ? 'Homered' : 'Produced'} in <b>{overCount} of {games.length}</b> games &mdash; {trend}.</>}
+              <span className="mono">({pct}%)</span>.</>
+          : <>{rf.stat === 'home_runs' ? 'Homered' : 'Produced'} in <b>{overCount} of {games.length}</b> games.</>}
       </Take>
       <svg className="edge-spark" viewBox={`0 0 ${W} ${H}`} role="img"
         aria-label={`recent ${statL}: over the line in ${overCount} of ${games.length} games`}>
@@ -263,7 +270,7 @@ function SprayChart({ points, color }: { points: NonNullable<EdgePick['spray']>;
   return (
     <div className="edge-ctx edge-ctx-wide">
       <div className="edge-ctx-k">Where the ball goes</div>
-      <Take><b>{hits} hits</b> on {points.length} batted balls &mdash; {dom}.</Take>
+      <Take><b>{hits} hits</b> on {points.length} batted balls: {dom}.</Take>
       <svg className="edge-spray" viewBox={`0 0 ${S} ${S}`} role="img"
         aria-label={`batted-ball spray chart, ${hits} hits of ${points.length}`}>
         {/* outfield arc + foul lines, home plate at bottom-center */}
@@ -312,7 +319,7 @@ function EvLaScatter({ points, color }: { points: NonNullable<EdgePick['evLa']>;
   return (
     <div className="edge-ctx edge-ctx-wide">
       <div className="edge-ctx-k">Quality of contact</div>
-      <Take><b>{verdict}</b> &mdash; averaging <span className="mono">{avg.toFixed(1)} mph</span> off the bat, <b>{hardPct}%</b> hit hard.</Take>
+      <Take><b>{verdict}</b>: averaging <span className="mono">{avg.toFixed(1)} mph</span> off the bat, <b>{hardPct}%</b> hit hard.</Take>
       <svg className="edge-viz" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="exit velocity versus launch angle">
         {/* sweet-spot band + barrel zone */}
         <rect x={xa(8)} y={y0} width={xa(32) - xa(8)} height={y1 - y0} fill="#57f287" opacity="0.06" />
@@ -356,7 +363,7 @@ function VeloBars({ velo }: { velo: NonNullable<EdgePick['velo']> }) {
   return (
     <div className="edge-ctx edge-ctx-wide">
       <div className="edge-ctx-k">Pitch arsenal &amp; velocity</div>
-      <Take>Leads with the <b>{PITCH_NAME[top.pitch] ?? top.pitch}</b> at <span className="mono">{top.mph.toFixed(1)} mph</span> &mdash; {tier}. {velo.length} pitches in the mix.</Take>
+      <Take>Leads with the <b>{PITCH_NAME[top.pitch] ?? top.pitch}</b> at <span className="mono">{top.mph.toFixed(1)} mph</span>, {tier}. {velo.length} pitches in the mix.</Take>
       <div className="edge-velo">
         {sorted.map(v => {
           const share = totN > 0 ? Math.round(v.n / totN * 100) : 0
@@ -390,7 +397,7 @@ function ReleasePoint({ release }: { release: NonNullable<EdgePick['release']> }
   return (
     <div className="edge-ctx">
       <div className="edge-ctx-k">Release point <span className="edge-ctx-dim">(catcher&apos;s view)</span></div>
-      <Take>Lets go at <span className="mono">{mz.toFixed(1)} ft</span> high, from the {side} &mdash; a repeatable slot.</Take>
+      <Take>Lets go at <span className="mono">{mz.toFixed(1)} ft</span> high, from the {side}, a repeatable slot.</Take>
       <svg className="edge-viz-sq" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`release point, ${mz.toFixed(1)} feet`}>
         <line x1={cx} y1={6} x2={cx} y2={H - 14} stroke="#202026" strokeWidth="0.7" strokeDasharray="2 3" />
         {[4, 5, 6, 7].map(z => (
@@ -423,9 +430,9 @@ function ZoneGrid({ zone }: { zone: NonNullable<EdgePick['zone']> }) {
   return (
     <div className="edge-ctx">
       <div className="edge-ctx-k">Pitch location <span className="edge-ctx-dim">(catcher&apos;s view)</span></div>
-      <Take>Lives <b>{spot}</b> &mdash; that&apos;s where most pitches cross the zone.</Take>
+      <Take>Lives <b>{spot}</b>.</Take>
       <div className="edge-zone-wrap">
-        <div className="edge-zone-side"><span>HIGH</span><span>LOW</span></div>
+        <div className="edge-zone-side"><span>High</span><span>Low</span></div>
         <div>
           <div className="edge-zone">
             {cells.map((c, i) => (
@@ -435,7 +442,7 @@ function ZoneGrid({ zone }: { zone: NonNullable<EdgePick['zone']> }) {
               </div>
             ))}
           </div>
-          <div className="edge-zone-x"><span>LEFT</span><span>Right</span></div>
+          <div className="edge-zone-x"><span>Left</span><span>Right</span></div>
         </div>
       </div>
       <div className="edge-zone-scale">
@@ -484,63 +491,43 @@ function TeamSelLogo({ team }: { team: string }) {
 function MatchupSelect({ value, matchups, onChange }: {
   value: string; matchups: MatchupOpt[]; onChange: (v: string) => void
 }) {
-  const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const onDoc = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
-    }
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
-    document.addEventListener('mousedown', onDoc)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onDoc)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open])
   const sel = value !== 'all' ? matchups.find(m => m.key === value) ?? null : null
-  const pick = (v: string) => { onChange(v); setOpen(false) }
   return (
-    <div className="edge-select edge-teamsel" ref={ref}>
+    <AriaSelect
+      aria-label="Matchup filter"
+      selectedKey={value}
+      onSelectionChange={k => onChange(k as string)}
+      className="edge-select edge-teamsel"
+    >
       <span className="edge-select-k">Matchup</span>
-      <button
-        type="button"
-        className="edge-teamsel-btn edge-matchsel-btn"
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-label="Matchup filter"
-        onClick={() => setOpen(o => !o)}
-      >
+      <AriaButton className="edge-teamsel-btn edge-matchsel-btn">
         {sel
           ? <span className="edge-matchsel-val"><TeamSelLogo team={sel.away} />{sel.away}<span className="edge-matchsel-at">@</span><TeamSelLogo team={sel.home} />{sel.home}</span>
           : <span>All games</span>}
         <span className="edge-teamsel-caret" aria-hidden>{'\u25be'}</span>
-      </button>
-      {open && (
-        <div className="edge-teamsel-menu edge-matchsel-menu" role="listbox">
-          <button
-            type="button" role="option" aria-selected={value === 'all'}
+      </AriaButton>
+      <AriaPopover className="edge-teamsel-menu edge-matchsel-menu">
+        <AriaListBox className="edge-matchsel-listbox">
+          <AriaListBoxItem
+            id="all"
+            textValue="All games"
             className={`edge-teamsel-opt${value === 'all' ? ' is-sel' : ''}`}
-            onClick={() => pick('all')}
-          >All games</button>
+          >All games</AriaListBoxItem>
           {matchups.map(m => (
-            <button
+            <AriaListBoxItem
               key={m.key}
-              type="button"
-              role="option"
-              aria-selected={m.key === value}
+              id={m.key}
+              textValue={`${m.away} @ ${m.home}`}
               className={`edge-teamsel-opt edge-matchsel-opt${m.key === value ? ' is-sel' : ''}`}
-              onClick={() => pick(m.key)}
             >
               <TeamSelLogo team={m.away} /><span>{m.away}</span>
               <span className="edge-matchsel-at">@</span>
               <TeamSelLogo team={m.home} /><span>{m.home}</span>
-            </button>
+            </AriaListBoxItem>
           ))}
-        </div>
-      )}
-    </div>
+        </AriaListBox>
+      </AriaPopover>
+    </AriaSelect>
   )
 }
 
@@ -671,7 +658,7 @@ function Detail({ p, bankroll, inSlip, onToggleSlip }: {
             </div>
             <div className="edge-alert-s">
               Priced <b>+{(p.alert.ev * 100).toFixed(1)}%</b> better than the cross-book fair line
-              {p.alert.anchored ? ' (sharp-anchor confirmed)' : ''} &mdash; stale quotes correct fast.
+              {p.alert.anchored ? ' (sharp-anchor confirmed)' : ''} . Stale quotes correct fast.
             </div>
           </div>
         </div>
@@ -786,10 +773,11 @@ function loadSlip(dateKey: string): Slip {
   } catch { return {} }
 }
 
-export function EdgeClient({ picks, updated, dateKey = '', cockpit = null, lockedBoard = 0 }: { picks: EdgePick[]; updated: string; dateKey?: string; cockpit?: CockpitFeed | null; lockedBoard?: number }) {
+export function EdgeClient({ picks, updated, dateKey = '', cockpit = null, lockedBoard = 0, initialSport, initialPropId = null, nflBoardRows }: { picks: EdgePick[]; updated: string; dateKey?: string; cockpit?: CockpitFeed | null; lockedBoard?: number; initialSport?: CockpitSport; initialPropId?: string | null; nflBoardRows?: BoardRow[] }) {
   // with no cockpit feed at first paint (API not reachable / not deployed yet) the page opens on the MLB model board, as before
-  const [sport, setSport] = useState<CockpitSport>(cockpit ? 'all' : 'mlb')
-  const [view, setView] = useState<View>(cockpit ? 'cockpit' : 'board')
+  // a player-search deep link (?sport=&prop=, T-4) opens the cockpit on that league with the prop selected
+  const [sport, setSport] = useState<CockpitSport>(initialSport ?? (cockpit ? 'all' : 'mlb'))
+  const [view, setView] = useState<View>(initialPropId ? 'cockpit' : cockpit ? 'cockpit' : 'board')
   const { feed, updated: feedUpdated, loading: feedLoading, refresh: refreshFeed } = useCockpitFeed(cockpit)
   const [mode, setMode] = useState<Mode>('players')
   const [matchup, setMatchup] = useState<string>('all')
@@ -950,35 +938,42 @@ export function EdgeClient({ picks, updated, dateKey = '', cockpit = null, locke
     )
   }, [])
 
+  const renderLadderSection = useCallback((r: CockpitRow) => {
+    if (r.sport !== 'nfl') return null
+    const gameKey = r.game_key ?? (r.id.startsWith('proj|') ? r.id.split('|')[2] : r.id.split('|')[1]) ?? ''
+    const playerNorm = r.player_norm ?? (r.id.startsWith('proj|') ? r.id.split('|')[3] : r.id.split('|')[2]) ?? ''
+    return <LadderSectionForRow rows={nflBoardRows ?? []} gameKey={gameKey} playerNorm={playerNorm} stat={r.stat ?? ''} />
+  }, [nflBoardRows])
+
   return (
     <main className="edge">
       <Styles />
       <header className="edge-header">
         <div className="edge-title-row">
-          <h1 className="edge-title" title={showCockpit ? 'Price, recent form and volume for every flagged prop line, across sports.' : 'Our model probability vs the market line on every pick.'}>Prop Research</h1>
+          <h1 className="edge-title">Prop Research</h1>
           <span className="edge-updated">
             <span className="edge-live-dot" /> Updated hourly <span className="edge-updated-time">{updated}</span>
           </span>
         </div>
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <ResearchTabs active="cockpit" />
-          {feed != null && <div role="tablist" aria-label="Sport" className="inline-flex max-w-full gap-0.5 overflow-x-auto rounded-lg border border-separator-border bg-background-secondary-default p-[3px]">
+        <div className="mt-4 flex flex-wrap items-center gap-3 min-w-0">
+          {feed != null && <AriaTabs selectedKey={sport} onSelectionChange={k => setSport(k as CockpitSport)} className="contents">
+            <AriaTabList aria-label="Sport" className="flex max-w-full min-w-0 gap-0.5 overflow-x-auto no-scrollbar rounded-lg border border-separator-border bg-background-secondary-default p-[3px]">
             {COCKPIT_SPORTS.map(k => {
               const n = k === 'all' ? feed?.rows.length : feed?.sports?.[k]?.count
               const active = sport === k
               return (
-                <button key={k} role="tab" aria-selected={active} onClick={() => setSport(k)}
+                <AriaTab key={k} id={k}
                   className={cx('button-press-motion inline-flex cursor-pointer items-center gap-[7px] whitespace-nowrap rounded-md border px-[13px] py-[7px] text-caption-1-bold ',
                     active ? 'border-border-button-hover bg-background-tertiary-default text-text-primary' : 'border-transparent bg-transparent text-text-secondary hover:bg-background-primary-hover')}>
                   {SPORT_TAB_LABEL[k]}
                   {n != null && <span className={cx('mono text-micro', active ? 'text-text-secondary' : 'text-text-tertiary')}>{n}</span>}
-                </button>
+                </AriaTab>
               )
             })}
-          </div>}
+          </AriaTabList></AriaTabs>}
           {sport === 'mlb' && feed != null && (
-            <div role="group" aria-label="MLB view" className="inline-flex gap-0.5 rounded-lg border border-separator-border bg-background-secondary-default p-[3px]">
-              {([['cockpit', 'PROP COCKPIT'], ['board', 'MODEL BOARD']] as [View, string][]).map(([k, label]) => {
+            <div role="group" aria-label="MLB view" className="inline-flex max-w-full overflow-x-auto no-scrollbar gap-0.5 rounded-lg border border-separator-border bg-background-secondary-default p-[3px]">
+              {([['cockpit', 'Shortlist'], ['board', 'Model board']] as [View, string][]).map(([k, label]) => {
                 const active = view === k
                 return (
                   <button key={k} onClick={() => setView(k)} aria-pressed={active}
@@ -996,7 +991,7 @@ export function EdgeClient({ picks, updated, dateKey = '', cockpit = null, locke
       <LockedNotice locked={(feed?.locked ?? 0) + lockedBoard} shown={1} what="prop research rows and model picks" plan="Prop research covers one league on a Single-Sport Pass, or every league on All-Access Pro." />
 
       {showCockpit ? (
-        <Cockpit feed={feed} sport={sport} updated={feedUpdated} loading={feedLoading} onRefresh={refreshFeed} renderMlbExtras={renderMlbExtras} />
+        <Cockpit feed={feed} sport={sport} updated={feedUpdated} loading={feedLoading} onRefresh={refreshFeed} renderMlbExtras={renderMlbExtras} renderLadderSection={renderLadderSection} initialPropId={initialPropId} />
       ) : (
       <>
       {/* Slate HUD: the model-board readout */}
@@ -1030,8 +1025,7 @@ export function EdgeClient({ picks, updated, dateKey = '', cockpit = null, locke
               <span className="edge-hud-k">line alerts</span>
             </div>
           )}
-          <button className="edge-hud-best" onClick={() => selectPick(hud.best.id)}
-            title="Jump to the top pick">
+          <button className="edge-hud-best" onClick={() => selectPick(hud.best.id)}>
             <span className="edge-hud-k">top play</span>
             <span className="edge-hud-bestname">{titleOf(hud.best)}</span>
             <span className="edge-hud-v" style={{ color: SYSTEM_COLOR[hud.best.system] ?? 'var(--signal)' }}>
@@ -1042,15 +1036,16 @@ export function EdgeClient({ picks, updated, dateKey = '', cockpit = null, locke
       )}
 
       {/* Players | Games mode switch */}
-      <div className="edge-mode" role="tablist" aria-label="Player or game props">
-        {(['players', 'games'] as Mode[]).map(m => (
-          <button key={m} role="tab" aria-selected={mode === m}
-            onClick={() => { setMode(m); setPosition('all'); setMarkets([]) }}
-            className={`edge-modebtn${mode === m ? ' is-active' : ''}`}>
-            {m === 'players' ? 'Players' : 'Games'}<span className="edge-filter-n">{modeCount(m)}</span>
-          </button>
-        ))}
-      </div>
+      <AriaTabs selectedKey={mode} onSelectionChange={k => { setMode(k as Mode); setPosition('all'); setMarkets([]) }} className="contents">
+        <AriaTabList aria-label="Player or game props" className="edge-mode">
+          {(['players', 'games'] as Mode[]).map(m => (
+            <AriaTab key={m} id={m}
+              className={`edge-modebtn${mode === m ? ' is-active' : ''}`}>
+              {m === 'players' ? 'Players' : 'Games'}<span className="edge-filter-n">{modeCount(m)}</span>
+            </AriaTab>
+          ))}
+        </AriaTabList>
+      </AriaTabs>
 
       {/* Control bar */}
       <div className="edge-controls">
@@ -1117,7 +1112,7 @@ export function EdgeClient({ picks, updated, dateKey = '', cockpit = null, locke
           {picks.length === 0 ? (
             <>
               <p className="edge-empty-h">No model picks scored yet today.</p>
-              <p className="edge-empty-s">The model card publishes after the ~11:00 AM CT run. Live +EV alerts are in the <a href="/ev" className="edge-link">Odds Terminal</a>, and past picks are in <a href="/results" className="edge-link">Results</a>.</p>
+              <p className="edge-empty-s">The model card publishes after the ~11:00 AM CT run. Live +EV alerts are in the <a href="/ev" className="edge-link">Odds Screen</a>, and past picks are in <a href="/results" className="edge-link">Results</a>.</p>
             </>
           ) : (
             <>
@@ -1197,8 +1192,7 @@ export function EdgeClient({ picks, updated, dateKey = '', cockpit = null, locke
                 const pk = picks.find(p => p.id === id)
                 return (
                   <li key={id} className="edge-slip-item">
-                    <button className="edge-slip-jump" onClick={() => pk && selectPick(id)}
-                      title="Open this pick">
+                    <button className="edge-slip-jump" onClick={() => pk && selectPick(id)}>
                       <span className="edge-slip-item-name">{pk ? titleOf(pk) : `pick #${id}`}</span>
                       {pk && (
                         <span className="edge-slip-item-meta">
@@ -1224,7 +1218,7 @@ export function EdgeClient({ picks, updated, dateKey = '', cockpit = null, locke
             <span className="edge-slip-t">
               ${slipTotal.toFixed(0)}
               <span className="edge-slip-pct" style={{ color: slipPct > 10 ? 'var(--warn)' : 'var(--color-text-secondary)' }}>
-                {' '}&middot; {slipPct.toFixed(1)}% of bankroll{slipPct > 10 ? ' \u2014 heavy' : ''}
+                {' '}&middot; {slipPct.toFixed(1)}% of bankroll{slipPct > 10 ? ', heavy' : ''}
               </span>
             </span>
             <button className="edge-slip-clear" onClick={() => { setSlip({}); setSlipOpen(false) }}>Clear all</button>
@@ -1261,10 +1255,10 @@ function Styles() {
   return (
     <style>{`@layer components {
 .edge { max-width: 1120px; margin: 0 auto; padding: 28px 16px 80px; color: var(--color-text-primary);
-  font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; }
+  font-family: var(--font-text), ui-sans-serif, system-ui, -apple-system, sans-serif; }
 .edge-header { border-bottom: 1px solid var(--color-separator-border); padding-bottom: 18px; margin-bottom: 18px; }
 .edge-title-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.edge-title { font-size: 20px; font-weight: 600; letter-spacing: -0.01em;
+.edge-title { font-size: 20px; font-weight: 700; letter-spacing: -0.01em;
   margin: 0; text-wrap: balance; }
 .edge-updated { display: inline-flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 600;
   color: var(--signal); }
@@ -1411,6 +1405,7 @@ function Styles() {
 .edge-teamsel-menu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 40; background: var(--color-background-primary-default); border: 1px solid var(--color-separator-border); box-shadow: 0 8px 24px rgba(0,0,0,0.5); max-height: 320px; overflow-y: auto; min-width: 160px; padding: 4px; }
 .edge-teamsel-opt { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; background: transparent; color: var(--color-text-primary); border: 0; padding: 6px 8px; font-size: 12px; cursor: pointer; }
 .edge-teamsel-opt:hover { background: var(--color-background-secondary-default); }
+.edge-teamsel-opt[data-focused] { background: var(--color-background-secondary-default); }
 .edge-teamsel-opt.is-sel { color: var(--signal); }
 .edge-matchsel-btn { min-width: 140px; }
 .edge-matchsel-val { display: inline-flex; align-items: center; gap: 4px; }

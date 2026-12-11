@@ -71,19 +71,24 @@ export function TopPicksTable({ picks, showResult = false, startRank = 1 }: { pi
                     ) : isOutlier ? (
                       <span className="ui-heading text-micro text-link border border-[color:#38bdf8] rounded-chip py-[1px] px-[5px] bg-[rgba(56,189,248,0.12)]">+EV OUTLIER</span>
                     ) : null}
-                    <span className="mono font-semibold" title={`Beezy Score ${p.score}. Not a win probability.`} style={{ color: isOfficial ? '#57F287' : isOutlier ? '#38bdf8' : 'var(--color-neutral-300)' }}>{p.score}</span>
+                    <span className="mono font-semibold" title={`Beezy Score ${p.score}`} style={{ color: isOfficial ? '#57F287' : isOutlier ? '#38bdf8' : 'var(--color-neutral-300)' }}>{p.score}</span>
                   </div>
                 </td>
                 <td className={cx('mono', TD)} style={{ color: (p.edge ?? 0) > 0 ? 'var(--signal)' : 'var(--color-text-secondary)' }}>{fmtEdge(p.edge)}</td>
                 <td className={cx('mono whitespace-nowrap text-text-secondary', TD)}>{p.game || '--'}</td>
                 <td className={cx(TD, 'whitespace-nowrap text-text-secondary')}>
                   {BASIS_LABEL[p.basis]}
-                  {p.tracked && p.unvalidated && (
-                    <span className="ui-heading ml-2 text-micro text-gold border border-[color:rgba(245,158,11,0.35)] rounded-chip py-[1px] px-[5px]" title="The model behind this pick has no tested edge against prices. It is tracked on paper at 1 unit and graded after the game.">UNVALIDATED &middot; PAPER</span>
-                  )}
-                  {!p.tracked && (
-                    <span className="ui-heading ml-2 text-micro text-gold border border-[color:rgba(245,158,11,0.35)] rounded-chip py-[1px] px-[5px]" title="Projections come from an empirical estimator on game logs and are not tracked in the public results yet.">SHADOW &middot; CALIBRATING</span>
-                  )}
+                  {(() => {
+                    const origin = p.basis === 'ev' ? 'MARKET SCAN' : 'MODEL ESTIMATE'
+                    const tag = !p.tracked && p.tier === 'official'
+                      ? 'OFFICIAL PLAY'
+                      : p.tracked || p.tier === 'tracked'
+                        ? `TRACKED \u00b7 ${origin}`
+                        : `CANDIDATE \u00b7 ${origin}`
+                    return (
+                      <span className="ui-heading ml-2 text-micro text-gold border border-[color:rgba(245,158,11,0.35)] rounded-chip py-[1px] px-[5px]">{tag}</span>
+                    )
+                  })()}
                 </td>
                 {showResult && (
                   <td className={cx('ui-heading', TD)} style={{ color: res?.color ?? 'var(--link)' }}>{res?.label ?? 'Pending'}</td>

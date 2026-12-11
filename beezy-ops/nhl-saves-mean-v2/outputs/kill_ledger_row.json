@@ -1,0 +1,19 @@
+{
+  "slot": "MOD-NHL-SV-MEAN-v2",
+  "baseline": "M_v1 (RES-07 served mean) + frozen five-component mixture (+ level guard on bank)",
+  "baseline_LL": 0.694145,
+  "treatment_LL": 0.691715,
+  "paired_gain": 0.00243,
+  "paired_SE": 0.001799,
+  "paired_CI95": [
+    -0.001095,
+    0.005956
+  ],
+  "slope_before": 0.446,
+  "slope_after": 0.586,
+  "bias_pp_before": 0.95,
+  "bias_pp_after": 1.13,
+  "bank_paired_gain": -0.02373,
+  "bank_bias_pp_after": -3.5,
+  "verdict": "KILL per RUL-20261202-C Q2 (pass ALL 5 bars or kill): bars 1, 2, 3, 4 fail, bar 5 passes. Archive WF paired gain +0.0024 (bar 0.0050, 1.3xSE) with slope 0.446 -> 0.586 (floor 0.67); bank paired gain -0.0237 and bank bias -3.50pp. Mean v2 is not promoted; the frozen v1.1 mixture on M_v1 remains the saves model of record for the Dec 6 read."
+}

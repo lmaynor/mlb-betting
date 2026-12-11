@@ -1,0 +1,29 @@
+{
+ "family": "MOD-BLK-v2",
+ "registry_id": "MOD-29",
+ "refit_of": "MOD-BLK-v1 (MOD-15)",
+ "change": "stage-2 priced-frame Beta recalibration of v1 p_cal, per event-equivalent line bucket, fit on fit-window K>=3 priced rows only; count model and population calibration untouched (v1 fitted params carry over)",
+ "stage2_beta_primary": {
+  "0.5": {
+   "a": -0.05065502958509509,
+   "b": 0.8755336038926802
+  },
+  "1.5": {
+   "a": 0.01696927157516798,
+   "b": 0.4684429623418404
+  },
+  "2.5": {
+   "a": 0.03696060773623244,
+   "b": 0.5077941051569804
+  }
+ },
+ "stage2_fit_n_by_bucket": {
+  "0.5": 19694,
+  "1.5": 2131,
+  "2.5": 436
+ },
+ "fit_window": "game_date < 2024-10-01",
+ "holdout": "game_date >= 2024-10-01",
+ "n_fit_k3_priced": 22261,
+ "n_holdout_k3": 14638
+}

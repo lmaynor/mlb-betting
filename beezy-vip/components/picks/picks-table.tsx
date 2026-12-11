@@ -121,7 +121,7 @@ function pickDetail(label: string, player: string | null) {
 
 /** A tracked NFL / NBA / NHL bet: graded like any pick, but the model has no tested edge, so it says so on every row. */
 function UnvalidatedTag() {
-  return <span className="ui-heading text-gold" title="Paper-tracked model output with no tested edge against prices">UNVALIDATED &middot; PAPER</span>
+  return <span className="ui-heading text-gold">UNVALIDATED &middot; PAPER</span>
 }
 
 function systemDisplay(system: string) {
@@ -171,7 +171,7 @@ function TableRow({ bet }: { bet: Bet }) {
       </div>
 
       <div className="py-2.5 px-1.5">
-        <Matchup away={bet.away_team} home={bet.home_team} size={18} fontSize="12px" />
+        <Matchup sport={bet.sport} away={bet.away_team} home={bet.home_team} size={18} fontSize="12px" />
       </div>
 
       <div className="py-2.5 px-1.5 min-w-0">
@@ -246,7 +246,7 @@ function BetCard({ bet }: { bet: Bet }) {
         <CompactScore bet={bet} align="center" />
       </div>
 
-      <div><Matchup away={bet.away_team} home={bet.home_team} size={20} fontSize="13px" /></div>
+      <div><Matchup sport={bet.sport} away={bet.away_team} home={bet.home_team} size={20} fontSize="13px" /></div>
 
       <div>
         {hasProp && bet.player ? (

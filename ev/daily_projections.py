@@ -24,9 +24,12 @@ Inputs beyond the game-log masters (2026-10-17):
   games    payload `games` lists every upcoming game of the window, priced or not.
   archive  every compute merges its rows into EVSweep/{sport}_props/archive/{Central game day}.json (the Yesterday board).
 
-WHAT THE ENGINE IS (and is not). The trained research models (nfl/models/props.py, nhl/props/train.py,
+WHAT THE ENGINE IS (and is not). The offline research models (nfl/models/props.py, nhl/props/train.py,
 nba/props/train.py) keep their artifacts LOCAL (never in GCS, never in the Cloud Run image), so the live board cannot
-load them. It runs an empirical estimator instead -- engine "empirical_ewm_v2":
+load them. Rows priced by a sport-specific trained or hierarchical pricer carry that pricer's own engine id
+("nhl_trained_v1" for served NHL trained-model rows, "hierarchical_v1" for NHL / NFL hierarchical rows, "hier_v1" for
+NBA hierarchical rows); "empirical_ewm_v2" is the explicit EWM fallback label for any row priced by the empirical
+estimator below (and payload `engine` via `engine_id(sport)` summarizes the mix configured for that sport):
 
     mu    = w * EWM(value) + (1-w) * EWM(value)/EWM(usage) * projected usage          (usage = targets / carries /
             attempts / TOI / minutes; w = 0.5, STAT_PARAMS overrides where validated), then x an opponent-allowed
@@ -83,6 +86,7 @@ from nba.props import team_context as _tc
 from nfl.models import hierarchical_live as _hl
 from nfl.props import env_adjust as _ea
 from nhl.props import hierarchical as _nh
+from nhl.props import saves_hardening as _sh
 
 log = logging.getLogger("ev.daily_projections")
 _ET = ZoneInfo("America/New_York")
@@ -90,6 +94,8 @@ _CT = ZoneInfo("America/Chicago")               # the site clock: archive days a
 
 ENGINE = "empirical_ewm_v2"
 ENGINE_NFL_HIER = _hl.ENGINE            # "hierarchical_v1": served for NFL only when NFL_ENGINE=hierarchical (default off)
+ENGINE_NHL_HIER = "hierarchical_v1"     # NHL rows priced by nhl.props.hierarchical (nhl_model == "hierarchical_v1")
+ENGINE_NHL_TRAINED = "nhl_trained_v1"   # NHL rows priced by nhl.props.serve_trained (nhl_model == "trained_v1")
 SPORTS = ("nfl", "nhl", "nba")
 OUT_KEY = "EVSweep/{sport}_props/projections_latest.json"
 ARCHIVE_KEY = "EVSweep/{sport}_props/archive/{day}.json"      # {day} = the game's America/Chicago start date
@@ -132,11 +138,17 @@ STAT_PARAMS = {
 
 
 def engine_id(sport: str) -> str:
-    """The engine id of a sport's board payload. NFL is "empirical_ewm_v2+hierarchical_v1" (a mix; each row carries its own
-    `engine`) only when NFL_ENGINE=hierarchical AND at least one stat is allowlisted; otherwise the legacy id. The hierarchical
-    engine changes the price of the stats it serves, so it ships OFF and only for stats whose held-out evidence cleared the
-    adoption bar (nfl/props/hierarchical_allowlist.json;
-    docs/solutions/conventions/nfl-hierarchical-engine-adoption.md)."""
+    """The engine id of a sport's board payload, summarizing the mix that can price its rows under the current
+    configuration (each row's `engine` carries the per-row truth):
+      * nba: "hier_v1"
+      * nhl: "hierarchical_v1+nhl_trained_v1" when NHL_TRAINED_PROPS is on, else "hierarchical_v1"
+      * nfl: "empirical_ewm_v2+hierarchical_v1" only when NFL_ENGINE=hierarchical AND at least one stat is allowlisted
+             (docs/solutions/conventions/nfl-hierarchical-engine-adoption.md); otherwise "empirical_ewm_v2"
+      * anything else: "empirical_ewm_v2" (explicit EWM fallback)."""
+    if sport == "nhl":
+        return f"{ENGINE_NHL_HIER}+{ENGINE_NHL_TRAINED}" if trained_enabled() else ENGINE_NHL_HIER
+    if sport == "nba":
+        return NBA_MODEL
     if sport == "nfl" and _hl.enabled() and _hl.allowed_stats():
         return f"{ENGINE}+{ENGINE_NFL_HIER}"
     return ENGINE
@@ -212,17 +224,43 @@ def load_trained(now: datetime | None = None) -> dict:
 #   pa .05, steals .05, blocks .05 and NHL blocked_shots .10, pp_points .05 are priors set at or below the components' measured c
 #   (the 2026-11-02 review's values), NHL sog .30 is the TRAINED SOG model's measured c applied as a prior. NFL has no table: the
 #   BLEND_C default applies (the one measured NFL c is rush_yds +0.25, t 2.9, from the hierarchical-engine real-line study).
+#   PRD-04 UNIFICATION 2026-11-15 (RUL-20261115-prd04-officials-scope R2, adopted): this table is now the ONE live blend
+#   table. mlb_core/risk/calibration.py's study BLEND_C (threes .28 / assists .18 / rebounds .19) is RETIRED as an input --
+#   market_blend_prob resolves its default c from THIS table. In the unified table: NBA assists = 0.00 (the .03 above was
+#   already noise in the 2025 walk-forward, and the forward audit ran -18.8%); every UNFITTED market (the priors named
+#   above: NBA ra / pr / pa / steals / blocks, NHL blocked_shots / pp_points) = 0.00. Fitted values are unchanged, in
+#   particular for every market that is official-eligible today (threes .07, rebounds .14, saves .15), so the live card
+#   is untouched. nhl sog (.30) and nhl saves (.15) stay as priors pending a board-engine fit -- see
+#   BLEND_PRIOR_PENDING_BOARD_FIT below.
+#   MOD-02 RECALIBRATION 2026-11-24 (board-engine refit, scripts/mod02_refit_grade.py; fit Nov 2-15, holdout Nov 16-24 all
+#   priced rows, gate = beat the served blend with slope in [0.75, 1.33]): nhl sog .30 -> .29 (holdout dLL -0.0001, z -1.95;
+#   slope 1.02) and nba blocks .00 -> .03 (dLL -0.0002; slope 0.98; provisional, re-grade when n doubles). Every other fitted
+#   family FAILED the gate on this cycle and keeps its current value (rebounds fit .13 slope 1.68; threes fit .00 no holdout
+#   improvement; assists fit .16 slope 1.49; points LEVEL-ONLY c=0 no improvement and worse ECE; pra c=0 failed) — do not read
+#   this table as unexamined; it is examined and mostly unchanged on purpose.
+#   MOD-04 Cluster (e) E0(iii), Nov 25, 2026: c = 0.00 for NFL families until a family earns weight through the
+#   pre-registered gate (nfl sub-table uses "default": 0.00 so every NFL stat resolves to 0.00 instead of BLEND_C).
 BLEND_C_BY_SPORT_STAT = {
-    "nba": {"threes": 0.07, "rebounds": 0.14, "assists": 0.03, "ra": 0.11, "pr": 0.06, "pa": 0.05, "pra": 0.06,
-            "points": 0.06, "steals": 0.05, "blocks": 0.05},
-    "nhl": {"sog": 0.30, "saves": 0.15, "blocked_shots": 0.10, "points": 0.03, "goals": 0.03, "assists": 0.06,
-            "pp_points": 0.05},
+    "nba": {"threes": 0.07, "rebounds": 0.14, "assists": 0.00, "ra": 0.00, "pr": 0.00, "pa": 0.00, "pra": 0.06,
+            "points": 0.06, "steals": 0.00, "blocks": 0.03},
+    "nhl": {"sog": 0.29, "saves": 0.15, "blocked_shots": 0.00, "points": 0.03, "goals": 0.03, "assists": 0.06,
+            "pp_points": 0.00},
+    "nfl": {"default": 0.00},
 }
+# (sport, stat) entries whose weight is a PRIOR pending a fit on the serving board engine, not a measurement on it
+# (PRD-04 slice 1): sog's .30 is the trained model's measured c applied to board rows; saves' .15 is the prior kept
+# against a pooled board fit that is regime-dependent by season. The PRD-04 Tier 2 floor for these markets drops
+# 48 -> 42 once a board-engine fit confirms c >= 0.15 at t >= 2.5 (or the trained props serve; ev.prd04_officials).
+BLEND_PRIOR_PENDING_BOARD_FIT = frozenset({("nhl", "sog"), ("nhl", "saves")})
 # The same weight for NHL rows that were served from the TRAINED models (row `nhl_model == "trained_v1"`, only with NHL_TRAINED_PROPS on).
 # MEASURED on those models (docs/analysis/nhl_trained_serving_2026-11-01.md, BettingPros 2022-10..2026-10, walk-forward refits): goals +0.37
 # (t 5.8), assists +0.34 (t 6.9), points +0.175 (t 3.5); saves pooled +0.75 but +0.37 / +1.02 / +0.35 by season, so the weakest season's
 # value is used. Information, not money: the skater markets' ROI5 at the best price is -0.2% / -0.3% / -1.5%.
-BLEND_C_TRAINED = {"nhl": {"goals": 0.37, "assists": 0.34, "points": 0.175, "saves": 0.35}}
+# MOD-02 2026-11-24: points .175 -> .43 from the board-engine refit (fit Nov 2-15 on trained_v1 rows, holdout Nov 16-24 PASS:
+# dLL -0.0004, slope 1.07, ECE .017 vs .019). The .175 above was the BettingPros walk-forward value; the board fit supersedes it
+# for serving. Provisional per the era rule: re-grade on the next slate cycle before any further move. assists keeps .34 (both
+# an (a,b) map at fixed c and a c-grid refit to .37 FAILED the holdout gate).
+BLEND_C_TRAINED = {"nhl": {"goals": 0.37, "assists": 0.34, "points": 0.43, "saves": 0.35}}
 # Per-stat intercept / slope of the blend, logit(p) = a + b logit(mkt) + c (logit(model) - logit(mkt)) (what the model-vs-market studies
 # FIT; blend_p_over's default a = 0, b = 1 is the c-only form). Empty = every stat keeps (0, 1). Filled only from a real refit
 # (scripts/nba_engine_vs_market.py), never by hand.
@@ -530,6 +568,8 @@ class GameLogs:
         self._sv: dict = {}
         self._tracker = None
         self._trained: dict = {}
+        self._saves_history = None                   # settled saves rows for the D1 hardening state (set_saves_history)
+        self._saves_states: dict = {}
         self._opp_g: dict = {}
         self._lock = threading.Lock()
 
@@ -766,6 +806,29 @@ class GameLogs:
     def set_trained(self, preds: dict) -> None:
         """Install {(player_id, ET game date, stat): (mu, alpha, version)} (see load_trained)."""
         self._trained = preds or {}
+
+    def set_saves_history(self, rows) -> None:
+        """Install settled saves history rows (nhl.props.saves_hardening history shape) for the D1
+        centering / calibration / regime state. Per-date HardeningStates are built lazily and cached."""
+        self._saves_history = list(rows or [])
+        self._saves_states = {}
+
+    def saves_state(self, as_of: str | None):
+        """The HardeningState for a game date, or None when no history was installed (unit tests, a
+        ledger outage): centering / calibration then leave the probability untouched, while the
+        starter and price stamps are still written (see _saves_hardening_fields)."""
+        if getattr(self, "_saves_history", None) is None or not as_of:
+            return None
+        cache = getattr(self, "_saves_states", None)
+        if cache is None:
+            cache = self._saves_states = {}
+        if as_of not in cache:
+            try:
+                cache[as_of] = _sh.build_state(self._saves_history, as_of)
+            except Exception as exc:                                                # noqa: BLE001
+                log.info("saves hardening state unavailable for %s: %s", as_of, exc)
+                cache[as_of] = None
+        return cache[as_of]
 
     def trained_pred(self, player_id, as_of: str | None, stat: str):
         if self.sport != "nhl" or not self._trained or player_id is None or not as_of:
@@ -1159,9 +1222,17 @@ def blend_p_over(p_model_over: float | None, p_mkt_over: float | None, c: float 
     studies. It is display-only: it feeds neither the edge, the confluence flag nor the Beezy Score (the Official-tier `blend_ev`
     gate of ev.model_picks aside). None unless both engines have a probability.
 
-    `c` explicit wins; else the per-stat weight for (sport, stat) (blend_c); else BLEND_C."""
+    `c` explicit wins; else the per-stat weight for (sport, stat) (blend_c); else BLEND_C.
+
+    PRE-BLEND CALIBRATION (Argon model-improvement D2 / data-methods D4, 2026-11-10): when a per-stat
+    isotonic calibrator has been registered in mlb_core.risk.calibration for (sport, stat), the MODEL
+    probability is calibrated BEFORE it enters this blend (target ECE <= 0.015 on validation). With
+    nothing registered -- the default -- this is a passthrough and the blend is exactly as before."""
     if p_model_over is None or p_mkt_over is None:
         return None
+    if sport is not None and stat is not None:
+        from mlb_core.risk.calibration import pre_blend_calibrate
+        p_model_over, _was_calibrated = pre_blend_calibrate(p_model_over, sport, stat)
     if c is None:
         c = blend_c(sport, stat, trained)
     explicit_ab = a is not None or b is not None
@@ -1199,6 +1270,171 @@ def sharp_fields(cons, side: str | None, best: dict) -> dict:
         p_sharp_side = p_sharp if side == "over" else 1.0 - p_sharp
         p_mkt_side = cons.p_over if side == "over" else 1.0 - cons.p_over
         out["sharp_agrees"] = bool(p_sharp_side >= p_mkt_side - SHARP_TOLERANCE)
+    return out
+
+
+# ------------------------------------------------------------------------------------------------ PRD-04 slice 2
+# The sharp-weighted consensus and the fail-closed sharp reference (adopted Nov 15, 2026; RUL-20261115-prd04-officials-scope
+# R2 + R3). Everything here is stamped on the board row for the PRD-04 SHADOW gate (ev.prd04_officials); the live gate keeps
+# using build_consensus' unweighted median and sharp_fields above, untouched.
+PRD04_PRIMARY_RETAIL_BOOKS = frozenset({"draftkings", "fanduel", "betmgm", "caesars", "espnbet", "betrivers"})
+PRD04_SHARP_WEIGHT, PRD04_PRIMARY_WEIGHT, PRD04_SECONDARY_WEIGHT = 2.0, 1.0, 0.5
+PRD04_SHARP_MAX_HOLD = 0.065          # a sharp venue earns the 2.0 weight only on a quote whose own hold is at most this
+
+
+def _book_hold(over_am, under_am) -> float | None:
+    """A two-sided quote's hold: raw implied P(over) + raw implied P(under) - 1 (None when a side is missing)."""
+    if over_am is None or under_am is None:
+        return None
+    from mlb_core.odds.utils import american_to_implied_prob
+    return float(american_to_implied_prob(over_am) + american_to_implied_prob(under_am) - 1.0)
+
+
+def prd04_book_weight(book: str, hold: float | None) -> float:
+    """The PRD-04 consensus weight of one book's quote: sharp 2.0, primary US retail 1.0, secondary / soft 0.5,
+    DFS and offshore 0.0. A SHARP_BOOKS venue qualifies for the 2.0 weight only when THIS quote's hold is
+    <= PRD04_SHARP_MAX_HOLD; a sharp venue quoting a fatter hold falls to the secondary weight (its price is
+    still information, just not sharp-grade on this market)."""
+    b = str(book or "").strip().lower()
+    if b in DFS_BOOKS:
+        return 0.0
+    if b in SHARP_BOOKS:
+        return PRD04_SHARP_WEIGHT if (hold is not None and hold <= PRD04_SHARP_MAX_HOLD) else PRD04_SECONDARY_WEIGHT
+    if b in PRD04_PRIMARY_RETAIL_BOOKS:
+        return PRD04_PRIMARY_WEIGHT
+    if b in OFFSHORE_BOOKS:
+        return 0.0
+    return PRD04_SECONDARY_WEIGHT
+
+
+def _weighted_median(pairs) -> float | None:
+    """Weighted median of (value, weight) pairs: the value at which the sorted cumulative weight first
+    reaches half the total weight. Zero / negative weights contribute nothing."""
+    pts = sorted((float(v), float(w)) for v, w in pairs if w and float(w) > 0)
+    if not pts:
+        return None
+    half = sum(w for _, w in pts) / 2.0
+    acc = 0.0
+    for v, w in pts:
+        acc += w
+        if acc >= half:
+            return v
+    return pts[-1][0]
+
+
+def prd04_consensus_fields(cons, side: str | None, best: dict) -> dict:
+    """{p_cons_w_over, n_cons_w, p_sharp_ref_over, p_sharp_ref_book, sharp_ref_hold, n_sharp_ref} for the PRD-04
+    shadow gate, from the same PropConsensus the live gate medians.
+
+    p_cons_w_over is the sharp-weighted median of the per-book de-vigged fairs (weights: prd04_book_weight).
+    p_sharp_ref is the fail-closed check's reference fair: Pinnacle's fair when it two-sides the line, else the
+    lowest-hold Novig / ProphetX fair -- in both cases leaving out the book we would bet at (a venue cannot
+    confirm its own price, the sharp_fields convention). n_sharp_ref counts the sharp venues available after
+    that exclusion; the Kalshi fallback (ev.prd04_officials) keys off n_sharp_ref == 0 via p_sharp_ref_over
+    being None."""
+    out = {"p_cons_w_over": None, "n_cons_w": 0, "p_sharp_ref_over": None, "p_sharp_ref_book": None,
+           "sharp_ref_hold": None, "n_sharp_ref": 0}
+    if cons is None or not getattr(cons, "book_quotes", None):
+        return out
+    bet_book = (best.get(side) or (None,))[0] if side in ("over", "under") else None
+    quotes = {str(b).strip().lower(): (o, u, float(f)) for b, o, u, f in cons.book_quotes}
+    pairs = []
+    for b, (o, u, f) in quotes.items():
+        w = prd04_book_weight(b, _book_hold(o, u))
+        if w > 0:
+            pairs.append((f, w))
+    if pairs:
+        out["p_cons_w_over"] = _weighted_median(pairs)
+        out["n_cons_w"] = len(pairs)
+    cands = []
+    for b in ("pinnacle", "novig", "prophetx"):
+        if b in quotes and b != bet_book:
+            o, u, f = quotes[b]
+            cands.append((b, f, _book_hold(o, u)))
+    if cands:
+        out["n_sharp_ref"] = len(cands)
+        pinn = [c for c in cands if c[0] == "pinnacle"]
+        pick = pinn[0] if pinn else min(cands, key=lambda c: (c[2] is None, c[2] if c[2] is not None else 0.0))
+        out.update(p_sharp_ref_over=pick[1], p_sharp_ref_book=pick[0], sharp_ref_hold=pick[2])
+    return out
+
+
+def prd04_kalshi_fields(quotes, now: datetime | None = None) -> dict:
+    """The Kalshi reference fields for the round-3 p_sharp_ref fallback, from the Kalshi two-sided quote among
+    `quotes` (the main-line quotes for this player / stat): {kalshi_mid_over, kalshi_spread, kalshi_depth,
+    kalshi_age_sec, kalshi_traded_30m}. mid = the quote's de-vigged fair P(over); spread = its raw implied
+    over + under - 1 (the probability-space spread); age = seconds from the quote's last_update to `now`.
+
+    The ParlayAPI feed carries Kalshi PRICES only -- no order-book depth and no trade tape -- so kalshi_depth
+    and kalshi_traded_30m stay None here, and the fallback in ev.prd04_officials can never activate on this
+    feed (fail-closed by construction) until a depth-bearing Kalshi source is wired in."""
+    out = {"kalshi_mid_over": None, "kalshi_spread": None, "kalshi_depth": None,
+           "kalshi_age_sec": None, "kalshi_traded_30m": None}
+    now = now or datetime.now(timezone.utc)
+    for q in quotes or []:
+        if str(getattr(q, "book", "") or "").strip().lower() != "kalshi" or not getattr(q, "two_sided", False):
+            continue
+        from mlb_core.odds.utils import american_to_implied_prob, devig_two_way
+        io = american_to_implied_prob(q.over)
+        iu = american_to_implied_prob(q.under)
+        fair_over, _ = devig_two_way(io, iu, "proportional")
+        out["kalshi_mid_over"] = float(fair_over)
+        out["kalshi_spread"] = float(io + iu - 1.0)
+        ts = getattr(q, "ts", None)
+        if ts:
+            try:
+                t = datetime.fromisoformat(str(ts).replace("Z", "+00:00"))
+                if t.tzinfo is None:
+                    t = t.replace(tzinfo=timezone.utc)
+                out["kalshi_age_sec"] = max(0.0, (now - t).total_seconds())
+            except ValueError:
+                pass
+        break
+    return out
+
+
+PRD04_CONTROL_MIN_EV = 0.030     # the c = 0 line-shopping control flags at >= +3.0% vs leave-self-out consensus
+
+
+def prd04_control_fields(cons) -> dict:
+    """The PRD-04 slice-4 c = 0 line-shopping control for one (player, stat) market, from the same
+    PropConsensus the gate medians: {control_book, control_side, control_american, control_ev,
+    control_fair_side, control_n_books} or all-None when no book qualifies.
+
+    The control is the market-only attribution baseline for the opener experiment (round 2): for every
+    non-DFS, non-offshore book quote, price its side against the LEAVE-SELF-OUT consensus (the median
+    de-vigged fair of the OTHER quoted books, the ev.props.scan_book_outliers pattern) and keep the single
+    best flag at EV >= +3.0%. No model anywhere in it -- that is the point. Stamped at board assembly
+    because per-book quotes do not survive onto the row; ev.prd04_openers locks control rows off these
+    stamps on the same slates as the cohort locks."""
+    out = {"control_book": None, "control_side": None, "control_american": None, "control_ev": None,
+           "control_fair_side": None, "control_n_books": None}
+    if cons is None or not getattr(cons, "book_quotes", None):
+        return out
+    quotes = {str(b).strip().lower(): (o, u, float(f)) for b, o, u, f in cons.book_quotes}
+    fairs = {b: f for b, (_, _, f) in quotes.items() if b not in DFS_BOOKS}
+    if len(fairs) < 3:
+        return out
+    from mlb_core.odds.utils import american_to_decimal
+    best = None
+    for b, (o, u, _f_b) in quotes.items():
+        if b in DFS_BOOKS or b in OFFSHORE_BOOKS:
+            continue
+        others = sorted(f for b2, f in fairs.items() if b2 != b)
+        if len(others) < 2:
+            continue
+        mid = len(others) // 2
+        loo_over = others[mid] if len(others) % 2 else (others[mid - 1] + others[mid]) / 2.0
+        for side, price, p_fair in (("over", o, loo_over), ("under", u, 1.0 - loo_over)):
+            if price is None:
+                continue
+            ev = p_fair * american_to_decimal(price) - 1.0
+            if ev >= PRD04_CONTROL_MIN_EV and (best is None or ev > best[0]):
+                best = (ev, b, side, price, p_fair, len(others))
+    if best is not None:
+        ev, b, side, price, p_fair, n = best
+        out.update(control_book=b, control_side=side, control_american=price, control_ev=ev,
+                   control_fair_side=p_fair, control_n_books=n)
     return out
 
 
@@ -1649,6 +1885,20 @@ def project_nhl(stat: str, rows: list, sdef: tuple, logs: GameLogs, team, opp, a
     return proj, None, info
 
 
+def _row_engine(extra: dict, nb, hier) -> str:
+    """The engine id that actually priced one row (derived once in make_row)."""
+    if hier is not None:
+        return ENGINE_NFL_HIER
+    if nb is not None:
+        return NBA_MODEL
+    nhl_model = extra.get("nhl_model")
+    if nhl_model == "trained_v1":
+        return ENGINE_NHL_TRAINED
+    if nhl_model == "hierarchical_v1":
+        return ENGINE_NHL_HIER
+    return ENGINE
+
+
 def make_row(sport, stat, player, pn, rows, sdef, logs, line, cons, at_pt, team, opp, gk, start, mins,
              has_line: bool = True, roster=None, all_quotes=None) -> dict | None:
     family = PROJECT_STATS[sport][stat]
@@ -1710,20 +1960,34 @@ def make_row(sport, stat, player, pn, rows, sdef, logs, line, cons, at_pt, team,
     else:
         p_model_over = p_over(family, mu, line, ctx, sd_mu=mu_raw) if line is not None else None
         p_floor, p_ceil = proj_range(family, mu, ctx, sd_mu=mu_raw)
-    engine = ENGINE
+    hier = None
     if sport == "nfl" and team is not None and _hl.stat_enabled(stat):
         env_t = logs.env_lines().get((team, start.astimezone(_ET).date().isoformat())) if start is not None else None
         hier = _price_hier(stat, rows, team, opp, env_t, logs, coef, mu_raw, start)
         if hier is not None:
-            engine = ENGINE_NFL_HIER
             mu, mu_raw, mult = hier.mean, hier.mean, hier.vol_mult
             p_model_over = hier.p_over(line) if line is not None else None
             p_floor, p_ceil = (None, None) if family == "anytime" else (hier.dist.ppf(0.10), hier.dist.ppf(0.90))
+    engine = _row_engine(extra, nb, hier)
     form = cf.shape_form(rows, sdef, line)
     p_mkt_over = cons.p_over if cons is not None else None
+    # NHL trained saves hardening (Argon Props D1 / Pack 4 D1 / Data D2; nhl.props.saves_hardening):
+    # the served probability is the trained model's raw price (train/serve parity with the NHL paper
+    # track, MOD-01); the hardened (28-day centered + market-recalibrated) price is stamped as
+    # saves_p_hardened for the record and is NOT served. Gate inputs are still stamped on the row for
+    # ev.model_picks.qualifies. Other stats / engines are untouched.
+    saves_hard = None
+    if sport == "nhl" and stat == "saves" and extra.get("nhl_model") == "trained_v1" and p_model_over is not None:
+        p_hardened, saves_hard = _saves_hardening_fields(logs, p_model_over, p_mkt_over, team, player, as_of)
+        saves_hard["saves_p_hardened"] = _f(p_hardened)
     n_books = cons.n_books if cons is not None else (len(_real(at_pt)) if at_pt else None)
     best = best_prices(at_pt) if at_pt else {"over": None, "under": None}
     ef = edge_fields(p_model_over, p_mkt_over, best, cons.n_books if cons is not None else None)
+    if saves_hard is not None:
+        # the price gate's inputs: the served raw model's side edge over the median consensus and the
+        # number of books behind that median (ev.props.build_consensus p_over IS the per-book median)
+        saves_hard.update(saves_median_edge=None if ef["model_edge"] is None else round(float(ef["model_edge"]), 6),
+                          saves_median_n_books=None if cons is None else int(cons.n_books))
     side = ef["side"]
     p_model_side = None if p_model_over is None or side is None else (p_model_over if side == "over" else 1 - p_model_over)
     p_mkt_side = None if p_mkt_over is None or side is None else (p_mkt_over if side == "over" else 1 - p_mkt_over)
@@ -1731,7 +1995,16 @@ def make_row(sport, stat, player, pn, rows, sdef, logs, line, cons, at_pt, team,
     bo, bu = best["over"], best["under"]
     p_blend_over = blend_p_over(p_model_over, p_mkt_over, sport=sport, stat=stat, trained=extra.get("nhl_model") == "trained_v1")
     p_blend_side, blend_ev = blend_side_ev(p_blend_over, side, best)
+    # Winner's-curse concave shrinkage (Argon data-methods D4): the blended edge is damped by the RAW
+    # model-vs-market gap -- edge_shrunk = edge_blend * exp(-max(0, |gap_raw| - 0.08) / 0.04). Stamped
+    # alongside the unshrunk blend_ev; ev.model_picks prices its Official caps off the shrunk value.
+    from mlb_core.risk.calibration import concave_shrink_edge
+    gap_raw = (p_model_side - p_mkt_side) if (p_model_side is not None and p_mkt_side is not None) else None
+    blend_ev_shrunk = concave_shrink_edge(blend_ev, gap_raw) if blend_ev is not None else None
     sharp = sharp_fields(cons, side, best)
+    p4c = prd04_consensus_fields(cons, side, best)          # PRD-04 slice 2 stamps (shadow gate only)
+    p4k = prd04_kalshi_fields(at_pt)
+    p4ctl = prd04_control_fields(cons)                      # PRD-04 slice 4 stamp (c = 0 control, shadow only)
     row = {
         "sport": sport, "stat": stat, "stat_label": STAT_LABEL.get(stat, stat), "player": player, "player_norm": pn,
         "team": team, "opp": opp, "game_key": gk, "commence": None if start is None else start.isoformat(),
@@ -1741,7 +2014,18 @@ def make_row(sport, stat, player, pn, rows, sdef, logs, line, cons, at_pt, team,
         "proj_p10": _f(p_floor, 1), "proj_p90": _f(p_ceil, 1),
         "p_over_model": _f(p_model_over),
         "p_over_blend": _f(p_blend_over), "p_blend_side": _f(p_blend_side), "blend_ev": _f(blend_ev),
+        "gap_raw": _f(gap_raw), "blend_ev_shrunk": _f(blend_ev_shrunk),
         "p_sharp_over": _f(sharp["p_sharp_over"]), "n_sharp": sharp["n_sharp"], "sharp_agrees": sharp["sharp_agrees"],
+        "p_cons_w_over": _f(p4c["p_cons_w_over"]), "n_cons_w": p4c["n_cons_w"],
+        "p_sharp_ref_over": _f(p4c["p_sharp_ref_over"]), "p_sharp_ref_book": p4c["p_sharp_ref_book"],
+        "sharp_ref_hold": _f(p4c["sharp_ref_hold"], 5), "n_sharp_ref": p4c["n_sharp_ref"],
+        "cons_disp": _f(cons.disp if cons is not None else None, 5),
+        "kalshi_mid_over": _f(p4k["kalshi_mid_over"]), "kalshi_spread": _f(p4k["kalshi_spread"], 5),
+        "kalshi_depth": p4k["kalshi_depth"], "kalshi_age_sec": _f(p4k["kalshi_age_sec"], 1),
+        "kalshi_traded_30m": p4k["kalshi_traded_30m"],
+        "control_book": p4ctl["control_book"], "control_side": p4ctl["control_side"],
+        "control_american": p4ctl["control_american"], "control_ev": _f(p4ctl["control_ev"]),
+        "control_fair_side": _f(p4ctl["control_fair_side"]), "control_n_books": p4ctl["control_n_books"],
         "p_model_side": _f(p_model_side), "p_mkt_side": _f(p_mkt_side),
         "l5_hit_rate": form["l5_rate"] if form else None, "l10_hit_rate": form["l10_rate"] if form else None,
         "szn_rate": form["szn_rate"] if form else None, "hit_basis": "over",
@@ -1762,8 +2046,59 @@ def make_row(sport, stat, player, pn, rows, sdef, logs, line, cons, at_pt, team,
         # D4 shadow cohort: search ALL quotes for this player/stat (not just the main-line real books in at_pt --
         # Fliff / Betr are DFS-classed and never reach at_pt or the consensus), falling back to at_pt.
         row.update(nhl_shadow_cohort_fields(stat, extra.get("nhl_model") == "trained_v1", all_quotes or at_pt))
+        if saves_hard is not None:
+            row.update(saves_hard)
     row["pick_tier"] = pick_tier(row)
     return row
+
+
+_SAVES_RW_MEMO: dict = {}
+
+
+def _saves_rotowire_confirmed(day: str | None) -> dict:
+    """RotoWire-confirmed starters for a game day (ET), memoised to one cache read per minute.
+    {} (nobody confirmed) on any failure: the dual gate is fail-closed, see nhl.props.saves_hardening."""
+    if not day:
+        return {}
+    key = (day, int(time.time() // 60))
+    if _SAVES_RW_MEMO.get("key") != key:
+        _SAVES_RW_MEMO.update(key=key, data=_sh.rotowire_confirmed_for(day))
+    return _SAVES_RW_MEMO["data"]
+
+
+def _saves_hardening_fields(logs, p_model_over: float, p_mkt_over, team, player, as_of) -> tuple:
+    """(hardened P(over), stamp dict) for one trained saves row (nhl.props.saves_hardening).
+
+    The probability is centered (28-day log-odds) and, when a calibration fit exists, recalibrated
+    against the de-vigged median market. The stamps carry every officials-gate input except the price
+    gate's (the caller adds saves_median_edge / saves_median_n_books once the side is known): the
+    dual-confirmation starter verdict (RotoWire cache + the fail-closed ESPN stub), and the regime
+    verdict from the trailing 14-day realized over-rate. With no settled history installed the state
+    is neutral (no centering, regime not blocked) but the starter stamp still blocks: the stub
+    confirms nobody, by design, until a real ESPN fetcher replaces it."""
+    state = logs.saves_state(as_of) if hasattr(logs, "saves_state") else None
+    if state is not None:
+        h = state.harden(p_model_over, p_mkt_over)
+        p_final = h["p_final"]
+        stamps = {"saves_p_model_raw": _f(p_model_over), "saves_p_centered": _f(h["p_centered"]),
+                  "saves_center_residual": _f(h["center_residual"]), "saves_center_n": h["center_n"],
+                  "saves_calibrated": bool(h["calibrated"]),
+                  "saves_regime_blocked": bool(state.regime.blocked),
+                  "saves_regime_over_rate": _f(state.regime.over_rate), "saves_regime_n": state.regime.n}
+    else:
+        p_final = p_model_over
+        stamps = {"saves_p_model_raw": _f(p_model_over), "saves_p_centered": _f(p_model_over),
+                  "saves_center_residual": None, "saves_center_n": 0, "saves_calibrated": False,
+                  "saves_regime_blocked": False, "saves_regime_over_rate": None, "saves_regime_n": 0}
+    starter = _sh.dual_confirmed_starter(team=str(team or ""), goalie=str(player or ""), date=str(as_of or ""),
+                                         rotowire_confirmed=_saves_rotowire_confirmed(as_of),
+                                         second_source=_sh.default_second_source())
+    stamps.update(saves_starter_dual_confirmed=bool(starter.official_ok),
+                  saves_starter_rotowire_confirmed=bool(starter.rotowire_confirmed),
+                  saves_starter_second_source=starter.second.source,
+                  saves_starter_second_status=starter.second.status,
+                  saves_starter_gate_reason=starter.reason)
+    return p_final, stamps
 
 
 _LINEUP_MEMO: dict = {}
@@ -2289,6 +2624,10 @@ def run_sport(sport: str, now: datetime | None = None, logs: GameLogs | None = N
         return _finish(base, sport, write, now)
     if sport == "nhl" and trained_enabled():
         logs.set_trained(load_trained(now))
+        try:
+            logs.set_saves_history(_sh.load_settled_saves_history(now))
+        except Exception as exc:                                                # noqa: BLE001
+            log.info("saves hardening history unavailable: %s", exc)
     if sport == "nba" and write:
         logs.set_nba_spreads(_load_nba_spreads(now))
         logs.set_nba_tracking(_load_nba_tracking(now))
@@ -2356,7 +2695,11 @@ def run_sport(sport: str, now: datetime | None = None, logs: GameLogs | None = N
     if write and events:
         # the /ev/odds screen's full per-book matrix rides the same compute: same unioned events, no extra credits
         from ev import odds_board as _ob
-        _ob.write_board(_ob.build_board(sport, events, now, meta), sport)
+        try:
+            prev = _ob.read_board(sport)
+        except Exception:
+            prev = None
+        _ob.write_board(_ob.build_board(sport, events, now, meta, prev_opens=(prev or {}).get("ladder_opens")), sport)
         _run_game_models(sport, events, now)
         _run_game_board(sport, now)
     return _finish(base, sport, write, now)
@@ -2478,6 +2821,14 @@ def _finish(payload: dict, sport: str, write: bool, now: datetime | None = None)
         except Exception as exc:                                                       # noqa: BLE001
             log.warning("projections write failed for %s: %s", sport, exc)
         write_archive(payload, now or datetime.now(timezone.utc))
+        try:
+            import os
+            if os.environ.get("ALL_ROWS_BANK") == "1":
+                from ev import all_rows_store
+                root = os.environ.get("ALL_ROWS_ROOT", "EVSweep/all_rows")
+                all_rows_store.bank_payload(payload, "daily_projections", root)
+        except Exception as exc:                                                       # noqa: BLE001
+            log.warning("all_rows banking failed for %s: %s", sport, exc)
     log.info("PROJECTIONS %s", json.dumps({k: payload[k] for k in ("sport", "status", "count", "lines_source", "summary")},
                                           default=str))
     return payload

@@ -1,0 +1,24 @@
+{
+ "q1_spread": {
+  "matched": 0,
+  "note": "not gradeable: in the banked BettingPros spread feed, events carry a single side and books report the line with inconsistent sign conventions (the same book pair appears at both +L and -L at near-identical odds), so home/away devig pairing cannot be reconstructed reliably."
+ },
+ "q1_total": {
+  "matched_games": 689,
+  "pushes_dropped": 1,
+  "model_LL_at_market_line": 0.7207056045447787,
+  "market_LL_devigged": 0.6929911901657625,
+  "model_minus_market_LL": 0.027714414379016228
+ },
+ "h1_spread": {
+  "matched": 0,
+  "note": "not gradeable: in the banked BettingPros spread feed, events carry a single side and books report the line with inconsistent sign conventions (the same book pair appears at both +L and -L at near-identical odds), so home/away devig pairing cannot be reconstructed reliably."
+ },
+ "h1_total": {
+  "matched_games": 681,
+  "pushes_dropped": 9,
+  "model_LL_at_market_line": 0.7387679968765132,
+  "market_LL_devigged": 0.69254013859463,
+  "model_minus_market_LL": 0.04622785828188314
+ }
+}

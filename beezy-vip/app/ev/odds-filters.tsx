@@ -1,8 +1,7 @@
-import { bookDisplay } from '@/lib/tokens'
 import { LeagueFilter } from '@/components/ui/league-filter'
 import { GAME_LINES_ONLY, gameLinesHref, isGameLinesOnly } from '@/lib/sports'
 import { STAT_LABEL, type SideFilter } from '@/lib/odds-screen'
-import { SportFilter, SortKey, HAIR, GREEN, SHARP_PRESET, MIN_EV, ODDS_MIN, PAGE, MID_COST, MID_GAP, OUTLIER_GAP_OPTIONS, OUTLIER_ODDS_OPTIONS, OUTLIER_MIN_BOOKS, MODES, SGP_ARCHETYPE_OPTIONS, SGP_MIN_EV_OPTIONS } from './odds-constants'
+import { SportFilter, SortKey, HAIR, GREEN, SHARP_PRESET, MIN_EV, PAGE, MID_COST, MID_GAP, OUTLIER_GAP_OPTIONS, OUTLIER_ODDS_OPTIONS, OUTLIER_MIN_BOOKS, MODES } from './odds-constants'
 import { startLabel } from './odds-format'
 import { Field, Select, Pill, PillGroup, BookPicker } from './odds-controls'
 import { OddsScreen } from './use-odds-screen'
@@ -85,7 +84,7 @@ export function MobileFilterBar({ odds }: { odds: OddsScreen }) {
 }
 
 export function DesktopFilterBar({ odds }: { odds: OddsScreen }) {
-  const { mode, sport, setSport, sportOptions, stat, setStat, game, setGame, side, setSide, lines, setLines, minEv, setMinEv, sgpArch, setSgpArch, sgpMinEv, setSgpMinEv, sgpBook, setSgpBook, q, setQ, method, setMethod, refs, setRefs, setShown, sort, setSort, setLimit, arbView, setArbView, exchanges, setExchanges, outlayText, setOutlayText, midCost, setMidCost, midGap, setMidGap, midPosEv, setMidPosEv, longSub, setLongSub, oddsMin, setOddsMin, useCurve, setUseCurve, outlierGap, setOutlierGap, outlierReqEv, setOutlierReqEv, outlierOddsBand, setOutlierOddsBand, outlierMinBooks, setOutlierMinBooks, outlierView, setOutlierView, myBooks, switchMode, bookList, defaultShown, shownSet, columns, statOptions, games, badgeFor, refsNote } = odds
+  const { mode, sport, setSport, sportOptions, stat, setStat, game, setGame, side, setSide, lines, setLines, minEv, setMinEv, q, setQ, method, setMethod, refs, setRefs, setShown, sort, setSort, setLimit, arbView, setArbView, exchanges, setExchanges, outlayText, setOutlayText, midCost, setMidCost, midGap, setMidGap, midPosEv, setMidPosEv, useCurve, setUseCurve, outlierGap, setOutlierGap, outlierReqEv, setOutlierReqEv, outlierOddsBand, setOutlierOddsBand, outlierMinBooks, setOutlierMinBooks, outlierView, setOutlierView, myBooks, switchMode, bookList, defaultShown, shownSet, columns, statOptions, games, badgeFor, refsNote } = odds
   return (
     <section className="mb-2.5 rounded-xl border border-separator-border bg-background-primary-default shadow-card" aria-label="Filters">
       <div className="py-2.5 px-3.5 flex gap-y-2.5 gap-x-4.5 flex-wrap items-center">
@@ -104,9 +103,13 @@ export function DesktopFilterBar({ odds }: { odds: OddsScreen }) {
           <Field label="Sport">
             <LeagueFilter value={sport} live={[...sportOptions, ...GAME_LINES_ONLY]} onChange={v => { if (isGameLinesOnly(v)) { window.location.assign(gameLinesHref(v)); return } setSport(v); setStat('all'); setGame('all'); setLimit(PAGE) }} />
           </Field>
-          <Field label="Prop" htmlFor="odds-stat">
-            <Select id="odds-stat" value={stat} onChange={v => { setStat(v); setLimit(PAGE) }}
-              options={[{ v: 'all', l: 'All props' }, ...statOptions.map(s => ({ v: s, l: STAT_LABEL[s] ?? s }))]} />
+          <Field label="Stat">
+            <PillGroup>
+              <Pill active={stat === 'all'} onClick={() => { setStat('all'); setLimit(PAGE) }}>All props</Pill>
+              {statOptions.map(s => (
+                <Pill key={s} active={stat === s} onClick={() => { setStat(s); setLimit(PAGE) }}>{STAT_LABEL[s] ?? s}</Pill>
+              ))}
+            </PillGroup>
           </Field>
           <Field label="Game" htmlFor="odds-game">
             <Select id="odds-game" value={game} onChange={v => { setGame(v); setLimit(PAGE) }}
@@ -118,7 +121,7 @@ export function DesktopFilterBar({ odds }: { odds: OddsScreen }) {
             style={{ background: 'var(--color-background-secondary-default)', color: 'var(--color-text-primary)', border: `1px solid ${HAIR}`, borderRadius: '6px', height: '34px', padding: '0 10px', fontSize: '12px', width: '190px' }}
           />
           <BookPicker
-            label={`BOOKS (${columns.length})`}
+            label={`Books (${columns.length})`}
             books={bookList} selected={[...shownSet]} onChange={next => setShown(next)}
             presets={[
               { label: 'Defaults', keys: defaultShown },
@@ -130,7 +133,7 @@ export function DesktopFilterBar({ odds }: { odds: OddsScreen }) {
             align="right"
           />
           <BookPicker
-            label={refs.length ? `REFERENCE BOOKS (${refs.length})` : 'REFERENCE BOOKS (ALL)'}
+            label={refs.length ? `Reference books (${refs.length})` : 'Reference books (all)'}
             books={bookList} selected={refs} onChange={setRefs} emptyMeansAll
             presets={[
               { label: 'Sharp', keys: SHARP_PRESET.filter(k => bookList.some(b => b.key === k)) },
@@ -151,6 +154,9 @@ export function DesktopFilterBar({ odds }: { odds: OddsScreen }) {
         </div>
       </div>
 
+      {/* The second row holds per-mode controls for the four table modes. Alt Ladders carries its own
+          segment controls in the view itself, so the row (and its hairline) is not rendered for it. */}
+      {mode !== 'longshots' && (
       <div style={{ padding: '8px 14px', borderTop: `1px solid ${HAIR}`, display: 'flex', gap: '10px 18px', flexWrap: 'wrap', alignItems: 'center' }}>
         {mode === 'ev' && (
           <>
@@ -162,7 +168,7 @@ export function DesktopFilterBar({ odds }: { odds: OddsScreen }) {
             </Field>
             <Field label="O/U">
               <PillGroup>
-                {(['both', 'over', 'under'] as SideFilter[]).map(s => <Pill key={s} active={side === s} onClick={() => setSide(s)}>{s === 'both' ? 'BOTH' : s === 'over' ? 'OVER' : 'UNDER'}</Pill>)}
+                {(['both', 'over', 'under'] as SideFilter[]).map(s => <Pill key={s} active={side === s} onClick={() => setSide(s)}>{s === 'both' ? 'Both' : s === 'over' ? 'Over' : 'Under'}</Pill>)}
               </PillGroup>
             </Field>
             <Field label="Min EV">
@@ -222,13 +228,13 @@ export function DesktopFilterBar({ odds }: { odds: OddsScreen }) {
           <>
             <Field label="Show">
               <PillGroup>
-                <Pill active={arbView === 'live'} onClick={() => { setArbView('live'); setLimit(PAGE) }}>LIVE ARBS (&gt; 0%)</Pill>
-                <Pill active={arbView === 'near'} onClick={() => { setArbView('near'); setLimit(PAGE) }} title="Within 1.5% of break-even: bonus-bet conversion and near zero-hold line shopping">NEAR ARBS (&gt; -1.5%)</Pill>
+                <Pill active={arbView === 'live'} onClick={() => { setArbView('live'); setLimit(PAGE) }}>Live arbs (&gt; 0%)</Pill>
+                <Pill active={arbView === 'near'} onClick={() => { setArbView('near'); setLimit(PAGE) }}>Near arbs (&gt; -1.5%)</Pill>
               </PillGroup>
             </Field>
             <Field label="Exchanges">
               <PillGroup>
-                <Pill active={exchanges} onClick={() => setExchanges(v => !v)} title="Kalshi, Novig and ProphetX quotes. Kalshi's taker fee is taken off its leg; Novig charges none before the game.">INCLUDE KALSHI / NOVIG (FEE-ADJUSTED)</Pill>
+                <Pill active={exchanges} onClick={() => setExchanges(v => !v)} title="Kalshi, Novig and ProphetX quotes. Kalshi's taker fee is taken off its leg; Novig charges none before the game.">Include Kalshi / Novig (fee-adjusted)</Pill>
               </PillGroup>
             </Field>
             <Field label="Outlay" htmlFor="odds-outlay">
@@ -251,7 +257,7 @@ export function DesktopFilterBar({ odds }: { odds: OddsScreen }) {
             </Field>
             <Field label="Value">
               <PillGroup>
-                <Pill active={midPosEv} onClick={() => { setMidPosEv(v => !v); setLimit(PAGE) }} title="Only middles whose window chance, estimated from the reference books' fair price at each line, beats the break-even chance">+EV ONLY</Pill>
+                <Pill active={midPosEv} onClick={() => { setMidPosEv(v => !v); setLimit(PAGE) }} title="Only middles whose window chance, estimated from the reference books' fair price at each line, beats the break-even chance">+EV only</Pill>
               </PillGroup>
             </Field>
             <Field label="Window">
@@ -261,7 +267,7 @@ export function DesktopFilterBar({ odds }: { odds: OddsScreen }) {
             </Field>
             <Field label="Exchanges">
               <PillGroup>
-                <Pill active={exchanges} onClick={() => setExchanges(v => !v)} title="Kalshi, Novig and ProphetX quotes. Kalshi's taker fee is taken off its leg; Novig charges none before the game.">INCLUDE KALSHI / NOVIG (FEE-ADJUSTED)</Pill>
+                <Pill active={exchanges} onClick={() => setExchanges(v => !v)} title="Kalshi, Novig and ProphetX quotes. Kalshi's taker fee is taken off its leg; Novig charges none before the game.">Include Kalshi / Novig (fee-adjusted)</Pill>
               </PillGroup>
             </Field>
             <Field label="Outlay" htmlFor="odds-outlay-mid">
@@ -275,73 +281,8 @@ export function DesktopFilterBar({ odds }: { odds: OddsScreen }) {
             </Field>
           </>
         )}
-        {mode === 'longshots' && (
-          <>
-            <Field label="Strategy">
-              <PillGroup>
-                <Pill active={longSub === 'all'} onClick={() => { setLongSub('all'); setLimit(PAGE) }} title="Every alt line and every over paying +200 or more, with both angles priced">All Tail Lines</Pill>
-                <Pill active={longSub === 'plus_ev_over'} onClick={() => { setLongSub('plus_ev_over'); setLimit(PAGE) }} title="Longshot Over/Yes price pays more than its true fair probability">Buy Over (+EV Milestone)</Pill>
-                <Pill active={longSub === 'fade_under'} onClick={() => { setLongSub('fade_under'); setLimit(PAGE) }} title="House-side play: fade an overpriced retail milestone by buying Under or Exchange NO">Lay the Longshot (Buy Under / NO)</Pill>
-              </PillGroup>
-            </Field>
-            <Field label="Min payout">
-              <PillGroup>
-                {ODDS_MIN.map(m => <Pill key={m.v} active={oddsMin === m.v} onClick={() => { setOddsMin(m.v); setLimit(PAGE) }}>{m.label}</Pill>)}
-              </PillGroup>
-            </Field>
-            <Field label="Min EV">
-              <PillGroup>
-                {MIN_EV.map(m => <Pill key={m.v} active={minEv === m.v} onClick={() => setMinEv(m.v)}>{m.label}</Pill>)}
-              </PillGroup>
-            </Field>
-            <Field label="Fair source">
-              <PillGroup>
-                <Pill active={useCurve} onClick={() => setUseCurve(true)} title="Uses exact multi-book de-vigged fair odds when available, or interpolates from the player's main-line curve when fewer than 2 books price an alt rung">Multi-Book + Player Curve</Pill>
-                <Pill active={!useCurve} onClick={() => setUseCurve(false)} title="Requires at least 2 reference books quoting this exact alternate line">Exact Books Only</Pill>
-              </PillGroup>
-            </Field>
-          </>
-        )}
-        {mode === 'sgp' && (
-          <>
-            <Field label="Archetype">
-              <PillGroup>
-                {SGP_ARCHETYPE_OPTIONS.map(a => (
-                  <Pill key={a.v} active={sgpArch === a.v} onClick={() => { setSgpArch(a.v); setLimit(PAGE) }}>
-                    {a.label}
-                  </Pill>
-                ))}
-              </PillGroup>
-            </Field>
-            <Field label="Min EV">
-              <PillGroup>
-                {SGP_MIN_EV_OPTIONS.map(e => (
-                  <Pill key={e.v} active={sgpMinEv === e.v} onClick={() => { setSgpMinEv(e.v); setLimit(PAGE) }}>
-                    {e.label}
-                  </Pill>
-                ))}
-              </PillGroup>
-            </Field>
-            <Field label="Book" htmlFor="sgp-book">
-              <Select
-                id="sgp-book"
-                value={sgpBook}
-                onChange={v => { setSgpBook(v); setLimit(PAGE) }}
-                options={[
-                  { v: 'all', l: 'All Books' },
-                  ...columns.filter(c => !c.offshore).map(c => ({ v: c.key, l: bookDisplay(c.key).label })),
-                ]}
-              />
-            </Field>
-            <Field label="Fair source">
-              <PillGroup>
-                <Pill active={useCurve} onClick={() => setUseCurve(true)} title="Uses multi-book de-vigged fair probabilities with monotone curve fallback">Multi-Book + Curve</Pill>
-                <Pill active={!useCurve} onClick={() => setUseCurve(false)} title="Requires at least 2 reference books quoting each leg">Exact Books Only</Pill>
-              </PillGroup>
-            </Field>
-          </>
-        )}
       </div>
+      )}
     </section>
   )
 }

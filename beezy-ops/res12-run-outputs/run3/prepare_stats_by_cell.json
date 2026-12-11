@@ -1,0 +1,165 @@
+[
+ {
+  "league": "mlb",
+  "stat": "doubles",
+  "n_input_rows": 27,
+  "n_devigged": 27,
+  "n_devig_missing": 0,
+  "mask_routing_counts": {
+   "OVER_ELIGIBLE": 27
+  },
+  "n_mask_excluded": 0,
+  "n_after_mask": 27
+ },
+ {
+  "league": "mlb",
+  "stat": "singles",
+  "n_input_rows": 50,
+  "n_devigged": 50,
+  "n_devig_missing": 0,
+  "mask_routing_counts": {
+   "OVER_ELIGIBLE": 50
+  },
+  "n_mask_excluded": 0,
+  "n_after_mask": 50
+ },
+ {
+  "league": "nba",
+  "stat": "assists",
+  "n_input_rows": 611,
+  "n_devigged": 611,
+  "n_devig_missing": 0,
+  "mask_routing_counts": {
+   "SGP_PROXY_ONLY": 611
+  },
+  "n_mask_excluded": 0,
+  "n_after_mask": 611
+ },
+ {
+  "league": "nba",
+  "stat": "pa",
+  "n_input_rows": 163,
+  "n_devigged": 163,
+  "n_devig_missing": 0,
+  "mask_routing_counts": {
+   "SGP_PROXY_ONLY": 163
+  },
+  "n_mask_excluded": 0,
+  "n_after_mask": 163
+ },
+ {
+  "league": "nba",
+  "stat": "points",
+  "n_input_rows": 733,
+  "n_devigged": 733,
+  "n_devig_missing": 0,
+  "mask_routing_counts": {
+   "OVER_ELIGIBLE": 684,
+   "ROUTE_TO_NO_TAKER": 49
+  },
+  "n_mask_excluded": 49,
+  "n_after_mask": 684
+ },
+ {
+  "league": "nba",
+  "stat": "pr",
+  "n_input_rows": 206,
+  "n_devigged": 206,
+  "n_devig_missing": 0,
+  "mask_routing_counts": {
+   "SGP_PROXY_ONLY": 206
+  },
+  "n_mask_excluded": 0,
+  "n_after_mask": 206
+ },
+ {
+  "league": "nba",
+  "stat": "pra",
+  "n_input_rows": 208,
+  "n_devigged": 208,
+  "n_devig_missing": 0,
+  "mask_routing_counts": {
+   "SGP_PROXY_ONLY": 208
+  },
+  "n_mask_excluded": 0,
+  "n_after_mask": 208
+ },
+ {
+  "league": "nba",
+  "stat": "rebounds",
+  "n_input_rows": 881,
+  "n_devigged": 881,
+  "n_devig_missing": 0,
+  "mask_routing_counts": {
+   "OVER_ELIGIBLE": 879,
+   "ROUTE_TO_NO_TAKER": 2
+  },
+  "n_mask_excluded": 2,
+  "n_after_mask": 879
+ },
+ {
+  "league": "nba",
+  "stat": "threes",
+  "n_input_rows": 887,
+  "n_devigged": 887,
+  "n_devig_missing": 0,
+  "mask_routing_counts": {
+   "OVER_ELIGIBLE": 885,
+   "ROUTE_TO_NO_TAKER": 2
+  },
+  "n_mask_excluded": 2,
+  "n_after_mask": 885
+ },
+ {
+  "league": "nhl",
+  "stat": "assists",
+  "n_input_rows": 148,
+  "n_devigged": 148,
+  "n_devig_missing": 0,
+  "mask_routing_counts": {
+   "OVER_ELIGIBLE": 141,
+   "ROUTE_TO_NO_TAKER": 7
+  },
+  "n_mask_excluded": 7,
+  "n_after_mask": 141
+ },
+ {
+  "league": "nhl",
+  "stat": "points",
+  "n_input_rows": 201,
+  "n_devigged": 201,
+  "n_devig_missing": 0,
+  "mask_routing_counts": {
+   "OVER_ELIGIBLE": 190,
+   "SGP_PROXY_ONLY": 6,
+   "ROUTE_TO_NO_TAKER": 5
+  },
+  "n_mask_excluded": 5,
+  "n_after_mask": 196
+ },
+ {
+  "league": "nhl",
+  "stat": "saves",
+  "n_input_rows": 24,
+  "n_devigged": 24,
+  "n_devig_missing": 0,
+  "mask_routing_counts": {
+   "ROUTE_TO_NO_TAKER": 24
+  },
+  "n_mask_excluded": 24,
+  "n_after_mask": 0
+ },
+ {
+  "league": "nhl",
+  "stat": "shots_on_goal",
+  "n_input_rows": 1261,
+  "n_devigged": 1261,
+  "n_devig_missing": 0,
+  "mask_routing_counts": {
+   "OVER_ELIGIBLE": 1149,
+   "ROUTE_TO_NO_TAKER": 112
+  },
+  "n_mask_excluded": 112,
+  "n_after_mask": 1149
+ }
+]

@@ -1,0 +1,29 @@
+RUN HEADERS: [('035906_00001.jsonl', '2026-11-26T03:58:51Z', '7a00c81'), ('145107_00001.jsonl', '2026-11-26T14:50:52Z', 'dc41919')]
+
+=== SEG1 ===
+kinds {'run': 1, 'rfq': 39633, 'followup': 39599} total 79233
+ts range 2026-11-26T03:58:51Z -> 2026-11-26T14:15:43Z
+rfq 39633 in_denom {True: 24439, False: 15194} preview_10 {False: 25493, True: 14140}
+excluded_series_class {'none': 37814, 'KXNCAAFGAME': 1791, 'KXNBA1Q': 27, 'both': 1}
+not-in-denom breakout {'preview_10': 14140, 'excluded_series:KXNCAAFGAME': 1031, 'excluded_series:KXNBA1Q': 22, 'excluded_series:both': 1}
+primary_class {} primary_present 0 leg_quotes_present 0
+disposition {}
+creator_flagged {False: 39633} fires(is_fire) 2943 admitted_fire_disp 0
+flag_names []
+chunks touching window 2216 seq range 1 - 2216
+gaps >60s between chunk record-ts bounds: 2
+  1229.1s  after seq 1079 (max 2026-11-26T08:55:10Z, 085524_01079.jsonl) -> seq 1080 (min 2026-11-26T09:15:39Z, 091554_01080.jsonl)
+  257.3s  after seq 987 (max 2026-11-26T08:26:26Z, 082635_00987.jsonl) -> seq 988 (min 2026-11-26T08:30:43Z, 083050_00988.jsonl)
+
+=== SEG2 ===
+kinds {'run': 1, 'rfq': 56034, 'followup': 56000} total 112035
+ts range 2026-11-26T14:50:52Z -> 2026-11-27T03:58:51Z
+rfq 56034 in_denom {True: 36840, False: 19194} preview_10 {False: 38753, True: 17281}
+excluded_series_class {'none': 53104, 'KXNCAAFGAME': 2919, 'KXNBA1Q': 11}
+not-in-denom breakout {'preview_10': 17281, 'excluded_series:KXNCAAFGAME': 1909, 'excluded_series:KXNBA1Q': 4}
+primary_class {'DENOMINATOR': 36840, 'EX_PREVIEW_10': 16264, 'EX_EXCLUDED_SERIES': 2930} primary_present 56034 leg_quotes_present 56034
+disposition {'DENOM_NOT_FIRED': 32659, 'EX_PREVIEW_10': 16264, 'EX_EXCLUDED_SERIES': 2930, 'ADMITTED_FIRE': 2905, 'FIRE_BOUNDED_OVER_CAP': 1276}
+creator_flagged {False: 56034} fires(is_fire) 6861 admitted_fire_disp 2905
+flag_names [('UNMAPPED_ANY', 44644), ('SHADOW_ELIGIBLE', 42893), ('UNMAPPED_ALL', 33767), ('PREVIEW_10', 17281), ('MICRO_COST', 9464), ('SGP_CORRELATED', 6625), ('EXCLUDED_SERIES', 2930), ('NON_SPORTS', 1884), ('DUP_COMBO', 1626), ('EMPTY_HASH_CREATOR', 1215), ('BATCH_EXEMPT', 1215), ('NON_COMBO', 1188)]
+chunks touching window 2931 seq range 1 - 2931
+gaps >60s between chunk record-ts bounds: 0

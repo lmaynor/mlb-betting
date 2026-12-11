@@ -1,0 +1,24 @@
+{
+ "nba_duck_games_with_dates": 112345,
+ "nba_first-basket": {
+  "library_rows_span": 419000,
+  "close_rows": 30295,
+  "player_games_priced": 5280,
+  "rungs_priced": 5280,
+  "joined_player_games": 4316,
+  "ambiguous": 169,
+  "unmatched": 795,
+  "join_rate": 0.8174242424242424,
+  "k3_rungs": 4188,
+  "outcome_available": false
+ },
+ "external_crosscheck": {
+  "external_sample_files_found": [
+   "/home/hatch/workspace/beezy/cbb-odds-backfill/cbb_closing_lines_pilot.parquet",
+   "/home/hatch/workspace/beezy/cbb-odds-backfill/cbb_closing_lines_pilot.csv",
+   "/home/hatch/workspace/beezy/cbb-odds-backfill/extraction_stats.json"
+  ],
+  "spot_check_done": false,
+  "note": "files present but not in a documented schema; not consumed"
+ }
+}

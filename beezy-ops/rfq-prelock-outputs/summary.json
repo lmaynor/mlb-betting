@@ -1,0 +1,10 @@
+{
+  "n_evaluated_rows": 2068,
+  "n_fires": 533,
+  "mean_roi_claimed_banked": 0.8626664605526952,
+  "mean_roi_claimed_corrected": 0.8013607351681098,
+  "fires_crossing_below_blade3_0.030_under_corrected": 2,
+  "max_abs_diff_recomputed_vs_banked_fire_pnl": 0.0,
+  "rows_without_combo_legs_for_family": 0,
+  "note": "Corrected = banked net_cons_edge / (ask_no + canonical taker_fee per contract). Banked archive untouched; corrected values live only in this output dir."
+}

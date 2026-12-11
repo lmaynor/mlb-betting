@@ -1,0 +1,233 @@
+{
+ "row_counts": {
+  "team_game_factors": 97354,
+  "team_season_factors": 5954,
+  "team_season_style": 5960
+ },
+ "coverage": {
+  "2019": {
+   "torvik_d1_teams": 353,
+   "matched_into_factors": 353,
+   "match_pct": 100.0,
+   "unmatched_torvik": [],
+   "espn_teams_in_factors": 652,
+   "matched_ids_also_in_style": 353,
+   "torvik_cols_present_pct": 54.14
+  },
+  "2020": {
+   "torvik_d1_teams": 353,
+   "matched_into_factors": 353,
+   "match_pct": 100.0,
+   "unmatched_torvik": [],
+   "espn_teams_in_factors": 658,
+   "matched_ids_also_in_style": 353,
+   "torvik_cols_present_pct": 53.65
+  },
+  "2021": {
+   "torvik_d1_teams": 347,
+   "matched_into_factors": 347,
+   "match_pct": 100.0,
+   "unmatched_torvik": [],
+   "espn_teams_in_factors": 493,
+   "matched_ids_also_in_style": 347,
+   "torvik_cols_present_pct": 70.39
+  },
+  "2022": {
+   "torvik_d1_teams": 358,
+   "matched_into_factors": 358,
+   "match_pct": 100.0,
+   "unmatched_torvik": [],
+   "espn_teams_in_factors": 679,
+   "matched_ids_also_in_style": 358,
+   "torvik_cols_present_pct": 52.72,
+   "games_master_teams": 680,
+   "games_master_teams_in_factors_pct": 99.85
+  },
+  "2023": {
+   "torvik_d1_teams": 363,
+   "matched_into_factors": 363,
+   "match_pct": 100.0,
+   "unmatched_torvik": [],
+   "espn_teams_in_factors": 706,
+   "matched_ids_also_in_style": 363,
+   "torvik_cols_present_pct": 51.42,
+   "games_master_teams": 709,
+   "games_master_teams_in_factors_pct": 99.58
+  },
+  "2024": {
+   "torvik_d1_teams": 362,
+   "matched_into_factors": 362,
+   "match_pct": 100.0,
+   "unmatched_torvik": [],
+   "espn_teams_in_factors": 717,
+   "matched_ids_also_in_style": 362,
+   "torvik_cols_present_pct": 50.49,
+   "games_master_teams": 717,
+   "games_master_teams_in_factors_pct": 100.0
+  },
+  "2025": {
+   "torvik_d1_teams": 364,
+   "matched_into_factors": 364,
+   "match_pct": 100.0,
+   "unmatched_torvik": [],
+   "espn_teams_in_factors": 700,
+   "matched_ids_also_in_style": 364,
+   "torvik_cols_present_pct": 52.0,
+   "games_master_teams": 702,
+   "games_master_teams_in_factors_pct": 99.72
+  },
+  "2026": {
+   "torvik_d1_teams": 365,
+   "matched_into_factors": 365,
+   "match_pct": 100.0,
+   "unmatched_torvik": [],
+   "espn_teams_in_factors": 727,
+   "matched_ids_also_in_style": 365,
+   "torvik_cols_present_pct": 50.21,
+   "games_master_teams": 728,
+   "games_master_teams_in_factors_pct": 99.86
+  },
+  "2027": {
+   "torvik_d1_teams": 365,
+   "matched_into_factors": 365,
+   "match_pct": 100.0,
+   "unmatched_torvik": [],
+   "espn_teams_in_factors": 622,
+   "matched_ids_also_in_style": 365,
+   "torvik_cols_present_pct": 58.68,
+   "games_master_teams": 751,
+   "games_master_teams_in_factors_pct": 82.82
+  }
+ },
+ "consistency_vs_mod06": {
+  "matched_team_games": 65180,
+  "efg_mae": 0.0,
+  "ftr_mae": 0.0,
+  "orb_pct_mae": 0.0,
+  "poss_formula_mae": 0.0,
+  "tov_pct_mae": 0.003388773433892344,
+  "note": "efg/ftr/orb_pct do not use possessions and should match to rounding; tov_pct differs only through the possession basis (MOD-06 poss is PBP-counted where available, this layer is the box formula everywhere)."
+ },
+ "league_shot_profile_means": {
+  "2019": {
+   "rim_fg": 0.6061,
+   "mid_fg": 0.3639,
+   "def_rim_fg": 0.6015
+  },
+  "2020": {
+   "rim_fg": 0.5977,
+   "mid_fg": 0.371,
+   "def_rim_fg": 0.5873
+  },
+  "2021": {
+   "rim_fg": 0.6326,
+   "mid_fg": 0.3818,
+   "def_rim_fg": 0.5902
+  },
+  "2022": {
+   "rim_fg": 0.5958,
+   "mid_fg": 0.3807,
+   "def_rim_fg": 0.5856
+  },
+  "2023": {
+   "rim_fg": 0.5921,
+   "mid_fg": 0.3877,
+   "def_rim_fg": 0.5842
+  },
+  "2024": {
+   "rim_fg": 0.5865,
+   "mid_fg": 0.4,
+   "def_rim_fg": 0.5763
+  },
+  "2025": {
+   "rim_fg": 0.5856,
+   "mid_fg": 0.4121,
+   "def_rim_fg": 0.5776
+  },
+  "2026": {
+   "rim_fg": 0.5982,
+   "mid_fg": 0.388,
+   "def_rim_fg": 0.5875
+  }
+ },
+ "tempo_corr_2025": 0.9634753914219204,
+ "efficiency_corr_2025": 0.8580051617676056,
+ "spot_checks": {
+  "alabama_2025": {
+   "team_name": "Alabama",
+   "season_label": "2024-25",
+   "games": "37",
+   "poss_per_game": 75.43459459459459,
+   "efg": 0.566005904681569,
+   "tov_pct": 0.16803531249552145,
+   "orb_pct": 0.337252020573108,
+   "ftr": 0.39308308730493463,
+   "three_pt_rate": 0.4656263180092788,
+   "rim_share_pbp": 0.39561366512020246,
+   "rim_fg_pct": 0.6226012793176973,
+   "mid_fg_pct": 0.5258358662613982,
+   "def_efg": 0.4782005548949663,
+   "def_orb_pct": 0.29426751592356687,
+   "adjt": 75.06357596024934,
+   "adjoe": 127.73812802043958,
+   "adjde": 96.62293440819636
+  },
+  "houston_2025": {
+   "team_name": "Houston",
+   "season_label": "2024-25",
+   "games": "40",
+   "poss_per_game": 62.939,
+   "efg": 0.5171979865771812,
+   "tov_pct": 0.14299559891323346,
+   "orb_pct": 0.36861051115910726,
+   "ftr": 0.2722315436241611,
+   "three_pt_rate": 0.34731543624161076,
+   "rim_share_pbp": 0.22522142555883592,
+   "rim_fg_pct": 0.6254681647940075,
+   "mid_fg_pct": 0.40336967294350845,
+   "def_efg": 0.4481499513145083,
+   "def_orb_pct": 0.2861378799110452,
+   "adjt": 61.78137219905102,
+   "adjoe": 124.6923218620006,
+   "adjde": 87.34753529472775
+  },
+  "uconn_2024": {
+   "team_name": "UConn",
+   "season_label": "2023-24",
+   "games": "40",
+   "poss_per_game": 65.341,
+   "efg": 0.5690747782002535,
+   "tov_pct": 0.14653892655453699,
+   "orb_pct": 0.36726703210649964,
+   "ftr": 0.3193916349809886,
+   "three_pt_rate": 0.4017743979721166,
+   "rim_share_pbp": 0.4140261934938741,
+   "rim_fg_pct": 0.6755102040816326,
+   "mid_fg_pct": 0.40045766590389015,
+   "def_efg": 0.4438103599648815,
+   "def_orb_pct": 0.26707234617985126,
+   "adjt": 64.64591569800642,
+   "adjoe": 127.96555621028357,
+   "adjde": 91.27109570939685
+  },
+  "highest_tov_d1_2025": {
+   "team_name": "Tarleton State",
+   "season_label": "2024-25",
+   "games": "32",
+   "poss_per_game": 67.895,
+   "efg": 0.47273853779429986,
+   "tov_pct": 0.2586714780175271,
+   "orb_pct": 0.3069908814589666,
+   "ftr": 0.42193308550185876,
+   "three_pt_rate": 0.2527881040892193,
+   "rim_share_pbp": 0.44430616054760425,
+   "rim_fg_pct": 0.5364145658263305,
+   "mid_fg_pct": 0.36645962732919257,
+   "def_efg": 0.5153657037492317,
+   "def_orb_pct": 0.33133133133133136,
+   "adjt": 65.83588037455227,
+   "adjoe": 93.14722153234572,
+   "adjde": 102.92149546252514
+  }
+ }
+}

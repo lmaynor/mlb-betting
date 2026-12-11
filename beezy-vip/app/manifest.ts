@@ -3,7 +3,7 @@ import type { MetadataRoute } from 'next'
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: '/',
-    name: 'beezy.fyi \u2014 Quantitative Sports Betting Terminal',
+    name: 'beezy.fyi: Quantitative Sports Betting Terminal',
     short_name: 'beezy.fyi',
     description: 'Real-time +EV scanner, arbitrage, middles, and player prop projections across NFL, NBA, NHL, and MLB.',
     start_url: '/ev?source=pwa',
@@ -24,25 +24,25 @@ export default function manifest(): MetadataRoute.Manifest {
     ],
     shortcuts: [
       {
-        name: 'Odds Terminal (+EV & Arb)',
+        name: 'Odds Screen (+EV & Arb)',
         short_name: 'Odds',
         url: '/ev',
         description: 'Live +EV scanner, outliers, arbitrage, and middles',
       },
       {
-        name: 'Daily Card',
+        name: "Today's Card",
         short_name: 'Daily Card',
-        url: '/cheat-sheet',
+        url: '/picks',
         description: "Today's locked official confluence plays",
       },
       {
-        name: 'Prop Research Cockpit',
-        short_name: 'Cockpit',
+        name: 'Prop Research',
+        short_name: 'Props',
         url: '/edge',
         description: 'L5/L10 hit rates, projections, and book comparison',
       },
       {
-        name: 'Public Results Ledger',
+        name: 'Settled Bets',
         short_name: 'Results',
         url: '/results',
         description: 'Verified graded bet history and ROI',

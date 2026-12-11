@@ -37,7 +37,7 @@ export async function SportBoardPage({ sport, view, searchParams, kind }: {
   const tracked = pillar.board === 'tracked'
   const rawParams = await searchParams
   const f = parsePickFilters(rawParams)
-  const tierParam = rawParams.tier || 'all'
+  const typeParam = f.type ?? 'all'
   // Tier gating on = the board is cut per viewer: connection() guarantees per-request rendering so the cut
   // can never be cached or shared (the loader also branches on gatingOn). Gating off, the loader serves a
   // 60s result cache and never resolves the Clerk session.
@@ -50,10 +50,12 @@ export async function SportBoardPage({ sport, view, searchParams, kind }: {
   let base = view === 'picks' && !tracked ? pickRows(board.rows) : board.rows
   if (view === 'picks') {
     const actionable = base.filter(r => isOfficialRow(r) || isOutlierRow(r))
-    if (tierParam === 'official') {
+    if (typeParam === 'official') {
       base = base.filter(isOfficialRow)
-    } else if (tierParam === 'outliers') {
+    } else if (typeParam === 'outlier') {
       base = base.filter(isOutlierRow)
+    } else if (typeParam === 'confluence') {
+      base = base.filter(r => r.confluence)
     } else if (actionable.length > 0) {
       base = actionable
     }
@@ -67,7 +69,7 @@ export async function SportBoardPage({ sport, view, searchParams, kind }: {
 
   const emptyBody = base.length === 0
     ? (view === 'picks' && !tracked && board.rows.length > 0
-      ? `No ${pillar.shortName} prop lines are banked for these games yet, so there is nothing to price a pick against. Every projection is in the Odds Terminal's Projections tab; picks appear here once lines post.`
+      ? `No ${pillar.shortName} prop lines are banked for these games yet, so there is nothing to price a pick against. Every projection is in the Scanner's Projections tab; picks appear here once lines post.`
       : board.emptyBody)
     : 'No rows match these filters. Clear a filter, or pick another game.'
 
@@ -88,7 +90,7 @@ export async function SportBoardPage({ sport, view, searchParams, kind }: {
             <h1 className="text-[20px] font-bold text-text-primary m-0">{kind === 'game' ? `${pillar.shortName} game picks` : copy.h1(pillar.shortName)}</h1>
             <span className="ui-heading text-micro py-[2px] px-2" title={pillar.description} style={{ color: pillar.accent, border: `1px solid ${pillar.accent}66`, borderRadius: '6px' }}>{STATUS_LABEL[pillar.status]}</span>
             {!tracked && (
-              <span className="ui-heading text-micro text-warn border border-[color:rgba(245,158,11,0.45)] rounded-[6px] py-0.5 px-2" title="NFL, NHL and NBA projections are model output with no tested edge against prices. They are not tracked in the public results."
+              <span className="ui-heading text-micro text-warn border border-[color:rgba(245,158,11,0.45)] rounded-[6px] py-0.5 px-2"
                >Unvalidated</span>
             )}
           </div>
@@ -96,14 +98,18 @@ export async function SportBoardPage({ sport, view, searchParams, kind }: {
         </div>
         {view === 'picks' && (
           <div className="flex items-center gap-1.5 mb-3.5 flex-wrap">
-            <span className="mono text-mini text-text-secondary">Tier</span>
+            <span className="mono text-mini text-text-secondary">Signal Type</span>
             {[
               { id: 'all', label: 'All Actionable' },
               { id: 'official', label: 'Official Plays Only' },
-              { id: 'outliers', label: '+EV Outliers' },
+              { id: 'confluence', label: 'Confluence' },
+              { id: 'outlier', label: '+EV Outliers' },
             ].map(t => {
-              const active = tierParam === t.id
-              const q = new URLSearchParams({ ...rawParams, tier: t.id }).toString()
+              const active = typeParam === t.id
+              const rest = { ...rawParams }
+              delete rest.tier
+              delete rest.type
+              const q = new URLSearchParams(t.id === 'all' ? rest : { ...rest, type: t.id }).toString()
               return (
                 <Link
                   key={t.id}

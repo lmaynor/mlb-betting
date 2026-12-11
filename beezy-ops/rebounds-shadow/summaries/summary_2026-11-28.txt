@@ -1,0 +1,4 @@
+NBA Rebounds STACK+E Shadow — 2026-11-28
+Day: 0 fire(s), 0 graded (vetoed=0, post-open injury review flags=0).
+Running cumulative (0 graded across 0 days): EV-at-close n/a [95% CI n/a..n/a], prob CLV n/a, ROI n/a.
+Kalshi KXNBAREB mapped: 0 mapped fires.

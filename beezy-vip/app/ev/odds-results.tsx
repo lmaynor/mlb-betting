@@ -1,38 +1,20 @@
 import { bookDisplay, SURFACE_CARD } from '@/lib/tokens'
 import { cx } from '@/utils/cx'
 import { BookLogo } from '@/components/ui/book-logo'
-import { SGP_ARTIFACT_EV_PCT, SGP_UNVALIDATED_LABEL } from '@/lib/odds-screen'
 import { gameLinesHref, isGameLinesOnly } from '@/lib/sports'
 import { HAIR, GREEN, PAGE } from './odds-constants'
 import { ageLabel, usd } from './odds-format'
-import { EvRow, ArbTableRow, MiddleTableRow, LongshotTableRow, OutlierTableRow, SgpTableRow } from './odds-rows'
-import { MobileEvRowCard, MobileArbCard, MobileMiddleCard, MobileLongshotCard, MobileSgpCard, OutlierCard } from './odds-cards'
+import { EvRow, ArbTableRow, MiddleTableRow, OutlierTableRow } from './odds-rows'
+import { MobileEvRowCard, MobileArbCard, MobileMiddleCard, OutlierCard } from './odds-cards'
+import { LaddersView } from './ladder-card'
 import { OddsScreen } from './use-odds-screen'
 import { LeagueNote } from '@/components/ui/league-filter'
 
-/** One strip above the SGP view: every row is UNVALIDATED model output, and the flagged extreme rows are counted, not silently dropped. */
-function SgpNotice({ extremeCount, includeExtreme, onToggle }: { extremeCount: number; includeExtreme: boolean; onToggle: () => void }) {
-  return (
-    <div role="note" className="mb-2.5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-separator-border border-l-[3px] border-l-[#facc15] bg-background-primary-default px-3 py-2 shadow-card">
-      <span className="mono text-[11px] font-semibold text-warn">Unvalidated</span>
-      <span className="min-w-[240px] flex-1 text-caption-1-regular text-text-secondary">
-        {SGP_UNVALIDATED_LABEL}. Correlation and book hold are assumed constants, so a gap here is a place to look, not an edge.
-      </span>
-      <span className={cx('mono text-mini', extremeCount > 0 ? 'text-[#ff5a4f]' : 'text-text-secondary')}>
-        {extremeCount} EXTREME (EV OVER {SGP_ARTIFACT_EV_PCT}%){includeExtreme ? ' SHOWN' : ' HIDDEN'}
-      </span>
-      <button type="button" onClick={onToggle} aria-pressed={includeExtreme} className="btn btn-ghost px-2.5 py-[3px] text-mini">
-        Include extreme
-      </button>
-    </div>
-  )
-}
-
-function Empty({ title, body }: { title: string; body: string }) {
+function Empty({ title, body }: { title: string; body?: string }) {
   return (
     <div className="rounded-xl border border-separator-border bg-background-primary-default px-5 py-9 text-center shadow-card">
       <div className="mb-1.5 text-body-semibold text-text-primary">{title}</div>
-      <div className="mx-auto max-w-[60ch] text-body-2-regular text-text-secondary">{body}</div>
+      {body ? <div className="mx-auto max-w-[60ch] text-body-2-regular text-text-secondary">{body}</div> : null}
     </div>
   )
 }
@@ -43,6 +25,7 @@ function MobileViewBar({ active, nRows, onChange, trailing }: { active: 'cards' 
     fontFamily: 'var(--font-text), sans-serif',
     fontSize: '11px',
     fontWeight: 600,
+    minHeight: '32px',
     padding: '4px 10px',
     borderRadius: '4px',
     border: 0,
@@ -71,7 +54,7 @@ function RevealNotice({ msg, onDismiss }: { msg: string; onDismiss: () => void }
 }
 
 function MobileCardsView({ odds }: { odds: OddsScreen }) {
-  const { mode, limit, copied, revealed, revealMsg, setRevealMsg, bankroll, setMobileView, setInspectItem, handleReveal, screen, outliers, arbs, middles, longshots, sgpProxies, nRows, meta, outlay, copyHedge, copyMiddle, fullAccess } = odds
+  const { mode, limit, copied, revealed, revealMsg, setRevealMsg, bankroll, setMobileView, setInspectItem, handleReveal, screen, outliers, arbs, middles, nRows, meta, outlay, copyHedge, copyMiddle, fullAccess } = odds
   return (
     <div>
       <MobileViewBar active="cards" nRows={nRows} onChange={setMobileView} trailing={<span className="mono text-mini text-text-secondary">{meta.age != null ? ageLabel(meta.age) : ''}</span>} />
@@ -127,23 +110,7 @@ function MobileCardsView({ odds }: { odds: OddsScreen }) {
             />
           ))}
         </div>
-      ) : mode === 'longshots' ? (
-        <div>
-          {longshots.slice(0, limit).map(r => (
-            <MobileLongshotCard
-              key={r.key}
-              r={r}
-              onInspect={() => setInspectItem({ type: 'longshots', row: r })}
-            />
-          ))}
-        </div>
-      ) : (
-        <div>
-          {sgpProxies.slice(0, limit).map(r => (
-            <MobileSgpCard key={r.key} r={r} />
-          ))}
-        </div>
-      )}
+      ) : null}
     </div>
   )
 }
@@ -168,35 +135,8 @@ function OutlierCardsView({ odds }: { odds: OddsScreen }) {
   )
 }
 
-function SgpTableView({ odds }: { odds: OddsScreen }) {
-  const { limit, isMobile, setMobileView, sgpProxies, nRows } = odds
-  return (
-    <div>
-      {isMobile && <MobileViewBar active="table" nRows={nRows} onChange={setMobileView} />}
-      <div className="odds-table-wrap rounded-xl border border-separator-border bg-background-primary-default shadow-card">
-        <table className="odds-table w-full border-collapse">
-          <thead>
-            <tr style={{ borderBottom: `1px solid ${HAIR}`, background: '#0d0f15' }}>
-              <th scope="col" className="text-left min-w-[220px] py-2.5 px-3.5">PLAYER &amp; MATCHUP</th>
-              <th scope="col" className="text-left min-w-[280px] py-2.5 px-3.5">SGP LEGS (SAME BOOK)</th>
-              <th scope="col" className="text-left min-w-[150px] py-2.5 px-3.5">Assumed-correlation fair</th>
-              <th scope="col" className="text-left min-w-[220px] py-2.5 px-3.5">MODELLED SGP PRICE (NOT QUOTED)</th>
-              <th scope="col" className="text-right min-w-[170px] py-2.5 px-3.5">MODEL EV &amp; ACTION</th>
-            </tr>
-          </thead>
-          <tbody>
-            {sgpProxies.slice(0, limit).map(r => (
-              <SgpTableRow key={r.key} r={r} />
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  )
-}
-
 function PropTableView({ odds }: { odds: OddsScreen }) {
-  const { mode, limit, copied, revealed, bankroll, isMobile, setMobileView, handleReveal, columns, screen, outliers, arbs, middles, longshots, nRows, refWeight, refSet, outlay, copyHedge, copyMiddle, fullAccess } = odds
+  const { mode, limit, copied, revealed, bankroll, isMobile, setMobileView, handleReveal, columns, screen, outliers, arbs, middles, nRows, refWeight, refSet, outlay, copyHedge, copyMiddle, fullAccess } = odds
   return (
     <div>
       {isMobile && <MobileViewBar active="table" nRows={nRows} onChange={setMobileView} />}
@@ -204,7 +144,7 @@ function PropTableView({ odds }: { odds: OddsScreen }) {
         <table className="odds-table w-full border-collapse">
         <thead>
           <tr>
-            <th scope="col" className="odds-prop text-left min-w-[210px]">PROP</th>
+            <th scope="col" className="odds-prop text-left min-w-[210px]">Prop</th>
             <th scope="col" className="text-left">Game</th>
             {mode === 'ev' && (
               <>
@@ -216,29 +156,22 @@ function PropTableView({ odds }: { odds: OddsScreen }) {
             {mode === 'outliers' && (
               <>
                 <th scope="col" className="odds-ev" title="Average price across all peer books quoting this side">Market avg</th>
-                <th scope="col" className="odds-ev" title="The single book hanging a number off the market">Outlier book</th>
+                <th scope="col" className="odds-ev">Outlier book</th>
                 <th scope="col" title="Payout premium above peer average, and de-vigged EV" className="text-right">Dislocation</th>
               </>
             )}
             {mode === 'middles' && (
               <>
                 <th scope="col" className="odds-ev" title="Width of the window between the two lines, and what a miss and a hit pay">Middle</th>
-                <th scope="col" className="odds-ev">LEGS</th>
-                <th scope="col" className="odds-ev">STAKE SPLIT ({usd(outlay).replace('.00', '')})</th>
+                <th scope="col" className="odds-ev">Legs</th>
+                <th scope="col" className="odds-ev">Stake split ({usd(outlay).replace('.00', '')})</th>
               </>
             )}
             {mode === 'arb' && (
               <>
                 <th scope="col" className="odds-ev" title="Margin on the outlay with the best over and under at two different books, net of Kalshi's fee">Arb / hold</th>
                 <th scope="col" className="odds-ev">Hedge legs</th>
-                <th scope="col" className="odds-ev">STAKE SPLIT ({usd(outlay).replace('.00', '')})</th>
-              </>
-            )}
-            {mode === 'longshots' && (
-              <>
-                <th scope="col" className="odds-ev" title="Fair over / under price: the reference books' consensus, or the player's curve when they are too few">Fair anchor</th>
-                <th scope="col" className="odds-ev" title="The side with the higher EV">Best action</th>
-                <th scope="col" title="Implied probability of the best price against the fair probability, for the best action's side" className="text-right">Implied / true</th>
+                <th scope="col" className="odds-ev">Stake split ({usd(outlay).replace('.00', '')})</th>
               </>
             )}
             {columns.map(c => {
@@ -266,7 +199,6 @@ function PropTableView({ odds }: { odds: OddsScreen }) {
           ))}
           {mode === 'middles' && middles.slice(0, limit).map(r => <MiddleTableRow key={r.key} r={r} columns={columns} outlay={outlay} copied={copied === r.key} onCopy={copyMiddle} />)}
           {mode === 'arb' && arbs.slice(0, limit).map(r => <ArbTableRow key={r.key} r={r} columns={columns} outlay={outlay} copied={copied === r.key} onCopy={copyHedge} />)}
-          {mode === 'longshots' && longshots.slice(0, limit).map(r => <LongshotTableRow key={r.key} r={r} columns={columns} />)}
         </tbody>
       </table>
     </div>
@@ -275,27 +207,23 @@ function PropTableView({ odds }: { odds: OddsScreen }) {
 }
 
 export function OddsResults({ odds }: { odds: OddsScreen }) {
-  const { mode, sport, setSport, sportOptions, sgpExtreme, setSgpExtreme, setLimit, outlierView, isMobile, mobileView, allRows, sgpExtremeCount, nRows, unpublished, emptyBody } = odds
+  const { mode, sport, setSport, sportOptions, setLimit, outlierView, isMobile, mobileView, allRows, nRows, unpublished, emptyBody } = odds
   return (
     <>
-      {mode === 'sgp' && !unpublished && (
-        <SgpNotice extremeCount={sgpExtremeCount} includeExtreme={sgpExtreme} onToggle={() => { setSgpExtreme(v => !v); setLimit(PAGE) }} />
-      )}
-
       {unpublished ? (
         <Empty title="Odds board not published yet" body="The price feed behind this screen is not available right now. It is rewritten every 30 minutes while games are on the board; check back shortly." />
       ) : sport !== 'all' && !sportOptions.includes(sport) ? (
         <LeagueNote value={sport} live={sportOptions} onPick={v => { if (isGameLinesOnly(v)) { window.location.assign(gameLinesHref(v)); return } setSport(v); setLimit(PAGE) }} />
       ) : allRows.length === 0 ? (
-        <Empty title="No prop prices posted" body="No book has posted player props for the games on the board yet." />
+        <Empty title="No prop prices posted" body="Prop lines post once sportsbooks open the day's board. This screen refreshes on its own while games are listed." />
+      ) : mode === 'longshots' ? (
+        <LaddersView odds={odds} />
       ) : nRows === 0 ? (
         <Empty title={emptyBody.title} body={emptyBody.body} />
       ) : isMobile && mobileView === 'cards' ? (
         <MobileCardsView odds={odds} />
       ) : mode === 'outliers' && outlierView === 'cards' ? (
         <OutlierCardsView odds={odds} />
-      ) : mode === 'sgp' ? (
-        <SgpTableView odds={odds} />
       ) : (
         <PropTableView odds={odds} />
       )}

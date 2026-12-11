@@ -1,0 +1,119 @@
+[
+ {
+  "slot": "nba_points",
+  "baseline_LL": 0.691565,
+  "treatment_LL": 0.691477,
+  "paired_SE": 0.00036,
+  "slope_before": 0.244167,
+  "slope_after": 1.107306,
+  "verdict": "BLEND-ONLY"
+ },
+ {
+  "slot": "nba_combos",
+  "baseline_LL": 0.692476,
+  "treatment_LL": 0.690839,
+  "paired_SE": 0.000486,
+  "slope_before": 0.810675,
+  "slope_after": 0.810675,
+  "verdict": "BLEND-ONLY"
+ },
+ {
+  "slot": "nba_rebounds",
+  "baseline_LL": 0.685705,
+  "treatment_LL": 0.689194,
+  "paired_SE": 0.000661,
+  "slope_before": 0.290957,
+  "slope_after": 0.903588,
+  "verdict": "HOLDS-ON-PRICE"
+ },
+ {
+  "slot": "nba_assists",
+  "baseline_LL": 0.684193,
+  "treatment_LL": 0.688148,
+  "paired_SE": 0.000658,
+  "slope_before": 0.398177,
+  "slope_after": 0.996683,
+  "verdict": "HOLDS-ON-PRICE"
+ },
+ {
+  "slot": "nba_threes",
+  "baseline_LL": 0.674621,
+  "treatment_LL": 0.679439,
+  "paired_SE": 0.000858,
+  "slope_before": 0.588557,
+  "slope_after": 0.969365,
+  "verdict": "HOLDS-ON-PRICE"
+ },
+ {
+  "slot": "nba_periods_margins",
+  "baseline_LL": 0.665448,
+  "treatment_LL": 0.666222,
+  "paired_SE": 0.001508,
+  "slope_before": 0.880555,
+  "slope_after": 0.880555,
+  "verdict": "DEAD-ON-PRICE"
+ },
+ {
+  "slot": "nba_periods",
+  "baseline_LL": 0.692792,
+  "treatment_LL": 0.72941,
+  "paired_SE": 0.007942,
+  "slope_before": -0.305287,
+  "slope_after": -0.305287,
+  "verdict": "DEAD-ON-PRICE"
+ },
+ {
+  "slot": "nba_steals",
+  "baseline_LL": 0.671419,
+  "treatment_LL": 0.677427,
+  "paired_SE": 0.000981,
+  "slope_before": 0.726622,
+  "slope_after": 0.736852,
+  "verdict": "BLEND-ONLY"
+ },
+ {
+  "slot": "nba_blocks",
+  "baseline_LL": 0.594806,
+  "treatment_LL": 0.607756,
+  "paired_SE": 0.001101,
+  "slope_before": 0.87331,
+  "slope_after": 0.872576,
+  "verdict": "DEAD-ON-PRICE"
+ },
+ {
+  "slot": "nba_turnovers",
+  "baseline_LL": 0.51914,
+  "treatment_LL": 0.47095,
+  "paired_SE": 0.001264,
+  "slope_before": 1.072743,
+  "slope_after": 1.006346,
+  "verdict": "UNGRADEABLE-ON-PRICE"
+ },
+ {
+  "slot": "nba_double_doubles",
+  "baseline_LL": 0.393463,
+  "treatment_LL": 0.406176,
+  "paired_SE": 0.001926,
+  "slope_before": 1.142228,
+  "slope_after": 0.903281,
+  "verdict": "BLEND-ONLY"
+ },
+ {
+  "slot": "nba_tipoff_top_scorer",
+  "baseline_LL": 2.3816,
+  "treatment_LL": 2.528,
+  "paired_SE": 0.0174,
+  "slope_before": 0.9842,
+  "slope_after": 1.0374,
+  "verdict": "UNGRADEABLE-ON-PRICE"
+ },
+ {
+  "slot": "nba_tipoff_first_basket",
+  "baseline_LL": null,
+  "treatment_LL": null,
+  "paired_SE": null,
+  "slope_before": null,
+  "slope_after": null,
+  "verdict": "UNVERIFIED"
+ }
+]

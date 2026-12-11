@@ -1,0 +1,9 @@
+{
+ "slot": "turnovers",
+ "baseline_LL": 0.519140309010344,
+ "treatment_LL": 0.470949873166923,
+ "paired_SE": 0.0011963533581714552,
+ "slope_before": 0.9421979209115032,
+ "slope_after": 1.0063461336916977,
+ "verdict": "PASS"
+}

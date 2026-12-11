@@ -1,0 +1,20 @@
+[
+ {
+  "slot": "MOD-CBB-PROPS-v3-rebounds",
+  "baseline_LL": 0.6885,
+  "treatment_LL": 0.683,
+  "paired_SE": 0.00087,
+  "slope_before": 0.956,
+  "slope_after": 1.139,
+  "verdict": "PASS (Tier-2 blend-only, shadow)"
+ },
+ {
+  "slot": "MOD-CBB-PROPS-v3-rebounds-control-R3",
+  "baseline_LL": 0.6885,
+  "treatment_LL": 0.6834,
+  "paired_SE": 0.00077,
+  "slope_before": 0.956,
+  "slope_after": 1.097,
+  "verdict": "CONTROL (v2 candidate reproduced exactly; KILL on bias at v2)"
+ }
+]

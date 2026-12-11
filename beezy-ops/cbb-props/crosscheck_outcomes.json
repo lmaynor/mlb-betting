@@ -1,0 +1,70 @@
+{
+ "sdv": {
+  "rows": 991168,
+  "games": 31017,
+  "athletes": 37463
+ },
+ "walrusquant": {
+  "rows": 985984,
+  "games": 31022,
+  "athletes": 37167
+ },
+ "games_in_both": 31015,
+ "games_sdv_only": 2,
+ "games_wq_only": 7,
+ "matched_player_games": 984165,
+ "matched_both_played": 621512,
+ "agreement_both_played": {
+  "pts": {
+   "n": 621512,
+   "exact_rate": 0.9998278392050355,
+   "mean_abs_diff": 0.00037167423959633925,
+   "max_abs_diff": 9.0
+  },
+  "reb": {
+   "n": 621512,
+   "exact_rate": 0.9996331526985802,
+   "mean_abs_diff": 0.0005180913642858062,
+   "max_abs_diff": 40.0
+  },
+  "ast": {
+   "n": 621512,
+   "exact_rate": 0.9996959028948758,
+   "mean_abs_diff": 0.0003909819923026426,
+   "max_abs_diff": 8.0
+  },
+  "tpm": {
+   "n": 621512,
+   "exact_rate": 0.9999549485770186,
+   "mean_abs_diff": 4.5051422981374454e-05,
+   "max_abs_diff": 1.0
+  }
+ },
+ "minutes_exact_rate": 0.9987771756619341,
+ "sdv_team_totals_vs_finals": {
+  "team_games_checked": 62032,
+  "exact_rate": 0.998887670879546,
+  "mean_abs_diff": 0.004481557905597111
+ },
+ "wq_team_totals_vs_finals": {
+  "team_games_checked": 62038,
+  "exact_rate": 0.9640220510009994,
+  "mean_abs_diff": 0.4442116122376608
+ },
+ "espn_sample_games": [
+  401638585
+ ],
+ "espn_direct_sample": [
+  {
+   "game_id": 401638585,
+   "http": 200,
+   "espn_players": 33,
+   "sdv_players_compared": 25,
+   "sdv_exact_all_four": 25,
+   "sdv_max_stat_diff": 0.0,
+   "wq_players_compared": 25,
+   "wq_exact_all_four": 25,
+   "wq_max_stat_diff": 0.0
+  }
+ ]
+}

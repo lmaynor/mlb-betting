@@ -1,0 +1,18 @@
+/* Bankroll Challenge: hover is a background or border colour change only (120ms), never a transform. */
+.contest-odds { transition: background-color 120ms ease, border-color 120ms ease; }
+.contest-odds:not(:disabled):hover { background-color: #1b1f2b !important; border-color: #4b5469 !important; }
+.contest-odds[aria-pressed="true"]:hover { background-color: var(--win-wash) !important; border-color: var(--signal) !important; }
+.contest-row { transition: background-color 120ms ease; }
+.contest-row:hover { background-color: #14171f; }
+.contest-chip { transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease; cursor: pointer; }
+.contest-chip:not(:disabled):hover { border-color: #4b5469; }
+.contest-tab { transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease; cursor: pointer; }
+.contest-tab:hover { color: #f3f4f6; }
+.contest-link { transition: color 120ms ease, border-color 120ms ease; }
+.contest-link:hover { color: #f3f4f6; }
+.contest-odds:focus-visible, .contest-chip:focus-visible, .contest-tab:focus-visible, .contest-link:focus-visible { outline: 2px solid var(--link); outline-offset: 1px; }
+
+/* Price columns: 74px under 480px, 92px from 480px to 1023px, 128px at >= 1024px (ruling section 3). */
+.contest-col { width: 92px; }
+@media (max-width: 479px) { .contest-col { width: 74px; } }
+@media (min-width: 1024px) { .contest-col { width: 128px; } }

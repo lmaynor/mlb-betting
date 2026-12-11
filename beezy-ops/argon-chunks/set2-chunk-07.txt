@@ -1,0 +1,3662 @@
+===== PAPER: wheatcroft-2021-evaluating-probabilistic-forecasts-football-matches.txt =====
+
+arXiv:1908.08980v1 [stat.AP] 23 Aug 2019
+
+Evaluating probabilistic forecasts of football
+matches: The case against the Ranked
+Probability Score
+Edward Wheatcroft
+London School of Economics and Political Science, Houghton
+Street, London, United Kingdom, WC2A 2AE.
+August 27, 2019
+
+Abstract
+A scoring rule is a function of a probabilistic forecast and a corresponding outcome that is used to evaluate forecast performance. A
+wide range of scoring rules have been defined over time and there is
+some debate as to which are the most appropriate for evaluating the
+performance of forecasts of sporting events. This paper focuses on
+forecasts of the outcomes of football matches. The ranked probability
+score (RPS) is often recommended since it is ‘sensitive to distance’,
+that is it takes into account the ordering in the outcomes (a home win
+is ‘closer’ to a draw than it is to an away win, for example). In this
+paper, this reasoning is disputed on the basis that it adds nothing in
+terms of the actual aims of using scoring rules. A related property
+of scoring rules is locality. A scoring rule is local if it only takes the
+probability placed on the outcome into consideration. Two simulation experiments are carried out in the context of football matches
+to compare the performance of the RPS, which is non-local and sensitive to distance, the Brier score, which is non-local and insensitive
+to distance, and the ignorance score, which is local and insensitive to
+distance. The ignorance score is found to outperform both the RPS
+and the Brier score, casting doubt on the value of non-locality and
+sensitivity to distance as properties of scoring rules in this context.
+
+1
+
+1
+
+Introduction
+
+Probabilistic forecasting of sporting events such as football matches has become an area of considerable interest in recent years. One reason for this
+is that forecasting can help inform gambling decisions and therefore has the
+potential to support the identification of profitable betting strategies. Probabilistic forecasting has also grown in popularity in the sports media. In
+some media outlets, for example, estimated probabilities are routinely disseminated in match previews and even in-play. An obvious implication of
+the growth of probabilistic forecasting in sport is the need for effective methods of forecast evaluation. This is particularly true in the case of gambling
+where ‘beating the bookmaker’ is a difficult task which typically requires
+highly informative predictions. However, even when the forecasts are used
+for purposes other than gambling, there is often still an incentive for the
+forecasts to be informative, or at least to be perceived as such. There is
+therefore a need for objective measures of forecast performance. This paper
+is concerned with the question of how to evaluate probabilistic forecasts of
+events such as football matches with three or more possible outcomes.
+Evaluation of probabilistic forecasts is typically performed using scoring
+rules, functions of the forecast and corresponding outcome aimed at assessing
+forecast performance. A large number of scoring rules have been defined
+over the years and there is considerable debate surrounding which are the
+most appropriate. A common approach with which to differentiate candidate
+scoring rules is to identify desirable properties and favour scores that have
+them. There is often debate, however, surrounding which properties are
+(most) desirable and hence a lack of consensus remains. As a result, in
+fields such as weather forecasting, a wide range of different scores are often
+presented.
+One property of scoring rules that is perhaps the most widely agreed
+upon is called propriety. A score is proper if, in expectation, it favours a
+forecast that consists of the distribution from which the outcome is drawn,
+i.e a perfect probabilistic forecast. This paper is concerned primarily with
+two more contentious properties. One of those properties is locality. A score
+is local if it only considers the probability at the outcome and disregards
+the rest of the distribution. A non-local score therefore takes at least some
+of the rest of the forecast distribution into account. The other property of
+interest concerns whether a scoring rule takes ordering into account. Events
+with discrete outcomes can be divided into two categories: nominal and
+2
+
+ordinal. Ordinal events have a natural ordering. For example, a question on
+a survey asking an interviewee to rate a service might have a set of potential
+responses ranging from ‘very poor’ to ‘very good’. It is clear that ‘very good’
+ranks higher than ‘good’, whilst ‘good’ ranks higher than ‘poor’. Nominal
+events, on the other hand, have no natural ordering. For example, there
+is no obvious way to rank a set of colours or nationalities. The outcomes
+of football matches can be considered to be ordinal (along with matches in
+other sports in which a draw is allowed). A home win is closer to a draw than
+it is to an away win. As such, there is a question of whether a scoring rule
+should take into account this ordering. A paper by Constantinou and Fenton
+argues that forecast probability placed on potential outcomes close to the
+actual outcome should be rewarded and therefore ordering should be taken
+into account (Constantinou and Fenton [2012]). Therefore, if the match
+outcome is a home win, probability placed on a draw should be rewarded
+more than probability on an away win. Scoring rules that have this property
+are referred to as being ‘sensitive to distance’. One scoring rule that has this
+property is the ranked probability score (RPS). Constantinou and Fenton
+therefore argue that the RPS is the appropriate score for the evaluation of
+probabilistic forecasts of football matches. As a result, the RPS has become
+perhaps the most popular and widely used scoring rule for this purpose. In
+this paper, the view that sensitivity to distance in a scoring rule is beneficial
+is disputed along with Constantinou and Fenton’s suggestion that the RPS
+should be widely used to evaluate football forecasts.
+Three scoring rules are considered in this paper: the RPS, which is both
+non-local and sensitive to distance, the Brier score, which is non-local but
+insensitive to distance and the ignorance score, which is local and therefore
+also insensitive to distance. It is argued that the ignorance score is the most
+appropriate out of these three candidate scores and evidence is presented in
+the form of two experiments demonstrating that the ignorance score is able
+to identify a set of perfect forecasts quicker than the other two scoring rules.
+The question of how probabilistic forecasts of discrete events should be
+evaluated is one with a long history. An early contribution to the literature
+was the introduction of the Brier score (Brier [1950]). The Brier score considers the squared distance between the forecast probability and the outcome
+for each possible category in which the outcome could fall (the category in
+which the outcome falls is represented with a one and all other categories
+with a zero). Whilst the Brier score is most commonly applied to binary
+events, it was originally formulated more generally such that it can be ex3
+
+tended to events with more than two possible outcomes. The ignorance score
+(Good [1992]; Roulston and Smith [2002]), often referred to as the logarithmic score, takes a different approach by simply taking the logarithm of the
+probability placed on the outcome. The rationale behind the ignorance score
+is in information theory and is closely related to other information measures
+such as the Kullback-Leibler Divergence (Bröcker and Smith [2007]). The
+ranked probability score (Epstein [1969]) is closely related to the Brier score
+but compares the cumulative distribution function of the forecast and the
+outcome rather than the probability mass function. Other proposed scoring rules include the spherical score, which combines the probability placed
+on the outcome with a correction term to ensure that it is proper (Friedman
+[1983]) and the quadratic score which simply takes the mean squared distance
+between the forecast and the outcome (Selten [1998]). This paper, however,
+is concerned only with the ignorance score, Brier score and RPS. These scoring rules were chosen because we are principally interested in the properties
+of locality and sensitivity to distance. The RPS is both non-local and sensitive to distance, the Brier score is non-local and insensitive to distance and
+the ignorance score is local and insensitive to distance (the ignorance score
+is in fact the only local and proper scoring rule (Bernardo [1979]).
+A range of other properties of scoring rules have been proposed, many
+of which have been suggested as desirable in some way. Propriety, as mentioned above is perhaps the most well known property and it stipulates that,
+in expectation, a scoring rule should favour the distribution from which the
+outcome was drawn over all others (Bröcker and Smith [2007]). Another
+property is locality. A score is local if only the probability at the outcome
+is taken into account (Parry et al. [2012]). Other properties of scoring rules
+include those that are equitable, defined as those that ascribe the same score,
+in expectation, to constant forecasts as they do to a random forecast, regular, those that only ascribe an infinite score to a forecast that places zero
+probability on the outcome (Gneiting and Raftery [2007]), and feasible, those
+that assign bad scores to forecasts that give material probability to events
+that are highly unlikely (Maynard [2016]).
+A number of authors have commented on the value of sensitivity to distance in scoring rules. Jose et al. [2009] recommended the use of scoring rules
+that are sensitive to distance, including for forecasts of football matches.
+They provide generalisations of existing scoring rules to make them sensitive
+to distance. Staël von Holstein [1970] also recommended that scoring rules
+should be sensitive to distance and suggest a family of scoring rules based
+4
+
+on the RPS that also have this property. Murphy [1970] compared the formulation of the RPS and the Brier score and recommended that the RPS
+should at least be used alongside the Brier score when the event of interest
+is ordered. Bernardo [1979], on the other hand commented that “when assessing the worthiness of a scientist’s final conclusions, only the probability
+he attaches to a small interval containing the true value should be taken into
+account.” arguing for locality as a desirable property.
+There is a steadily increasing literature describing methodology for the
+construction of probabilistic forecasts of sporting events such as football
+matches (Diniz et al. [2019]). In many of these, scoring rules have been
+deployed to attempt to assess the quality of those forecasts. For example,
+Forrest et al. [2005] use the Brier score to compare probabilistic forecasts
+derived from bookmakers’ odds and from a statistical model. Spiegelhalter
+and Ng [2009] use the Brier score to assess the performance of their Premier
+League match predictions. The ranked probability score has also been widely
+used. For example, Koopman and Lit [2019] use the RPS to evaluate their
+dynamic multivariate model of football matches, Baboota and Kaur [2019]
+use the RPS to evaluate their machine learning approach to football prediction and Schauberger et al. [2016] use the RPS alongside cross-validation to
+select a tuning parameter in their model. The ignorance score appears to be
+less widely used than the Brier score and the RPS. Diniz et al. [2019] compare
+the performance of a number of predictive models using the ignorance score
+alongside the Brier score and the spherical score whilst it also has been used
+by Schmidt et al. [2008] alongside the Brier score to assess the probabilistic
+performance of a prediction market for the 2002 World Cup.
+This paper is organised as follows. In section 2, formal definitions of the
+scoring rules and their properties are given. In section 3, the arguments of
+Constantinou and Fenton are presented and disputed. In section 4, the question of how scoring rules are used in practice is discussed. The philosophical
+difference between a perfect and imperfect model scenario is discussed in
+section 5. The performance of the Brier score, Ignorance score and RPS are
+compared in a model selection experiment using examples from Constantinou
+and Fenton’s paper in section 6. A similar experiment is performed in section 7 using forecast probabilities derived from bookmakers’ odds of actual
+matches. Finally, section 8 is used for discussion and conclusions.
+
+5
+
+2
+
+Background
+
+2.1
+
+Definitions of Scoring Rules
+
+The three scoring rules considered in this paper are defined as follows. For
+an event with r possible outcomes, let pj and oj be the forecast probability
+and outcome at position j where the ordering of the positions is preserved.
+The Brier score, generalised for forecasts of events with r possible outcomes,
+is defined as
+r
+X
+Brier =
+(pi − oi )2 .
+(1)
+i=1
+
+The ranked probability score is defined as
+RPS =
+
+r−1 X
+i
+X
+(pj − oj )2 .
+
+(2)
+
+i=1 j=1
+
+The ignorance score is defined as
+IGN = − log2 (p(Y ))
+
+(3)
+
+where p(Y ) is the probability placed on the outcome Y .
+
+2.2
+
+Properties of Scoring Rules
+
+Throughout a long history of research, a large number of properties of scoring
+rules have been defined. Here, those that are relevant to the arguments and
+experiments in this paper are described.
+Perhaps the most well known property of scoring rules is propriety. A
+score is proper if it is optimised, in expectation, with the distribution from
+which the outcome was drawn. As such, a proper scoring rule always favours
+a perfect probabilistic forecast in expectation. It is widely held that scoring
+rules that do not have this property should be dismissed (Bröcker and Smith
+[2007]). Each of the scoring rules described above are proper. A perfect
+probabilistic forecast is rarely, if ever, expected to be possible to achieve in
+practice. Therefore, in expectation, whilst a proper scoring rule will always
+rank a perfect forecast more favourably than an imperfect one, different
+proper scores will often rank pairs of imperfect forecasts differently.
+Another property of scoring rules is locality. A score is local if it only
+takes into account the probability at the outcome. If any of the rest of the
+6
+
+distribution is taken into account by the score, it is non-local. The ignorance
+score is local whilst the Brier Score and RPS are both non-local.
+For discrete events, another property concerns whether the score takes
+into account the ordering of a set of potential outcomes. Scores that do this
+are defined as sensitive to distance. For sporting events, for example, a draw
+and a home win can be considered to be closer together than a home win
+and an away win. An scoring rule that is sensitive to distance will therefore
+reward probability placed on an event closer to the actual outcome. Whilst
+the RPS is sensitive to distance, the ignorance and Brier Scores are not since
+they do not take into account the ordering of the possible outcomes.
+
+3
+
+A Rebuttal of Arguments in Favour of the
+RPS
+
+The popularity of the RPS for evaluating probabilistic forecasts of football
+matches is largely due to a paper written by Constantinou and Fenton, published in the Journal of Quantitative Analysis in Sports in 2012 (Constantinou
+and Fenton [2012]). The crux of the argument in that paper is that probability placed on potential outcomes ‘close’ to the actual outcome should
+be rewarded more than probability placed on those that are ‘further away’.
+If the home team is currently winning by one goal, it would take the away
+team to score one more goal for the match to end in a draw and two more
+goals for it to end in an away win and, therefore, the potential outcomes are,
+in a sense, ordered. The authors claim that, in light of this, only scoring
+rules that are sensitive to distance should be considered. A natural choice is
+therefore argued to be the RPS.
+With the aim of presenting further evidence towards the suitability of the
+RPS, Constantinou and Fenton define five hypothetical football matches,
+each with a specified outcome (i.e. a home win, a draw or an away win).
+For each match, they define a competing pair of probabilistic forecasts and
+use general reasoning to argue that, given the defined outcome, one is more
+informative than the other. They then show that the RPS is the only scoring
+rule out of a number of candidates that assigns the best score to their favoured
+forecast in each case, and argue that this provides evidence of its suitability.
+We dispute the validity of this reasoning. We argue that the approach by
+which the performance of the scores is compared under a specific outcome of
+
+7
+
+Match Forecast
+1
+α
+β
+2
+α
+β
+3
+α
+β
+4
+α
+β
+5
+α
+β
+
+p(H)
+1
+0.9
+0.8
+0.5
+0.35
+0.6
+0.6
+0.6
+0.57
+0.6
+
+p(D)
+0
+0.1
+0.1
+0.25
+0.3
+0.3
+0.25
+0.15
+0.33
+0.2
+
+p(A)
+0
+0
+0.1
+0.25
+0.35
+0.1
+0.15
+0.25
+0.1
+0.2
+
+Result ‘Best’ Forecast
+H
+α
+H
+
+α
+
+D
+
+α
+
+H
+
+α
+
+H
+
+α
+
+Table 1: Match examples defined by Constantinou and Fenton. In each case,
+forecast α is described as superior to forecast β by the authors.
+the match is flawed. Instead, scores should be compared by considering the
+underlying probability of each possible outcome, thereby taking into account
+the underlying probability distribution of the match. This is a much more
+difficult task.
+To provide a setting with which to illustrate the arguments of Constantinou and Fenton and to provide counterarguments, details of the five hypothetical matches used as examples in that paper are reproduced. The
+outcome of each match, the two forecasts and an indicator of Constantinou
+and Fenton’s favoured forecast (α or β) are shown in table 3.
+The reasoning given by the authors for favouring each forecast is as follows. For match one, forecast α predicts a home win with total certainty
+and must outperform any other forecast (including β). For match two, forecast α places more probability on the outcome than forecast β and therefore
+provides the most informative forecast. For match three, the only match in
+which the outcome is defined to be a draw, it is argued that, although both
+forecasts place the same probability on the outcome, forecast α should be
+favoured because the probability placed on a home win and an away win
+are evenly distributed and therefore ‘more indicative of a draw’. For match
+four, it is argued that forecast α should be favoured because, although both
+forecasts place the same probability on the outcome, α places more probability ‘close’ to the home win, i.e. on a draw, than β and therefore is more
+favourable. Finally, for match five, which is described as the most contentious
+
+8
+
+case, whilst β places more probability on the outcome than α, the authors
+argue that forecast α is, in fact, more desirable than β because it is ‘more
+indicative of a home win’ due to the greater probability placed on the draw.
+To provide further justification for favouring forecast α, they give an example
+in which a gambler uses the forecast to inform a bet on the binary event of
+whether the match ends with any outcome other than an away win (commonly known as a lay bet). Since the sum of the probabilities on the home
+win and the draw are higher for forecast α than for forecast β, they suggest
+that α is more desirable for that purpose.
+Our main counterargument to the reasoning of Constantinou and Fenton
+concerns their assertion that forecast α outperforms forecast β in each case.
+In fact, it is impossible to say which of the two forecasts should be preferred
+in each case without considering the underlying probability distribution of
+the match (which is unknown in practice). Consider match one. Here, they
+argue that forecast α should be rewarded more than any other forecast since
+it predicts the outcome with absolute certainty. This seems entirely reasonable since no forecast is able to place more probability on the outcome.
+However, it does not follow from this that α is the best forecast. To illustrate
+this, consider the case in which β represents the true underlying probability
+distribution of the match; i.e. the match will end with a home win with probability 0.9, a draw with probability 0.1 and an away win with probability 0.
+It is not contentious to state that β is the best forecast in this setting and we
+argue that it would be deeply flawed to claim otherwise. Forecast α should
+not be considered to be the best forecast simply because the match happened
+to end in a home win (which would happen with 90 percent probability in this
+case). In a succession of football matches in which the underlying probability is represented by β and the forecast is α, a draw would eventually occur,
+with forecast α placing zero probability on that event. The same logic can be
+applied if the underlying probability distribution is represented by forecast
+α, in which case, α can objectively be considered to be the best forecast.
+In summary, without knowing the underlying probability distribution of the
+match, the answer to the question of which forecast is best can only be ‘it
+depends’. In practice, of course, it is never possible to know the underlying
+distribution and therefore we cannot distinguish the performance of the two
+forecasts on the basis of a single match.
+The effect of the probability distribution of the match on the favoured
+forecast under each score is now demonstrated. For a given probability distribution, the expected score of each of forecasts α and β are calculated, in order
+9
+
+Colour
+Green
+Blue
+Red
+Turquoise
+Brown
+Purple
+Yellow
+Black
+
+Ignorance RPS Brier
+α
+β
+β
+β
+α
+β
+β
+β
+α
+α
+α
+β
+α
+β
+α
+β
+α
+α
+β
+β
+β
+α
+α
+α
+Table 2: Colour scheme for figures 1 and 2.
+
+to determine which is preferred by each scoring rule. This is repeated for a
+large number of randomly selected underlying probability distributions. This
+is demonstrated for match five in figure 1. Here, each dot represents a different probability distribution of the match with the probability of a home win
+and a draw on the x and y axes respectively. Each dot is coloured according
+to which of the two candidate forecasts is preferred under the three scoring
+rules. The colour scheme is defined in table 3. For example, if a point is
+coloured blue, the RPS prefers α whilst the ignorance and Brier scores prefer
+β under that distribution. Whilst the colour scheme might seem difficult to
+interpret at first, it becomes much clearer when it is considered that points
+coloured green, blue and red represent distributions in which only the ignorance, RPS and Brier score prefer α and that the colours of overlapping
+regions are defined by mixing those colours. Note that, for this particular
+match, there are no green areas, that is there are no underlying distributions
+in which the ignorance score prefers α and the RPS and Brier score prefer β.
+The first conclusion to be drawn from figure 1 is that, clearly, as previously discussed, the forecast favoured by each scoring rule depends on the
+underlying probability distribution. Moreover, the choice of scoring rule impacts which of the two forecasts is preferred. We can look at each of the
+regions and try to understand how and why the three scoring rules differ.
+Consider the blue region in the bottom right of the figure. A point located
+in the very bottom right represents a probability distribution which places
+a probability of one on a home win and therefore zero on both a draw and
+an away win. Here, the RPS is the only score that favours α over β. This
+seems somewhat counterintuitive and can be argued to be a weakness of the
+scoring rule. Here, the RPS rewards probability placed on a draw, regardless
+10
+
+of the fact that that outcome cannot happen. The cost of doing this is that,
+out of the two forecasts, the one that places less probability on the outcome
+is favoured.
+
+Figure 1: Randomly chosen probability distributions of match five coloured
+according to which forecast (α or β) is preferred by each of the three scoring
+rules. The colour scheme is described in table 3.
+The same information as shown in figure 1 for match five is shown for
+matches one to four in figure 2. This reinforces the importance of the underlying probability distribution and how the choice of forecast depends heavily
+on the scoring rule.
+In practice, scoring rules are usually used to assess the performance of
+forecasting systems rather than individual forecasts. A forecasting system is
+a set of rules that is used to generate forecasts of different events in some
+common way. For example, a forecasting system might be built on the basis of
+11
+
+Figure 2: Randomly chosen probability distributions of matches one to four
+coloured according to which forecast (α or β) is preferred by each of the three
+scoring rules. The colour scheme is described in table 3.
+an individual model, a combination of models or the judgement of a particular
+person and can be applied to generate forecasts of a range of events (e.g.
+football matches). Forecasting systems are then evaluated by taking the
+average score over many events according to some scoring rule. This provides
+a basis with which to select a forecasting system for the prediction of future
+events.
+Before moving on, it is of interest to address two particular points made
+by Constantinou and Fenton in favour of forecast α for match five. Firstly,
+they describe a situation in which the forecasts are used to inform a ‘lay’
+bet on an away win. They argue that, since the combined probability placed
+
+12
+
+on a home win or a draw is higher for forecast α than for forecast β, α is a
+better forecast, given this outcome. There is a simple counterargument to
+this. If a gambler intends to use the forecasts to make lay bets such as the
+one described, the resulting binary forecasts formed by adding the home win
+and draw probabilities should be evaluated separately. This is because the
+new binary forecasts take a different form and have a different aim. It does
+not makes sense during evaluation to attempt to pre-empt how the forecasts
+might be used to create other forecasts of a different nature. In fact, the
+original match outcome forecasts and the binary forecasts might even favour
+a different forecasting system. For example, one forecasting system might be
+poor at distinguishing a home win from a draw but good at estimating the
+probability of an away win. Tying one’s hands to create and use a one size
+fits all forecast seems unnecessary and counterproductive in this case.
+The second point of contention regards the ‘indicativeness of a home win’
+in match five. The authors argue that despite the fact that forecast β places
+more probability on the outcome than forecast α, forecast α is more indicative
+of a home win, due to the increased probability placed on the draw. It should
+be noted here that, were the probability on the draw reduced to 0.3 and the
+probability on the away win increased to 0.23, the RPS would favour forecast
+β and thus the ‘indicativeness’ of a home win is somewhat arbitrary.
+The primary claim of Constantinou and Fenton is that probability placed
+on possible outcomes that are ‘close’ to the actual outcome should be rewarded more than probability placed on outcomes that are ‘further away’.
+Furthermore, they argue that the RPS provides a scoring rule that does this
+and is therefore suitable for evaluating forecasts of football matches. However, as described above, by not considering the underlying distribution of
+the match, it is not possible to state that one forecast is better than another
+and therefore the reasoning given in support of the RPS does not provide a
+compelling argument. We therefore consider the question of which forecast
+is assigned the best score, when conditioned on a single outcome, to be moot
+and we do not consider it further. Instead, we define potential goals of using
+scoring rules and ask whether the sensitivity to distance property offered by
+the RPS has any value in achieving them.
+
+13
+
+4
+
+What are Scoring Rules For?
+
+The principle intention of this paper is to assess the value of scoring rules that
+are non-local and sensitive to distance in the context of forecasts of football
+matches. In order to attempt to assess the merits of these properties, it is
+useful to consider the aims behind the deployment of scoring rules. For the
+properties of interest to have value, there should be some practical benefit
+in terms of achieving those aims. Here, we discuss the aims behind the
+application of scoring rules with a view to assessing whether the non-local
+and sensitivity to distance properties help to achieve them.
+One obvious aim of scoring rules is to provide a means of comparison
+between competing forecasting systems. There are many contexts in which
+one might want to make such comparisons. One might have a finite set of
+competing probabilistic forecasts of the same events and be looking to determine which is the most informative. For example, a broadcaster may want
+to decide which forecasts are most useful to show in its sports coverage or
+a gambler may wish to decide which forecasting service to subscribe to in
+order to aid their betting decisions. A means of comparison can also be important in the context of model development. A forecaster looking to improve
+the performance of their forecasting system by, for example, increasing the
+number of factors included in the model, may want to assess whether these
+changes result in improved forecasts. Parameter selection also falls under
+the umbrella of forecast comparison since each set of parameter values will
+lead to a different set of forecasts. Since parameters usually take continuous
+values, parameter selection can be considered to be a comparison between
+an infinite number of sets of forecasts.
+Whilst selecting one of two or more sets of forecasts may be considered
+to be important in a range of settings, this alone does not give an indication
+of the magnitude of the difference in skill. An additional question of interest concerns how much more informative one set of forecasts is over another
+and whether this difference is significant. Typically, two sets of forecasts
+are compared using the difference in their mean score (Wheatcroft [2019]).
+Resampling techniques can then be used to determine if that difference is
+significant. An interesting question concerns whether the difference in scores
+has an interpretation in terms of the relative performance of the forecasting systems of interest. In fact, to our knowledge, only one of the scoring
+rules considered in this paper has a useful interpretation when considered in
+this way and that is the ignorance score. The difference between the mean
+14
+
+ignorance scores of two forecasting systems represents the difference in information provided by each one expressed in bits. This means that calculating
+2 to the power of the mean relative ignorance between forecasting systems
+one and two yields the mean increase in probability density placed on the
+outcome by the former over the latter.
+Whilst scoring rules are useful tools for evaluating and comparing forecasting systems, it is important to acknowledge their limitations. Often, a set
+of forecasts are used with a specific purpose in mind. In sports forecasting,
+this might be to aid a decision whether to place a bet on a certain outcome,
+whether to select a certain player for a match or which play to make during
+a game. It is therefore crucial to determine whether the forecasts are fit for
+that specific purpose. For example, a set of forecasts may successfully incorporate important information and therefore score better than alternative
+forecasts that do not incorporate this information yet still not be fit for a
+specific purpose. For example, using a set of forecasts to choose whether to
+place bets may result in a substantial loss which would have been avoided
+had the bets not been placed at all.
+
+5
+
+Perfect and imperfect model scenarios
+
+Philosophical approaches to the comparison of scoring rules typically consider
+two distinct settings: the perfect model scenario, in which one of the candidate forecasting systems coincides with the probability distribution that generated the outcome (often referred to as the data generating model (DGM))
+and the imperfect model scenario, in which each candidate forecasting system
+is imperfect (Judd and Smith [2001, 2004]). In the perfect model scenario,
+there should be no ambiguity as to which set of forecasts is most desirable;
+a perfect forecasting system is always better than an imperfect one. In the
+latter, on the other hand, the ‘best’ forecasting system is subjective and the
+question of which one is the most desirable is also subjective.
+In the perfect model setting, there are two directly linked questions of
+interest. Firstly, ‘does the scoring rule always favour the perfect forecasting
+system in expectation?’ Scoring rules that do this are called proper and it
+is generally considered that a chosen scoring rule should have this property
+(Bröcker and Smith [2007]). As discussed in section 2.2, each of the three
+scoring rules considered in this paper are proper and thus they cannot be
+distinguished in this way. A closely linked means of comparison for scoring
+15
+
+rules assumes that each one is proper and assesses how many past forecasts
+and outcomes are required to have a given probability of selecting the perfect
+forecasting system. Requiring fewer forecasts and outcomes to do this means
+that the information is used more efficiently and therefore that there is a
+better chance of selecting the best forecasting system for future events. This
+observation forms the basis of the experiments presented in this paper.
+In practice, one can never expect any of the candidate forecasting systems to be perfect and therefore the perfect model case is generally accepted
+to be only a theoretical construct. It can nonetheless be argued that the
+performance of scoring rules in this context is important. If, in expectation,
+a scoring rule does not favour a perfect forecasting system over all others,
+one should be uneasy about the ability of that scoring rule to favour useful
+imperfect forecasting systems over misleading ones. Similarly, the efficiency
+in which a scoring rule uses the information in past forecasts and outcomes
+ought to tell us something about the way in which each scoring rule uses the
+information provided to it. For example, in the context of non-local scoring
+rules that are sensitive to distance, if these properties are truely useful, we
+might expect that that extra information should be capable of distinguishing
+perfect and imperfect forecasting systems more quickly.
+In practical situations, since none of the candidate forecasting systems are
+expected to be perfect, all exercises in forecasting system selection fall into
+the imperfect category. In this setting, unlike the perfect model case, proper
+scores will often favour different imperfect forecasting systems. Distinguishing the scoring rules is then a question of identifying which type of imperfect
+forecasts should be preferred. Other than the analysis demonstrated in figures 1 and 2, this question is left as future work.
+
+6
+
+Experiment one - Repeated outcomes of
+the same match
+
+In this experiment, the five pairs of forecasts defined by Constantinou and
+Fenton and shown in table 3 are used to assess the probability that each of the
+three candidate scoring rules identifies a perfect forecasting system over an
+imperfect one for a given number of past forecasts and outcomes. For a given
+pair of forecasts, define the outcomes of a series of n matches by drawing from
+forecast α or forecast β with equal probability 0.5. Define two forecasting
+
+16
+
+systems as follows. The perfect forecasting system always knows which of
+the two distributions from which the outcome is drawn and therefore always
+defines the correct distribution as the forecast. The imperfect forecasting
+system, on the other hand, always issues the alternative distribution as the
+forecast. A scoring rule is defined to ‘select’ a forecasting system if it is
+assigned the lowest mean score over n forecasts. The probability that each
+scoring will select the perfect forecasting system is calculated for different
+values of n and the experiment is carried out using each of the forecast pairs
+in table 3.
+
+6.1
+
+Results
+
+Perhaps the most interesting of the five examples defined by Constantinou
+and Fenton is match five. Here, both forecast α and forecast β place similar
+probability on a home win but forecast α places more probability on the
+draw. The probability of each scoring rule identifying the perfect forecasting
+system in this case is shown as a function of n in figure 3. Here, the ignorance
+score outperforms both the Brier score and the RPS for almost every tested
+value of n, whilst there is little difference in the performance of the Brier
+score and RPS.
+The results for matches one to four are shown in figure 3. For match
+one, the ignorance score clearly outperforms both the Brier score and the
+RPS for relatively large values of n, whilst the difference is minimal for
+lower values. The non monotonic nature of the probabilities under the RPS
+and Brier scores may seem surprising at first but, in fact, can easily be
+explained. All three scoring rules punish the imperfect forecasting system
+when the outcome is a draw, since the forecast in this case predicts a home
+win with certainty. The overall probability of a draw for a given realisation
+is 0.05 since the probability that the outcome is drawn from β is 0.5 and the
+probability of a draw given β is 0.1. For all values of n less than 20, once
+a draw has occurred, no combinations of other outcomes can result in the
+imperfect forecasting system being assigned a better mean score than the
+perfect forecasting system. When n is greater than 20, on the other hand,
+the imperfect forecasting system can still ‘recover’ from such a situation as
+long as there is only one such occurrence. The probability for the ignorance
+score, on the other hand, is monotonic and this is because the ignorance score
+assigns an infinitely bad score to a forecast that places zero probability on
+an outcome. Therefore, once such a case has been observed, the imperfect
+17
+
+forecasting system cannot achieve a better score than the perfect forecasting
+system and, since the probability of observing such a case increases with n,
+the probability is monotonically increasing.
+For match two, whilst the probabilities of selecting the perfect forecasting
+system are similar for each score, the ignorance score slightly outperforms
+the other two scores for all values of n. In terms of the Brier score and the
+RPS, neither appears to be systematically better than the other.
+For match three, the ignorance score tends to outperform the other two
+scores for all n greater than three, whilst, again, there is no obvious systematic difference between the performance of the RPS and Brier scores. For
+very small n, the ignorance score achieves a lower probability of selecting the
+perfect forecasting system. However, caution should be applied in such cases
+since scoring rules are designed with a relatively large number of forecast
+pairs in mind, that is, if the aim were to apply them to small n, they might
+be designed differently.
+Match four provides perhaps the most interesting results. In this case,
+α and β differ only in the probabilities placed on a draw and an away win.
+There is therefore only a small difference between the perfect and imperfect
+forecasting systems. This is reflected in the fact that the probability of
+choosing the perfect forecasting system increases relatively slowly with n.
+Here, whilst the ignorance and Brier scores perform similarly well, there is a
+distinct advantage for both over the RPS. Whilst the RPS performs relatively
+well for low n, the value of increasing n is far lower than for the ignorance and
+Brier scores, i.e. the RPS does not make good use of the extra information
+provided by increasing the number of forecasts and outcomes.
+Overall, from these results, there is no evidence that the RPS outperforms either the Brier or ignorance scores and, in fact, there is some evidence
+that the opposite is true. The RPS does not typically make good use of
+additional sample members in comparison to the other two scores. Looking
+more closely at the results, the stark difference in performance in match four,
+and to some extent match five, suggests that the biggest difference in performance might be in cases in which the difference between the two candidate
+forecasts is relatively small and this observation provides a motivation for
+the design of experiment two. Experiment one considers only a case with repeated forecasts from one of two candidate distributions. In practice, there
+is usually interest in forecasts of different events rather than a large number
+of realisations of the same event. In experiment two, the performance of the
+three candidate scoring rules is compared in the context of forecasts of a wide
+18
+
+range of different football matches generated from actual bookmakers’ odds.
+
+Figure 3: Probability of each scoring rule selecting the perfect forecasting
+system as a function of n for match 5.
+
+7
+
+Experiment two - forecasts based on match
+odds
+
+In experiment two, the aim is to assess the effectiveness of each scoring rule in
+terms of distinguishing a ‘perfect’ forecasting system from an ‘imperfect’ one
+in a more realistic setting in which each match has a different probability
+distribution. To do this, artificial pairs of forecasts are created in which
+one represents the true distribution and the other is imperfect. The aim is
+then to estimate the probability that each scoring rule selects the set of true
+distributions.
+To obtain sets of forecasts that are realistic in terms of actual football
+matches, bookmakers’ odds on past matches are used which are converted
+19
+
+Figure 4: Probability of each scoring rule selecting the perfect forecasting
+system as a function of n for matches 1 to 4.
+into probabilistic forecasts. These are taken from the repository of football data at football-data.co.uk which supplies free-to-access data from
+a range of European leagues. Details of the data and how the odds are used
+to generate probabilistic forecasts are given in the appendix. Odds from a
+total of 39,343 matches are available and form the basis of a set of candidate
+probability distributions.
+We seek n pairs of forecasts such that one represents the true distribution
+of the outcome, and therefore a perfect forecast, whilst the other represents
+an imperfect forecast. In order to test the effect of different levels of imperfection, we define a method of controlling it. To create a perfect forecast
+and corresponding outcome, a distribution is randomly drawn from the candidate set and defined to be the perfect forecast. A random draw from that
+distribution is then taken and defined to be the outcome. Next, we seek
+an alternative, imperfect forecast from the candidate set. Here, we apply a
+condition on the similarity of the candidate forecasts with the perfect fore-
+
+20
+
+cast. Let the perfect forecast be defined by {ph , pd , pa } where ph , pd and pa
+represents the forecast probability of a home win, draw and away win respectively. For each forecast in the candidate set, define the ‘distance’ from the
+true probability distribution to be
+1
+ = (|p̃h − ph | + |p̃d − pd | + |p̃a − pa |).
+3
+
+(4)
+
+We define some threshold value δ, find all forecasts for which  is less than
+δ (excluding the perfect forecast itself) and randomly draw the imperfect
+forecast from that set. This process is repeated n times such that there are
+a total of n pairs of forecasts. We define the ‘perfect forecasting system’
+to be the system that always issues the perfect forecast from the pair and
+the ‘imperfect forecasting system’ to be such that the alternative, imperfect
+forecast is always issued. The experiment is repeated for multiple values of
+n and different levels of the parameter δ, which governs the imperfection.
+
+7.1
+
+Results
+
+The effect of different levels of imperfection, governed by the selected value
+of δ, is demonstrated in figure 5. Each blue dot represents a perfect forecast,
+with the x and y axes representing the probability of a home win and a
+draw respectively. The grey line links each of these with the corresponding
+imperfect forecast. Increasing the value of δ tends to result in more distinct
+pairs of forecasts and therefore a higher level of imperfection.
+The proportion of forecast pairs in which the perfect forecasting system
+is selected over the imperfect forecasting system is shown for each score and
+value of δ as a function of log2 (n) in figure 6. The red, blue and green lines
+represent this proportion for the Brier score, Ignorance score and RPS respectively for the stated value of δ. For higher levels of imperfection, that is when
+δ is high, there does not appear to be much difference in the performance
+of the scoring rules. However, for the lowest level of imperfection, in which
+δ = 0.1, there appears to be a notable difference with the RPS outperformed
+by both the ignorance and Brier scores. From this graph alone, however, it
+is not clear whether these differences are statistically significant. Given that
+each of the scores are calculated on the same sets of forecast pairs, the scoring
+rules can be compared pairwise with a total of three different comparisons
+(ignorance vs RPS, ignorance vs Brier and RPS vs Brier). These differences
+are shown as a function of log2 (n) in figure 7, with each panel representing a
+21
+
+different value of δ. The error bars represent 95 percent resampling intervals
+of the mean difference and hence, if the intervals do not contain zero, there
+is a significant difference in the performance of that pair of scoring rules.
+For the two lowest levels of imperfection (δ = 0.01 and δ = 0.025), there
+is a clear hierarchy in terms of the efficacy of each score in identifying the
+perfect forecasting system. The ignorance score tends to outperform the
+Brier score which tends to outperform the RPS. This difference is most stark
+for larger values of n. For the two larger levels of imperfection (δ = 0.05 and
+δ = 0.1), the difference is less clear and, in general, there is no significant
+difference between the Brier score and the RPS. The ignorance score, on
+the other hand, still tends to perform significantly better than both other
+scores. These results therefore provide clear support for the ignorance score
+and little support for the RPS.
+
+Figure 5: Examples of forecast pairs for different levels of imperfection. The
+probability placed on a home win and a draw is represented by the x and y
+axes respectively. The grey lines join pairs of forecasts for the purpose of the
+experiment.
+
+22
+
+Figure 6: The proportion of cases in which the perfect forecasting system
+is selected by each scoring rule system as a function of log2 (n) for different
+values of δ.
+
+8
+
+Discussion
+
+The aim of this paper is to reopen the debate surrounding the use of scoring rules for evaluating the performance of probabilistic forecasts of football
+matches. The reasoning presented by Constantinou and Fenton supporting
+the use of the RPS over other scoring rules has been shown to be oversimplistic and the conclusion questionable. With this in mind, two experiments
+have been conducted with the aim of assessing the performance of each scoring rule in the context of identifying a perfect forecasting system using a
+finite number of past forecasts and outcomes. The ignorance score has been
+found to outperform both the RPS and the Brier scores whilst, to a lesser
+extent, the Brier score has been shown to perform better than the RPS in
+this context.
+The results in this paper may seem surprising at first. After all, both
+the Brier score and the RPS are non-local and take into account the entire
+23
+
+Figure 7: Pairwise differences in the proportion of cases in which the perfect
+forecasting system is selected between the ignorance and RPS (blue), ignorance and Brier score (red) and Brier score and RPS (yellow) as a function
+of log2 (n) with 95 percent resampling intervals of the mean.
+forecast distribution rather than just the probability at the outcome whilst
+the RPS is sensitive to distance and therefore also takes into account the
+ordering of the potential outcomes. It would be easy to conclude from this
+that, since both scores take more of the distribution into account, they are
+more informative. However, it should be stressed that this would only be
+the case if those extra aspects are genuinely useful in terms of assessing the
+performance of the forecasts. In practice, we only ever gain limited knowledge
+regarding the true distribution, even once the outcome is revealed. If, for
+example, the outcome is a home win, this tells us little or nothing about
+the probability of a draw or an away win. In fact, knowing the outcome
+reveals relatively little about its probability, other than it is greater than zero.
+Given this, we argue that the probability placed on potential outcomes that
+didn’t happen are irrelevant. We know nothing about the true probabilities
+
+24
+
+and therefore cannot reward probability placed on such outcomes. On the
+other hand, we know that the actual outcome occurred. Moreover, the more
+likely that event was deemed by the forecast, the better prepared we could
+have been for the occurrence of that outcome. We therefore argue that
+the probability placed on the outcome can be the only aspect of interest in
+evaluating probabilistic forecasts. Given that the ignorance score is the only
+proper and local score (Bröcker and Smith [2007]), this leads to it being a
+natural preference.
+In summary, this paper has both argued for and provided empirical evidence in favour of the ignorance score over both the Brier score and RPS. It
+should be noted, however, that this paper has only touched upon the question of which types of imperfect forecasts are favoured by different scores.
+Useful future work would be to attempt to understand better where different
+scoring rules favour different types of forecasts. A preference for the types of
+forecasts favoured by the Brier score or RPS would then need to be weighed
+up against the unfavourable results demonstrated in this paper. Regardless,
+we hope that the arguments and results in this paper are successful in reopening the debate surrounding the choice of scoring rule for evaluating forecasts
+of football matches. From the evidence presented in this paper, we strongly
+recommend the ignorance score for this purpose.
+
+25
+
+A
+
+Data
+
+Experiment two makes use of bookmakers’ odds on actual football matches
+to form probabilistic forecasts. These odds are taken from the data set available at www.football-data.co.uk which supplies free-to-access match-bymatch data on 22 European Leagues dating back as far back as the 1993/1994
+season. Here, data from the top five English leagues are used and are summarised in table 3.
+League
+English Premier League
+English Championship
+English League One
+English League Two
+English National League
+
+First available season Number of matches
+2005/2006
+6460
+2005/2006
+6624
+2005/2006
+6624
+2005/2006
+6624
+2005/2006
+6488
+
+Table 3: Football league data used in this paper.
+
+B
+
+Match probabilities from odds
+
+Let Oh , Od and Oa be the decimal odds on a home win, draw and away
+win respectively for a given match. The multiplicative inverse of the odds on
+each outcome represents the ‘implied’ probability. However, due to the profit
+margin of the bookmakers, the implied probabilities will generally sum to a
+value greater than one. To remove the profit margin, the implied probabilities
+are divided through by their sum and therefore a probabilistic forecast is
+formed by
+1/Oh
+,
+1/Oh + 1/Od + 1/Oa
+1/Od
+pd =
+,
+1/Oh + 1/Od + 1/Oa
+1/Oa
+pa =
+.
+1/Oh + 1/Od + 1/Oa
+
+ph =
+
+(5)
+
+Forecasts are formed using the maximum odds (over all bookmakers given)
+in each case.
+26
+
+References
+Baboota, R., and H. Kaur, Predictive analysis and modelling football results
+using machine learning approach for english premier league, International
+Journal of Forecasting, 35 (2), 741–755, 2019.
+Bernardo, J. M., Expected information as expected utility, the Annals of
+Statistics, pp. 686–690, 1979.
+Brier, G. W., Verification of forecasts expressed in terms of probability,
+Monthly weather review, 78 (1), 1–3, 1950.
+Bröcker, J., and L. A. Smith, Scoring probabilistic forecasts: The importance
+of being proper, Weather and Forecasting, 22 (2), 382–388, 2007.
+Constantinou, A. C., and N. E. Fenton, Solving the problem of inadequate
+scoring rules for assessing probabilistic football forecast models, Journal
+of Quantitative Analysis in Sports, 8 (1), 2012.
+Diniz, M. A., R. Izbicki, D. Lopes, and L. E. Salasar, Comparing probabilistic
+predictive models applied to football, Journal of the Operational Research
+Society, 70 (5), 770–782, 2019.
+Epstein, E. S., A scoring system for probability forecasts of ranked categories,
+Journal of Applied Meteorology, 8 (6), 985–987, 1969.
+Forrest, D., J. Goddard, and R. Simmons, Odds-setters as forecasters: The
+case of english football, International journal of forecasting, 21 (3), 551–
+564, 2005.
+Friedman, D., Effective scoring rules for probabilistic forecasts, Management
+Science, 29 (4), 447–454, 1983.
+Gneiting, T., and A. E. Raftery, Strictly proper scoring rules, prediction,
+and estimation, Journal of the American Statistical Association, 102 (477),
+359–378, 2007.
+Good, I. J., Rational decisions, in Breakthroughs in statistics, pp. 365–377,
+Springer, 1992.
+
+27
+
+Jose, V. R. R., R. F. Nau, and R. L. Winkler, Sensitivity to distance and
+baseline distributions in forecast evaluation, Management Science, 55 (4),
+582–590, 2009.
+Judd, K., and L. A. Smith, Indistinguishable states i: The perfect model
+scenario, Physica D: nonlinear phenomena, 151 (2-4), 125–141, 2001.
+Judd, K., and L. A. Smith, Indistinguishable states ii: The imperfect model
+scenario, Physica D: nonlinear phenomena, 196 (3-4), 224–242, 2004.
+Koopman, S. J., and R. Lit, Forecasting football match results in national
+league competitions using score-driven time series models, International
+Journal of Forecasting, 35 (2), 797–809, 2019.
+Maynard, T., Extreme insurance and the dynamics of risk, Ph.D. thesis,
+London School of Economics and Political Science, 2016.
+Murphy, A. H., The ranked probability score and the probability score: A
+comparison, weather, 81, 82, 1970.
+Parry, M., A. P. Dawid, S. Lauritzen, et al., Proper local scoring rules, The
+Annals of Statistics, 40 (1), 561–592, 2012.
+Roulston, M. S., and L. A. Smith, Evaluating probabilistic forecasts using
+information theory, Monthly Weather Review, 130 (6), 1653–1660, 2002.
+Schauberger, G., A. Groll, and G. Tutz, Modeling football results in the
+german bundesliga using match-specific covariates, 2016.
+Schmidt, C., M. Strobel, and H. O. Volkland, Accuracy, certainty and surprise: a prediction market on the outcome of the 2002 fifa world cup, 2008.
+Selten, R., Axiomatic characterization of the quadratic scoring rule, Experimental Economics, 1 (1), 43–61, 1998.
+Spiegelhalter, D., and Y.-L. Ng, One match to go!, Significance, 6 (4), 151–
+153, 2009.
+Staël von Holstein, C.-A. S., A family of strictly proper scoring rules which
+are sensitive to distance, Journal of Applied Meteorology, 9 (3), 360–364,
+1970.
+28
+
+Wheatcroft, E., Interpreting the skill score form of forecast performance metrics, International Journal of Forecasting, 35 (2), 573–579, 2019.
+
+29
+
+
+===== PAPER: wheatcroft-2021-forecasting-football-matches-predicting-match.txt =====
+
+arXiv:2001.09097v1 [stat.AP] 24 Jan 2020
+
+Forecasting football matches by predicting
+match statistics
+Edward Wheatcroft
+London School of Economics and Political Science, Houghton Street, London, United
+Kingdom, WC2A 2AE.
+
+January 27, 2020
+
+Abstract
+This paper considers the use of observed and predicted match
+statistics as inputs to forecasts of the outcomes of football matches.
+It is shown that, were it possible to know the match statistics in advance, highly informative forecasts of the match outcome could be
+made. Whilst, in practice, match statistics are never available prior
+to the match, this leads to a simple philosophy. If match statistics can
+be predicted pre-match, and if those predictions are accurate enough,
+it follows that informative match forecasts can be made. It is shown
+that Generalised Attacking Performance (GAP) ratings, introduced in
+a recent paper, provide a suitable methodology for predicting match
+statistics in advance and that they are informative enough to provide
+information beyond that reflected in the odds. A long term and robust
+gambling profit is demonstrated when the forecasts are combined with
+two betting strategies.
+
+1
+
+Introduction
+
+Quantitative analysis of sports is a rapidly growing discipline with participants, coaches, owners, as well as gamblers, increasingly recognising its potential in gaining an edge over their opponents. This has naturally led to a
+1
+
+demand for information that might allow better decisions to be made. Association football (hereafter football) is the most popular sport globally and,
+although, historically, the use of quantitative analysis has lagged behind that
+of US sports, this is slowly changing. Gambling on football matches has also
+grown significantly in popularity in recent decades and this has contributed
+to increased demand for informative quantitative analysis.
+Today, in the most popular football leagues globally, a great deal of match
+data are collected. Data on the location and outcome of every match event
+can be purchased, whilst free data are available including match statistics
+such as the numbers of shots, corners and fouls by each team. This creates
+huge potential for those able to process the data in an informative way.
+This paper focuses on probabilistic prediction of the outcomes of football
+matches, i.e. whether the match ends with a home win, a draw or an away
+win. A probabilistic forecast of such an event simply consists of estimated
+probabilities placed on each of the three possible outcomes. Statistical models
+can be used to incorporate information into probabilistic forecasts.
+The basic philosophy of this paper is as follows. Suppose, somehow, that
+certain match statistics, such as the number of shots or corners achieved by
+each team, were available in advance of kickoff. In such a case, it would be
+reasonable to expect to be able to use this information to create informative
+forecasts and it is shown that this is the case. Obviously, in reality, this
+information would never be available in advance. However, if one can use
+statistics from past matches to predict the match statistics before the match
+begins, and those predictions are accurate enough, they can be used to create
+informative forecasts of the match outcome. The quality of the forecast is
+then dependent both on the importance of the match statistic itself and the
+accuracy of the pre-match prediction of that statistic.
+In this paper, observed and predicted match statistics are used as inputs
+to a simple statistical model to construct probabilistic forecasts of match outcomes. First, observed match statistics in the form of the number of shots
+on target, shots off target and corners, are used to build forecasts and are
+shown to be informative. The observed match statistics are then replaced
+with predicted statistics calculated using Generalised Attacking Performance
+(GAP) Ratings, a system introduced in a recent paper which uses past data
+to estimate the number of defined measures of attacking performance a team
+can be expected to achieve in a given match (Wheatcroft (2020)). Whilst,
+unsurprisingly, it is found that predicted match statistics are less informative
+than observed statistics, it is found that they can still provide useful infor2
+
+mation for the construction of the forecasts. It is shown that a robust profit
+can be made by constructing forecasts based on predicted match statistics
+and using them alongside two different betting strategies.
+For much of the history of sports prediction, ratings systems in a similar
+vein to the GAP rating system used in this paper, have played a key role.
+Probably the most well known is the Elo rating system which was originally
+designed to produce rankings for chess players but has a long history in other
+sports (Elo (1978)). The Elo system assigns a rating to each player or team
+which, in combination with the rating of the opposition, is used to estimate
+the probability of each possible outcome. The ratings are updated after each
+game in which a player or team is involved. A weakness of the original
+Elo rating system is that it does not estimate the probability of a draw. As
+such, in sports such as football, in which draws are common, some additional
+methodology is required to estimate that probability.
+Elo ratings are in widespread use in football and have been demonstrated
+to perform favourably with respect to other rating systems (Hvattum &
+Arntzen (2010)). Since 2018, Fifa has used an Elo rating system to produce its international football world rankings (Fifa (2018)). Elo ratings have
+also been applied to a wide range of other sports including, among others,
+Rugby League (Carbone et al. (2016)) and video games (Suznjevic et al.
+(2015)). The website fivethirtyeight.com produces probabilities for NFL
+(FiveThirtyEight (2020a)) and NBA (FiveThirtyEight (2020b)) based on Elo
+ratings. Another limitation of the Elo rating system is that it does not account for the size of a win. This means that a team’s ranking after a match
+would be the same after either a narrow or convincing victory. Some authors have adapted the system to account for the margin of victory (see, for
+example, Lasek et al. (2013) and Sullivan & Cronin (2016)).
+The original Elo rating system assigns a single rating to each participating team or player, reflecting its overall ability. This does not directly allow
+for a distinction between the performance of a team in its home or away
+matches. Typically, some adjustment to the estimated probabilities is made
+to account for home advantage. Other ratings systems distinguish between
+home and away performances. One system that does this is the pi-rating
+system in which a separate home and away rating is assigned to each team
+(Constantinou & Fenton (2013)). The pi-rating system also takes into account the winning margin of each team, but this is tapered such that the
+impact of additional goals on top of already large winning margins is lower
+than that of goals in close matches.
+3
+
+The GAP rating system, introduced in Wheatcroft (2020) and used throughout this paper, differs from both the Elo rating and the pi-rating systems in
+that, rather than producing a single rating, each team is assigned a separate
+attacking and defensive rating both for its home and away matches. This
+results in a total of 4 ratings per team. The approach of assigning attacking
+and defensive ratings has been taken by a large number of authors. An early
+example is Maher (1982) who assigned fixed ratings to each team and combined them with a Poisson model to estimate the number of goals scored.
+They did not use their ratings to estimate match probabilities but Dixon &
+Coles (1997) did so using a similar approach. Combined with a value betting
+strategy, they were able to demonstrate a significant profit for matches with
+a large discrepancy between the estimated probabilities and the probabilities
+implied by the odds. Dixon & Pope (2004) modified the Dixon and Coles
+model and were able to demonstrate a profit using a wider range of published bookmaker odds. Rue & Salvesen (2000) defined a Bayesian model
+for attacking and defensive ratings, allowing them to vary over time. Other
+examples of systems that use attacking and defensive ratings include Karlis
+& Ntzoufras (2003), Lee (1997) and Baker & McHale (2015).
+The use of ratings systems naturally leads to the question of how to translate them into probabilistic forecasts. One of two approaches is generally
+taken. The first is to model the number of goals scored by each team using
+Poisson or Negative Binomial regression with the ratings of each team used
+as predictor variables. The match probabilities are then estimated through
+simulation. The second approach is to predict the probability of each match
+outcome directly using methods such as logistic regression. There is little evidence to suggest a major difference in the performance of the two approaches
+(Goddard (2005)). In this paper, the latter approach is taken, specifically in
+the form of ordinal logistic regression.
+The idea that match statistics might be more informative than goals in
+terms of making match predictions has become more widespread in recent
+years. The rationale behind this view is that, since it is difficult to score a
+goal and luck often plays an important role, the number of goals scored by
+each team might be a poor indicator of the events of the match. It was shown
+by Wheatcroft (2020) that, in the over/under 2.5 goals market, the number
+of shots and corners provide a better basis for probabilistic forecasting than
+goals themselves. Related to this is the concept of ‘expected goals’ which is
+playing a more and more important role in football analysis. The idea is that
+the quality of a shot can be measured in terms of its likelihood of success. The
+4
+
+expected goals from a particular shot corresponds to the number of goals one
+would ‘expect’ to score by taking that shot. The number of expected goals
+by each team in a match then gives an indication of how the match played
+out in terms of efforts at goal. Several academic papers have focused on the
+construction of expected goals models that take into account the location
+and nature of a shot (Eggels (2016), Rathke (2017)).
+
+2
+
+Background
+
+2.1
+
+Betting odds
+
+In this paper, betting odds are used both as potential inputs to models and
+as a tool with which to demonstrate profit making opportunities. Decimal,
+or ‘European Style’, betting odds are considered throughout. Decimal odds
+simply represent the number by which the gambler’s stake is multiplied in
+the event of success. For example, if the decimal odds are 2, a £10 bet on
+said event would result in a return of 2 × £10 = £20.
+Another useful concept is that of the ‘odds implied’ probability. Let the
+odds for the ith outcome of an event be Oi . The odds implied probability
+is simply defined as the multiplicative inverse, i.e. ri = O1i . For example, if
+the odds on two possible outcomes of an event (e.g. home or away win) are
+O1 = 3 and O2 = 1.4, the odds implied probabilities are r1 = 31 ≈ 0.33 and
+1
+≈ 0.71. Note how, in this case, r1 and r2 add to more than one. This
+R2 = 1.4
+is because, whilst conventionally, probabilities over a set of exhaustive events
+should add to one, this need not be the case for odds implied probabilities.
+In fact, usually, the sum of odds implied probabilities for an event will exceed
+one. The excess represents the bookmaker’s profit margin or the ‘overround’
+which is formally defined as
+!
+m
+X
+1
+π=
+− 1.
+(1)
+Oi
+i=1
+Generally, the larger the overround, the more difficult it is for a gambler to
+make a profit since the return from a winning bet is reduced.
+
+5
+
+2.2
+
+Data
+
+This paper makes use of the large repository of data available at www.
+football-data.co.uk, which supplies free match-by-match data for 22 European Leagues. For each match, statistics are given including, among others,
+the number of shots, shots on target, corners, fouls and yellow cards. Odds
+data from multiple bookmakers are also given for the match outcome market, the over/under 2.5 goal market and the Asian Handicap match outcome
+market. For some leagues, match statistics are available from the 2000/2001
+season onwards. For others, these are available for later seasons. Therefore, since the focus of this paper is forecasting using match statistics, only
+matches from the 2000/2001 season onwards are considered. The data used
+in this paper are summarised in table 1 in which, for each league, the total
+number of matches since 2000/2001, the number of matches in which shots
+and corner data are available and the number treated as eligible for betting
+is shown. The meaning of ‘eligible’ is explained in more detail in section 3.5
+but relates to matches both in which match statistics are available and the
+home team has played at least six matches and has at least six matches left
+to play in the season. All leagues include data up to and including the end
+of the 2018/19 season.
+
+6
+
+League
+Belgian Jupiler League
+English Premier League
+English Championship
+English League One
+English League Two
+English National League
+French Ligue 1
+French Ligue 2
+German Bundesliga
+German 2.Bundesliga
+Greek Super League
+Italian Serie A
+Italian Serie B
+Netherlands Eredivisie
+Portugese Primeira Liga
+Scottish Premier League
+Scottish Championship
+Scottish League One
+Scottish League Two
+Spanish Primera Liga
+Spanish Segunda Division
+Turkish Super lig
+Total
+
+No. matches Match data available Eligible
+5090
+480
+288
+7220
+7220
+4678
+10488
+10487
+7341
+10463
+10461
+7315
+10463
+10459
+6921
+7040
+5384
+3951
+7040
+4907
+3350
+7220
+760
+519
+5786
+5480
+1837
+5670
+1059
+304
+4634
+477
+287
+6894
+5275
+3599
+8502
+803
+559
+5814
+612
+396
+5286
+612
+396
+4308
+4306
+2777
+3334
+530
+238
+3335
+540
+239
+3328
+539
+238
+7190
+5290
+3610
+8778
+903
+645
+5779
+612
+396
+143672
+77196
+49884
+
+Table 1: Data used in this paper.
+
+3
+
+Methodology
+
+3.1
+
+GAP ratings
+
+The Generalised Attacking Performance (GAP) rating system, introduced
+by Wheatcroft (2020), is a rating system for assessing the attacking and
+defensive strength of a sports team with relation to a particular measure
+of attacking performance such as the number of shots or corners. For a
+particular given measure of attacking performance, each team in a league is
+given an attacking and a defensive rating, both for home and away matches.
+7
+
+An attacking GAP rating can be interpreted as an estimate of the number
+of defined attacking plays the team can be expected to achieve against an
+average team in the league, whilst its defensive rating can be interpreted as
+an estimate of the number of attacking plays it can be expected to concede
+against an average team. The GAP ratings of the ith team in a league are
+denoted as follows:
+• Hia - Home attacking GAP rating of the ith team in a league.
+• Hid - Home defensive GAP rating of the ith team in a league.
+• Aai - Away attacking GAP rating of the ith team in a league.
+• Adi - Away defensive GAP rating of the ith team in a league.
+A team’s ratings are updated after each match it plays. Details of how GAP
+ratings evolve over time are given in the appendix.
+In Wheatcroft (2020), the aim was to build probabilistic forecasts of
+whether the number of goals in a match would exceed 2.5. To do this, the
+sum of the attacking and defensive GAP ratings of the two teams was used
+as a predictor variable in a logistic regression model. In this paper, in which
+forecasts of the match outcome are sought, a different approach is needed.
+In a match with the ith team at home to the jth team, the estimated total
+number of defined attacking plays by the home team can be estimated with
+H a +Ad
+Ŝh = i 2 j whilst the number of attacking plays by the away team can be
+Aa +H d
+
+estimated with Ŝa = j 2 i , that is the estimated number of defined attacking plays by the home team is the average of its home attacking rating and
+the away team’s away defensive rating and the estimated number of defined
+attacking plays by the away team is the average of its away attacking rating
+and the home team’s home defensive rating. The predicted difference in the
+number of defined attacking plays made by the two teams is therefore given
+by Ŝh − Ŝa and it is this quantity that is of interest in the prediction model.
+
+3.2
+
+Parameter Selection for GAP ratings
+
+GAP ratings are determined by three parameters: one which determines
+the ‘learning rate’, that is the importance of a team’s previous match in its
+ratings, one that determines the effect of home matches on a team’s away
+ratings and one that determines the effect of an away match on a team’s home
+8
+
+ratings. In Wheatcroft (2020), parameter selection was performed with the
+aim of optimising the skill of the resulting probabilistic forecasts. In this
+paper, a different approach is taken. Here, the parameters are selected using
+least-squares minimisation, with the aim of minimising the mean squared
+error between the estimated number of attacking plays and the observed
+number. That is, the function to be minimised is
+f=
+
+N
+X
+
+(Sh − Sˆh )2 + (Sa − Sˆa )2
+
+(2)
+
+i=1
+
+where Sh and Sa are the observed numbers of attacking plays for the home
+and away team respectively and Sˆh and Sˆa are the predicted numbers. This
+approach is taken with the aim that, as much as possible, the GAP ratings
+resemble estimates of the number of attacking plays made by each team.
+Additionally, this allows combinations of GAP ratings produced under different measures of attacking performance to be applied simultaneously (in
+Wheatcroft (2020), only one set of GAP ratings were used at a time in the
+construction of the forecasts).
+
+3.3
+
+Constructing Probabilistic Forecasts
+
+The nature of football matches is that the three possible outcomes can be
+considered to be ‘ordered’. Clearly, a home win is ‘closer’ to a draw than it is
+to an away win. As such, an appropriate model for predicting the probability
+of each outcome is ordinal logistic regression and this is the approach taken
+here.
+Ordinal logistic regression is defined as follows.P Let O1 , ..., Oj be j ordered outcomes with probabilities p1 , ..., pj where ji pi = 1. The model is
+parameterised as
+K
+X
+p(Y ≥ j)
+) = α̂ +
+β̂i Vi
+(3)
+log(
+p(Y < j)
+i=1
+where V1 , ..., VK are predictor variables and α̂ and βˆ1 , ..., βˆK are parameters
+to be selected. In football matches, since, in some sense, a home win is
+‘greater’ than a draw which is ‘greater’ than an away win, from equation 3,
+the model can be parameterised as
+
+9
+
+and
+
+K
+X
+pˆh
+log(
+) = α̂ +
+β̂i Vi ,
+pˆd + pˆa
+i=1
+
+(4)
+
+K
+X
+pˆh + pˆd
+) = α̂ +
+log(
+β̂i Vi
+pˆa
+i=1
+
+(5)
+
+where pˆh , pˆd and pˆa are the estimated probabilities of a home win, a draw and
+an away win respectively. These are easily found by solving with respect to
+equations 4 and 5. Throughout this paper, least squares parameter estimates
+are used to select the regression parameters α̂ and βˆ1 , ..., β̂i . Combinations
+of the following predictor variables are used:
+• The home team’s odds-implied probability of winning.
+• Observed differences in the number of shots on target, shots off target
+and corners achieved by each team.
+• Differences in the predicted number of shots on target, shots off target,
+corners and goals for each team.
+The home team’s odds-implied probability is included as an extra predictor
+variable, in order to assess the importance of match statistics both individually and when used alongside the other information reflected in the odds.
+
+3.4
+
+Betting Strategies
+
+Following Wheatcroft (2020), in this paper, forecasts are constructed and
+used alongside two betting strategies: a simple level stakes value betting
+strategy and a strategy based on the Kelly Criterion. These are both described below.
+Under the Level stakes betting strategy, a unit bet is placed on the ith
+outcome of an event when p̂i > ri , where p̂i and ri are the predicted probability and the odds-implied probability respectively. The idea is that a bet
+should be placed if the bet offers ‘value’, that is if, in expectation, the bet
+would offer a positive return.
+The Kelly strategy, is based on the Kelly Criterion (Kelly Jr (1956))
+and has been used in, for example, Wheatcroft (2020) and Boshnakov et al.
+(2017). Under this approach, the amount staked on a bet is dependent on the
+10
+
+difference between the forecast probability and the odds implied probability.
+When the discrepancy between the forecast probability and the odds-implied
+probability is high, a greater amount of money is staked. Under the Kelly
+Criterion, the proportion of wealth placed on a bet for a particular outcome
+is given by
+
+
+ri + ipi − 1
+,0
+(6)
+fi = max
+ri − 1
+where pi is the estimated probability of the outcome and ri represents the
+decimal odds on offer. Under the Kelly Strategy used in this paper, the stake
+does not depend on the bank
+P but is given by si = kfi where k is a normalising
+constant set such that m1 m
+i=1 kfi = 1, where m is the total number of bets
+placed. The normalising constant is included purely to make the profit/loss
+from the Kelly Strategy directly comparable with that of the Level Stakes
+strategy.
+Both the Level Stakes and Kelly betting strategies focus on the concept
+of ‘value’ in which bets are only taken if the forecast implies a positive expected return. It should be noted, however, that the two strategies are only
+guaranteed to find bets with value if the estimated probability and the true
+probability coincide. In practice, due to model error in the forecasts, this
+can never be expected to be the case and the performance of the strategies
+must therefore be assessed empirically.
+
+3.5
+
+Calculating GAP ratings
+
+In the GAP rating system, a team’s ratings are updated each time it is
+involved in a match. As such, its ratings after a match are dependent both
+on its previous ratings and its match performance. However, this leaves open
+the question of how to initialise the ratings of each team. Whilst there are a
+number of approaches that could be taken, in the first season in which match
+statistics are available in a particular league, all GAP ratings are initialised
+at zero. For subsequent seasons, a team’s ratings are retained from one
+season to the next if they remain in the same league. Teams relegated to a
+league are assigned the average ratings of those teams that were promoted
+in the previous season and teams that are promoted are assigned the average
+ratings of those teams that were relegated in the previous season.
+For each match statistic, parameter selection is performed simultaneously
+over all leagues and takes place between seasons such that, at the beginning
+
+11
+
+of each season, optimisation is performed over all previous seasons in which
+the relevant statistics are available. Those parameters are then used for the
+entirety of the season (see section 3.2 for details of how parameter selection
+is performed). The first season in which match statistics are available for
+any of the considered leagues (2000/2001) is used only for parameter selection purposes and therefore is not used for assessing the performance of the
+forecasts.
+
+4
+
+Experiment
+
+4.1
+
+Experimental design
+
+The following experiment aims to assess the performance of observed and
+predicted match statistics in the forecasting of match outcomes. This is done
+both in the context of traditional variable selection (using model selection
+techniques) and betting performance. Following Wheatcroft (2020), the first
+six matches played by the home team in each season are not treated as
+eligible either for betting or for variable selection. This is so that the model
+can have sufficiently ‘learned’ about the quality of teams in that season. In
+addition, the final six matches played by the home team are also treated as
+ineligible since matches at this time of the season can be unpredictable due
+to differences in motivation (teams fighting for promotion/relegation etc).
+In order to avoid overlap in the data, shots on target, shots off target, corners and goals are considered as potential predictor variables for the outcome
+of each match. The number of shots off target is calculated by subtracting
+the number of shots on target from the total number of shots. Different combinations of observed and predicted match statistics are then assessed both
+with and without the odds-implied probability of the home team (calculated
+using the maximum odds over all bookmakers) included as an extra predictor
+variable.
+The first focus of the experiment is on variable selection and the aim is to
+find the combination of (i) observed and (ii) predicted match statistics that
+explain the match outcomes most effectively. This is done using Akaike’s
+Information Criterion (AIC), which weighs up the fit of the model to the
+data with the number of parameters selected in-sample. As required for the
+calculation of information criteria, one set of regression parameters is selected
+over the entire data set.
+12
+
+Focus is then turned onto the question of betting performance. Here, it
+is assumed that a gambler is able to ‘shop around’ different bookmakers and
+take advantage of the highest odds offered on each outcome. The maximum
+odds over all available bookmakers are thus assumed to be obtainable (note
+that the actual bookmakers included in the data set varies over time). The
+forecasts are based only on information that would have been available at
+the time and are therefore produced truly ‘out-of-sample’. New regression
+parameters are selected on each day in which at least one match is played
+and are calculated based on all eligible past matches. The performance of the
+forecasts when used in conjunction with the Level Stakes and Kelly betting
+strategies defined in section 3.4 is then assessed. Note that bets placed on
+draws are not considered due to the inherent difficulty of predicting them
+and therefore only bets on home or away wins are allowed.
+
+4.2
+
+Evaluation of GAP ratings
+
+First, the performance of GAP ratings in terms of predicting match statistics
+is assessed. This is done by calculating the mean absolute error between the
+predicted and observed statistics. For comparison, the mean absolute error
+between the observed statistic and the sample mean is calculated to highlight
+forecast performance when using the sample mean as a simple alternative
+forecast which requires no information about the relative strengths of the
+teams. These are shown in table 2 for each statistic, both for home and away
+teams. Here, there is a high degree of variation in the performance of the
+GAP ratings as predictors of the match statistics. For the number of shots off
+target, the GAP ratings are particularly informative, strongly outperforming
+the sample mean. For the other statistics, however, the improvement is
+much smaller. Scatter plots of predicted statistics against their observed
+values are shown in figure 1 for home (blue) and away (red) teams. Variation
+in the performance of the GAP ratings is important in terms of the overall
+conclusions of this paper and is discussed later.
+
+4.3
+
+Variable selection: observed match statistics
+
+The results of variable selection when using observed match statistics are
+shown in table 3. Here, the AIC for different combinations of statistics is
+shown both with and without the home odds-implied probability included as
+an additional predictor variable. The AIC in each case is expressed relative
+13
+
+Measure
+GAP rating
+Home Goals
+1.01
+Home Shots on target
+4.77
+Home Shots off target
+1.86
+Home Corners
+2.31
+Away Goals
+0.87
+Away Shots on target
+3.09
+Away Shots off target
+1.63
+Away Corners
+2.05
+
+Mean forecast
+1.02
+5.22
+3.77
+2.34
+0.85
+3.24
+3.09
+2.08
+
+Table 2: Mean absolute error between observed and predicted match statistics along with that between observed statistics and their sample means.
+
+Figure 1: Scatterplots of predicted and observed match statistics. The blue
+and red points correspond to home and away teams, respectively.
+
+14
+
+to that of the ordinal regression model fitted without predictor variables
+(often known as the null model and denoted as ‘A0’), which simply outputs
+a constant set of probabilities for each match. The lower the AIC, the more
+support for that particular combination of variables.
+The results yield a number of conclusions. The best AIC is achieved when
+the model includes all three observed match statistics both when the home
+odds-implied probability is included as an additional predictor variable and
+when it is not. That the number of shots on target should have an impact on
+the match result should not come as a surprise, since all goals other than own
+goals and highly unusual events (such as the ball deflecting off the referee or,
+in one case in 2009, a beachball) result from a shot on target. Interestingly,
+however, the inclusion of the number of corners and shots off target, which
+don’t usually directly result in goals, improves the model even once shots on
+target are considered.
+It is also interesting to compare the effects of each observed match statistic as an individual predictor variable. Unsurprisingly, the number of shots
+on target provides the most information, followed by corners and shots off
+target. Interestingly, shots off target and corners do not provide much information when considered individually but add a great deal of information
+when combined with the number of shots on target and/or the home oddsimplied probability. It is a property of generalised linear models that some
+predictor variables are only informative in combination with other predictor
+variables and this appears to be the case here.
+Finally, all three match statistics add information even when the oddsimplied probability is included in the model. This is perhaps not surprising
+since match statistics give an indication of how the match actually went.
+In practice, of course, observed statistics are never available pre-match.
+Despite this, the results shown here have important implications. Match
+statistics can be predicted and, if those predictions are informative enough,
+it stands to reason that skillful forecasts of the outcome of the match can be
+made.
+
+4.4
+
+Variable selection: predicted match statistics
+
+The results of variable selection with predicted match statistics are shown
+in table 4. Unsurprisingly, the AIC is generally higher than for the observed
+case, implying that the information content is lower. Despite this, predicted
+match statistics are able to provide information regarding match outcomes,
+15
+
+Comb. variables
+A1
+A3
+A2
+A4
+A5
+A6
+A7
+A0
+
+On target
+*
+*
+*
+*
+
+Off target
+*
+
+Corners
+*
+*
+
+*
+*
+
+*
+*
+
+*
+
+AIC w/o odds
+−11646.1
+−11404.1
+−10358.1
+−9366.6
+−18.6
+−19.5
+−7.0
+0
+
+AIC w. odds
+−14902.2
+−14229.6
+−13032.3
+−11155.5
+−6897.5
+−6542.3
+−6452.4
+−5619.1
+
+Table 3: AIC of each combination of observed match statistics with and
+without the home odds-implied probability included as a predictor variable.
+Variables that are included are denoted with a star and, in each case, AIC is
+given relative to the model fitted with only a constant term.
+
+even when the home odds-implied probability is included in the model. This
+means that, on average, the predicted match statistics provide information
+beyond that contained in the odds-implied probabilities.
+It is of interest to note the relative importance of the different predicted
+match statistics. Consistent with the finding of Wheatcroft (2020), the predicted number of goals is a relatively poor predictor of the outcome of the
+match. It is also notable that whilst, in the observed case, the number of
+shots on target provides the most information about the outcome of the
+match, in the predicted case, the predicted shots off target is the most informative. At first, this seems counterintuitive. However, it should be noted
+that the information in the prediction is dependent both on the impact of
+the observed statistic on the match and the quality of the prediction of that
+statistic. The findings shown in table 2 suggest that GAP rating predictions
+of shots off target are more accurate than those of the other match statistics
+and this is the likely explanation.
+Finally, it is notable that, when considered as individual predictor variables, the predicted number of shots off target and corners outperform the
+equivalent observed statistics. Again, this seems counterintuitive but can
+probably be explained by the fact that the predicted values consider the performances of the teams over multiple past matches, gaining some information
+about the relative strengths of the two teams.
+
+4.5
+
+Betting performance
+
+Having determined that predicted match statistics can provide informative
+probabilistic forecasts, attention is now turned to the performance of the fore16
+
+Comb. variables
+B1
+B9
+B2
+B10
+B5
+B13
+B11
+B3
+B15
+B7
+B12
+B6
+B4
+B14
+B0
+B8
+
+Goals
+*
+*
+*
+*
+
+On target
+*
+*
+*
+*
+*
+*
+
+*
+*
+
+Off target
+*
+*
+*
+*
+*
+*
+
+Corners
+*
+*
+*
+*
+*
+*
+
+*
+*
+*
+*
+*
+
+*
+
+*
+
+*
+
+AIC w/o odds
+−4246.9
+−4950.3
+−4180.5
+−4911.0
+−3216.6
+−4871.4
+−4853.4
+−4165.4
+−4780.3
+−2586.3
+−4735.8
+−2708.7
+−4008.7
+−4695.1
+0
+−4324.4
+
+AIC w. odds
+−5750.8
+−5749.3
+−5739.5
+−5738.1
+−5733.7
+−5732.3
+−5729.1
+−5728.3
+−5709.4
+−5709.1
+−5698.1
+−5697.6
+−5696.9
+−5695.8
+−5619.1
+−5617.8
+
+Table 4: AIC of each combination of predicted match statistics with and
+without the home odds-implied probability included as a predictor variable.
+Included variables are denoted with a star and each AIC is given relative to
+the regression model with only a constant term.
+
+casts alongside the two betting strategies defined in section 3.4. The mean
+percentage profit obtained from the Level Stakes betting strategy when used
+alongside forecasts derived from each combination of predicted match statistics is shown in table 5, along with 95 percent bootstrap resampling intervals.
+The resampling intervals are presented to demonstrate the robustness of the
+profit and, if the interval does not contain zero, the profit can be considered
+to be statistically significant.
+It is clear from the results that including combinations of predicted match
+statistics as predictor variables tends to yield a profit. In addition, for all
+combinations, including the home odds-implied probability as an additional
+predictor variable yields an increase in profit. In some cases, when the home
+odds-implied probability is included, the profit is significant, i.e. the bootstrap resampling interval does not include zero. Whilst caution is advised
+in comparing the precise rankings of different combinations of variables, the
+best performing combinations tend to include the predicted number of shots
+off target. The predicted number of goals, on the other hand, tends to have
+limited value. When individual predicted statistics are considered, the ranking of the results is consistent with the variable selection results of table 4
+in that the best performing predicted variable is shots off target, followed by
+corners, shots on target and goals.
+The mean profit obtained from using the forecasts alongside the Kelly
+17
+
+Comb. variables
+B5
+B9
+B2
+B1
+B13
+B10
+B11
+B7
+B3
+B6
+B14
+B15
+B12
+B4
+B0
+B8
+
+Goals
+
+On target
+
+*
+
+*
+*
+*
+
+*
+*
+*
+
+*
+*
+
+Off target
+*
+*
+*
+*
+*
+*
+
+Corners
+*
+*
+*
+*
+*
+
+*
+*
+*
+*
+*
+
+*
+*
+*
+*
+
+*
+*
+
+*
+
+Mean prof. w/o odds
++0.66(−0.78, +2.51)
++0.51(−1.09, +2.06)
++0.55(−1.17, +2.15)
++0.80(−0.74, +2.70)
++0.32(−1.43, +1.70)
++0.15(−1.54, +1.79)
++0.03(−1.59, +1.60)
+−0.41(−2.15, +1.41)
++0.38(−1.15, +2.26)
+−0.69(−2.53, +1.06)
+−0.37(−2.13, +0.93)
+−0.62(−2.39, +1.14)
+−0.89(−2.38, +0.58)
+−0.33(−2.11, +1.43)
+−2.33(−3.92, −0.39)
+−2.79(−4.51, −1.41)
+
+Mean prof. w. odds
++1.85(+0.17, +3.39)
++1.63(+0.16, +3.23)
++1.56(+0.05, +3.17)
++1.50(−0.49, +2.97)
++1.49(−0.14, +3.31)
++1.48(+0.15, +3.48)
++1.12(−0.22, +3.02)
++0.99(−0.41, +2.43)
++0.87(−0.64, +2.30)
++0.83(−0.64, +2.46)
++0.67(−0.91, +2.34)
++0.58(−0.67, +2.16)
++0.53(−1.15, +2.22)
++0.13(−1.51, +1.80)
+−1.07(−2.57, +1.03)
+−1.63(−3.15, +0.06)
+
+Table 5: Mean percentage profit of Level Stakes strategy with each combination of predicted match statistics with and without odds-implied probabilities
+included as a predictor variable. Included variables are denoted with a star
+
+strategy are shown in table 6. Here, notably, the mean profit is generally substantially higher than that achieved using the Level Stakes strategy. Again,
+including the home odds-implied probability as an additional predictor variable yields improved results for all combinations of variables. In fact, the
+profit is significant in all cases in which at least one predicted match statistic
+other than the number of goals is included alongside the home odds-implied
+probability.
+For the remainder of this section, the betting performance of forecasts
+formed using predicted shots on target, shots off target and corners as predictor variables is considered, both with and without the home odds-implied
+probability as an additional predictor variable. The cumulative profit achieved
+with each of the two betting strategies is shown in figure 2. As already shown
+in tables 5 and 6, a substantial profit is made in all four cases. The figure,
+however, shows how each strategy performs over time and an interesting
+feature is that there appears to be a downturn in profit in recent seasons.
+Whilst this could conceivably be explained by random chance, it is perhaps
+more likely that something fundamental changed over that time. That predicted match statistics provide information additional to that contained in
+the odds suggests that, in general, the odds do not adequately account for
+the ability of teams to create shots and corners. However, as more data have
+become available and quantitative analysis has become more sophisticated,
+it seems a reasonable claim that such information is now more likely to be
+18
+
+Comb. variables
+B1
+B9
+B10
+B2
+B5
+B13
+B11
+B7
+B3
+B15
+B12
+B6
+B14
+B4
+B8
+B16
+
+Goals
+*
+*
+*
+*
+
+On target
+*
+*
+*
+*
+
+Off target
+*
+*
+
+*
+
+*
+*
+*
+
+*
+
+*
+
+Corners
+*
+*
+*
+*
+*
+*
+*
+
+*
+*
+
+*
+*
+*
+*
+
+*
+*
+*
+
+Mean prof. w/o odds
++3.58(+1.34, +5.74)
++1.95(+0.04, +3.86)
++1.77(−0.19, +3.82)
++3.38(+1.20, +5.46)
++2.73(+0.66, +4.69)
++1.31(−0.76, +3.36)
++0.81(−1.21, +2.90)
++1.93(−0.15, +3.97)
++2.81(+0.67, +4.93)
++0.75(−1.21, +2.69)
+−0.03(−2.06, +1.95)
++0.91(−1.42, +3.24)
+−0.70(−2.68, +1.28)
++2.05(+0.03, +4.09)
+−3.61(−5.66, −1.61)
+−3.30(−5.90, −0.78)
+
+Mean prof. w. odds
++5.01(+3.38, +6.76)
++5.01(+3.32, +6.70)
++4.82(+3.09, +6.63)
++4.79(+2.92, +6.71)
++4.68(+2.84, +6.53)
++4.60(+2.94, +6.44)
++4.23(+2.44, +5.93)
++4.20(+2.53, +5.93)
++4.18(+2.38, +6.03)
++4.16(+2.47, +5.87)
++3.15(+1.25, +5.01)
++3.10(+1.27, +4.81)
++3.04(+1.26, +4.88)
++3.00(+1.13, +5.00)
+−1.27(−3.59, +1.16)
+−0.90(−3.08, +1.17)
+
+Table 6: Mean percentage profit from the Kelly strategy using forecasts based
+on each combination of predicted match statistics with and without the home
+odds-implied probability included as a predictor variable. Included variables
+are denoted with a star.
+
+reflected in the odds on offer and it may therefore be the case that the betting
+opportunities available in earlier seasons simply don’t exist anymore.
+It is worth considering how the profits from each betting strategy are
+distributed between the different leagues and whether losses in any particular
+subset of leagues can explain the observed downturn. Focusing on the case in
+which the home odds-implied probability is included as a predictor variable,
+in figure 3, the cumulative profit made in each league is shown as a function
+of time. Here, the decline in profit appears to be fairly consistent over all
+leagues considered and therefore, if the information reflected in the odds
+really has increased over time, this appears to be fairly universal over the
+different leagues.
+Finally, it is important to assess the impact of the overround on the
+profitability of the betting strategies. In this experiment, it is assumed that
+the gambler is able to find the best odds on offer on each possible outcome,
+over a range of bookmakers. Due to increased competition, there has been a
+trend towards reduced profit margins in recent years. This can have a knock
+on effect on the overround of the best odds. A histogram of the overround of
+the best odds for all matches deemed eligible for betting is shown in figure 4.
+Whilst, in the majority of cases, the overround is positive, in around 18
+percent of cases, it is negative. This gives rise to arbitrage opportunities,
+which means that a guaranteed profit can be made, without any need for
+19
+
+Figure 2: Cumulative profit from using the Kelly strategy (solid lines) and
+the level stakes betting strategies (dashed lines) when the home odd-implied
+probability is included as a predictor variable in the model (blue) and when
+it is excluded (red).
+a model. It is therefore important to distinguish cases in which profits are
+made due to the performance of the forecasts from those in which a profit
+could be guaranteed through arbitrage.
+To assess the importance of the overround, five different intervals are
+defined and the mean profit from matches whose overround falls into each
+one is calculated under both betting strategies. The first interval contains all
+matches with an overround less than zero, whilst, for matches with a positive
+overround, intervals with a width of 2.5 percent are defined. The interval
+containing matches with the largest overrounds consider those in which the
+overround is greater than 7.5 percent. In figure 5, the mean overround for
+
+20
+
+Figure 3: Cumulative profit as a function of time in each league for the case
+in which predicted shots on target, shots off target and corners along with
+the home odds-implied probability are included as predictor variables.
+matches contained in each interval is plotted against the mean profit under
+each of the two betting strategies. The error bars correspond to 95 percent
+bootstrap resampling intervals of the mean profit. In all five intervals, and
+under both betting strategies, the mean profit is positive. Under the Kelly
+strategy, three out of the five intervals yield a significant profit, whilst this is
+true in one case for the Level Stakes strategy. Interestingly, the mean profit
+is not significantly different from zero when the overround is negative. This,
+however, is consistent with the decline in profit in recent seasons that has
+tended to coincide with lower overrounds. Overall, the fact that significant
+profits can be made for matches in which the overround is positive suggest
+that, over the course of the dataset, the forecasts in combination with the
+two betting strategies would have been successful in identifying profitable
+betting opportunities.
+
+21
+
+Figure 4: Histogram of overrounds for eligible matches when considering the
+maximum odds.
+
+22
+
+Figure 5: Mean overround against mean profit under the Kelly strategy (blue)
+and the Level Stakes strategy (red) for each considered interval. The error
+bars represent 95 percent bootstrap resampling intervals of the mean.
+
+23
+
+5
+
+Discussion
+
+In this paper, relationships between observed and predicted match statistics
+and the outcomes of football matches have been assessed. Unsurprisingly,
+the observed number of shots on target is a strong predictor of the match
+outcome whilst the observed numbers of shots off target and corners also
+provides some predictive value, once the number of shots on target and/or
+the match odds are taken into account. With this in mind, the key claim
+of this paper is that predictions of match statistics, if accurate enough, can
+be informative about the outcome of the match and, crucially, since the
+predictions are made in advance, this can aid betting decisions.
+GAP ratings have been demonstrated to provide a convenient and straightforward approach to the prediction of match statistics. A number of interesting and, perhaps, surprising conclusions have been revealed. Notably, in the
+prediction of match results, the most informative observed statistics do not
+coincide with the most informative predicted statistics. Whilst the number
+of shots on target were found to be the most informative observed statistic,
+the most informative predicted statistic was found to be the number of shots
+off target. As pointed out earlier in the paper, this can be explained by the
+fact that the information in the predicted statistics reflects both the importance of the statistic itself, in terms of the match outcome, and the accuracy
+of the prediction of that statistic.
+The observation above has interesting implications for the philosophy of
+sports prediction. The importance of match statistics and, in particular,
+statistics such as expected goals that are derived from match events is becoming clear. The aim of expected goals can broadly be considered to be
+to estimate the expected number of goals a team ‘should’ score, given the
+location and nature of the shots it has taken. A shot taken close to the goal
+and at a favourable angle has a high chance of being successful and therefore
+contributes more to a team’s expected goals than a shot that is far away and
+from which it is difficult to score. As such, expected goals ought to reflect the
+likelihood of each match outcome better than traditional statistics like the
+number of shots on target. The results in this paper, however, suggest that
+it is not necessarily the case that the predicted number of expected goals by
+each team would outperform predictions of, or ratings based on, other statistics. Interesting future work would therefore be to predict the number of
+expected goals using GAP ratings and to assess the effect on the forecasting
+of match outcomes.
+24
+
+The results in this paper inspire a number of future avenues for research.
+There is a wide and growing range of betting markets available for football
+matches and GAP ratings may be useful in informing such bets. This has
+already been shown by Wheatcroft (2020) in the over/under 2.5 goal market but could also be applied to other markets such as Asian Handicap, the
+number of shots taken in a match, half time results and many more. The
+philosophy demonstrated in this paper could also be applied to other sports.
+For example, in ice hockey, GAP ratings could be used to estimate the number of shots at goal, whilst, in American Football, they could be used to
+predict the number of yards gained by each team in the match.
+Another interesting feature of the results presented in this paper is the
+decline in profit over the last few seasons. This was briefly discussed in the
+results section and it was suggested that betting odds now incorporate more
+information than at the beginning of the data set. It would be interesting to
+investigate this further.
+This paper demonstrates a new way of thinking about match statistics
+and their relationship with the outcomes of football matches and sporting
+events in general. It is hoped that this can help provide a better understanding of the role of match statistics in sports prediction and GAP ratings
+provide a straightforward and intuitive way in which to do this.
+
+25
+
+A
+
+GAP Ratings
+
+GAP Ratings were introduced in a paper by Wheatcroft (2020) aimed at
+predicting the probability that the total number of goals in a match will
+exceed 2.5. They are defined as follows. Consider a football league that
+contains N different teams that each play one another several times (usually
+two) over the course of a season. For a given match, let Sh be a measure of the
+attacking performance of the home team and Sa the equivalent for the away
+team. The definition of ‘attacking performance’ (referred to as the ‘model
+input’ hereafter) is given by the user and, throughout this paper, is derived
+from match statistics. In the paper in which the ratings were introduced,
+various model inputs are considered including goals, shots, shots on target
+and corners.
+A separate attacking and defensive rating for each team for both home
+and away games defined as follows:
+• Hia - The attacking rating of the ith team for home games
+• Hid - The defensive rating of the ith team for home games
+• Aai - The attacking rating of the ith team for away games
+• Adi - The defensive rating of the ith team for away games
+The attacking ratings can be considered to relate roughly to the attacking
+performance a team can be expected to achieve against an average team in the
+league. The defensive ratings relate to the expected attacking performance
+of the average opposing team in the league. Better teams will therefore have
+a high attacking rating and a low defensive rating. After a match involving
+the ith team at home to the jth team, the GAP ratings for the ith team are
+updated in the following way
+Hia + Adj
+), 0),
+2
+Hia + Adj
+Aai = max(Aai + λ(1 − φ1 )(Sh −
+), 0),
+2
+Aaj + Hid
+Hid = max(Hid + λφ1 (Sa −
+), 0),
+2
+Aaj + Hid
+Adi = max(Adi + λ(1 − φ1 )(Sa −
+), 0)
+2
+
+Hia = max(Hia + λφ1 (Sh −
+
+26
+
+(7)
+
+The GAP ratings for the jth team are updated as follows:
+Aaj + Hid
+), 0),
+2
+Aaj + Hid
+Hja = max(Hja + λ(1 − φ2 )(Sa −
+), 0),
+2
+Hia + Adj
+), 0),
+Adj = max(Adj + λφ2 (Sh −
+2
+Hia + Adj
+Hjd = max(Hjd + λ(1 − φ2 )(Sh −
+), 0),
+2
+Aaj = max(Aaj + λφ2 (Sa −
+
+(8)
+
+where λ > 0, 0 < φ1 < 1 and 0 < φ2 < 1 are parameters to be selected.
+The parameter λ represents the influence of a match on the ratings of each
+team whilst φ1 and φ2 decide the impact of a home match on a team’s away
+ratings and of an away match on a team’s home ratings respectively. After
+any given match, a home team is said to have outperformed expectations in
+an attacking sense if its attacking performance is higher than the mean of its
+attacking rating and the opposition’s defensive rating. In this case, its home
+attacking rating is increased (or decreased, if its attacking performance is
+lower than expected). If the parameter φ1 > 0, the home team’s away ratings
+will be impacted whilst, the away team’s home ratings will be impacted if
+φ2 > 0.
+
+27
+
+References
+Baker, R. D. & McHale, I. G. (2015), ‘Time varying ratings in association
+football: the all-time greatest team is..’, Journal of the Royal Statistical
+Society: Series A (Statistics in Society) 178(2), 481–492.
+Boshnakov, G., Kharrat, T. & McHale, I. G. (2017), ‘A bivariate weibull
+count model for forecasting association football scores’, International Journal of Forecasting 33(2), 458–466.
+Carbone, J., Corke, T. & Moisiadis, F. (2016), ‘The rugby league prediction
+model: Using an elo-based approach to predict the outcome of national
+rugby league (nrl) matches’, International Educational Scientific Research
+Journal 2(5), 26–30.
+Constantinou, A. C. & Fenton, N. E. (2013), ‘Determining the level of ability
+of football teams by dynamic ratings based on the relative discrepancies
+in scores between adversaries’, Journal of Quantitative Analysis in Sports
+9(1), 37–50.
+Dixon, M. J. & Coles, S. G. (1997), ‘Modelling association football scores
+and inefficiencies in the football betting market’, Journal of the Royal
+Statistical Society: Series C (Applied Statistics) 46(2), 265–280.
+Dixon, M. J. & Pope, P. F. (2004), ‘The value of statistical forecasts in the
+uk association football betting market’, International journal of forecasting
+20(4), 697–711.
+Eggels, H. (2016), Expected goals in soccer: Explaining match results using
+predictive analytics, in ‘The Machine Learning and Data Mining for Sports
+Analytics workshop’, p. 16.
+Elo, A. E. (1978), The rating of chessplayers, past and present, Arco Pub.
+Fifa
+(2018),
+‘Revision
+of
+the
+fifa
+/
+coca-cola
+world
+ranking’,
+https://resources.fifa.com/image/upload/
+fifa-world-ranking-technical-explanation-revision.pdf?
+cloudid=edbm045h0udbwkqew35a. Accessed: 27/04/2019.
+FiveThirtyEight (2020a), ‘The complete history of the nfl’, https:
+//projects.fivethirtyeight.com/complete-history-of-the-nfl/.
+Accessed: 16/01/2020.
+28
+
+FiveThirtyEight (2020b), ‘Nba elo ratings’, https://fivethirtyeight.
+com/tag/nba-elo-ratings/. Accessed: 16/01/2020.
+Goddard, J. (2005), ‘Regression models for forecasting goals and match
+results in association football’, International Journal of forecasting
+21(2), 331–340.
+Hvattum, L. M. & Arntzen, H. (2010), ‘Using elo ratings for match result prediction in association football’, International Journal of forecasting
+26(3), 460–470.
+Karlis, D. & Ntzoufras, I. (2003), ‘Analysis of sports data by using bivariate
+poisson models’, Journal of the Royal Statistical Society: Series D (The
+Statistician) 52(3), 381–393.
+Kelly Jr, J. (1956), ‘A new interpretation of the information rate’, Bell System Technical Journal 35, 917–926.
+Lasek, J., Szlávik, Z. & Bhulai, S. (2013), ‘The predictive power of ranking
+systems in association football’, International Journal of Applied Pattern
+Recognition 1(1), 27–46.
+Lee, A. J. (1997), ‘Modeling scores in the premier league: is manchester
+united really the best?’, Chance 10(1), 15–19.
+Maher, M. J. (1982), ‘Modelling association football scores’, Statistica Neerlandica 36(3), 109–118.
+Rathke, A. (2017), ‘An examination of expected goals and shot efficiency in
+soccer’.
+Rue, H. & Salvesen, O. (2000), ‘Prediction and retrospective analysis of
+soccer matches in a league’, Journal of the Royal Statistical Society: Series
+D (The Statistician) 49(3), 399–418.
+Sullivan, C. & Cronin, C. (2016), ‘Improving elo rankings for sports experimenting on the english premier league’, Virginia Tech CSx824/ECEx424
+technical report .
+Suznjevic, M., Matijasevic, M. & Konfic, J. (2015), Application context based
+algorithm for player skill evaluation in moba games, in ‘2015 International
+29
+
+Workshop on Network and Systems Support for Games (NetGames)’,
+IEEE, pp. 1–6.
+Wheatcroft, E. (2020), ‘A profitable model for predicting the over/under
+market in football’, International Journal of Forecasting .
+
+30
+
+
+===== PAPER: wolfson-2017-who-s-good-this-year.txt =====
+
+Who’s good this year? Comparing the Information
+Content of Games in the Four Major US Sports
+Julian Wolfson and Joseph S. Koopmeiners
+Division of Biostatistics, University of Minnesota, Minneapolis, Minnesota
+
+arXiv:1501.07179v1 [stat.AP] 28 Jan 2015
+
+Corresponding author’s email address: julianw@umn.edu
+January 29, 2015
+Abstract
+In the four major North American professional sports (baseball, basketball, football, and
+hockey), the primary purpose of the regular season is to determine which teams most deserve
+to advance to the playoffs. Interestingly, while the ultimate goal of identifying the best teams is
+the same, the number of regular season games played differs dramatically between the sports,
+ranging from 16 (football) to 82 (basketball and hockey) to 162 (baseball). Though length
+of season is partially determined by many factors including travel logistics, rest requirements,
+playoff structure and television contracts, it is hard to reconcile the 10-fold difference in the
+number of games between, for example, the NFL and MLB unless football games are somehow
+more “informative” than baseball games. In this paper, we aim to quantify the amount of
+information games yield about the relative strength of the teams involved. Our strategy is
+to assess how well simple paired comparison models fitted from X% of the games within a
+season predict the outcomes of the remaining (100 − X)% of games, for multiple values of X.
+We compare the resulting predictive accuracy curves between seasons within the same sport
+and across all four sports, and find dramatic differences in the amount of information yielded
+by individual game results in the four major U.S. sports.
+
+1
+
+Introduction
+
+In week 14 of the 2012 NFL season, the 9-3 New England Patriots squared off on Monday Night
+Football against the 11-1 Houston Texans in a game with major implications for both teams. At
+the time, the Texans had the best record in the AFC and were in line to earn home-field advantage
+throughout the playoffs, while the New England Patriots had the best record in their division and
+were hoping to solidify their playoff position and establish themselves as the favorites in the AFC.
+The Patriots ultimately defeated the Texans 42-14, which led some commentators to conclude that
+the Patriots were the favorites to win the Super Bowl [Walker, 2012, MacMullan, 2012] and that
+Tom Brady was the favorite for the MVP award [Reiss, 2012], while others opined that the Texans
+were closer to pretenders than the contenders they appeared to be for the first 13 weeks of the
+season [Kuharsky, 2012]. These are strong conclusions to reach based on the results of a single
+game, but the power of such “statement games” is accepted wisdom in the NFL. In contrast, it
+is rare for the outcome of a single regular-season game to create or change the narrative about a
+team in the NBA, NHL, or MLB. While one might argue that the shorter NFL season simply drives
+commentators to imbue each game with greater metaphysical meaning, an alternative explanation
+is that the outcome of a single NFL contest actually does carry more information about the relative
+strengths of the teams involved than a single game result in the other major North American professional sports. In this paper, we ask and attempt to answer the basic question: how much does
+the outcome of a single game tell us about the relative strength of the two teams involved?
+In the four major North American professional sports (baseball, basketball, football, and hockey),
+the primary purpose of the regular season is to determine which teams most deserve to advance
+to the playoffs. Interestingly, while the ultimate goal of identifying the best teams is the same,
+the number of regular season games played differs dramatically between the sports, ranging from
+16 (football) to 82 (basketball and hockey) to 162 (baseball). Though length of season is partially determined by many factors including travel logistics, rest requirements, playoff structure
+and television contracts, it is hard to reconcile the 10-fold difference in the number of games in
+the NFL and MLB seasons unless games in the former are somehow more informative about team
+abilities than games in the latter. Indeed, while it would be near-heresy to determine playoff eligibility based on 16 games of an MLB season (even if each of the 16 games was against a different
+opponent), this number of games is considered adequate for the same purpose in the NFL.
+There is a well-developed literature on the topic of competitive balance and parity in sports
+leagues [Owen, 2010, Horowitz, 1997, Mizak et al., 2005, Lee, 2010, Hamlen, 2007, Cain and
+Haddock, 2006, Larsen et al., 2006, Ben-Naim et al., 2006, Késenne, 2000, Vrooman, 1995, Koopmeiners, 2012]. However, most papers focus on quantifying the degree of team parity over consecutive years along with the effects of measures taken to increase or decrease it. In papers which
+compare multiple sports, season length is often viewed as a nuisance parameter to be adjusted for
+rather than a focus of inquiry. Little attention has been directed at the question of how information
+on relative team strength accrues over the course of a single season.
+In this paper, we aim to quantify the amount of information each games yields about the relative
+strength of the teams involved. We estimate team strength via paired-comparison [Bradley and
+Terry, 1952] and margin-of-victory models which have been applied to ranking teams in a variety
+of sports [McHale and Morton, 2011, Koehler and Ridpath, 1982, Sire and Redner, 2009, Martin,
+1
+
+1999]. The growth in information about the relative strength of teams is quantified by considering
+how these comparison models fitted from X% of the games in a season predict the outcomes of the
+remaining (100 − X)% of games, for multiple values of X (games are partitioned into training and
+test sets at random to reduce the impact of longitudinal trends over the course of a season). We
+begin by describing the data and analysis methods we used in Section 2. Section 3 presents results
+from recent seasons of the four major North American sports, and compares the “information
+content” of games across the four sports. In Section 4 we discuss the strengths and limitations of
+our analysis.
+
+2
+
+Methods
+
+2.1
+
+Data
+
+We consider game results (home and away score) for the 2004-2012 seasons for the NFL, the
+2003-2004 to 2012-2013 seasons of the NBA, the 2005-2006 to 2012-2013 seasons of the NHL,
+and the 2006-2012 seasons of MLB. Game results for the NFL, NBA and NHL were downloaded
+from Sports-Reference.com [Drinen, 2014] and game results for MLB were downloaded from
+Retrosheet [Smith, 2014]. Only regular season games were considered in our analysis. The NFL
+plays a 16-game regular season, the NBA and NHL play 82 regular season games and MLB plays
+162 regular season games.
+
+2.2
+
+Methods
+
+Let G represent all the games within a single season of a particular sport. Our goal is to quantify the
+amount of information on relative team strength contained in the outcomes of a set of games G ⊂ G ,
+as the number of games contained in G varies. We consider how well the results of games in the
+“training set” G allow us to predict the outcomes of games in a “test set” G0 = G \ G. Specifically,
+given G and G0 , our information metric (which we formally define later) is the percentage of games
+in G0 which are correctly predicted using a paired comparison model applied to G.
+We consider two types of paired comparison models in our work. Each game g ∈ G provides
+information on the home team (Hg = i), away team (Ag = j) and the game result as viewed from
+the home team’s perspective. When only the binary win/loss game result Wg is considered, we fit
+a standard Bradley-Terry model [Bradley and Terry, 1952, Agresti, 2002],
+
+logit πi, j = βi − β j + α,
+(1)
+where πi, j = P(Wg = 1) is the probability that the home team, team i, defeats the visiting team,
+team j. βi and β j are the team strength parameters for teams i and j, respectively, and α is a
+home-field advantage parameter.
+We fit a similar model when the actual game scores are considered. In this context, home
+team margin of victory (MOV) ∆g is recorded for each game; ∆g is positive for a home team win,
+negative for a home team loss, and zero for a tie. The paired comparison model incorporating
+
+2
+
+margin of victory is:
+µi, j = δi − δ j + λ ,
+
+(2)
+
+where µi, j = E(∆g ) is the expected margin of victory for the home team, team i, over the visiting
+team, team j. δi and δ j are team strengths on the margin-of-victory scale for teams i and j,
+respectively, and λ is a home-field advantage on the margin-of-victory scale.
+Both models (1) and (2) can be fit using standard statistical software, such as R [R Core Team,
+2013]. Given estimates β̂i , β̂ j , and α̂ derived by fitting model (1) to a set of games G, a predicted
+home team win probability π̂g can be derived for every game g ∈ G0 based on which teams i and j
+are involved. A binary win/loss prediction for the home team is obtained according to whether π̂g
+is greater/less than 0.5. Given estimates δ̂i , δ̂ j , and λ̂ from fitting model (2), home team margin of
+victory µ̂g can similarly be predicted for every game in g ∈ G0 . A binary win/loss prediction for
+the home team is obtained according to whether µ̂g is positive, negative, or zero.
+Our metrics for summarizing the amount of information on relative team strength available
+from a set of game results G for predicting the outcomes of a set of games in G0 are simply the
+fraction of games that are correctly predicted by the paired comparison models:
+∑g∈G0 Wg 1[π̂g > 0.5]
+for the Bradley-Terry model (1)
+|G0 |
+∑g∈G0 Wg 1[µ̂g > 0]
+for the margin-of-victory model (2)
+I MOV (G, G0 ) =
+|G0 |
+I BT (G, G0 ) =
+
+where π̂g and µ̂g are estimates derived from game results in G, and |G0 | denotes the number of
+games in G0 .
+For a given season, training data sets G1 , G2 , . . . , GK were formed by randomly sampling games
+corresponding to X% of that season. Test data sets G01 , G02 , . . . , G0K were created as the withinseason complements of the training sets, i.e., if Gk consists of a number of games corresponding
+to X% of the season, then G0k contains the remaining (100-X)% of games in that season. Training
+(and corresponding test) data sets were created for X% = 12.5%, 25.0%, 37.5%, 50.0%, 62.5%,
+75.0% and 87.5% of the games in each available season. Games were sampled at random so as to
+reduce the influence of temporal trends over the course of a season, for example, baseball teams
+who are out of playoff contention trading away valuable players and giving playing time to minor
+league prospects in August and September.
+Information on relative team strength over a single season was computed and summarized as
+follows:
+1. For X = 12.5, 25, 37.5, 50, 62.5, 75, and 87.5:
+(a) Generate 100 training sets G1 , G2 , . . . , G100 (and complementary test sets G01 , G02 , . . . , G0100 )
+by randomly sampling X% of games without replacement from G .
+(b) For each training set Gk :
+i. Fit models (1) and (2) to the games in Gk .
+ii. Obtain binary win/loss predictions for the games in the test set G0k .
+3
+
+iii. Evaluate the information metrics I BT (Gk , G0k ) and I MOV (Gk , G0k )
+(c) Average the computed information metrics to estimate the predictive accuracy of paired
+comparison models fitted to data from X% of the entire season (I BT and I MOV ).
+2. Tabulate and plot I BT and I MOV across different values of X.
+The natural comparison value for our information metrics is the predictive accuracy of a naive
+model which chooses the home team to win every game. As shown in the plots below the average
+win probability for the home team (as determined by the parameters α and λ in models (1) and (2)
+respectively) varies from approximately 53% to 61% across the four sports we consider.
+
+3
+
+Results
+
+3.1
+
+National Football League
+
+Figure 1 plots the percent of games correctly predicted on the test set versus the average number
+of games per team in the training set for the 2004-2012 National Football League seasons. Both
+paired comparison models (i.e., those which incorporate and ignore margin of victory) outperform
+simply picking the home team to win every game. The margin of victory model appears to perform
+slightly better than the paired comparison model, though the differences are modest and in some
+seasons (e.g., 2004 and 2008) are non-existent. The prediction accuracy of both models improves
+throughout the season in most seasons (years 2008 and 2009 being notable exceptions), indicating
+that we are gaining information about the relative strengths of teams even in the final weeks of the
+season.
+
+3.2
+
+National Basketball Association
+
+Results for the National Basketball Association can be found in Figure 2. The NBA was the
+most predictable of the four major North American professional sports leagues. Using 87.5% of
+games as a training set, our model was able to accurately predict up to 70% across seasons. The
+NBA also had the largest home court advantage with home teams winning approximately 60% of
+games. There was virtually no advantage in including margin of victory in our model; indeed,
+it led to slightly worse predictions during the 05-06 season. The only major difference between
+the NFL and NBA was the growth of information over the season. While the accuracy of our
+predictions for the NFL continued to improve as more games were added to the training set, model
+accuracy for the NBA was no better when 75% of games were included in the training set than when
+25% of games were included. Analyses using the segmented package in R for fitting piecewise
+linear models [Muggeo, 2003, 2008] confirmed an inflection point in the prediction accuracy curve
+approximately 25-30 games into the season.
+
+4
+
+15
+
+% Games Correctly Predicted
+10
+
+15
+
+0
+
+5
+
+10
+
+NFL 2009
+
+5
+
+15
+
+0
+
+5
+
+% Games Correctly Predicted
+
+% Games Correctly Predicted
+10
+
+Includes MOV
+Wins and Losses only
+
+10
+
+0.50 0.55 0.60 0.65 0.70 0.75 0.80
+
+NFL 2008
+0.50 0.55 0.60 0.65 0.70 0.75 0.80
+
+NFL 2007
+
+15
+
+0
+
+5
+
+10
+
+Games
+
+Games
+
+Games
+
+NFL 2010
+
+NFL 2011
+
+NFL 2012
+
+5
+
+10
+Games
+
+15
+
+0
+
+5
+
+% Games Correctly Predicted
+
+Includes MOV
+Wins and Losses only
+
+10
+Games
+
+15
+
+15
+
+Includes MOV
+Wins and Losses only
+
+0.50 0.55 0.60 0.65 0.70 0.75 0.80
+
+0.50 0.55 0.60 0.65 0.70 0.75 0.80
+
+5
+
+Games
+
+Includes MOV
+Wins and Losses only
+
+0
+
+0
+
+Includes MOV
+Wins and Losses only
+
+Games
+
+Includes MOV
+Wins and Losses only
+
+0
+
+Includes MOV
+Wins and Losses only
+
+0.50 0.55 0.60 0.65 0.70 0.75 0.80
+
+% Games Correctly Predicted
+10
+
+NFL 2006
+
+Games
+
+% Games Correctly Predicted
+
+% Games Correctly Predicted
+
+0.50 0.55 0.60 0.65 0.70 0.75 0.80
+
+5
+
+0.50 0.55 0.60 0.65 0.70 0.75 0.80
+
+Includes MOV
+Wins and Losses only
+
+0
+
+% Games Correctly Predicted
+
+NFL 2005
+
+0.50 0.55 0.60 0.65 0.70 0.75 0.80
+
+% Games Correctly Predicted
+
+0.50 0.55 0.60 0.65 0.70 0.75 0.80
+
+NFL 2004
+
+15
+
+Includes MOV
+Wins and Losses only
+
+0
+
+5
+
+10
+
+15
+
+Games
+
+Figure 1: Percent of games correctly predicted on test set vs. average number of games per team
+in training set, NFL seasons 2004-2012.
+
+3.3
+
+Major League Baseball and the National Hockey League
+
+Results from Major League Baseball and the National Hockey League are found in Figures 3
+and 4, respectively. The results for MLB and the NHL were quite similar, in that both leagues
+were substantially less predictable than the NFL and NBA. The percentage of games correctly
+predicted for MLB never exceeded 58% even when 140 games (7/8 of a season) were included in
+the training set. The NHL was slightly better but our model was never able to predict more than
+60% of games correctly (and this was only achieved in the 2005-2006 season when the home team
+win probability was relatively high at 58%). More importantly, prediction accuracy was rarely
+more than 2-3 percentage points better than the simple strategy of picking the home team in every
+game for either league. In fact, during the 2007-2008 and 2011-2012 seasons picking the home
+team performed better than paired comparison models constructed using a half-season’s worth of
+game results.
+It is perhaps not surprising that the outcome of a randomly chosen baseball game is hard to
+5
+
+40
+
+80
+
+20
+
+40
+
+% Games Correctly Predicted
+60
+
+80
+
+0
+
+20
+
+40
+
+NBA 2007−2008
+
+NBA 2008−2009
+
+40
+
+80
+
+0
+
+20
+
+40
+
+% Games Correctly Predicted
+
+% Games Correctly Predicted
+60
+
+Includes MOV
+Wins and Losses only
+
+60
+
+0.50 0.55 0.60 0.65 0.70 0.75 0.80
+
+NBA 2006−2007
+0.50 0.55 0.60 0.65 0.70 0.75 0.80
+
+Games
+
+80
+
+0
+
+20
+
+40
+
+Games
+
+Games
+
+NBA 2009−2010
+
+NBA 2010−2011
+
+NBA 2011−2012
+
+40
+
+60
+
+80
+
+Games
+
+0
+
+20
+
+40
+Games
+
+% Games Correctly Predicted
+
+Includes MOV
+Wins and Losses only
+
+60
+
+80
+
+60
+
+80
+
+60
+
+80
+
+60
+
+80
+
+Includes MOV
+Wins and Losses only
+
+Games
+
+Includes MOV
+Wins and Losses only
+
+0
+
+20
+
+0.50 0.55 0.60 0.65 0.70 0.75 0.80
+
+0.50 0.55 0.60 0.65 0.70 0.75 0.80
+
+20
+
+0
+
+Includes MOV
+Wins and Losses only
+
+Games
+
+Includes MOV
+Wins and Losses only
+
+0
+
+Includes MOV
+Wins and Losses only
+
+0.50 0.55 0.60 0.65 0.70 0.75 0.80
+
+% Games Correctly Predicted
+60
+
+NBA 2005−2006
+
+Games
+
+% Games Correctly Predicted
+
+% Games Correctly Predicted
+
+0.50 0.55 0.60 0.65 0.70 0.75 0.80
+
+20
+
+0.50 0.55 0.60 0.65 0.70 0.75 0.80
+
+Includes MOV
+Wins and Losses only
+
+0
+
+% Games Correctly Predicted
+
+NBA 2004−2005
+
+0.50 0.55 0.60 0.65 0.70 0.75 0.80
+
+% Games Correctly Predicted
+
+0.50 0.55 0.60 0.65 0.70 0.75 0.80
+
+NBA 2003−2004
+
+Includes MOV
+Wins and Losses only
+
+0
+
+20
+
+40
+Games
+
+Figure 2: Percent of games correctly predicted on test set vs. average number of games per team
+in training set, NBA seasons 2003-2013.
+predict based on previous game results given the significant role that the starting pitcher plays in
+determining the likelihood of winning. In a sense, the “effective season length” of MLB is far less
+than 162 games because each team-pitcher pair carries a different win probability. In additional
+analyses (results not shown), we fit paired comparison models including a starting pitcher effect,
+but this did not substantially affect our results.
+
+3.4
+
+Comparing the sports
+
+Figure 5 displays curves of summarizing predictive accuracy of the MOV model for the four major
+sports, aggregated across the years of available data (results from the win-loss model were similar).
+We see that, even after only 1/8th of the games in a season have been played, substantial information on relative team strength has already accrued in the NBA, while much less can be said at this
+point about the NFL, NHL, and MLB. Predictive accuracy increases most rapidly with additional
+games in the NFL, so that predictive accuracy approaches that of the NBA when a substantial frac6
+
+50
+
+100
+
+0.70
+0.65
+0.50
+
+0
+
+50
+
+100
+
+150
+
+0
+
+50
+
+100
+
+MLB 2009
+
+MLB 2010
+
+MLB 2011
+
+100
+
+150
+
+Games
+
+0.60
+
+0.65
+
+Includes MOV
+Wins and Losses only
+
+0.50
+
+0.50
+50
+
+150
+
+0.55
+
+0.65
+
+% Games Correctly Predicted
+
+Includes MOV
+Wins and Losses only
+
+0.60
+
+% Games Correctly Predicted
+
+0.65
+0.60
+0.55
+0.50
+
+0.70
+
+Games
+
+0.70
+
+Games
+
+Includes MOV
+Wins and Losses only
+
+0
+
+0.60
+
+% Games Correctly Predicted
+
+0.65
+0.60
+0.55
+
+150
+
+Includes MOV
+Wins and Losses only
+
+Games
+
+0.55
+
+0.70
+
+0
+
+% Games Correctly Predicted
+
+Includes MOV
+Wins and Losses only
+
+0.50
+
+0.55
+
+0.60
+
+0.65
+
+% Games Correctly Predicted
+
+Includes MOV
+Wins and Losses only
+
+MLB 2008
+
+0.55
+
+0.70
+
+MLB 2007
+
+0.50
+
+% Games Correctly Predicted
+
+0.70
+
+MLB 2006
+
+0
+
+50
+
+100
+Games
+
+150
+
+0
+
+50
+
+100
+
+150
+
+Games
+
+0.55
+
+0.60
+
+0.65
+
+Includes MOV
+Wins and Losses only
+
+0.50
+
+% Games Correctly Predicted
+
+0.70
+
+MLB 2012
+
+0
+
+50
+
+100
+
+150
+
+Games
+
+Figure 3: Percent of games correctly predicted on test set vs. average number of games per team
+in training set, MLB seasons 2006-2012.
+tion of games are used for prediction. As seen above, the overall predictive accuracies for the MLB
+and NHL remain low, and do not increase markedly with the fraction of games in the training set.
+Table 1 gives one way of summarizing the informativeness of games in the four major sports,
+via an odds ratio comparing the predictive accuracy of two models: 1) the MOV paired comparison
+model using game data from 87.5% of the season, and 2) a prediction “model” which always picks
+the home team. There is a clear separation between the NFL/NBA, where games played during the
+season improve the odds of making correct predictions by about 40% over a “home-field advantage
+only” model, and the NHL/MLB, where the improvement is under 10%.
+Table 2 summarizes the per-game rate of increase in predictive model accuracy for the four
+sports. The estimates are obtained by fitting least-squares regression lines to the data displayed in
+Figure 5. The lines for each sport are constrained to a an intercept of 0.5, representing the predictive accuracy of a “no-information” model before any games have been played. In developing
+prediction models for actual use, one might want to incorporate prior information on the home-
+
+7
+
+40
+
+60
+
+20
+
+40
+
+0.70
+60
+
+80
+
+0
+
+20
+
+40
+
+NHL 2009−2010
+
+NHL 2010−2011
+
+60
+
+80
+
+0
+
+20
+
+40
+Games
+
+NHL 2011−2012
+
+NHL 2012−2013
+0.70
+
+Games
+
+60
+
+80
+
+0.60
+
+0.65
+
+Includes MOV
+Wins and Losses only
+
+60
+
+80
+
+0
+
+20
+
+40
+Games
+
+0.55
+
+0.60
+
+0.65
+
+Includes MOV
+Wins and Losses only
+
+0.50
+
+0.50
+
+0.55
+
+0.60
+
+0.65
+
+% Games Correctly Predicted
+
+Includes MOV
+Wins and Losses only
+
+80
+
+0.50
+
+0.50
+40
+
+60
+
+0.55
+
+0.65
+
+% Games Correctly Predicted
+
+Includes MOV
+Wins and Losses only
+
+0.60
+
+% Games Correctly Predicted
+
+0.65
+0.60
+
+0.70
+
+NHL 2008−2009
+0.70
+
+Games
+
+0.55
+0.70
+
+20
+
+0.65
+0.50
+
+0
+
+Games
+
+Includes MOV
+Wins and Losses only
+
+0
+
+0.60
+
+% Games Correctly Predicted
+
+0.65
+0.60
+0.55
+
+80
+
+Includes MOV
+Wins and Losses only
+
+Games
+
+0.55
+
+20
+
+0.50
+
+% Games Correctly Predicted
+
+0.70
+
+0
+
+% Games Correctly Predicted
+
+Includes MOV
+Wins and Losses only
+
+0.50
+
+0.55
+
+0.60
+
+0.65
+
+% Games Correctly Predicted
+
+Includes MOV
+Wins and Losses only
+
+NHL 2007−2008
+
+0.55
+
+0.70
+
+NHL 2006−2007
+
+0.50
+
+% Games Correctly Predicted
+
+0.70
+
+NHL 2005−2006
+
+0
+
+20
+
+40
+Games
+
+60
+
+80
+
+0
+
+20
+
+40
+
+60
+
+80
+
+Games
+
+Figure 4: Percent of games correctly predicted on test set vs. average number of games per team
+in training set, NHL seasons 2005-2013.
+Table 1: Odds ratio comparing the predictive accuracy of a MOV paired comparison model using
+data from 87.5% of a season to the accuracy of a model which always picks the home team.
+OR
+NBA 1.41
+NFL 1.46
+NHL 1.09
+MLB 1.06
+field advantage based on previous seasons, but in our simple paired comparison models both team
+strengths and the home-field advantage are estimated purely from current-season data. Hence,
+prior to any games being played these models can perform no better than flipping a fair coin.
+The columns of Table 2 correspond to the estimated rate of increase in predictive accuracy, on a
+percentage point per game scale, over 25%, 37.5%, 50% and 87.5% of the season.
+8
+
+75
+
+Predictive accuracy of MOV models for four major U.S. pro sports
+
+NBA
+NFL
+NHL
+MLB
+
+●
+
+65
+
+●
+●
+●
+●
+
+60
+
+●
+
+●
+
+50
+
+55
+
+% of games correctly predicted
+
+70
+
+●
+
+0
+
+20
+
+40
+
+60
+
+80
+
+100
+
+% of season games used for prediction
+
+Figure 5: Percent of games correctly predicted by margin of victory model on test set vs. percent of
+season in training set, for four major U.S. sports leagues. For each sport, connected plotting symbols represent the average predictive accuracy and shaded regions enclose the range of predictive
+accuracies across the seasons of available data.
+Table 2: Estimated per-game percentage point increase in predictive accuracy of a margin-ofvictory model for the four U.S. sports leagues, by percentage games used to train the model.
+NBA
+NFL
+NHL
+MLB
+
+25% of games
+0.91
+2.6
+0.29
+0.12
+
+37.5% of games
+0.69
+2.3
+0.23
+0.094
+
+50% of games
+0.55
+2
+0.19
+0.079
+
+87.5% of games
+0.34
+1.4
+0.13
+0.053
+
+The results in Table 2 allow us to compute a “per-game informativeness ratio” between pairs
+of sports. For example, considering the last column allows us to estimate that, over the course the
+season, NFL games are approximately 4 times more informative than NBA games, which are in
+turn about 2-3 times more informative than NHL games, which are themselves approximately 2-3
+times more informative than MLB games. The “informativeness ratio” of NFL to MLB games is
+on the order of 65, or about 6 times larger than the inverse ratio of their respective season lengths
+
+9
+
+(162/16 ≈ 10). In contrast, the ratio comparing NFL to NBA games (≈ 4) is slightly smaller than
+the inverse ratio of their respective season lengths (82/16 ≈ 5).
+
+4
+
+Conclusions and discussion
+
+Our results reveal substantial differences between the major North American sports according to
+how well one is able to discern team strengths using game results from a single season. NBA games
+are most easily predicted, with paired comparison models having good predictive accuracy even
+early in the season; indeed, since our information metric for the NBA appears to plateau around
+game 30, an argument could be made that the latter half of the NBA season could be eliminated
+without substantially affecting the ability to identify the teams most deserving of a playoff spot.
+NFL game results also give useful information for determining relative team strength. On a pergame basis, NFL contests contain the largest amount of information. With the exception of the
+2008 season, there was no obvious “information plateau” in the NFL, though the rate of increase
+in information did appear to slow somewhat after the first 5 games. These results suggest that
+games in the latter part of the NFL season contribute useful information in determining who the
+best teams are.
+The predictive ability of paired comparison models constructed from MLB and NHL game data
+remains limited even when results from a large number of games are used. One interpretation of
+this finding is that, in comparison to the NBA and NFL, games in MLB and the NHL carry little
+information about relative team strength. Our results may also reflect smaller variance in team
+strengths (i.e., greater parity) in hockey and baseball: Because our information metric considers
+the predictive accuracy averaged across all games in the test set, if most games are played between
+opposing teams of roughly the same strength then most predictive models will fare poorly. Indeed,
+the inter-quartile range for winning percentage in these sports is typically on the order of ∼20%,
+while in football and basketball it is closer to 30%. Our observation that the hockey and baseball
+regular seasons do relatively little to distinguish between teams’ abilities is reflected in playoff
+results, where “upsets” of top-seeded teams by teams who barely qualified for the postseason
+happen much more regularly in the NHL and MLB than in the NFL and NBA. One possible
+extension of this work would be to quantify this effect more formally.
+Indeed, given the relative inability of predictive models to distinguish between MLB teams
+upon completion of the regular season, a compelling argument could be made for increasing the
+number of teams that qualify for the MLB playoffs since the current 10-team format is likely to
+exclude teams of equal or greater ability than ones that make it. Using similar logic, one might also
+argue that if the goal of the playoffs is to identify the best team (admittedly an oversimplification),
+then perhaps the NBA playoffs are overly inclusive as there is ample information contained in
+regular season game outcomes to distinguish between the best teams and those that are merely
+average.
+More surprising to us was the enormous discrepancy in the informativeness of game results
+between hockey and basketball, which both currently play seasons of the same length but perhaps
+ought not to. One possible explanation for why basketball game results more reliably reflect team
+strength is that a large number of baskets are scored, and the Law of Large Numbers dictates that
+10
+
+each team approaches their “true” ability level more closely. In contrast, NHL games are typically
+low-scoring affairs, further compounded by the fact that a large fraction of goals are scored on broken plays and deflections which seem to be strongly influenced by chance. We have not analyzed
+data from soccer, but it would be interesting to explore whether the “uninformativeness” of hockey
+and baseball game results extends to other low-scoring sports.
+Our analysis has several limitations. First, we chose to quantify information via the predictive
+accuracy of simple paired comparison models. It is possible that using more sophisticated models
+for prediction might change our conclusions, though we doubt it would erase the sizable betweensport differences that we observed. Indeed, as mentioned above, accounting for starting pitcher
+effects in our MLB prediction model did not substantially affect the results. Second, it could
+be argued that team win probabilities change over the course of a season due to roster turnover,
+injuries, and other effects. By randomly assigning games to our training and test set without
+regard to their temporal ordering, we are implicitly estimating “average” team strengths over the
+season, and applying these to predict the outcome of an “average” game. We chose a random
+sampling approach over one which would simply split the season because we wanted to eliminate
+time trends in team strengths when describing how information accrued as more game results were
+observed. While our approach does not directly describe how predictive accuracy improves as
+games are played in their scheduled order, we anticipate that the patterns would be similar to what
+we observed.
+
+References
+Alan Agresti. Categorical Data Analysis. Wiley series in probability and statistics. John Wiley &
+Sons, 2 edition, July 2002. ISBN 0-471-36093-7.
+E Ben-Naim, F Vazquez, and S Redner. Parity and predictability of competitions. Quantitative
+Analysis in Sports, 2(4):1–12, 2006.
+RA Bradley and ME Terry. Rank analysis of incomplete block designs: I. The method of paired
+comparisons. Biometrika, pages 324–345, 1952. URL http://www.jstor.org/stable/
+2334029.
+LP Cain and DD Haddock. Research Notes: Measuring Parity Tying Into the Idealized Standard
+Deviation. Journal of Sports Economics, 7(3):330–338, 2006. URL http://jse.sagepub.
+com/content/7/3/330.short.
+Doug Drinen. Pro-Football-Reference.com - Pro Football Statistics and History, 2014. URL
+http://www.pro-football-reference.com.
+WA Hamlen. Deviations from equity and parity in the National Football League. Journal
+of Sports Economics, 8(6):596–615, 2007. URL http://jse.sagepub.com/content/8/6/
+596.short.
+
+11
+
+I Horowitz. The increasing competitive balance in Major League Baseball. Review of Industrial
+Organization, 12(3):373–387, 1997. URL http://link.springer.com/article/10.1023/
+A:1007799730191.
+S Késenne. Revenue sharing and competitive balance in professional team sports. Journal of Sports
+Economics, 1(1):56–65, 2000. URL http://jse.sagepub.com/content/1/1/56.short.
+Kenneth J Koehler and Harold Ridpath. An application of a biased version of the Bradley-TerryLuce model to professional basketball results. Journal of Mathematical Psychology, 25(3):
+187–205, 1982.
+Joseph S Koopmeiners. A comparison of the autocorrelation and variance of nfl team strengths
+over time using a bayesian state-space model. Journal of Quantitative Analysis in Sports, 8(3),
+2012.
+Paul Kuharsky. Texans get a lesson in ’what it takes’, 2012. URL http://espn.go.com/blog/
+afcsouth/post/_/id/44713/texans-get-a-lesson-in-what-it-takes.
+A Larsen, AJ Fenn, and EL Spenner. The impact of free agency and the salary cap on competitive
+balance in the National Football League. Journal of Sports Economics, 7(4):374–390, 2006.
+URL http://jse.sagepub.com/content/7/4/374.short.
+T Lee. Competitive balance in the national football league after the 1993 collective bargaining
+agreement. Journal of Sports Economics, 11(1):77–88, 2010. URL http://jse.sagepub.
+com/content/11/1/77.short.
+Jackie MacMullan. Patriots’ defense comes of age, 2012. URL http://espn.go.com/boston/
+nfl/story/_/id/8735498/new-england-patriots-defense-comes-age-counts.
+Donald E K Martin. Paired comparison models applied to the design of the Major League baseball
+play-offs. Journal of Applied Statistics, 26(1):69–80, 1999.
+Ian McHale and Alex Morton. A Bradley-Terry type model for forecasting tennis match results.
+International Journal of Forecasting, 27(2):619–630, 2011.
+D Mizak, A Stair, and A Rossi. Assessing alternative competitive balance measures for sports
+leagues: a theoretical examination of standard deviations, gini coefficients, the index of. Economics Bulletin, 12(5):1–11, 2005. URL http://www.accessecon.com/pubs/EB/2005/
+Volume12/EB-04L80002A.pdf.
+Vito M.R. Muggeo. Estimating regression models with unknown break-points. Statistics in
+Medicine, 22:3055–3071, 2003.
+Vito M.R. Muggeo. segmented: an r package to fit regression models with broken-line relationships. R News, 8(1):20–25, 2008. URL http://cran.r-project.org/doc/Rnews/.
+
+12
+
+PD Owen. Limitations of the relative standard deviation of win percentages for measuring
+competitive balance in sports leagues. Economics Letters, 109(1):38–41, 2010. URL http:
+//www.sciencedirect.com/science/article/pii/S0165176510002648.
+R Core Team. R: A Language and Environment for Statistical Computing. R Foundation for
+Statistical Computing, Vienna, Austria, 2013. URL http://www.R-project.org/.
+Mike Reiss. Tom Brady shows MVP chops, 2012. URL http://espn.go.com/boston/nfl/
+story/_/id/8735476/tom-brady-looks-mvp-worthy-romp-houston-texans.
+Clément Sire and Sidney Redner. Understanding baseball team standings and streaks. The European Physical Journal B, 67(3):473–481, 2009.
+David Smith. Retrosheet.org, 2014. URL http://retrosheet.org.
+J Vrooman. A general theory of professional sports leagues. Southern Economic Journal, pages
+971–990, 1995. URL http://www.jstor.org/stable/1060735.
+James Walker. Patriots are the new Super Bowl favorites, 2012. URL http://espn.go.com/
+blog/afceast/post/_/id/52084/patriots-are-the-new-super-bowl-favorites.
+
+13
+
+

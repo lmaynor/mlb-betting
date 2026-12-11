@@ -1,0 +1,152 @@
+{
+ "inventory": {
+  "csv_files": 508,
+  "total_rows": 12095,
+  "date_min": "2024-04-01",
+  "date_max": "2026-06-29",
+  "file_date_matches_date_col": true,
+  "pitcher_games": 12038,
+  "pitcher_games_by_season": {
+   "2024": 4568,
+   "2025": 4855,
+   "2026": 2615
+  },
+  "rows_per_pitcher_game": {
+   "1": 11981,
+   "2": 57
+  },
+  "book_two_sided_rows": {
+   "bet365": 0,
+   "DraftKings": 11504,
+   "BetMGM": 10578,
+   "FanDuel": 0,
+   "theScore Bet": 2705,
+   "BetRivers": 0,
+   "SugarHouse": 0,
+   "PartyCasino": 10577,
+   "Fliff": 4448,
+   "Caesars": 10041,
+   "PointsBet": 0,
+   "Hard Rock Bet": 7298,
+   "Fanatics": 3878
+  },
+  "espnbet_legacy_column_rows": 0,
+  "depth_all_books_per_player_line_row": {
+   "0": 11,
+   "1": 74,
+   "2": 1324,
+   "3": 551,
+   "4": 2870,
+   "5": 1780,
+   "6": 2121,
+   "7": 3364
+  },
+  "depth_gate5_per_player_line_row": {
+   "0": 66,
+   "1": 160,
+   "2": 3644,
+   "3": 8225
+  },
+  "depth_all_books_per_pitcher_game_max": {
+   "0": 5,
+   "1": 68,
+   "2": 1320,
+   "3": 547,
+   "4": 2860,
+   "5": 1771,
+   "6": 2112,
+   "7": 3355
+  },
+  "depth_gate5_per_pitcher_game_max": {
+   "0": 59,
+   "1": 154,
+   "2": 3626,
+   "3": 8199
+  },
+  "lines": {
+   "0.5": 148,
+   "1.5": 2676,
+   "2.5": 8633,
+   "3.5": 625,
+   "4.5": 13
+  },
+  "long_frame_rows": 122058
+ },
+ "runs": {
+  "min_books_1": {
+   "min_books": 1,
+   "panel_counts": {
+    "rows_in": 122058,
+    "not_main_or_side": 0,
+    "not_real_book": 57812,
+    "book_not_two_sided": 0,
+    "rows_pre_gate": 11979,
+    "below_min_books": 0
+   },
+   "panel_rows": 11979,
+   "settle_counts": {
+    "unresolved": 237,
+    "ambiguous": 0,
+    "team_mismatch": 373,
+    "push": 0,
+    "settled": 11369,
+    "void_dnp": 0
+   },
+   "settled_rows": 11369,
+   "settled_by_season": {
+    "2024": 4305,
+    "2025": 4607,
+    "2026": 2457
+   },
+   "panel_by_season": {
+    "2024": 4568,
+    "2025": 4834,
+    "2026": 2577
+   }
+  },
+  "min_books_4": {
+   "min_books": 4,
+   "panel_counts": {
+    "rows_in": 122058,
+    "not_main_or_side": 0,
+    "not_real_book": 57812,
+    "book_not_two_sided": 0,
+    "rows_pre_gate": 11979,
+    "below_min_books": 11979
+   },
+   "panel_rows": 0,
+   "settle_counts": {
+    "unresolved": 0,
+    "ambiguous": 0,
+    "team_mismatch": 0,
+    "push": 0,
+    "settled": 0,
+    "void_dnp": 0
+   },
+   "settled_rows": 0,
+   "settled_by_season": {},
+   "panel_by_season": {},
+   "n_oos_pre_floor": 0,
+   "metrics": {
+    "n_oos": 0,
+    "n_dates": 0,
+    "c": null,
+    "t_c": null,
+    "d_ll_blend": null,
+    "d_ll_model": null,
+    "ece_blend": null,
+    "med_roi": null,
+    "n_gated": 0,
+    "model_best_roi": null,
+    "model_best_n": 0,
+    "control_best_roi": null,
+    "control_best_n": 0,
+    "ctrl_sub_roi": null
+   },
+   "verdict": "insufficient_data",
+   "verdict_reasons": [
+    "n_oos=0 (floor 1000), dates=0 (floor 40), gated=0 (floor 250)"
+   ]
+  }
+ }
+}

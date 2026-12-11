@@ -1,0 +1,267 @@
+[
+ {
+  "name": "api_altreb_all_ms_20261116",
+  "status": 400,
+  "bytes": 113
+ },
+ {
+  "name": "api_altreb_ms10_20261113",
+  "status": 200,
+  "bytes": 239011,
+  "games": 9,
+  "rows": 441,
+  "books": [
+   "123",
+   "15",
+   "30",
+   "68",
+   "69",
+   "75"
+  ],
+  "types": [
+   "core_bet_type_202_741_player_rebounds_milestones_10_or_more"
+  ],
+  "game_statuses": [
+   "complete"
+  ]
+ },
+ {
+  "name": "api_altreb_ms10_20261101",
+  "status": 200,
+  "bytes": 107282,
+  "games": 4,
+  "rows": 197,
+  "books": [
+   "15",
+   "30",
+   "68",
+   "69",
+   "75"
+  ],
+  "types": [
+   "core_bet_type_202_741_player_rebounds_milestones_10_or_more"
+  ],
+  "game_statuses": [
+   "complete"
+  ]
+ },
+ {
+  "name": "api_altreb_ms10_20261022",
+  "status": 200,
+  "bytes": 52334,
+  "games": 2,
+  "rows": 95,
+  "books": [
+   "15",
+   "30",
+   "68",
+   "69",
+   "75"
+  ],
+  "types": [
+   "core_bet_type_202_741_player_rebounds_milestones_10_or_more"
+  ],
+  "game_statuses": [
+   "complete"
+  ]
+ },
+ {
+  "name": "api_altreb_ms10_20260412",
+  "status": 200,
+  "bytes": 277094,
+  "games": 15,
+  "rows": 486,
+  "books": [
+   "15",
+   "30",
+   "68",
+   "69"
+  ],
+  "types": [
+   "core_bet_type_202_741_player_rebounds_milestones_10_or_more"
+  ],
+  "game_statuses": [
+   "complete"
+  ]
+ },
+ {
+  "name": "api_altreb_ms10_20260115",
+  "status": 200,
+  "bytes": 201846,
+  "games": 9,
+  "rows": 364,
+  "books": [
+   "15",
+   "30",
+   "68",
+   "69",
+   "75"
+  ],
+  "types": [
+   "core_bet_type_202_741_player_rebounds_milestones_10_or_more"
+  ],
+  "game_statuses": [
+   "complete"
+  ]
+ },
+ {
+  "name": "api_altreb_ms10_20250115",
+  "status": 200,
+  "bytes": 170995,
+  "games": 11,
+  "rows": 299,
+  "books": [
+   "123",
+   "15",
+   "30",
+   "68",
+   "75"
+  ],
+  "types": [
+   "core_bet_type_202_741_player_rebounds_milestones_10_or_more"
+  ],
+  "game_statuses": [
+   "complete"
+  ]
+ },
+ {
+  "name": "api_assists_20261113",
+  "status": 200,
+  "bytes": 417808,
+  "games": 9,
+  "rows": 953,
+  "books": [
+   "123",
+   "15",
+   "30",
+   "68",
+   "69",
+   "75"
+  ],
+  "types": [
+   "core_bet_type_26_assists"
+  ],
+  "game_statuses": [
+   "complete"
+  ]
+ },
+ {
+  "name": "api_assists_20261101",
+  "status": 200,
+  "bytes": 173748,
+  "games": 4,
+  "rows": 394,
+  "books": [
+   "15",
+   "30",
+   "68",
+   "69",
+   "75"
+  ],
+  "types": [
+   "core_bet_type_26_assists"
+  ],
+  "game_statuses": [
+   "complete"
+  ]
+ },
+ {
+  "name": "api_assists_20261022",
+  "status": 200,
+  "bytes": 90049,
+  "games": 2,
+  "rows": 204,
+  "books": [
+   "15",
+   "30",
+   "68",
+   "69",
+   "75"
+  ],
+  "types": [
+   "core_bet_type_26_assists"
+  ],
+  "game_statuses": [
+   "complete"
+  ]
+ },
+ {
+  "name": "api_assists_20260412",
+  "status": 200,
+  "bytes": 235673,
+  "games": 15,
+  "rows": 506,
+  "books": [
+   "15",
+   "30"
+  ],
+  "types": [
+   "core_bet_type_26_assists"
+  ],
+  "game_statuses": [
+   "complete"
+  ]
+ },
+ {
+  "name": "api_assists_20260115",
+  "status": 200,
+  "bytes": 373527,
+  "games": 9,
+  "rows": 843,
+  "books": [
+   "123",
+   "15",
+   "30",
+   "68",
+   "69",
+   "75"
+  ],
+  "types": [
+   "core_bet_type_26_assists"
+  ],
+  "game_statuses": [
+   "complete"
+  ]
+ },
+ {
+  "name": "api_assists_20250115",
+  "status": 200,
+  "bytes": 460219,
+  "games": 11,
+  "rows": 1045,
+  "books": [
+   "123",
+   "15",
+   "30",
+   "68",
+   "75"
+  ],
+  "types": [
+   "core_bet_type_26_assists"
+  ],
+  "game_statuses": [
+   "complete"
+  ]
+ },
+ {
+  "name": "api_rebounds_20261114",
+  "status": 200,
+  "bytes": 303135,
+  "games": 5,
+  "rows": 694,
+  "books": [
+   "123",
+   "15",
+   "30",
+   "68",
+   "69",
+   "75"
+  ],
+  "types": [
+   "core_bet_type_23_rebounds"
+  ],
+  "game_statuses": [
+   "complete"
+  ]
+ }
+]

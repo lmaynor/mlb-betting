@@ -1,0 +1,10 @@
+{
+ "family": "MOD-CBB-GL-v1",
+ "slot": "cbb_game_lines",
+ "baseline_LL": 0.5919029756564589,
+ "treatment_LL": 0.5464296430341118,
+ "paired_SE": 0.003471367146297616,
+ "slope_before": 0.877,
+ "slope_after": 0.9,
+ "verdict": "FAIL Tier-2 on ECE (0.0244 pooled vs 0.022 bar); availability delta NULL third strike (paired vs no-delta -0.0002, CI spans 0) - structural; ratings core beats Torvik-raw prior baseline +0.0455 paired LL"
+}

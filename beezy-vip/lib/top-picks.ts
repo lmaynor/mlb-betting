@@ -9,7 +9,7 @@ import { beezyscore } from '@/lib/beezy-score'
 import { collapseBooks } from '@/lib/dedupe'
 import { betKind, type PickKind } from '@/lib/pick-systems'
 import { propStatLabel, type SportSlug } from '@/lib/sports'
-import { matchesBook, matchesSignal, matchesTier, type PickFilters, type PickSort } from '@/lib/picks-filters'
+import { matchesBand, matchesBook, matchesSignal, type PickFilters, type PickSort, type SignalType } from '@/lib/picks-filters'
 import { matchesSearch, searchHaystack } from '@/lib/team-directory'
 import { pickLabel } from '@/lib/tokens'
 import type { Bet, SportProjectionRow } from '@/lib/types'
@@ -51,6 +51,8 @@ export interface TopPick {
   unvalidated?: boolean
   /** NFL / NBA / NHL: the backend's verdict (ev/model_picks.py): 'official' = a daily play. A ledger bet reads it from its notes, a board row from `pick_tier`. */
   tier?: 'official' | 'tracked' | null
+  /** the game has started; the row stays on the Daily Card with its last pre-start price and is graded when the game ends */
+  started?: boolean
 }
 
 const edgeFraction = (e: number | null | undefined): number | null => {
@@ -104,9 +106,12 @@ function projectionEdge(r: SportProjectionRow): number | null {
   return m ?? e
 }
 
-export function fromProjection(r: SportProjectionRow): TopPick | null {
+export function fromProjection(r: SportProjectionRow, opts?: { includeStarted?: boolean }): TopPick | null {
   if (!r.has_line || r.side == null || r.line == null || r.beezy_score <= 0) return null
-  if (r.mins_to_start != null && r.mins_to_start <= 0) return null // already started
+  const started = r.mins_to_start != null && r.mins_to_start <= 0
+  // Top Signals is a live board, so a started game comes off it by default: its price is no longer bettable. The Daily Card is
+  // the day's record, so its loader opts in (includeStarted) and the play stays, marked started, until its result lands.
+  if (started && !opts?.includeStarted) return null
   const over = r.side === 'over'
   const odds = over ? r.best_over_odds : r.best_under_odds
   if (odds == null) return null
@@ -131,14 +136,16 @@ export function fromProjection(r: SportProjectionRow): TopPick | null {
     modelEdge: r.model_edge ?? null,
     marketEv: r.market_ev ?? null,
     tier: r.pick_tier ?? null,
+    started: started || undefined,
   }
 }
 
 /**
  * A daily play (the Official Card gate).
  * - NFL / NHL / NBA: the backend's own official tier (ev/model_picks.py `qualifies`): the card gate (confluence, 4+ books, 3%-10% EV,
- *   model edge >= 1.5%, score >= 68) PLUS a stat with measured signal, a blended EV >= 2.5% and no sharp book against the side. Those
- *   last checks live only in Python, so the site reads the verdict (`tier`) rather than re-deriving a weaker copy of it. No stamp, no play.
+ *   model edge >= 1.5%, score >= 40 per ev/daily_card.py CONFLUENCE_MIN_SCORE, calibrated 2026-11-09) PLUS a stat with measured
+ *   signal, a blended EV >= 2.5% and no sharp book against the side. Those last checks live only in Python, so the site reads the
+ *   verdict (`tier`) rather than re-deriving a weaker copy of it. No stamp, no play.
  * - MLB: validated != false, 3%-10% edge, score >= 68.
  */
 export function isOfficialCardPlay(p: TopPick): boolean {
@@ -148,6 +155,39 @@ export function isOfficialCardPlay(p: TopPick): boolean {
   if (p.score < 68) return false
   if (p.bet && p.bet.validated === false) return false
   return true
+}
+
+/**
+ * Why a tracked or confluence candidate is being HELD off the Daily Card (Decision 17's near-miss zone). The
+ * reason is derived from the row's own fields, in gate order: reference-book coverage first, then the measured
+ * stat allowlist (NBA threes and rebounds, NHL saves; every other winter stat is shadow calibration), then the
+ * general edge/consensus gate. Display derivation only: admission itself stays with isOfficialCardPlay and the
+ * backend tier, never with this label.
+ */
+export function holdReasonFor(p: TopPick): string {
+  if (p.nBooks != null && p.nBooks < 4) return `HOLD: ${p.nBooks}/4 reference books`
+  if (p.sport === 'nhl' && !/save/i.test(p.what)) return 'HOLD: shadow calibration only; saves are the measured NHL signal'
+  if (p.sport === 'nba' && !/(three|3-point|rebound)/i.test(p.what)) return 'HOLD: shadow calibration only; stat outside the measured allowlist'
+  return 'HOLD: below the official gate on edge or consensus'
+}
+
+/** Up to `n` near-miss candidates: tracked or confluence rows that did not make the card, best score first. */
+export function selectNearMisses(candidates: TopPick[], card: TopPick[], n = 5): TopPick[] {
+  const onCard = new Set(card.map(p => p.key))
+  return candidates
+    .filter(p => !onCard.has(p.key) && (p.confluence || p.tracked))
+    .sort((a, b) => b.score - a.score || (b.edge ?? 0) - (a.edge ?? 0))
+    .slice(0, n)
+}
+
+/** The Signal Type population filter (Q3(b)): which slice of the candidate pipeline a board shows. */
+export function matchesType(p: TopPick, type: SignalType | undefined): boolean {
+  switch (type) {
+    case undefined: return true
+    case 'official': return isOfficialCardPlay(p)
+    case 'confluence': return !!p.confluence || p.basis === 'confluence'
+    case 'outlier': return isEvOutlier(p)
+  }
 }
 
 /** Tier 2: Live +EV Outliers (market EV >= 3% without confluence or sitting outside card cap) */
@@ -271,7 +311,8 @@ export function recordOf(picks: Pick<TopPick, 'odds' | 'result'>[]): Record1u {
 export function filterTopPicks(picks: TopPick[], f: PickFilters, n = TOP_N): TopPick[] {
   const kept = picks.filter(p =>
     (!f.sport || p.sport === f.sport) &&
-    matchesTier(p.score, f.tier) &&
+    matchesBand(p.score, f.band) &&
+    matchesType(p, f.type) &&
     matchesSignal({ score: p.score, hasLine: p.odds != null, confluence: false, edge: p.edge }, f.signal) &&
     matchesBook(p.book, f) &&
     matchesSearch(searchHaystack(p.sport, p.who, p.what, p.game), f.q))

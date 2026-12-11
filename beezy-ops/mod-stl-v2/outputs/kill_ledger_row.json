@@ -1,0 +1,9 @@
+{
+ "slot": "steals",
+ "baseline_LL": 0.7041437711773788,
+ "treatment_LL": 0.6768937395505972,
+ "paired_SE": 0.001836413492770254,
+ "slope_before": 0.4391150016084334,
+ "slope_after": 0.7310518570996752,
+ "verdict": "PASS"
+}

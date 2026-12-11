@@ -1,0 +1,144 @@
+{
+ "source": "WalrusQuant/sportsleader-data GitHub Releases (ESPN-derived historical export)",
+ "upstream_manifest_version": 2,
+ "upstream_manifest_generated_at": "2026-11-18T10:17:10+00:00",
+ "retrieved": "2026-11-19",
+ "retrieved_by": "Iggy (MLB earned-runs revival, RES-15 follow-up)",
+ "user_agent": "Beezy Research (beezy.fyi; research@beezy.fyi)",
+ "purpose": "MLB earned-runs outcome source: the banked Statcast master cannot derive earned/unearned attribution (official-scorer judgment); these pitching game logs carry earned_runs per pitcher-game.",
+ "gcs_prefix": "gs://concrete-crow-445205-m4-mlb-data/Research/sportsleader_export/",
+ "files": [
+  {
+   "path": "mlb/games/2021.parquet",
+   "season": 2021,
+   "dataset": "games",
+   "rows": 2542,
+   "bytes": 42777,
+   "sha256": "27a2920271dee87a8da72518ccde40e0197d814cee85a3e7802655729f334f5f",
+   "upstream_url": "https://github.com/WalrusQuant/sportsleader-data/releases/download/mlb_games/2021.parquet",
+   "upstream_updated_at": "2026-10-31T15:28:54+00:00",
+   "gcs": "gs://concrete-crow-445205-m4-mlb-data/Research/sportsleader_export/mlb/games/2021.parquet"
+  },
+  {
+   "path": "mlb/games/2022.parquet",
+   "season": 2022,
+   "dataset": "games",
+   "rows": 2521,
+   "bytes": 41991,
+   "sha256": "14d2f826fd21bca468c216983f29c6681b93ea0601a63a635e54a51b1fa43e5f",
+   "upstream_url": "https://github.com/WalrusQuant/sportsleader-data/releases/download/mlb_games/2022.parquet",
+   "upstream_updated_at": "2026-10-31T15:28:54+00:00",
+   "gcs": "gs://concrete-crow-445205-m4-mlb-data/Research/sportsleader_export/mlb/games/2022.parquet"
+  },
+  {
+   "path": "mlb/games/2023.parquet",
+   "season": 2023,
+   "dataset": "games",
+   "rows": 2509,
+   "bytes": 41580,
+   "sha256": "a7e00bfe270e03e6f4676d5478138e200068416a2a93bc7a690f2c2193217963",
+   "upstream_url": "https://github.com/WalrusQuant/sportsleader-data/releases/download/mlb_games/2023.parquet",
+   "upstream_updated_at": "2026-10-31T15:28:54+00:00",
+   "gcs": "gs://concrete-crow-445205-m4-mlb-data/Research/sportsleader_export/mlb/games/2023.parquet"
+  },
+  {
+   "path": "mlb/games/2024.parquet",
+   "season": 2024,
+   "dataset": "games",
+   "rows": 2509,
+   "bytes": 42199,
+   "sha256": "86af9213911328905c6f3ea2de047daba80098c3c6e4499fc7bd98b2dcb338d6",
+   "upstream_url": "https://github.com/WalrusQuant/sportsleader-data/releases/download/mlb_games/2024.parquet",
+   "upstream_updated_at": "2026-10-31T15:28:54+00:00",
+   "gcs": "gs://concrete-crow-445205-m4-mlb-data/Research/sportsleader_export/mlb/games/2024.parquet"
+  },
+  {
+   "path": "mlb/games/2025.parquet",
+   "season": 2025,
+   "dataset": "games",
+   "rows": 2507,
+   "bytes": 42071,
+   "sha256": "d9cf362421d9d8e4db17885402f71fcd691c1243e94764cd06a88b189225b684",
+   "upstream_url": "https://github.com/WalrusQuant/sportsleader-data/releases/download/mlb_games/2025.parquet",
+   "upstream_updated_at": "2026-10-31T15:28:54+00:00",
+   "gcs": "gs://concrete-crow-445205-m4-mlb-data/Research/sportsleader_export/mlb/games/2025.parquet"
+  },
+  {
+   "path": "mlb/games/2026.parquet",
+   "season": 2026,
+   "dataset": "games",
+   "rows": 2499,
+   "bytes": 42617,
+   "sha256": "79b03b05a67c05637107f60dc64e28d3469dd31232442dc56463c4597c1d0898",
+   "upstream_url": "https://github.com/WalrusQuant/sportsleader-data/releases/download/mlb_games/2026.parquet",
+   "upstream_updated_at": "2026-11-04T03:50:08+00:00",
+   "gcs": "gs://concrete-crow-445205-m4-mlb-data/Research/sportsleader_export/mlb/games/2026.parquet"
+  },
+  {
+   "path": "mlb/pitching_game_logs/2021.parquet",
+   "season": 2021,
+   "dataset": "pitching_game_logs",
+   "rows": 21949,
+   "bytes": 251560,
+   "sha256": "ed57072564eebe0ab3027165571dd84774bdce275976c47040cc9bd09133bce4",
+   "upstream_url": "https://github.com/WalrusQuant/sportsleader-data/releases/download/mlb_pitching_game_logs/2021.parquet",
+   "upstream_updated_at": "2026-10-31T15:29:02+00:00",
+   "gcs": "gs://concrete-crow-445205-m4-mlb-data/Research/sportsleader_export/mlb/pitching_game_logs/2021.parquet"
+  },
+  {
+   "path": "mlb/pitching_game_logs/2022.parquet",
+   "season": 2022,
+   "dataset": "pitching_game_logs",
+   "rows": 21264,
+   "bytes": 245006,
+   "sha256": "305d8d2186f9d6f006c8003b95fab2ac6f083e8bf8925b200bd4c4cb3f8fad0a",
+   "upstream_url": "https://github.com/WalrusQuant/sportsleader-data/releases/download/mlb_pitching_game_logs/2022.parquet",
+   "upstream_updated_at": "2026-10-31T15:29:02+00:00",
+   "gcs": "gs://concrete-crow-445205-m4-mlb-data/Research/sportsleader_export/mlb/pitching_game_logs/2022.parquet"
+  },
+  {
+   "path": "mlb/pitching_game_logs/2023.parquet",
+   "season": 2023,
+   "dataset": "pitching_game_logs",
+   "rows": 21046,
+   "bytes": 242496,
+   "sha256": "b8c6a0fcd2f62ecb784c96c61d26308b74ceadc4febd78c60a95d815739d9f55",
+   "upstream_url": "https://github.com/WalrusQuant/sportsleader-data/releases/download/mlb_pitching_game_logs/2023.parquet",
+   "upstream_updated_at": "2026-10-31T15:29:03+00:00",
+   "gcs": "gs://concrete-crow-445205-m4-mlb-data/Research/sportsleader_export/mlb/pitching_game_logs/2023.parquet"
+  },
+  {
+   "path": "mlb/pitching_game_logs/2024.parquet",
+   "season": 2024,
+   "dataset": "pitching_game_logs",
+   "rows": 21146,
+   "bytes": 243913,
+   "sha256": "0b027c86a5100c615c93f883207c6fb50aa8ce1b532ad04137b01a6a954c9d77",
+   "upstream_url": "https://github.com/WalrusQuant/sportsleader-data/releases/download/mlb_pitching_game_logs/2024.parquet",
+   "upstream_updated_at": "2026-10-31T15:29:03+00:00",
+   "gcs": "gs://concrete-crow-445205-m4-mlb-data/Research/sportsleader_export/mlb/pitching_game_logs/2024.parquet"
+  },
+  {
+   "path": "mlb/pitching_game_logs/2025.parquet",
+   "season": 2025,
+   "dataset": "pitching_game_logs",
+   "rows": 21346,
+   "bytes": 246628,
+   "sha256": "6573e36ebd3c1be958db47fe8345d5045ef2e7bd6e72adf54c07540445f4aa38",
+   "upstream_url": "https://github.com/WalrusQuant/sportsleader-data/releases/download/mlb_pitching_game_logs/2025.parquet",
+   "upstream_updated_at": "2026-10-31T15:29:03+00:00",
+   "gcs": "gs://concrete-crow-445205-m4-mlb-data/Research/sportsleader_export/mlb/pitching_game_logs/2025.parquet"
+  },
+  {
+   "path": "mlb/pitching_game_logs/2026.parquet",
+   "season": 2026,
+   "dataset": "pitching_game_logs",
+   "rows": 21208,
+   "bytes": 246081,
+   "sha256": "9877f16b735dfc894ae042d5ed0edd63b36f4a3deb124856adc95274334d16b5",
+   "upstream_url": "https://github.com/WalrusQuant/sportsleader-data/releases/download/mlb_pitching_game_logs/2026.parquet",
+   "upstream_updated_at": "2026-11-04T03:50:10+00:00",
+   "gcs": "gs://concrete-crow-445205-m4-mlb-data/Research/sportsleader_export/mlb/pitching_game_logs/2026.parquet"
+  }
+ ]
+}

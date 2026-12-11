@@ -1,0 +1,43 @@
+{
+ "n_rows_15_85": 33690,
+ "overall": {
+  "ll_m0": 0.6914770959337017,
+  "ll_m1": 0.6914891426507653,
+  "gain": -1.2046717063694297e-05,
+  "se": 8.163274725450531e-05
+ },
+ "starter_slice": {
+  "n": 10010,
+  "ll_m0": 0.6910073463777554,
+  "ll_m1": 0.6909519772489215,
+  "gain": 5.536912883381253e-05,
+  "se": 0.00011748218977273543
+ },
+ "slope_m0": 1.1089554958559196,
+ "slope_m1": 1.0790729672037938,
+ "bias_pts_m1": -0.24974983025631675,
+ "bias_pp_m1": -0.27403104908881315,
+ "top_decile": {
+  "n": 3369,
+  "gain": 0.000192707684938997,
+  "se": 0.0006439148894261373,
+  "min_shift": 0.011103175984631564
+ },
+ "kill_bar": {
+  "bar1_lift": false,
+  "bar2_slope": true,
+  "bar3_bias": false,
+  "bar4_top_decile": false,
+  "verdict": "KILL"
+ },
+ "reconciliation": {
+  "player_games_checked": 78355,
+  "player_diverge_gt_2pct": 38699,
+  "team_games_checked": 7372,
+  "team_diverge_gt_2pct": 5863,
+  "team_ratio_median": 1.0439078465394256,
+  "guard_applied": "game team-identity (archive teams == team_game teams)",
+  "games_dropped_by_guard": 0,
+  "note": "literal >2% final-score filter not applied as a drop rule: the archive attributes ~104% of points across defenders by construction, so it would remove ~95% of games for a source property rather than join corruption; reported here instead"
+ }
+}

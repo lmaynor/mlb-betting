@@ -135,13 +135,13 @@ describe('top picks: a model PROPS pick is a model basis, labelled unvalidated',
     expect(isOfficialCardPlay({ ...official, score: 70, nBooks: 3 })).toBe(true)       // the site does not re-derive the gates: the tier is the verdict
     expect(isEvOutlier({ ...tracked, score: 70 })).toBe(true)
   })
-  it('the table says UNVALIDATED / PAPER on a winter pick and nothing extra on an MLB pick', () => {
+  it('the table stamps pipeline tags, not warnings: TRACKED / MODEL ESTIMATE on tracked picks of either season', () => {
     const { container } = render(<TopPicksTable picks={[fromBet(bet()), fromBet(mlbBet({ id: 2 }))]} />)
     const rows = container.querySelectorAll('tbody tr')
-    expect(within(rows[0] as HTMLElement).getByText(/UNVALIDATED/)).toBeInTheDocument()
+    expect(within(rows[0] as HTMLElement).getByText(/TRACKED/)).toBeInTheDocument()
     expect(within(rows[0] as HTMLElement).getByText('Over 10.5 Rebounds')).toBeInTheDocument()
-    expect(within(rows[1] as HTMLElement).queryByText(/UNVALIDATED/)).toBeNull()
-    expect(container.textContent).not.toMatch(/PROPS|rebounds_over/)
+    expect(within(rows[1] as HTMLElement).getByText(/TRACKED/)).toBeInTheDocument()
+    expect(container.textContent).not.toMatch(/UNVALIDATED|PROPS|rebounds_over/)
   })
 })
 
@@ -203,13 +203,13 @@ describe('projection board on a phone', () => {
   it('every column the phone drops is marked, and the long name sits in a truncating cell with its full text in the title', () => {
     const { container } = render(<SportProjectionsBoard sport="nhl" rows={fromSportProjections([proj()])} />)
     const heads = [...container.querySelectorAll('th')].map(th => [th.textContent, th.classList.contains('pb-hide-m')])
-    expect(heads).toEqual([['Score', false], ['Player', false], ['Team', true], ['Market & line', false], ['Model', false], ['Market fair', true], ['Form', true], ['Best price', false], ['Model edge', false], ['Price EV', true]])
+    expect(heads).toEqual([['Score', false], ['Player', false], ['Team', true], ['Market & line', false], ['Model', false], ['Market fair', true], ['Best price', false], ['Model edge', false], ['Price EV', true]])
     const cells = [...container.querySelectorAll('tbody tr td')]
     expect(cells.map(td => td.classList.contains('pb-hide-m'))).toEqual(heads.map(h => h[1]))
     expect(container.querySelector('td.pb-player .pb-name')).toHaveAttribute('title', proj().player)
   })
 
-  it('a tap opens the detail row: game, market fair, form, price EV, a readable engine and the unvalidated note; a second tap closes it', () => {
+  it('a tap opens the detail row: game, market fair, price EV and a readable engine; a second tap closes it', () => {
     mobile = true
     const { container } = render(<SportProjectionsBoard sport="nhl" rows={fromSportProjections([proj()])} />)
     const btn = container.querySelector('button.pb-name') as HTMLElement
@@ -221,9 +221,9 @@ describe('projection board on a phone', () => {
     const d = within(detail)
     expect(d.getByText('DAL @ COL')).toBeInTheDocument()
     expect(d.getByText('Hierarchical')).toBeInTheDocument()
-    expect(d.getByText(/Unvalidated model output/)).toBeInTheDocument()
+    expect(d.queryByText(/Unvalidated model output/)).not.toBeInTheDocument()
     expect(d.getByText('Model + market agree')).toBeInTheDocument()
-    expect(detail.textContent).toContain('L5 80%')
+    expect(detail.textContent).not.toContain('L5 80%')          // no Form item in the detail row either
     expect(container.textContent).not.toMatch(/empirical_ewm|hierarchical_v1|hier_v1/)
     fireEvent.click(btn)
     expect(container.querySelector('.pb-detail')).toBeNull()

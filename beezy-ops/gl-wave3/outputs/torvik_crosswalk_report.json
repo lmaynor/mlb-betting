@@ -1,0 +1,76 @@
+{
+ "2019": {
+  "torvik_teams": 353,
+  "matched": 349,
+  "unmatched": [
+   "Mississippi",
+   "LIU",
+   "St. Francis NY",
+   "Savannah St."
+  ]
+ },
+ "2020": {
+  "torvik_teams": 353,
+  "matched": 350,
+  "unmatched": [
+   "Mississippi",
+   "LIU",
+   "St. Francis NY"
+  ]
+ },
+ "2021": {
+  "torvik_teams": 347,
+  "matched": 344,
+  "unmatched": [
+   "Mississippi",
+   "LIU",
+   "St. Francis NY"
+  ]
+ },
+ "2022": {
+  "torvik_teams": 358,
+  "matched": 355,
+  "unmatched": [
+   "Mississippi",
+   "LIU",
+   "St. Francis NY"
+  ]
+ },
+ "2023": {
+  "torvik_teams": 363,
+  "matched": 359,
+  "unmatched": [
+   "Mississippi",
+   "Queens",
+   "St. Francis NY",
+   "LIU"
+  ]
+ },
+ "2024": {
+  "torvik_teams": 362,
+  "matched": 359,
+  "unmatched": [
+   "Mississippi",
+   "Queens",
+   "LIU"
+  ]
+ },
+ "2025": {
+  "torvik_teams": 364,
+  "matched": 361,
+  "unmatched": [
+   "Mississippi",
+   "Queens",
+   "LIU"
+  ]
+ },
+ "2026": {
+  "torvik_teams": 365,
+  "matched": 362,
+  "unmatched": [
+   "Mississippi",
+   "Queens",
+   "LIU"
+  ]
+ }
+}
