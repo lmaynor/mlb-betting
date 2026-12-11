@@ -72,6 +72,14 @@ def predict_all(feat, panel, beta, alpha_active):
     d = panel.merge(feat, on=["player_id", "game_id"], how="left",
                     suffixes=("", "_f"))
     X = model.design_matrix(d)
+    # Explicit exclusion (MOD-44 dev fix, Dec 11, 2026): a panel row
+    # whose design row is non-finite after the causal priors in
+    # design_matrix (e.g. no feature row in the master) is unmodelable;
+    # it is dropped here and counted in d.attrs, never patched over.
+    keep = np.isfinite(X).all(axis=1)
+    d.attrs["excluded_nonfinite_design_rows"] = int((~keep).sum())
+    d = d[keep].reset_index(drop=True)
+    X = X[keep]
     pmf, _mu = model.predict_pmf(X, beta, alpha_active)
     rp = model.rung_probs(pmf, rungs=tuple(sorted(set(d["line"]))))
     d["p_model_over"] = [rp[float(L)][i] for i, L in enumerate(d["line"])]
@@ -133,6 +141,7 @@ def main():
     beta, _a_all, _a_act = model.fit_nb(model.design_matrix(pop),
                                         pop["actual_ppp"].to_numpy(dtype=float),
                                         pp_active)
+    fit_dropped = model.fit_nb.last_dropped
     # --- Shared protocol gate (ITEM 4): dev-OOF calibration BEFORE any
     # holdout unseal. Dev predictions use ONLY the fit-window parameters
     # (beta / _a_act above) scored on the dev window; slope in
@@ -141,12 +150,25 @@ def main():
     dev = feat[(feat["date"] >= str(config.DEV_START))
                & (feat["date"] <= str(config.DEV_END)) & feat["played"]]
     pmf_dev, _mu_dev = model.predict_pmf(model.design_matrix(dev), beta, _a_act)
-    p_dev = 1.0 - pmf_dev[:, 0]
-    y_dev = (dev["actual_ppp"].to_numpy(dtype=float) > 0.5).astype(float)
+    p_dev_all = 1.0 - pmf_dev[:, 0]
+    y_dev_all = (dev["actual_ppp"].to_numpy(dtype=float) > 0.5).astype(float)
+    # Explicit exclusion (MOD-44 dev fix, Dec 11, 2026): dev rows whose
+    # outcome is not recorded in the master (power_play_points NaN,
+    # 72 of 122,677 dev rows at the Dec 11 run) cannot be scored; they
+    # are dropped from the gate by the recorded finite_fit_mask rule
+    # and counted, not silently NaN-poisoning slope/ECE.
+    dev_keep = model.finite_fit_mask(model.design_matrix(dev),
+                                     dev["actual_ppp"].to_numpy(dtype=float))
+    dev_excluded = int((~dev_keep).sum())
+    p_dev = p_dev_all[dev_keep]
+    y_dev = y_dev_all[dev_keep]
+    pmf_dev = pmf_dev[dev_keep]
     gate = grading_protocol.dev_calibration_gate(p_dev, y_dev, pmf_dev)
     if not gate.passed:
         sealed = {"grade_status": "HOLDOUT SEALED — dev-OOF calibration gate failed",
                   "dev_calibration_gate": gate.as_dict(),
+                  "fit_rows_dropped_nonfinite": int(fit_dropped),
+                  "dev_rows_excluded_missing_outcome": dev_excluded,
                   "settled_player_games": int(n_games),
                   "mem_available_mb": mem_available_mb()}
         with open(os.path.join(outdir, "grade.json"), "w") as fh:
@@ -162,9 +184,15 @@ def main():
                                           pop2["actual_ppp"].to_numpy(dtype=float),
                                           pp_active2)
     _ = beta  # fit-window params retained for the dev report; forward uses beta2
+    refit_dropped = model.fit_nb.last_dropped
     d = predict_all(feat, panel, beta2, alpha_act2)
     result = grade_mod.grade_forward(d)
     result["dev_calibration_gate"] = gate.as_dict()
+    result["fit_rows_dropped_nonfinite"] = int(fit_dropped)
+    result["refit_rows_dropped_nonfinite"] = int(refit_dropped)
+    result["dev_rows_excluded_missing_outcome"] = dev_excluded
+    result["forward_rows_excluded_nonfinite_design"] = int(
+        d.attrs.get("excluded_nonfinite_design_rows", 0))
     result["mem_available_mb_at_run"] = mem_available_mb()
     graded = result.pop("graded_panel", None)
     if graded is not None:
