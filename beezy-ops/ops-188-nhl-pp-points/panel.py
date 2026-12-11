@@ -19,7 +19,7 @@ rows admitted and TIERED, never silently treated as consensus. Priced
 players with toi_sec == 0 are VOID, flagged, excluded from settled n.
 Name join (v2, Dec 11 2026, MOD-42..47 Neon fix program ITEM 1): every tape
 name is resolved through the canonical player registry
-(~/workspace/beezy/player-registry/, registry v1) — a static player-level
+(~/workspace/beezy/player-registry/, registry v2) — a static player-level
 map built from pre-freeze masters. NO match is guessed: names the registry
 cannot resolve (no entry, or same-name ambiguous with no DOB supplied) are
 dropped and ledgered by reason; dictionary-handled matches are ledgered as
@@ -41,7 +41,7 @@ import config
 from devig import power_devig_pair
 
 REGISTRY_DIR = os.path.expanduser("~/workspace/beezy/player-registry")
-REGISTRY_PATH = os.path.join(REGISTRY_DIR, "registry_v1.parquet")
+REGISTRY_PATH = os.path.join(REGISTRY_DIR, "registry_v2.parquet")
 
 
 def _load_registry(skater):
