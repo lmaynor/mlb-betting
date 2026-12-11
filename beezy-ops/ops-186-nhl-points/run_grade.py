@@ -17,11 +17,33 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+def _json_default(o):
+    # Serializer-only fix (Dec 11, 2026 grading window): numpy scalars in
+    # the computed result dict are not JSON serializable. This converts
+    # them to native Python types at dump time; it changes no computed
+    # value, no fit, and no grade logic.
+    if isinstance(o, (np.bool_,)):
+        return bool(o)
+    if isinstance(o, (np.integer,)):
+        return int(o)
+    if isinstance(o, (np.floating,)):
+        return float(o)
+    if isinstance(o, np.ndarray):
+        return o.tolist()
+    raise TypeError(f"Object of type {o.__class__.__name__} is not JSON serializable")
+
+
 import config  # noqa: E402
+import crosswalk  # noqa: E402
 import features  # noqa: E402
 import grade as grade_mod  # noqa: E402
 import model  # noqa: E402
 import panel as panel_mod  # noqa: E402
+
+AUG_PANEL = os.path.expanduser(
+    "~/workspace/beezy/mod-42-nhl-points/outputs/panel_points_dev_holdout.parquet")
+AUG_XWALK = os.path.expanduser(
+    "~/workspace/beezy/mod-42-nhl-points/outputs/crosswalk_bp_to_nhl.parquet")
 
 
 def mem_available_mb():
@@ -47,12 +69,31 @@ def main():
     feat = feat.merge(script, on=["game_id", "team_id"], how="left")
 
     panel_path = os.path.join(outdir, "panel_points_dev_holdout.parquet")
-    if os.path.exists(panel_path):
+    if os.path.exists(AUG_PANEL):
+        # Augmented panel: identical rows plus the stored shard_* columns
+        # (Dec 10, 2026 shard directive). Preferred so the grade is sharded.
+        panel = pd.read_parquet(AUG_PANEL)
+    elif os.path.exists(panel_path):
         panel = pd.read_parquet(panel_path)
     else:
         panel = panel_mod.build_panel("2025-10-01", "2026-04-15",
                                       os.path.expanduser(config.BP_POINTS_DIR))
         panel.to_parquet(panel_path, index=False)
+
+    # Crosswalk (Dec 11, 2026 fix): panel player_id is a BettingPros ID,
+    # the feature frame is keyed on NHL skater-master IDs (zero overlap).
+    # Map BP -> NHL via the evidence-built crosswalk; unmapped panel rows
+    # (ambiguous/unmatched BP IDs, dropped never guessed) leave the grade.
+    xwalk_path = os.path.join(outdir, "crosswalk_bp_to_nhl.parquet")
+    if not os.path.exists(xwalk_path):
+        xwalk_path = AUG_XWALK
+    mapping = crosswalk.load_mapping(xwalk_path)
+    n_panel_pre = len(panel)
+    panel = panel[panel["player_id"].isin(mapping)].copy()
+    panel["player_id"] = panel["player_id"].map(mapping).astype(int)
+    xwalk_stats = {"panel_rows_pre_crosswalk": int(n_panel_pre),
+                   "panel_rows_post_crosswalk": int(len(panel)),
+                   "bp_ids_mapped": int(len(mapping))}
 
     d = feat.merge(panel, left_on=["player_id", "date"],
                    right_on=["player_id", "game_date"], how="inner")
@@ -82,12 +123,13 @@ def main():
 
     hold = d[(d["date"] >= str(config.HOLDOUT_START)) & (d["date"] <= str(config.HOLDOUT_END))]
     result = grade_mod.grade_holdout(hold)
+    result["crosswalk"] = xwalk_stats
     result["dev_lined_n"] = int(((d["date"] >= str(config.DEV_START)) & (d["date"] <= str(config.DEV_END))).sum())
     result["holdout_lined_n"] = int(len(hold))
     result["alpha"] = alpha
     with open(os.path.join(outdir, "grade.json"), "w") as fh:
-        json.dump(result, fh, indent=2)
-    print(json.dumps(result, indent=2))
+        json.dump(result, fh, indent=2, default=_json_default)
+    print(json.dumps(result, indent=2, default=_json_default))
     return 0
 
 
