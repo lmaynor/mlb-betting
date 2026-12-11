@@ -1,5 +1,20 @@
 """Holdout grading, Beta calibration, w* blend, and diagnostics for OPS-185."""
 
+
+# --- Shared grading protocol (ITEM 4, MOD-42..47 Neon fix program, 2026-12-11) ---
+# Vendored copy of ~/workspace/beezy/grading-protocol/grading_protocol.py.
+# Before any holdout grade: fit blend weights on dev/OOF only and freeze them
+# (grading_protocol.fit_blend_weight_dev + check_blend_provenance), run the
+# dev-OOF calibration gate (dev_calibration_gate) and unseal via
+# unseal_holdout (raises HoldoutSealedError on failure; record the dev
+# numbers instead), and report shards via apply_shard_discipline
+# (n>=100 AND >=40 distinct games, Holm step-down on confirmatory claims).
+try:
+    import grading_protocol as _grading_protocol
+    GRADING_PROTOCOL_VERSION = _grading_protocol.PROTOCOL_VERSION
+except Exception:  # protocol module absent: grading must not silently proceed
+    GRADING_PROTOCOL_VERSION = None
+
 import argparse
 import json
 from typing import Any, Dict, Iterable, List, Optional, Tuple
