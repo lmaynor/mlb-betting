@@ -1,0 +1,29 @@
+{
+ "n_holdout_games": 2303,
+ "temperature_model": 9.999996363475772,
+ "temperature_baseline": 0.9658258101058983,
+ "bt_contests_refit": 2145,
+ "model": {
+  "ll": 2.2975778293269298,
+  "brier": 0.898837724309765,
+  "ece_pooled_ovr": 0.0008680365357019934,
+  "argmax_hit": 0.12939643942683457
+ },
+ "baseline": {
+  "ll": 2.2963089185376746,
+  "brier": 0.898668260951124,
+  "ece_pooled_ovr": 0.0006000534592110345,
+  "argmax_hit": 0.11897524967433783
+ },
+ "baseline_tempfit": {
+  "ll": 2.2962775923438774,
+  "brier": 0.8986582816599726,
+  "ece_pooled_ovr": 0.0006031402461860273,
+  "argmax_hit": 0.11897524967433783
+ },
+ "paired_ll_model_minus_baseline": {
+  "mean": 0.0012689107892551199,
+  "se": 0.0013093901236013476,
+  "p_diff_lt_0": 0.1725
+ }
+}

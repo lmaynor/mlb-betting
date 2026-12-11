@@ -1,0 +1,993 @@
+{
+ "nba:2026-11-28:ORL@WAS": {
+  "final_home": 91,
+  "final_away": 116,
+  "home": "WAS",
+  "away": "ORL",
+  "players": {
+   "goga bitadze": {
+    "team": "ORL",
+    "pts": 4,
+    "reb": 11,
+    "ast": 1,
+    "tpm": 0,
+    "stl": 0,
+    "pra": 16
+   },
+   "jalen suggs": {
+    "team": "ORL",
+    "pts": 11,
+    "reb": 8,
+    "ast": 11,
+    "tpm": 2,
+    "stl": 1,
+    "pra": 30
+   },
+   "bilal coulibaly": {
+    "team": "WAS",
+    "pts": 15,
+    "reb": 4,
+    "ast": 1,
+    "tpm": 4,
+    "stl": 0,
+    "pra": 20
+   },
+   "trae young": {
+    "team": "WAS",
+    "pts": 19,
+    "reb": 3,
+    "ast": 7,
+    "tpm": 4,
+    "stl": 1,
+    "pra": 29
+   },
+   "franz wagner": {
+    "team": "ORL",
+    "pts": 23,
+    "reb": 4,
+    "ast": 6,
+    "tpm": 1,
+    "stl": 0,
+    "pra": 33
+   },
+   "desmond bane": {
+    "team": "ORL",
+    "pts": 7,
+    "reb": 3,
+    "ast": 5,
+    "tpm": 1,
+    "stl": 0,
+    "pra": 15
+   },
+   "aj dybantsa": {
+    "team": "WAS",
+    "pts": 16,
+    "reb": 6,
+    "ast": 3,
+    "tpm": 2,
+    "stl": 1,
+    "pra": 25
+   },
+   "tristan da silva": {
+    "team": "ORL",
+    "pts": 22,
+    "reb": 4,
+    "ast": 2,
+    "tpm": 6,
+    "stl": 0,
+    "pra": 28
+   },
+   "nikola vu\u010devi\u0107": {
+    "team": "ORL",
+    "pts": 15,
+    "reb": 9,
+    "ast": 2,
+    "tpm": 1,
+    "stl": 1,
+    "pra": 26
+   },
+   "alex sarr": {
+    "team": "WAS",
+    "pts": 9,
+    "reb": 4,
+    "ast": 1,
+    "tpm": 1,
+    "stl": 0,
+    "pra": 14
+   },
+   "tre johnson": {
+    "team": "WAS",
+    "pts": 7,
+    "reb": 2,
+    "ast": 3,
+    "tpm": 1,
+    "stl": 0,
+    "pra": 12
+   },
+   "jevon carter": {
+    "team": "ORL",
+    "pts": 17,
+    "reb": 5,
+    "ast": 3,
+    "tpm": 5,
+    "stl": 0,
+    "pra": 25
+   },
+   "deandre ayton": {
+    "team": "WAS",
+    "pts": 4,
+    "reb": 7,
+    "ast": 0,
+    "tpm": 0,
+    "stl": 0,
+    "pra": 11
+   },
+   "will riley": {
+    "team": "WAS",
+    "pts": 6,
+    "reb": 2,
+    "ast": 0,
+    "tpm": 0,
+    "stl": 0,
+    "pra": 8
+   },
+   "khris middleton": {
+    "team": "WAS",
+    "pts": 0,
+    "reb": 0,
+    "ast": 1,
+    "tpm": 0,
+    "stl": 0,
+    "pra": 1
+   },
+   "wendell carter jr": {
+    "team": "ORL",
+    "pts": 17,
+    "reb": 7,
+    "ast": 4,
+    "tpm": 2,
+    "stl": 1,
+    "pra": 28
+   },
+   "kyshawn george": {
+    "team": "WAS",
+    "pts": 13,
+    "reb": 5,
+    "ast": 4,
+    "tpm": 0,
+    "stl": 1,
+    "pra": 22
+   },
+   "bub carrington": {
+    "team": "WAS",
+    "pts": 0,
+    "reb": 2,
+    "ast": 2,
+    "tpm": 0,
+    "stl": 0,
+    "pra": 4
+   },
+   "tre mann": {
+    "team": "WAS",
+    "pts": 2,
+    "reb": 2,
+    "ast": 0,
+    "tpm": 0,
+    "stl": 1,
+    "pra": 4
+   },
+   "jamal cain": {
+    "team": "ORL",
+    "pts": 0,
+    "reb": 1,
+    "ast": 0,
+    "tpm": 0,
+    "stl": 0,
+    "pra": 1
+   }
+  },
+  "pts_check_home": 91,
+  "pts_check_away": 116,
+  "stl_credited_rows": 7
+ },
+ "nba:2026-11-28:BKN@CHA": {
+  "final_home": 116,
+  "final_away": 118,
+  "home": "CHA",
+  "away": "BKN",
+  "players": {
+   "coby white": {
+    "team": "CHA",
+    "pts": 37,
+    "reb": 3,
+    "ast": 4,
+    "tpm": 5,
+    "stl": 3,
+    "pra": 44
+   },
+   "day'ron sharpe": {
+    "team": "BKN",
+    "pts": 19,
+    "reb": 12,
+    "ast": 5,
+    "tpm": 1,
+    "stl": 3,
+    "pra": 36
+   },
+   "danny wolf": {
+    "team": "BKN",
+    "pts": 3,
+    "reb": 2,
+    "ast": 1,
+    "tpm": 1,
+    "stl": 0,
+    "pra": 6
+   },
+   "michael porter jr": {
+    "team": "BKN",
+    "pts": 23,
+    "reb": 7,
+    "ast": 3,
+    "tpm": 4,
+    "stl": 0,
+    "pra": 33
+   },
+   "brandon miller": {
+    "team": "CHA",
+    "pts": 4,
+    "reb": 1,
+    "ast": 3,
+    "tpm": 0,
+    "stl": 0,
+    "pra": 8
+   },
+   "julius randle": {
+    "team": "BKN",
+    "pts": 28,
+    "reb": 6,
+    "ast": 3,
+    "tpm": 3,
+    "stl": 1,
+    "pra": 37
+   },
+   "mikel brown jr": {
+    "team": "BKN",
+    "pts": 9,
+    "reb": 0,
+    "ast": 5,
+    "tpm": 1,
+    "stl": 0,
+    "pra": 14
+   },
+   "naz reid": {
+    "team": "CHA",
+    "pts": 27,
+    "reb": 4,
+    "ast": 2,
+    "tpm": 1,
+    "stl": 1,
+    "pra": 33
+   },
+   "ryan kalkbrenner": {
+    "team": "CHA",
+    "pts": 8,
+    "reb": 6,
+    "ast": 1,
+    "tpm": 0,
+    "stl": 1,
+    "pra": 15
+   },
+   "sion james": {
+    "team": "CHA",
+    "pts": 2,
+    "reb": 2,
+    "ast": 4,
+    "tpm": 0,
+    "stl": 0,
+    "pra": 8
+   },
+   "christian anderson": {
+    "team": "CHA",
+    "pts": 5,
+    "reb": 2,
+    "ast": 8,
+    "tpm": 1,
+    "stl": 1,
+    "pra": 15
+   },
+   "noah clowney": {
+    "team": "BKN",
+    "pts": 8,
+    "reb": 4,
+    "ast": 2,
+    "tpm": 2,
+    "stl": 0,
+    "pra": 14
+   },
+   "grant nelson": {
+    "team": "BKN",
+    "pts": 6,
+    "reb": 2,
+    "ast": 1,
+    "tpm": 0,
+    "stl": 0,
+    "pra": 9
+   },
+   "grayson allen": {
+    "team": "CHA",
+    "pts": 16,
+    "reb": 1,
+    "ast": 2,
+    "tpm": 2,
+    "stl": 0,
+    "pra": 19
+   },
+   "egor d\u00ebmin": {
+    "team": "BKN",
+    "pts": 16,
+    "reb": 2,
+    "ast": 3,
+    "tpm": 4,
+    "stl": 1,
+    "pra": 21
+   },
+   "hannes steinbach": {
+    "team": "CHA",
+    "pts": 10,
+    "reb": 10,
+    "ast": 2,
+    "tpm": 0,
+    "stl": 0,
+    "pra": 22
+   },
+   "keon ellis": {
+    "team": "BKN",
+    "pts": 6,
+    "reb": 4,
+    "ast": 4,
+    "tpm": 1,
+    "stl": 1,
+    "pra": 14
+   },
+   "grant williams": {
+    "team": "CHA",
+    "pts": 7,
+    "reb": 4,
+    "ast": 1,
+    "tpm": 2,
+    "stl": 1,
+    "pra": 12
+   },
+   "royce o'neale": {
+    "team": "CHA",
+    "pts": 0,
+    "reb": 2,
+    "ast": 0,
+    "tpm": 0,
+    "stl": 0,
+    "pra": 2
+   }
+  },
+  "pts_check_home": 116,
+  "pts_check_away": 118,
+  "stl_credited_rows": 13
+ },
+ "nba:2026-11-28:IND@CHI": {
+  "final_home": 108,
+  "final_away": 107,
+  "home": "CHI",
+  "away": "IND",
+  "players": {
+   "ivica zubac": {
+    "team": "IND",
+    "pts": 14,
+    "reb": 16,
+    "ast": 4,
+    "tpm": 0,
+    "stl": 0,
+    "pra": 34
+   },
+   "buddy hield": {
+    "team": "CHI",
+    "pts": 19,
+    "reb": 6,
+    "ast": 8,
+    "tpm": 5,
+    "stl": 1,
+    "pra": 33
+   },
+   "isaac okoro": {
+    "team": "CHI",
+    "pts": 4,
+    "reb": 2,
+    "ast": 1,
+    "tpm": 0,
+    "stl": 0,
+    "pra": 7
+   },
+   "kelly oubre jr": {
+    "team": "IND",
+    "pts": 19,
+    "reb": 4,
+    "ast": 0,
+    "tpm": 2,
+    "stl": 2,
+    "pra": 23
+   },
+   "aaron nesmith": {
+    "team": "IND",
+    "pts": 19,
+    "reb": 6,
+    "ast": 4,
+    "tpm": 3,
+    "stl": 1,
+    "pra": 29
+   },
+   "tre jones": {
+    "team": "CHI",
+    "pts": 19,
+    "reb": 2,
+    "ast": 8,
+    "tpm": 0,
+    "stl": 1,
+    "pra": 29
+   },
+   "andrew nembhard": {
+    "team": "IND",
+    "pts": 9,
+    "reb": 1,
+    "ast": 9,
+    "tpm": 0,
+    "stl": 2,
+    "pra": 19
+   },
+   "jalen smith": {
+    "team": "CHI",
+    "pts": 9,
+    "reb": 12,
+    "ast": 3,
+    "tpm": 2,
+    "stl": 0,
+    "pra": 24
+   },
+   "pascal siakam": {
+    "team": "IND",
+    "pts": 14,
+    "reb": 5,
+    "ast": 4,
+    "tpm": 1,
+    "stl": 0,
+    "pra": 23
+   },
+   "obi toppin": {
+    "team": "IND",
+    "pts": 15,
+    "reb": 2,
+    "ast": 0,
+    "tpm": 3,
+    "stl": 0,
+    "pra": 17
+   },
+   "larry nance jr": {
+    "team": "IND",
+    "pts": 4,
+    "reb": 5,
+    "ast": 0,
+    "tpm": 0,
+    "stl": 1,
+    "pra": 9
+   },
+   "jalen slawson": {
+    "team": "IND",
+    "pts": 2,
+    "reb": 2,
+    "ast": 1,
+    "tpm": 0,
+    "stl": 1,
+    "pra": 5
+   },
+   "tj mcconnell": {
+    "team": "IND",
+    "pts": 8,
+    "reb": 1,
+    "ast": 2,
+    "tpm": 0,
+    "stl": 1,
+    "pra": 11
+   },
+   "noa essengue": {
+    "team": "CHI",
+    "pts": 6,
+    "reb": 3,
+    "ast": 1,
+    "tpm": 0,
+    "stl": 2,
+    "pra": 10
+   },
+   "patrick williams": {
+    "team": "CHI",
+    "pts": 5,
+    "reb": 4,
+    "ast": 1,
+    "tpm": 1,
+    "stl": 2,
+    "pra": 10
+   },
+   "jarace walker": {
+    "team": "IND",
+    "pts": 3,
+    "reb": 0,
+    "ast": 1,
+    "tpm": 1,
+    "stl": 0,
+    "pra": 4
+   },
+   "matas buzelis": {
+    "team": "CHI",
+    "pts": 22,
+    "reb": 7,
+    "ast": 0,
+    "tpm": 2,
+    "stl": 0,
+    "pra": 29
+   },
+   "dailyn swain": {
+    "team": "CHI",
+    "pts": 7,
+    "reb": 1,
+    "ast": 1,
+    "tpm": 1,
+    "stl": 0,
+    "pra": 9
+   },
+   "nic claxton": {
+    "team": "CHI",
+    "pts": 7,
+    "reb": 2,
+    "ast": 1,
+    "tpm": 0,
+    "stl": 0,
+    "pra": 10
+   },
+   "jordan hawkins": {
+    "team": "CHI",
+    "pts": 10,
+    "reb": 3,
+    "ast": 0,
+    "tpm": 1,
+    "stl": 0,
+    "pra": 13
+   }
+  },
+  "pts_check_home": 108,
+  "pts_check_away": 107,
+  "stl_credited_rows": 14
+ },
+ "nba:2026-11-28:OKC@MIL": {
+  "final_home": 119,
+  "final_away": 111,
+  "home": "MIL",
+  "away": "OKC",
+  "players": {
+   "brayden burries": {
+    "team": "MIL",
+    "pts": 20,
+    "reb": 7,
+    "ast": 5,
+    "tpm": 1,
+    "stl": 2,
+    "pra": 32
+   },
+   "bennett stirtz": {
+    "team": "OKC",
+    "pts": 6,
+    "reb": 1,
+    "ast": 0,
+    "tpm": 2,
+    "stl": 1,
+    "pra": 7
+   },
+   "shai gilgeous alexander": {
+    "team": "OKC",
+    "pts": 31,
+    "reb": 0,
+    "ast": 8,
+    "tpm": 4,
+    "stl": 0,
+    "pra": 39
+   },
+   "micah peavy": {
+    "team": "OKC",
+    "pts": 6,
+    "reb": 9,
+    "ast": 1,
+    "tpm": 2,
+    "stl": 0,
+    "pra": 16
+   },
+   "gary trent jr": {
+    "team": "MIL",
+    "pts": 4,
+    "reb": 2,
+    "ast": 1,
+    "tpm": 0,
+    "stl": 1,
+    "pra": 7
+   },
+   "myles turner": {
+    "team": "MIL",
+    "pts": 8,
+    "reb": 3,
+    "ast": 1,
+    "tpm": 1,
+    "stl": 0,
+    "pra": 12
+   },
+   "ajay mitchell": {
+    "team": "OKC",
+    "pts": 24,
+    "reb": 4,
+    "ast": 6,
+    "tpm": 2,
+    "stl": 1,
+    "pra": 34
+   },
+   "ryan rollins": {
+    "team": "MIL",
+    "pts": 28,
+    "reb": 4,
+    "ast": 6,
+    "tpm": 7,
+    "stl": 1,
+    "pra": 38
+   },
+   "nate ament": {
+    "team": "MIL",
+    "pts": 2,
+    "reb": 7,
+    "ast": 1,
+    "tpm": 0,
+    "stl": 0,
+    "pra": 10
+   },
+   "kel'el ware": {
+    "team": "MIL",
+    "pts": 30,
+    "reb": 13,
+    "ast": 1,
+    "tpm": 2,
+    "stl": 1,
+    "pra": 44
+   },
+   "ousmane dieng": {
+    "team": "MIL",
+    "pts": 13,
+    "reb": 9,
+    "ast": 9,
+    "tpm": 3,
+    "stl": 1,
+    "pra": 31
+   },
+   "pete nance": {
+    "team": "MIL",
+    "pts": 9,
+    "reb": 4,
+    "ast": 3,
+    "tpm": 1,
+    "stl": 0,
+    "pra": 16
+   },
+   "aj green": {
+    "team": "MIL",
+    "pts": 5,
+    "reb": 2,
+    "ast": 3,
+    "tpm": 1,
+    "stl": 0,
+    "pra": 10
+   },
+   "alex caruso": {
+    "team": "OKC",
+    "pts": 13,
+    "reb": 3,
+    "ast": 4,
+    "tpm": 3,
+    "stl": 1,
+    "pra": 20
+   },
+   "josh dix": {
+    "team": "OKC",
+    "pts": 3,
+    "reb": 1,
+    "ast": 0,
+    "tpm": 1,
+    "stl": 0,
+    "pra": 4
+   },
+   "jared mccain": {
+    "team": "OKC",
+    "pts": 9,
+    "reb": 5,
+    "ast": 1,
+    "tpm": 1,
+    "stl": 0,
+    "pra": 15
+   },
+   "nique clifford": {
+    "team": "OKC",
+    "pts": 9,
+    "reb": 2,
+    "ast": 1,
+    "tpm": 1,
+    "stl": 0,
+    "pra": 12
+   },
+   "kenrich williams": {
+    "team": "OKC",
+    "pts": 8,
+    "reb": 4,
+    "ast": 1,
+    "tpm": 2,
+    "stl": 1,
+    "pra": 13
+   },
+   "isaiah hartenstein": {
+    "team": "OKC",
+    "pts": 2,
+    "reb": 12,
+    "ast": 4,
+    "tpm": 0,
+    "stl": 1,
+    "pra": 18
+   },
+   "brooks barnhizer": {
+    "team": "OKC",
+    "pts": 0,
+    "reb": 1,
+    "ast": 0,
+    "tpm": 0,
+    "stl": 0,
+    "pra": 1
+   }
+  },
+  "pts_check_home": 119,
+  "pts_check_away": 111,
+  "stl_credited_rows": 11
+ },
+ "nba:2026-11-28:PHI@HOU": {
+  "final_home": 131,
+  "final_away": 93,
+  "home": "HOU",
+  "away": "PHI",
+  "players": {
+   "kentavious caldwell pope": {
+    "team": "PHI",
+    "pts": 14,
+    "reb": 2,
+    "ast": 4,
+    "tpm": 2,
+    "stl": 1,
+    "pra": 20
+   },
+   "tyrese maxey": {
+    "team": "PHI",
+    "pts": 17,
+    "reb": 2,
+    "ast": 7,
+    "tpm": 2,
+    "stl": 0,
+    "pra": 26
+   },
+   "amen thompson": {
+    "team": "HOU",
+    "pts": 20,
+    "reb": 5,
+    "ast": 5,
+    "tpm": 0,
+    "stl": 1,
+    "pra": 30
+   },
+   "jabari walker": {
+    "team": "PHI",
+    "pts": 6,
+    "reb": 5,
+    "ast": 0,
+    "tpm": 0,
+    "stl": 2,
+    "pra": 11
+   },
+   "adem bona": {
+    "team": "PHI",
+    "pts": 8,
+    "reb": 7,
+    "ast": 2,
+    "tpm": 0,
+    "stl": 0,
+    "pra": 17
+   },
+   "kevin durant": {
+    "team": "HOU",
+    "pts": 16,
+    "reb": 2,
+    "ast": 4,
+    "tpm": 1,
+    "stl": 0,
+    "pra": 22
+   },
+   "jabari smith jr": {
+    "team": "HOU",
+    "pts": 17,
+    "reb": 6,
+    "ast": 0,
+    "tpm": 4,
+    "stl": 0,
+    "pra": 23
+   },
+   "alperen sengun": {
+    "team": "HOU",
+    "pts": 21,
+    "reb": 7,
+    "ast": 4,
+    "tpm": 0,
+    "stl": 0,
+    "pra": 32
+   },
+   "fred vanvleet": {
+    "team": "HOU",
+    "pts": 13,
+    "reb": 3,
+    "ast": 3,
+    "tpm": 3,
+    "stl": 1,
+    "pra": 19
+   },
+   "vj edgecombe": {
+    "team": "PHI",
+    "pts": 14,
+    "reb": 4,
+    "ast": 7,
+    "tpm": 1,
+    "stl": 0,
+    "pra": 25
+   },
+   "tari eason": {
+    "team": "HOU",
+    "pts": 15,
+    "reb": 4,
+    "ast": 4,
+    "tpm": 3,
+    "stl": 0,
+    "pra": 23
+   },
+   "clint capela": {
+    "team": "HOU",
+    "pts": 2,
+    "reb": 3,
+    "ast": 2,
+    "tpm": 0,
+    "stl": 0,
+    "pra": 7
+   },
+   "reed sheppard": {
+    "team": "HOU",
+    "pts": 9,
+    "reb": 3,
+    "ast": 6,
+    "tpm": 2,
+    "stl": 1,
+    "pra": 18
+   },
+   "marcus smart": {
+    "team": "HOU",
+    "pts": 6,
+    "reb": 3,
+    "ast": 6,
+    "tpm": 2,
+    "stl": 0,
+    "pra": 15
+   },
+   "anfernee simons": {
+    "team": "PHI",
+    "pts": 9,
+    "reb": 1,
+    "ast": 0,
+    "tpm": 3,
+    "stl": 0,
+    "pra": 10
+   },
+   "rayan rupert": {
+    "team": "PHI",
+    "pts": 10,
+    "reb": 7,
+    "ast": 1,
+    "tpm": 1,
+    "stl": 1,
+    "pra": 18
+   },
+   "labaron philon jr": {
+    "team": "PHI",
+    "pts": 8,
+    "reb": 2,
+    "ast": 2,
+    "tpm": 0,
+    "stl": 0,
+    "pra": 12
+   },
+   "bogdan bogdanovi\u0107": {
+    "team": "HOU",
+    "pts": 2,
+    "reb": 3,
+    "ast": 2,
+    "tpm": 0,
+    "stl": 1,
+    "pra": 7
+   },
+   "bruce thornton": {
+    "team": "HOU",
+    "pts": 6,
+    "reb": 0,
+    "ast": 0,
+    "tpm": 2,
+    "stl": 0,
+    "pra": 6
+   },
+   "justin edwards": {
+    "team": "PHI",
+    "pts": 3,
+    "reb": 2,
+    "ast": 0,
+    "tpm": 0,
+    "stl": 1,
+    "pra": 5
+   },
+   "isaiah crawford": {
+    "team": "HOU",
+    "pts": 2,
+    "reb": 2,
+    "ast": 0,
+    "tpm": 0,
+    "stl": 1,
+    "pra": 4
+   },
+   "jae'sean tate": {
+    "team": "HOU",
+    "pts": 2,
+    "reb": 0,
+    "ast": 0,
+    "tpm": 0,
+    "stl": 0,
+    "pra": 2
+   },
+   "tacko fall": {
+    "team": "PHI",
+    "pts": 2,
+    "reb": 2,
+    "ast": 0,
+    "tpm": 0,
+    "stl": 0,
+    "pra": 4
+   },
+   "caleb love": {
+    "team": "PHI",
+    "pts": 2,
+    "reb": 1,
+    "ast": 0,
+    "tpm": 0,
+    "stl": 0,
+    "pra": 3
+   },
+   "oscar tshiebwe": {
+    "team": "PHI",
+    "pts": 0,
+    "reb": 0,
+    "ast": 0,
+    "tpm": 0,
+    "stl": 1,
+    "pra": 0
+   }
+  },
+  "pts_check_home": 131,
+  "pts_check_away": 93,
+  "stl_credited_rows": 11
+ }
+}

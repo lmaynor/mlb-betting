@@ -1,0 +1,66 @@
+{
+  "parity": {
+    "desk_rows": 153,
+    "shadow_rows": 139,
+    "shared_rows": 139,
+    "p_glm_max_abs_diff": 0.0,
+    "p_open_max_abs_diff": 0.0,
+    "note": "Desk emits the full evaluated panel; the shadow's saved panel is a filtered subset. Parity is exact on the shared population."
+  },
+  "repricer_identities": {
+    "identity_max_abs_err": 0.0,
+    "monotonicity_violations": 0
+  },
+  "surface_calibration": {
+    "n_strike_evals": 1084,
+    "n_player_games": 218,
+    "brier_model": 0.19223309196372573,
+    "brier_market": 0.19151098462178825,
+    "mean_p_model": 0.5026175078220518,
+    "realized_over_rate": 0.4714022140221402,
+    "reliability_model": [
+      {
+        "bin": "(0.0, 0.2]",
+        "n": 35,
+        "p_mean": 0.1819,
+        "y_rate": 0.0857
+      },
+      {
+        "bin": "(0.2, 0.35]",
+        "n": 290,
+        "p_mean": 0.2767,
+        "y_rate": 0.1897
+      },
+      {
+        "bin": "(0.35, 0.45]",
+        "n": 140,
+        "p_mean": 0.3933,
+        "y_rate": 0.3571
+      },
+      {
+        "bin": "(0.45, 0.55]",
+        "n": 176,
+        "p_mean": 0.4935,
+        "y_rate": 0.4659
+      },
+      {
+        "bin": "(0.55, 0.65]",
+        "n": 142,
+        "p_mean": 0.6099,
+        "y_rate": 0.5986
+      },
+      {
+        "bin": "(0.65, 0.8]",
+        "n": 208,
+        "p_mean": 0.7248,
+        "y_rate": 0.7308
+      },
+      {
+        "bin": "(0.8, 1.0]",
+        "n": 93,
+        "p_mean": 0.849,
+        "y_rate": 0.9032
+      }
+    ]
+  }
+}

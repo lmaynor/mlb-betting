@@ -1,0 +1,122 @@
+{
+ "same_player_pts_ast": {
+  "phi": 0.0895,
+  "rho": 0.1401,
+  "n": 75025
+ },
+ "same_player_pts_reb": {
+  "phi": 0.1557,
+  "rho": 0.2421,
+  "n": 75025
+ },
+ "same_player_ast_reb": {
+  "phi": 0.1061,
+  "rho": 0.166,
+  "n": 75025
+ },
+ "same_player_pts_tpm": {
+  "phi": 0.4556,
+  "rho": 0.6562,
+  "n": 75025
+ },
+ "same_player_ast_tpm": {
+  "phi": 0.056,
+  "rho": 0.0879,
+  "n": 75025
+ },
+ "same_player_reb_tpm": {
+  "phi": 0.0528,
+  "rho": 0.0829,
+  "n": 75025
+ },
+ "same_team_same_pts": {
+  "phi": -0.0131,
+  "rho": -0.0206,
+  "n": 265889
+ },
+ "opp_same_pts": {
+  "phi": 0.013,
+  "rho": 0.0204,
+  "n": 299244
+ },
+ "same_team_same_ast": {
+  "phi": -0.0023,
+  "rho": -0.0036,
+  "n": 265889
+ },
+ "opp_same_ast": {
+  "phi": 0.0037,
+  "rho": 0.0059,
+  "n": 299244
+ },
+ "same_team_same_reb": {
+  "phi": 0.0022,
+  "rho": 0.0034,
+  "n": 265889
+ },
+ "opp_same_reb": {
+  "phi": 0.0092,
+  "rho": 0.0145,
+  "n": 299244
+ },
+ "same_team_same_tpm": {
+  "phi": -0.0057,
+  "rho": -0.009,
+  "n": 265889
+ },
+ "opp_same_tpm": {
+  "phi": 0.0033,
+  "rho": 0.0051,
+  "n": 299244
+ },
+ "same_team_pts_ast": {
+  "phi": 0.0341,
+  "rho": 0.0536,
+  "n": 265889
+ },
+ "opp_pts_ast": {
+  "phi": 0.004,
+  "rho": 0.0063,
+  "n": 299244
+ },
+ "same_team_pts_reb": {
+  "phi": 0.0105,
+  "rho": 0.0165,
+  "n": 265889
+ },
+ "opp_pts_reb": {
+  "phi": -0.0065,
+  "rho": -0.0102,
+  "n": 299244
+ },
+ "same_team_ast_reb": {
+  "phi": 0.0026,
+  "rho": 0.004,
+  "n": 265889
+ },
+ "opp_ast_reb": {
+  "phi": -0.0085,
+  "rho": -0.0133,
+  "n": 299244
+ },
+ "same_team_pts_tpm": {
+  "phi": -0.0122,
+  "rho": -0.0192,
+  "n": 265889
+ },
+ "opp_pts_tpm": {
+  "phi": 0.0083,
+  "rho": 0.0131,
+  "n": 299244
+ },
+ "same_team_ast_tpm": {
+  "phi": 0.0319,
+  "rho": 0.0502,
+  "n": 265889
+ },
+ "opp_ast_tpm": {
+  "phi": 0.0037,
+  "rho": 0.0057,
+  "n": 299244
+ }
+}

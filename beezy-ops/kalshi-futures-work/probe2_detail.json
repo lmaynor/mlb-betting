@@ -1,0 +1,649 @@
+{
+ "KXNFLWINS-DEN": {
+  "events": [
+   {
+    "event_ticker": "KXNFLWINS-DEN-25B",
+    "title": "Denver pro football wins this season?",
+    "n_markets": 0,
+    "markets": []
+   },
+   {
+    "event_ticker": "KXNFLWINS-DEN-25",
+    "title": "Denver wins this season?",
+    "n_markets": 0,
+    "markets": []
+   }
+  ]
+ },
+ "KXNFLWINS-BAL": {
+  "events": [
+   {
+    "event_ticker": "KXNFLWINS-BAL-25B",
+    "title": "Baltimore pro football wins this season?",
+    "n_markets": 0,
+    "markets": []
+   },
+   {
+    "event_ticker": "KXNFLWINS-BAL-25",
+    "title": "Baltimore wins this season?",
+    "n_markets": 0,
+    "markets": []
+   }
+  ]
+ },
+ "KXNFLWINS-DEN_markets_ep": [],
+ "KXMLBAL": [
+  {
+   "event_ticker": "KXMLBAL-26",
+   "title": "American League Champion",
+   "markets": [
+    {
+     "ticker": "KXMLBAL-26-SEA",
+     "yes_sub_title": "Seattle",
+     "status": "finalized",
+     "yes_bid_dollars": "0.0000",
+     "yes_ask_dollars": "1.0000"
+    },
+    {
+     "ticker": "KXMLBAL-26-KC",
+     "yes_sub_title": "Kansas City",
+     "status": "finalized",
+     "yes_bid_dollars": "0.0000",
+     "yes_ask_dollars": "1.0000"
+    },
+    {
+     "ticker": "KXMLBAL-26-NYY",
+     "yes_sub_title": "New York Y",
+     "status": "finalized",
+     "yes_bid_dollars": "0.0000",
+     "yes_ask_dollars": "1.0000"
+    }
+   ]
+  },
+  {
+   "event_ticker": "KXMLBAL-25",
+   "title": "American League Champion?",
+   "markets": []
+  }
+ ],
+ "KXNBA_board": [
+  {
+   "outcome": "Atlanta",
+   "yes_bid": 0.0,
+   "yes_ask": 0.01
+  },
+  {
+   "outcome": "Boston",
+   "yes_bid": 0.09,
+   "yes_ask": 0.1
+  },
+  {
+   "outcome": "Brooklyn",
+   "yes_bid": 0.0,
+   "yes_ask": 0.01
+  },
+  {
+   "outcome": "Charlotte",
+   "yes_bid": 0.0,
+   "yes_ask": 0.01
+  },
+  {
+   "outcome": "Chicago",
+   "yes_bid": 0.0,
+   "yes_ask": 0.01
+  },
+  {
+   "outcome": "Cleveland",
+   "yes_bid": 0.01,
+   "yes_ask": 0.02
+  },
+  {
+   "outcome": "Dallas",
+   "yes_bid": 0.01,
+   "yes_ask": 0.02
+  },
+  {
+   "outcome": "Denver",
+   "yes_bid": 0.02,
+   "yes_ask": 0.03
+  },
+  {
+   "outcome": "Detroit",
+   "yes_bid": 0.03,
+   "yes_ask": 0.04
+  },
+  {
+   "outcome": "Golden State",
+   "yes_bid": 0.01,
+   "yes_ask": 0.02
+  },
+  {
+   "outcome": "Houston",
+   "yes_bid": 0.05,
+   "yes_ask": 0.06
+  },
+  {
+   "outcome": "Indiana",
+   "yes_bid": 0.01,
+   "yes_ask": 0.02
+  },
+  {
+   "outcome": "Los Angeles C",
+   "yes_bid": 0.0,
+   "yes_ask": 0.01
+  },
+  {
+   "outcome": "Los Angeles L",
+   "yes_bid": 0.05,
+   "yes_ask": 0.06
+  },
+  {
+   "outcome": "Memphis",
+   "yes_bid": 0.0,
+   "yes_ask": 0.01
+  },
+  {
+   "outcome": "Miami",
+   "yes_bid": 0.03,
+   "yes_ask": 0.04
+  },
+  {
+   "outcome": "Milwaukee",
+   "yes_bid": 0.0,
+   "yes_ask": 0.01
+  },
+  {
+   "outcome": "Minnesota",
+   "yes_bid": 0.06,
+   "yes_ask": 0.07
+  },
+  {
+   "outcome": "New Orleans",
+   "yes_bid": 0.0,
+   "yes_ask": 0.01
+  },
+  {
+   "outcome": "New York",
+   "yes_bid": 0.06,
+   "yes_ask": 0.07
+  },
+  {
+   "outcome": "Oklahoma City",
+   "yes_bid": 0.13,
+   "yes_ask": 0.14
+  },
+  {
+   "outcome": "Orlando",
+   "yes_bid": 0.0,
+   "yes_ask": 0.01
+  },
+  {
+   "outcome": "Philadelphia",
+   "yes_bid": 0.1,
+   "yes_ask": 0.11
+  },
+  {
+   "outcome": "Phoenix",
+   "yes_bid": 0.0,
+   "yes_ask": 0.01
+  },
+  {
+   "outcome": "Portland",
+   "yes_bid": 0.02,
+   "yes_ask": 0.03
+  },
+  {
+   "outcome": "Sacramento",
+   "yes_bid": 0.0,
+   "yes_ask": 0.01
+  },
+  {
+   "outcome": "San Antonio",
+   "yes_bid": 0.21,
+   "yes_ask": 0.22
+  },
+  {
+   "outcome": "Toronto",
+   "yes_bid": 0.03,
+   "yes_ask": 0.04
+  },
+  {
+   "outcome": "Utah",
+   "yes_bid": 0.0,
+   "yes_ask": 0.01
+  },
+  {
+   "outcome": "Washington",
+   "yes_bid": 0.0,
+   "yes_ask": 0.01
+  }
+ ],
+ "orderbook_KXNBA_top": {
+  "ticker": "KXNBA-27-PHI",
+  "outcome": "Philadelphia",
+  "book": {
+   "no_dollars": [
+    [
+     "0.0100",
+     "2845496.72"
+    ],
+    [
+     "0.0200",
+     "9711.34"
+    ],
+    [
+     "0.0300",
+     "306648.71"
+    ],
+    [
+     "0.0400",
+     "754.50"
+    ],
+    [
+     "0.0500",
+     "53.36"
+    ],
+    [
+     "0.0600",
+     "1476.95"
+    ],
+    [
+     "0.0700",
+     "489.98"
+    ],
+    [
+     "0.0800",
+     "2662.18"
+    ],
+    [
+     "0.0900",
+     "1967.48"
+    ],
+    [
+     "0.1000",
+     "601214.02"
+    ],
+    [
+     "0.1100",
+     "8054.64"
+    ],
+    [
+     "0.1200",
+     "498.92"
+    ],
+    [
+     "0.1300",
+     "511.75"
+    ],
+    [
+     "0.1400",
+     "2642.05"
+    ],
+    [
+     "0.1500",
+     "2356.54"
+    ],
+    [
+     "0.1600",
+     "844.06"
+    ],
+    [
+     "0.1700",
+     "1612.79"
+    ],
+    [
+     "0.1800",
+     "1376.60"
+    ],
+    [
+     "0.1900",
+     "257075.68"
+    ],
+    [
+     "0.2000",
+     "135.60"
+    ],
+    [
+     "0.2100",
+     "1277.26"
+    ],
+    [
+     "0.2200",
+     "4107.89"
+    ],
+    [
+     "0.2300",
+     "2741.72"
+    ],
+    [
+     "0.2400",
+     "426.13"
+    ],
+    [
+     "0.2500",
+     "1440.53"
+    ],
+    [
+     "0.2600",
+     "681.40"
+    ],
+    [
+     "0.2700",
+     "1177.47"
+    ],
+    [
+     "0.2800",
+     "240749.05"
+    ],
+    [
+     "0.2900",
+     "2410.90"
+    ],
+    [
+     "0.3000",
+     "2157.43"
+    ],
+    [
+     "0.3100",
+     "2896.95"
+    ],
+    [
+     "0.3200",
+     "1670.65"
+    ],
+    [
+     "0.3300",
+     "478.91"
+    ],
+    [
+     "0.3400",
+     "5077.98"
+    ],
+    [
+     "0.3500",
+     "4353.71"
+    ],
+    [
+     "0.3600",
+     "2606.22"
+    ],
+    [
+     "0.3700",
+     "123777.08"
+    ],
+    [
+     "0.3800",
+     "54.93"
+    ],
+    [
+     "0.3900",
+     "798.47"
+    ],
+    [
+     "0.4000",
+     "1584.12"
+    ],
+    [
+     "0.4100",
+     "2966.62"
+    ],
+    [
+     "0.4200",
+     "4014.32"
+    ],
+    [
+     "0.4300",
+     "1144.07"
+    ],
+    [
+     "0.4400",
+     "768.08"
+    ],
+    [
+     "0.4500",
+     "89.75"
+    ],
+    [
+     "0.4600",
+     "63116.17"
+    ],
+    [
+     "0.4700",
+     "1054.34"
+    ],
+    [
+     "0.4800",
+     "1536.57"
+    ],
+    [
+     "0.4900",
+     "3639.01"
+    ],
+    [
+     "0.5000",
+     "4136.88"
+    ],
+    [
+     "0.5100",
+     "1441.25"
+    ],
+    [
+     "0.5200",
+     "406.20"
+    ],
+    [
+     "0.5300",
+     "816.55"
+    ],
+    [
+     "0.5400",
+     "256.73"
+    ],
+    [
+     "0.5500",
+     "37986.32"
+    ],
+    [
+     "0.5600",
+     "48.38"
+    ],
+    [
+     "0.5700",
+     "18.81"
+    ],
+    [
+     "0.5800",
+     "620.27"
+    ],
+    [
+     "0.5900",
+     "307.84"
+    ],
+    [
+     "0.6000",
+     "539.96"
+    ],
+    [
+     "0.6100",
+     "2156.48"
+    ],
+    [
+     "0.6200",
+     "29.33"
+    ],
+    [
+     "0.6300",
+     "8.55"
+    ],
+    [
+     "0.6400",
+     "25892.19"
+    ],
+    [
+     "0.6500",
+     "78.49"
+    ],
+    [
+     "0.6600",
+     "910.97"
+    ],
+    [
+     "0.6700",
+     "11989.17"
+    ],
+    [
+     "0.6800",
+     "93.39"
+    ],
+    [
+     "0.6900",
+     "1400.00"
+    ],
+    [
+     "0.7000",
+     "17377.44"
+    ],
+    [
+     "0.7100",
+     "784.97"
+    ],
+    [
+     "0.7200",
+     "62.29"
+    ],
+    [
+     "0.7300",
+     "398.61"
+    ],
+    [
+     "0.7400",
+     "13104.68"
+    ],
+    [
+     "0.7500",
+     "622.39"
+    ],
+    [
+     "0.7600",
+     "1.02"
+    ],
+    [
+     "0.7700",
+     "1.88"
+    ],
+    [
+     "0.7800",
+     "199.73"
+    ],
+    [
+     "0.7900",
+     "650.00"
+    ],
+    [
+     "0.8000",
+     "22320.46"
+    ],
+    [
+     "0.8100",
+     "209650.27"
+    ],
+    [
+     "0.8200",
+     "22242.00"
+    ],
+    [
+     "0.8300",
+     "100167.37"
+    ],
+    [
+     "0.8400",
+     "4518.00"
+    ],
+    [
+     "0.8500",
+     "5246.91"
+    ],
+    [
+     "0.8600",
+     "10593.34"
+    ],
+    [
+     "0.8700",
+     "160095.90"
+    ],
+    [
+     "0.8800",
+     "295066.12"
+    ],
+    [
+     "0.8900",
+     "142850.48"
+    ]
+   ],
+   "yes_dollars": [
+    [
+     "0.0100",
+     "1917330.57"
+    ],
+    [
+     "0.0200",
+     "4148.43"
+    ],
+    [
+     "0.0300",
+     "220768.33"
+    ],
+    [
+     "0.0400",
+     "35027.65"
+    ],
+    [
+     "0.0500",
+     "103837.00"
+    ],
+    [
+     "0.0600",
+     "130376.81"
+    ],
+    [
+     "0.0700",
+     "42323.07"
+    ],
+    [
+     "0.0800",
+     "60608.27"
+    ],
+    [
+     "0.0900",
+     "86292.29"
+    ],
+    [
+     "0.1000",
+     "191116.01"
+    ]
+   ]
+  }
+ },
+ "KXNBASTATLEADER_events": [
+  "Pro Basketball Steals Per Game (SPG) Leader",
+  "Pro Basketball Rebounds Per Game (RPG) Leader",
+  "Pro Basketball Points Per Game (PPG) Leader",
+  "Pro Basketball Minutes Played Per Game (MPG) Leader",
+  "Pro Basketball Efficiency (EFF) Leader",
+  "Pro Basketball Blocks Per Game (BPG) Leader",
+  "Pro Basketball Assists Per Game (APG) Leader",
+  "Pro Basketball Three-Pointers Made Per Game (3PM) Leader",
+  "Pro Basketball Triple Doubles Leader",
+  "Pro Basketball Double Doubles Leader",
+  "Pro Basketball Total Plus/Minus Leader"
+ ],
+ "KXNCAAFPLAYOFF_events": [
+  "College Football Playoff Qualifiers",
+  "College Football Playoff Qualifiers"
+ ],
+ "KXWNBA_events": [
+  "Women's Pro Basketball Champion",
+  "Women's Pro Basketball Champion",
+  "Pro Women's Basketball Champion?"
+ ]
+}

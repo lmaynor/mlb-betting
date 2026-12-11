@@ -1,0 +1,19 @@
+{
+ "season": "2023-24",
+ "games_processed": 1312,
+ "games_missing": [],
+ "skaters": 924,
+ "xgf_filled_league_mean": {
+  "5v5": 0,
+  "all": 0
+ },
+ "games_full_coverage_within_5s": 1312,
+ "games_total": 1312,
+ "worst_shortfall_sec": 0.0,
+ "toi_recon_n": 905,
+ "toi_recon_median_pct_diff": -0.5028479886080456,
+ "toi_recon_within_2pct": 0.9270718232044199,
+ "toi_recon_within_5pct": 0.9966850828729282,
+ "qoc_flavor_corr_5v5": 0.6141496085043876,
+ "qot_flavor_corr_5v5": 0.4959579529416505
+}

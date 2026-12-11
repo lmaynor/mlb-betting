@@ -1,0 +1,415 @@
+{
+  "generated_at": "2026-11-25T06:13:50.341162+00:00",
+  "season": 2026,
+  "window": {
+    "day_min": "2026-11-02",
+    "day_max": "2026-11-24",
+    "archive_keys": 10,
+    "days": [
+      "2026-11-02",
+      "2026-11-05",
+      "2026-11-08",
+      "2026-11-09",
+      "2026-11-12",
+      "2026-11-15",
+      "2026-11-16",
+      "2026-11-19",
+      "2026-11-22",
+      "2026-11-23"
+    ],
+    "raw_has_line_rows": 2787,
+    "deduped_rows": 2783
+  },
+  "total_board_rows": 2783,
+  "per_status_counts": {
+    "stat": 2427,
+    "played_zero": 145,
+    "dnp": 0,
+    "inactive": 191,
+    "unresolved": 20
+  },
+  "clean_resolved": 2763,
+  "clean_resolution_rate": 0.992814,
+  "target_clean_resolution_rate": 0.98,
+  "meets_target": true,
+  "after_gradeable_total": 2572,
+  "before_gradeable_total": 1453,
+  "before": {
+    "total_board_rows": 2783,
+    "total_gradeable": 1453,
+    "total_non_push_graded": 1453,
+    "by_stat": {
+      "anytime_td": {
+        "total": 1165,
+        "matched": 520,
+        "gradeable": 520,
+        "non_push_graded": 520,
+        "nomatch": 645
+      },
+      "interceptions": {
+        "total": 83,
+        "matched": 41,
+        "gradeable": 41,
+        "non_push_graded": 41,
+        "nomatch": 42
+      },
+      "pass_attempts": {
+        "total": 83,
+        "matched": 41,
+        "gradeable": 41,
+        "non_push_graded": 41,
+        "nomatch": 42
+      },
+      "pass_completions": {
+        "total": 83,
+        "matched": 41,
+        "gradeable": 41,
+        "non_push_graded": 41,
+        "nomatch": 42
+      },
+      "pass_tds": {
+        "total": 54,
+        "matched": 37,
+        "gradeable": 37,
+        "non_push_graded": 37,
+        "nomatch": 17
+      },
+      "pass_yds": {
+        "total": 84,
+        "matched": 41,
+        "gradeable": 41,
+        "non_push_graded": 41,
+        "nomatch": 43
+      },
+      "rec_yds": {
+        "total": 301,
+        "matched": 225,
+        "gradeable": 225,
+        "non_push_graded": 225,
+        "nomatch": 76
+      },
+      "receptions": {
+        "total": 579,
+        "matched": 296,
+        "gradeable": 296,
+        "non_push_graded": 296,
+        "nomatch": 283
+      },
+      "rush_attempts": {
+        "total": 204,
+        "matched": 104,
+        "gradeable": 104,
+        "non_push_graded": 104,
+        "nomatch": 100
+      },
+      "rush_yds": {
+        "total": 147,
+        "matched": 107,
+        "gradeable": 107,
+        "non_push_graded": 107,
+        "nomatch": 40
+      }
+    }
+  },
+  "after": {
+    "total": 2783,
+    "counts": {
+      "stat": 2427,
+      "played_zero": 145,
+      "dnp": 0,
+      "inactive": 191,
+      "unresolved": 20
+    },
+    "clean_resolved": 2763,
+    "clean_resolution_rate": 0.9928135106000718,
+    "gradeable": 2572,
+    "by_stat": {
+      "anytime_td": {
+        "total": 1165,
+        "counts": {
+          "stat": 909,
+          "played_zero": 107,
+          "dnp": 0,
+          "inactive": 141,
+          "unresolved": 8
+        },
+        "clean_resolved": 1157,
+        "clean_resolution_rate": 0.9931330472103004,
+        "gradeable": 1016
+      },
+      "interceptions": {
+        "total": 83,
+        "counts": {
+          "stat": 79,
+          "played_zero": 0,
+          "dnp": 0,
+          "inactive": 2,
+          "unresolved": 2
+        },
+        "clean_resolved": 81,
+        "clean_resolution_rate": 0.9759036144578314,
+        "gradeable": 79
+      },
+      "pass_attempts": {
+        "total": 83,
+        "counts": {
+          "stat": 79,
+          "played_zero": 0,
+          "dnp": 0,
+          "inactive": 2,
+          "unresolved": 2
+        },
+        "clean_resolved": 81,
+        "clean_resolution_rate": 0.9759036144578314,
+        "gradeable": 79
+      },
+      "pass_completions": {
+        "total": 83,
+        "counts": {
+          "stat": 79,
+          "played_zero": 0,
+          "dnp": 0,
+          "inactive": 2,
+          "unresolved": 2
+        },
+        "clean_resolved": 81,
+        "clean_resolution_rate": 0.9759036144578314,
+        "gradeable": 79
+      },
+      "pass_tds": {
+        "total": 54,
+        "counts": {
+          "stat": 51,
+          "played_zero": 0,
+          "dnp": 0,
+          "inactive": 2,
+          "unresolved": 1
+        },
+        "clean_resolved": 53,
+        "clean_resolution_rate": 0.9814814814814815,
+        "gradeable": 51
+      },
+      "pass_yds": {
+        "total": 84,
+        "counts": {
+          "stat": 79,
+          "played_zero": 0,
+          "dnp": 0,
+          "inactive": 3,
+          "unresolved": 2
+        },
+        "clean_resolved": 82,
+        "clean_resolution_rate": 0.9761904761904762,
+        "gradeable": 79
+      },
+      "rec_yds": {
+        "total": 301,
+        "counts": {
+          "stat": 279,
+          "played_zero": 11,
+          "dnp": 0,
+          "inactive": 10,
+          "unresolved": 1
+        },
+        "clean_resolved": 300,
+        "clean_resolution_rate": 0.9966777408637874,
+        "gradeable": 290
+      },
+      "receptions": {
+        "total": 579,
+        "counts": {
+          "stat": 536,
+          "played_zero": 25,
+          "dnp": 0,
+          "inactive": 17,
+          "unresolved": 1
+        },
+        "clean_resolved": 578,
+        "clean_resolution_rate": 0.998272884283247,
+        "gradeable": 561
+      },
+      "rush_attempts": {
+        "total": 204,
+        "counts": {
+          "stat": 198,
+          "played_zero": 1,
+          "dnp": 0,
+          "inactive": 4,
+          "unresolved": 1
+        },
+        "clean_resolved": 203,
+        "clean_resolution_rate": 0.9950980392156863,
+        "gradeable": 199
+      },
+      "rush_yds": {
+        "total": 147,
+        "counts": {
+          "stat": 138,
+          "played_zero": 1,
+          "dnp": 0,
+          "inactive": 8,
+          "unresolved": 0
+        },
+        "clean_resolved": 147,
+        "clean_resolution_rate": 1.0,
+        "gradeable": 139
+      }
+    },
+    "unresolved_reasons": {
+      "active_no_snap_row": 19,
+      "missing_pfr_id": 1
+    }
+  },
+  "by_stat_comparison": {
+    "anytime_td": {
+      "total_board_rows": 1165,
+      "before_gradeable": 520,
+      "before_non_push_graded": 520,
+      "after_gradeable": 1016,
+      "delta_gradeable": 496,
+      "after_counts": {
+        "stat": 909,
+        "played_zero": 107,
+        "dnp": 0,
+        "inactive": 141,
+        "unresolved": 8
+      },
+      "after_clean_resolution_rate": 0.993133
+    },
+    "interceptions": {
+      "total_board_rows": 83,
+      "before_gradeable": 41,
+      "before_non_push_graded": 41,
+      "after_gradeable": 79,
+      "delta_gradeable": 38,
+      "after_counts": {
+        "stat": 79,
+        "played_zero": 0,
+        "dnp": 0,
+        "inactive": 2,
+        "unresolved": 2
+      },
+      "after_clean_resolution_rate": 0.975904
+    },
+    "pass_attempts": {
+      "total_board_rows": 83,
+      "before_gradeable": 41,
+      "before_non_push_graded": 41,
+      "after_gradeable": 79,
+      "delta_gradeable": 38,
+      "after_counts": {
+        "stat": 79,
+        "played_zero": 0,
+        "dnp": 0,
+        "inactive": 2,
+        "unresolved": 2
+      },
+      "after_clean_resolution_rate": 0.975904
+    },
+    "pass_completions": {
+      "total_board_rows": 83,
+      "before_gradeable": 41,
+      "before_non_push_graded": 41,
+      "after_gradeable": 79,
+      "delta_gradeable": 38,
+      "after_counts": {
+        "stat": 79,
+        "played_zero": 0,
+        "dnp": 0,
+        "inactive": 2,
+        "unresolved": 2
+      },
+      "after_clean_resolution_rate": 0.975904
+    },
+    "pass_tds": {
+      "total_board_rows": 54,
+      "before_gradeable": 37,
+      "before_non_push_graded": 37,
+      "after_gradeable": 51,
+      "delta_gradeable": 14,
+      "after_counts": {
+        "stat": 51,
+        "played_zero": 0,
+        "dnp": 0,
+        "inactive": 2,
+        "unresolved": 1
+      },
+      "after_clean_resolution_rate": 0.981481
+    },
+    "pass_yds": {
+      "total_board_rows": 84,
+      "before_gradeable": 41,
+      "before_non_push_graded": 41,
+      "after_gradeable": 79,
+      "delta_gradeable": 38,
+      "after_counts": {
+        "stat": 79,
+        "played_zero": 0,
+        "dnp": 0,
+        "inactive": 3,
+        "unresolved": 2
+      },
+      "after_clean_resolution_rate": 0.97619
+    },
+    "rec_yds": {
+      "total_board_rows": 301,
+      "before_gradeable": 225,
+      "before_non_push_graded": 225,
+      "after_gradeable": 290,
+      "delta_gradeable": 65,
+      "after_counts": {
+        "stat": 279,
+        "played_zero": 11,
+        "dnp": 0,
+        "inactive": 10,
+        "unresolved": 1
+      },
+      "after_clean_resolution_rate": 0.996678
+    },
+    "receptions": {
+      "total_board_rows": 579,
+      "before_gradeable": 296,
+      "before_non_push_graded": 296,
+      "after_gradeable": 561,
+      "delta_gradeable": 265,
+      "after_counts": {
+        "stat": 536,
+        "played_zero": 25,
+        "dnp": 0,
+        "inactive": 17,
+        "unresolved": 1
+      },
+      "after_clean_resolution_rate": 0.998273
+    },
+    "rush_attempts": {
+      "total_board_rows": 204,
+      "before_gradeable": 104,
+      "before_non_push_graded": 104,
+      "after_gradeable": 199,
+      "delta_gradeable": 95,
+      "after_counts": {
+        "stat": 198,
+        "played_zero": 1,
+        "dnp": 0,
+        "inactive": 4,
+        "unresolved": 1
+      },
+      "after_clean_resolution_rate": 0.995098
+    },
+    "rush_yds": {
+      "total_board_rows": 147,
+      "before_gradeable": 107,
+      "before_non_push_graded": 107,
+      "after_gradeable": 139,
+      "delta_gradeable": 32,
+      "after_counts": {
+        "stat": 138,
+        "played_zero": 1,
+        "dnp": 0,
+        "inactive": 8,
+        "unresolved": 0
+      },
+      "after_clean_resolution_rate": 1.0
+    }
+  }
+}

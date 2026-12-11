@@ -1,0 +1,309 @@
+{
+ "family": "MOD-NHL-PTS-v2",
+ "registry_id": "MOD-31",
+ "fit_window": "date < 2024-10-01 (regular season, game_type==2); goals-leg hyperparameters on shots-era rows (2023-24) inside it",
+ "holdout": "date >= 2024-10-01 (regular season, game_type==2)",
+ "population": "holdout skater-games with expected TOI >= 12 min",
+ "n_fit_pop": 194290,
+ "n_holdout_pop": 96591,
+ "n_era_fit": 42795,
+ "assists_split": {
+  "population_grade": {
+   "0.5": {
+    "logloss": 0.5357915396451791,
+    "slope": 0.9354432700212829,
+    "intercept": -0.09076477537684646,
+    "ece": 0.00677661246888911,
+    "bias": 0.004632730976441568,
+    "base_rate": 0.25124494000476233,
+    "n": 96591
+   },
+   "1.5": {
+    "logloss": 0.16612091793205017,
+    "slope": 0.9745963449593912,
+    "intercept": -0.11596276970261692,
+    "ece": 0.0019681518708647666,
+    "bias": 0.0019681518708647636,
+    "base_rate": 0.04438301705127807,
+    "n": 96591
+   },
+   "pooled": {
+    "logloss": 0.3509562287886147,
+    "slope": 0.9816355100837357,
+    "intercept": -0.05451944067425303,
+    "ece": 0.0033918408071370557,
+    "bias": 0.003300441423653183,
+    "base_rate": 0.1478139785280202,
+    "n": 193182
+   }
+  },
+  "bars_ok": {
+   "0.5": true,
+   "1.5": true,
+   "pooled": true
+  },
+  "panel": {
+   "n": 43346,
+   "model": {
+    "logloss": 0.6297766360215324,
+    "slope": 0.7397430538185662,
+    "intercept": -0.13849825925147136,
+    "ece": 0.021840160738744407,
+    "bias": -0.008008573920120277,
+    "base_rate": 0.3406081299312509,
+    "n": 43346
+   },
+   "consensus": {
+    "logloss": 0.6236834454596158,
+    "slope": 1.0466658914606732,
+    "intercept": -0.034813464308724854,
+    "ece": 0.013629560548730473,
+    "bias": 0.013547013971310307,
+    "base_rate": 0.3406081299312509,
+    "n": 43346
+   },
+   "blend": {
+    "c_star": 0.22,
+    "ll_at_cstar": 0.6232526196030969,
+    "ll_cons": 0.6236834454596158,
+    "ll_model": 0.6297766360215324,
+    "boot_mean": 0.2129333333333333,
+    "p_cstar_pos": 1.0,
+    "B": 300
+   },
+   "uplift_ci_at_cstar": {
+    "mean_diff": 0.00043082585651904544,
+    "se": 0.00016090664059609428,
+    "ci": [
+     0.00010653013490140287,
+     0.0007407269341069987
+    ],
+    "p_first_better": 0.001
+   }
+  },
+  "liquidity": {
+   "source": "Kalshi singles-study census 2026-11-28 (held tape), series KXNHLAST",
+   "captured_at_utc": "2026-11-28T23:26:13.290305+00:00",
+   "n_markets": 442,
+   "n_events": 13,
+   "two_sided_pct": 94.1,
+   "median_spread_c": 3.0,
+   "p25_spread_c": 2.0,
+   "p75_spread_c": 4.0,
+   "median_volume": 0.0,
+   "median_oi": 0.0,
+   "total_volume": 78838.7,
+   "book_samples_n": 8,
+   "book_samples_two_sided": 4,
+   "sample_bid_3c": [
+    3.0,
+    16.0,
+    22.0,
+    13.0
+   ],
+   "sample_ask_3c": [
+    0.26,
+    11.0,
+    0.23,
+    10.0
+   ],
+   "sample_bid_touch": [
+    3.0,
+    1.0,
+    2.0,
+    1.0
+   ],
+   "sample_ask_touch": [
+    0.26,
+    2.0,
+    0.23,
+    2.0
+   ],
+   "spread_leg": "PASS",
+   "sample_median_bid_3c": 14.5,
+   "sample_median_ask_3c": 5.13,
+   "depth_leg": "NOT CERTIFIED: sampled two-sided books are few and thin on the ask side, and the median market in the series carries zero volume and zero open interest, so depth >= $10 at the touch cannot be certified as the typical condition from held tape"
+  },
+  "verdict": "PROMOTE (statistical bars; venue spread PASS, depth not certified - shadow until per-game depth shows)"
+ },
+ "points_refit": {
+  "goals_leg_params": {
+   "A0": 25.0,
+   "delta": 1.0,
+   "beta_c": 1.0,
+   "beta_v": 1.0,
+   "alpha_g": 0.09
+  },
+  "danger_model": {
+   "fit_ll": 0.28349303481729127,
+   "fit_auc": 0.7677099904371376,
+   "n_fit_shots": 79983
+  },
+  "team_factor_tau2": 0.19077954949452527,
+  "nodes": [
+   0.45340533063957345,
+   0.6495494723830191,
+   0.8000063341492193,
+   0.9471085137646267,
+   1.1113390204664069,
+   1.3246640014137927,
+   1.7139273271833615
+  ],
+  "w_goals_before": {
+   "c_star": 0.28,
+   "ll_at_cstar": 0.4177348925961519,
+   "ll_cons": 0.418106461098183,
+   "ll_model": 0.4206845930717122,
+   "boot_mean": 0.28066666666666673,
+   "p_cstar_pos": 1.0,
+   "B": 300
+  },
+  "w_goals_after": {
+   "c_star": 0.36,
+   "ll_at_cstar": 0.41734423115069175,
+   "ll_cons": 0.418106461098183,
+   "ll_model": 0.42038925428872065,
+   "boot_mean": 0.3643333333333333,
+   "p_cstar_pos": 1.0,
+   "B": 300
+  },
+  "goals_surface_grade_v2": {
+   "logloss": 0.42038925428872065,
+   "slope": 0.9213864660098703,
+   "intercept": -0.06283979968582068,
+   "ece": 0.0070085201175835755,
+   "bias": -0.006704102425315217,
+   "base_rate": 0.1686874243591154,
+   "n": 45445
+  },
+  "population_grade_v2": {
+   "0.5": {
+    "logloss": 0.6072463750014031,
+    "slope": 0.972041034698488,
+    "intercept": 0.0017104461193084715,
+    "ece": 0.007070723083050199,
+    "bias": -0.0035076582406914913,
+    "base_rate": 0.36018883746932945,
+    "n": 96591
+   },
+   "1.5": {
+    "logloss": 0.2802889795644035,
+    "slope": 0.9393789131136293,
+    "intercept": -0.13103266088420248,
+    "ece": 0.0030454040037089392,
+    "bias": 0.0010785209701486553,
+    "base_rate": 0.09451191104761313,
+    "n": 96591
+   },
+   "2.5": {
+    "logloss": 0.08740336893731512,
+    "slope": 0.9036238618196633,
+    "intercept": -0.39788472692919363,
+    "ece": 0.0019739403849172938,
+    "bias": 0.0019494481040789706,
+    "base_rate": 0.020529863030717146,
+    "n": 96591
+   },
+   "pooled": {
+    "logloss": 0.32497957450104065,
+    "slope": 0.9952353298664105,
+    "intercept": -0.0035221249610185613,
+    "ece": 0.0020794394432007792,
+    "bias": -0.0001598963888213567,
+    "base_rate": 0.15841020384921992,
+    "n": 289773
+   }
+  },
+  "population_grade_v1": {
+   "0.5": {
+    "logloss": 0.6083078758378587,
+    "slope": 0.9477046950048786,
+    "intercept": -0.05375121724146023,
+    "ece": 0.009573993504216095,
+    "bias": 0.005739987276884129,
+    "base_rate": 0.36018883746932945,
+    "n": 96591
+   },
+   "1.5": {
+    "logloss": 0.28117674612381904,
+    "slope": 0.9365113643879746,
+    "intercept": -0.18202668469489527,
+    "ece": 0.004944192410523825,
+    "bias": 0.004944192410523851,
+    "base_rate": 0.09451191104761313,
+    "n": 96591
+   },
+   "2.5": {
+    "logloss": 0.0875708039505697,
+    "slope": 0.9607968501518702,
+    "intercept": -0.2214990427496909,
+    "ece": 0.001968426666333096,
+    "bias": 0.0019684266663330917,
+    "base_rate": 0.020529863030717146,
+    "n": 96591
+   },
+   "pooled": {
+    "logloss": 0.32568514197074916,
+    "slope": 0.9891702447198671,
+    "intercept": -0.052022162304233385,
+    "ece": 0.004217535451247014,
+    "bias": 0.0042175354512470065,
+    "base_rate": 0.15841020384921992,
+    "n": 289773
+   }
+  },
+  "panel": {
+   "n": 40890,
+   "model": {
+    "logloss": 0.6800126673199984,
+    "slope": 0.7560308434114701,
+    "intercept": 0.03668701229365022,
+    "ece": 0.023579804817623968,
+    "bias": -0.02045060827710049,
+    "base_rate": 0.4698214722426021,
+    "n": 40890
+   },
+   "consensus": {
+    "logloss": 0.6711152007453757,
+    "slope": 1.0780964498000754,
+    "intercept": 0.0025319823290919875,
+    "ece": 0.005450298205591368,
+    "bias": 0.001496145577706498,
+    "base_rate": 0.4698214722426021,
+    "n": 40890
+   },
+   "blend": {
+    "c_star": 0.04,
+    "ll_at_cstar": 0.6711042823746256,
+    "ll_cons": 0.6711152007453757,
+    "ll_model": 0.6800126673199984,
+    "boot_mean": 0.04066666666666666,
+    "p_cstar_pos": 0.76,
+    "B": 300
+   },
+   "uplift_ci_at_cstar": {
+    "mean_diff": 1.0918370750059974e-05,
+    "se": 3.004599898696548e-05,
+    "ci": [
+     -4.533158559309547e-05,
+     7.220477328191337e-05
+    ],
+    "p_first_better": 0.362
+   },
+   "executable_roi": {
+    "fires": 0,
+    "fires_over": 0,
+    "fires_under": 0,
+    "roi": null,
+    "mean_payoff": 0.0
+   }
+  },
+  "verdict": "KILL"
+ },
+ "v1_reference": {
+  "points_c_star": 0.04,
+  "points_p": 0.71,
+  "assists_c_star": 0.22,
+  "assists_p": 1.0
+ }
+}

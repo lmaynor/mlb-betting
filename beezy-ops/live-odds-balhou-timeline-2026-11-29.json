@@ -1,0 +1,4506 @@
+{
+ "code": "BALHOU",
+ "event_ticker": "KXNFLGAME-26NOV29BALHOU",
+ "ml_tickers": [
+  "KXNFLGAME-26NOV29BALHOU-BAL",
+  "KXNFLGAME-26NOV29BALHOU-HOU"
+ ],
+ "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+ "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48",
+ "dk_spread_home": -6.5,
+ "dk_total": 47.5,
+ "n_events": 75,
+ "score_progression": [
+  {
+   "t": 1795970619.833,
+   "hs": "0",
+   "as": "0",
+   "qtr": 0,
+   "clock": "0:00",
+   "state": "pre",
+   "detail": "Sun, November 29th at 1:00 PM EST"
+  },
+  {
+   "t": 1795975396.932,
+   "hs": "0",
+   "as": "0",
+   "qtr": 1,
+   "clock": "15:00",
+   "state": "in",
+   "detail": "15:00 - 1st Quarter"
+  },
+  {
+   "t": 1795975747.092,
+   "hs": "3",
+   "as": "0",
+   "qtr": 1,
+   "clock": "11:30",
+   "state": "in",
+   "detail": "11:30 - 1st Quarter"
+  },
+  {
+   "t": 1795976754.835,
+   "hs": "3",
+   "as": "6",
+   "qtr": 1,
+   "clock": "6:58",
+   "state": "in",
+   "detail": "6:58 - 1st Quarter"
+  },
+  {
+   "t": 1795976803.206,
+   "hs": "3",
+   "as": "7",
+   "qtr": 1,
+   "clock": "6:58",
+   "state": "in",
+   "detail": "6:58 - 1st Quarter"
+  },
+  {
+   "t": 1795977939.667,
+   "hs": "3",
+   "as": "7",
+   "qtr": 2,
+   "clock": "15:00",
+   "state": "in",
+   "detail": "15:00 - 2nd Quarter"
+  },
+  {
+   "t": 1795978697.659,
+   "hs": "3",
+   "as": "10",
+   "qtr": 2,
+   "clock": "10:52",
+   "state": "in",
+   "detail": "10:52 - 2nd Quarter"
+  },
+  {
+   "t": 1795979383.698,
+   "hs": "6",
+   "as": "10",
+   "qtr": 2,
+   "clock": "4:39",
+   "state": "in",
+   "detail": "4:39 - 2nd Quarter"
+  },
+  {
+   "t": 1795980111.935,
+   "hs": "6",
+   "as": "13",
+   "qtr": 2,
+   "clock": "1:42",
+   "state": "in",
+   "detail": "1:42 - 2nd Quarter"
+  },
+  {
+   "t": 1795981516.656,
+   "hs": "6",
+   "as": "13",
+   "qtr": 3,
+   "clock": "15:00",
+   "state": "in",
+   "detail": "15:00 - 3rd Quarter"
+  },
+  {
+   "t": 1795981633.02,
+   "hs": "6",
+   "as": "19",
+   "qtr": 3,
+   "clock": "14:44",
+   "state": "in",
+   "detail": "14:44 - 3rd Quarter"
+  },
+  {
+   "t": 1795981665.961,
+   "hs": "6",
+   "as": "20",
+   "qtr": 3,
+   "clock": "14:44",
+   "state": "in",
+   "detail": "14:44 - 3rd Quarter"
+  },
+  {
+   "t": 1795982892.971,
+   "hs": "12",
+   "as": "20",
+   "qtr": 3,
+   "clock": "3:32",
+   "state": "in",
+   "detail": "3:32 - 3rd Quarter"
+  },
+  {
+   "t": 1795982941.925,
+   "hs": "13",
+   "as": "20",
+   "qtr": 3,
+   "clock": "3:32",
+   "state": "in",
+   "detail": "3:32 - 3rd Quarter"
+  },
+  {
+   "t": 1795983481.121,
+   "hs": "13",
+   "as": "20",
+   "qtr": 4,
+   "clock": "15:00",
+   "state": "in",
+   "detail": "15:00 - 4th Quarter"
+  },
+  {
+   "t": 1795983733.229,
+   "hs": "13",
+   "as": "23",
+   "qtr": 4,
+   "clock": "13:35",
+   "state": "in",
+   "detail": "13:35 - 4th Quarter"
+  },
+  {
+   "t": 1795984307.988,
+   "hs": "16",
+   "as": "23",
+   "qtr": 4,
+   "clock": "9:13",
+   "state": "in",
+   "detail": "9:13 - 4th Quarter"
+  },
+  {
+   "t": 1795985261.301,
+   "hs": "22",
+   "as": "23",
+   "qtr": 4,
+   "clock": "3:00",
+   "state": "in",
+   "detail": "3:00 - 4th Quarter"
+  },
+  {
+   "t": 1795985292.113,
+   "hs": "23",
+   "as": "23",
+   "qtr": 4,
+   "clock": "3:00",
+   "state": "in",
+   "detail": "3:00 - 4th Quarter"
+  },
+  {
+   "t": 1795986381.633,
+   "hs": "23",
+   "as": "23",
+   "qtr": 5,
+   "clock": "10:00",
+   "state": "in",
+   "detail": "10:00 - OT"
+  },
+  {
+   "t": 1795987243.26,
+   "hs": "26",
+   "as": "23",
+   "qtr": 5,
+   "clock": "4:30",
+   "state": "in",
+   "detail": "End of OT"
+  },
+  {
+   "t": 1795987274.871,
+   "hs": "26",
+   "as": "23",
+   "qtr": 5,
+   "clock": "4:30",
+   "state": "post",
+   "detail": "Final/OT"
+  }
+ ],
+ "final": {
+  "t": 1795987274.871,
+  "hs": "26",
+  "as": "23",
+  "qtr": 5,
+  "clock": "4:30",
+  "state": "post",
+  "detail": "Final/OT"
+ },
+ "events": [
+  {
+   "t_feed_ct": "12:03:16",
+   "t": 1795975396.932,
+   "kind": "status",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.275,
+    "settled_mid": 0.275,
+    "move_c": 0.0,
+    "first_move_s": 5.4,
+    "lag_to_settled_s": 5.4,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.495,
+    "settled_mid": 0.495,
+    "move_c": 0.0,
+    "first_move_s": 152.7,
+    "lag_to_settled_s": 5.8,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.515,
+    "settled_mid": 0.515,
+    "move_c": 0.0,
+    "first_move_s": 37.0,
+    "lag_to_settled_s": 6.0,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "12:09:10",
+   "t": 1795975750.378,
+   "kind": "scoring",
+   "scoring_type": "Field Goal",
+   "team": "HOU",
+   "text": "Ka'imi Fairbairn 41 Yd Field Goal ",
+   "ml": {
+    "pre_mid": 0.725,
+    "settled_mid": 0.725,
+    "move_c": 0.0,
+    "first_move_s": null,
+    "lag_to_settled_s": 5.2,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-HOU",
+   "spread": {
+    "pre_mid": 0.515,
+    "settled_mid": 0.505,
+    "move_c": -1.0,
+    "first_move_s": 5.6,
+    "lag_to_settled_s": 5.6,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.535,
+    "settled_mid": 0.535,
+    "move_c": 0.0,
+    "first_move_s": 19.4,
+    "lag_to_settled_s": 5.9,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "12:19:17",
+   "t": 1795976357.729,
+   "kind": "turnover_candidate",
+   "scoring_type": null,
+   "team": null,
+   "text": " (Shotgun) C.Stroud sacked at HST 28 for 0 yards (E.Burke). FUMBLES (E.Burke), recovered by HST-B.Smith at HST 19.",
+   "ml": {
+    "pre_mid": 0.275,
+    "settled_mid": 0.285,
+    "move_c": 1.0,
+    "first_move_s": 31.6,
+    "lag_to_settled_s": 4.9,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.495,
+    "settled_mid": 0.485,
+    "move_c": -1.0,
+    "first_move_s": 5.2,
+    "lag_to_settled_s": 5.2,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.505,
+    "settled_mid": 0.495,
+    "move_c": -1.0,
+    "first_move_s": 5.4,
+    "lag_to_settled_s": 5.4,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "12:24:20",
+   "t": 1795976660.242,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.255,
+    "settled_mid": 0.375,
+    "move_c": 12.0,
+    "first_move_s": 37.3,
+    "lag_to_settled_s": 37.3,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": true,
+     "edge_c": 11.5,
+     "ask": 0.26,
+     "depth_usd": 39612.38
+    },
+    "stale_3p5": {
+     "stale": true,
+     "edge_c": 11.5,
+     "ask": 0.26,
+     "depth_usd": 0.0
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.495,
+    "settled_mid": 0.395,
+    "move_c": -10.0,
+    "first_move_s": 22.0,
+    "lag_to_settled_s": 37.6,
+    "suspended_at_print": false,
+    "stale_2p5": null,
+    "stale_3p5": null
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.455,
+    "settled_mid": 0.605,
+    "move_c": 15.0,
+    "first_move_s": 6.0,
+    "lag_to_settled_s": 37.9,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": true,
+     "edge_c": 15.5,
+     "ask": 0.45,
+     "depth_usd": null
+    },
+    "stale_3p5": {
+     "stale": true,
+     "edge_c": 15.5,
+     "ask": 0.45,
+     "depth_usd": null
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "12:24:36",
+   "t": 1795976676.974,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.255,
+    "settled_mid": 0.385,
+    "move_c": 13.0,
+    "first_move_s": 20.6,
+    "lag_to_settled_s": 20.6,
+    "suspended_at_print": false,
+    "stale_2p5": null,
+    "stale_3p5": null
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.495,
+    "settled_mid": 0.395,
+    "move_c": -10.0,
+    "first_move_s": 5.2,
+    "lag_to_settled_s": 20.9,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": true,
+     "edge_c": 11.5,
+     "bid": 0.51,
+     "depth_usd": null
+    },
+    "stale_3p5": {
+     "stale": true,
+     "edge_c": 11.5,
+     "bid": 0.51,
+     "depth_usd": null
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.445,
+    "settled_mid": 0.635,
+    "move_c": 19.0,
+    "first_move_s": 21.1,
+    "lag_to_settled_s": 118.7,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": true,
+     "edge_c": 18.5,
+     "ask": 0.45,
+     "depth_usd": null
+    },
+    "stale_3p5": {
+     "stale": true,
+     "edge_c": 18.5,
+     "ask": 0.45,
+     "depth_usd": null
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "12:25:08",
+   "t": 1795976708.052,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.645,
+    "settled_mid": 0.615,
+    "move_c": -3.0,
+    "first_move_s": 4.6,
+    "lag_to_settled_s": 4.6,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-HOU",
+   "spread": {
+    "pre_mid": 0.405,
+    "settled_mid": 0.385,
+    "move_c": -2.0,
+    "first_move_s": 4.9,
+    "lag_to_settled_s": 4.9,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.605,
+    "settled_mid": 0.665,
+    "move_c": 6.0,
+    "first_move_s": 35.8,
+    "lag_to_settled_s": 35.8,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": true,
+     "edge_c": 5.5,
+     "ask": 0.61,
+     "depth_usd": null
+    },
+    "stale_3p5": {
+     "stale": true,
+     "edge_c": 5.5,
+     "ask": 0.61,
+     "depth_usd": null
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "12:25:57",
+   "t": 1795976757.045,
+   "kind": "scoring",
+   "scoring_type": "Touchdown",
+   "team": "BAL",
+   "text": "Justice Hill 3 Yd Rush ",
+   "ml": {
+    "pre_mid": 0.385,
+    "settled_mid": 0.385,
+    "move_c": 0.0,
+    "first_move_s": null,
+    "lag_to_settled_s": 0.7,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.395,
+    "settled_mid": 0.375,
+    "move_c": -2.0,
+    "first_move_s": 1.1,
+    "lag_to_settled_s": 1.1,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.665,
+    "settled_mid": 0.65,
+    "move_c": -1.5,
+    "first_move_s": 38.6,
+    "lag_to_settled_s": 1.4,
+    "suspended_at_print": false,
+    "stale_2p5": null,
+    "stale_3p5": null
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "12:25:57",
+   "t": 1795976757.045,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.385,
+    "settled_mid": 0.385,
+    "move_c": 0.0,
+    "first_move_s": null,
+    "lag_to_settled_s": 0.7,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.395,
+    "settled_mid": 0.375,
+    "move_c": -2.0,
+    "first_move_s": 1.1,
+    "lag_to_settled_s": 1.1,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.665,
+    "settled_mid": 0.65,
+    "move_c": -1.5,
+    "first_move_s": 38.6,
+    "lag_to_settled_s": 1.4,
+    "suspended_at_print": false,
+    "stale_2p5": null,
+    "stale_3p5": null
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "12:26:45",
+   "t": 1795976805.988,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.385,
+    "settled_mid": 0.385,
+    "move_c": 0.0,
+    "first_move_s": null,
+    "lag_to_settled_s": 4.9,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.375,
+    "settled_mid": 0.375,
+    "move_c": 0.0,
+    "first_move_s": 116.8,
+    "lag_to_settled_s": 5.3,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.645,
+    "settled_mid": 0.665,
+    "move_c": 2.0,
+    "first_move_s": 19.6,
+    "lag_to_settled_s": 5.6,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "12:27:00",
+   "t": 1795976820.666,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.385,
+    "settled_mid": 0.385,
+    "move_c": 0.0,
+    "first_move_s": null,
+    "lag_to_settled_s": 22.3,
+    "suspended_at_print": false,
+    "stale_2p5": null,
+    "stale_3p5": null
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.375,
+    "settled_mid": 0.375,
+    "move_c": 0.0,
+    "first_move_s": 102.1,
+    "lag_to_settled_s": 22.8,
+    "suspended_at_print": false,
+    "stale_2p5": null,
+    "stale_3p5": null
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.645,
+    "settled_mid": 0.665,
+    "move_c": 2.0,
+    "first_move_s": 4.9,
+    "lag_to_settled_s": 4.9,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "12:27:35",
+   "t": 1795976855.392,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.385,
+    "settled_mid": 0.385,
+    "move_c": 0.0,
+    "first_move_s": 181.7,
+    "lag_to_settled_s": 4.5,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.375,
+    "settled_mid": 0.37,
+    "move_c": -0.5,
+    "first_move_s": 67.4,
+    "lag_to_settled_s": 20.9,
+    "suspended_at_print": false,
+    "stale_2p5": null,
+    "stale_3p5": null
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.665,
+    "settled_mid": 0.665,
+    "move_c": 0.0,
+    "first_move_s": 164.0,
+    "lag_to_settled_s": 4.9,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "12:33:19",
+   "t": 1795977199.973,
+   "kind": "scoring",
+   "scoring_type": "Field Goal",
+   "team": "HOU",
+   "text": "Ka'imi Fairbairn 41 Yd Field Goal",
+   "ml": {
+    "pre_mid": 0.595,
+    "settled_mid": 0.585,
+    "move_c": -1.0,
+    "first_move_s": 8.3,
+    "lag_to_settled_s": 0.7,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-HOU",
+   "spread": {
+    "pre_mid": 0.365,
+    "settled_mid": 0.35,
+    "move_c": -1.5,
+    "first_move_s": 8.7,
+    "lag_to_settled_s": 0.9,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.655,
+    "settled_mid": 0.645,
+    "move_c": -1.0,
+    "first_move_s": 8.9,
+    "lag_to_settled_s": 1.2,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "12:33:19",
+   "t": 1795977199.973,
+   "kind": "scoring",
+   "scoring_type": "Touchdown",
+   "team": "BAL",
+   "text": "Justice Hill 3 Yd Rush (Riley Patterson Kick)",
+   "ml": {
+    "pre_mid": 0.395,
+    "settled_mid": 0.415,
+    "move_c": 2.0,
+    "first_move_s": 8.3,
+    "lag_to_settled_s": 0.7,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.365,
+    "settled_mid": 0.35,
+    "move_c": -1.5,
+    "first_move_s": 8.7,
+    "lag_to_settled_s": 0.9,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.655,
+    "settled_mid": 0.645,
+    "move_c": -1.0,
+    "first_move_s": 8.9,
+    "lag_to_settled_s": 1.2,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "12:33:19",
+   "t": 1795977199.973,
+   "kind": "turnover_candidate",
+   "scoring_type": null,
+   "team": null,
+   "text": "(Shotgun) C.Stroud sacked at HST 22 for -6 yards (E.Burke). FUMBLES (E.Burke) [E.Burke], touched at HST 23, recovered by HST-B.Smith at HST 19.",
+   "ml": {
+    "pre_mid": 0.395,
+    "settled_mid": 0.415,
+    "move_c": 2.0,
+    "first_move_s": 8.3,
+    "lag_to_settled_s": 0.7,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.365,
+    "settled_mid": 0.35,
+    "move_c": -1.5,
+    "first_move_s": 8.7,
+    "lag_to_settled_s": 0.9,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.655,
+    "settled_mid": 0.645,
+    "move_c": -1.0,
+    "first_move_s": 8.9,
+    "lag_to_settled_s": 1.2,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "12:33:35",
+   "t": 1795977215.533,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.575,
+    "settled_mid": 0.585,
+    "move_c": 1.0,
+    "first_move_s": 21.3,
+    "lag_to_settled_s": 21.3,
+    "suspended_at_print": false,
+    "stale_2p5": null,
+    "stale_3p5": null
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-HOU",
+   "spread": {
+    "pre_mid": 0.355,
+    "settled_mid": 0.35,
+    "move_c": -0.5,
+    "first_move_s": 21.7,
+    "lag_to_settled_s": 5.1,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.645,
+    "settled_mid": 0.645,
+    "move_c": 0.0,
+    "first_move_s": 85.4,
+    "lag_to_settled_s": 21.9,
+    "suspended_at_print": false,
+    "stale_2p5": null,
+    "stale_3p5": null
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "12:34:07",
+   "t": 1795977247.581,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.415,
+    "settled_mid": 0.485,
+    "move_c": 7.0,
+    "first_move_s": 52.8,
+    "lag_to_settled_s": 52.8,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": true,
+     "edge_c": 6.5,
+     "ask": 0.42,
+     "depth_usd": 126063.43
+    },
+    "stale_3p5": {
+     "stale": true,
+     "edge_c": 6.5,
+     "ask": 0.42,
+     "depth_usd": 126063.43
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.345,
+    "settled_mid": 0.3275,
+    "move_c": -1.75,
+    "first_move_s": 5.7,
+    "lag_to_settled_s": 5.7,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.645,
+    "settled_mid": 0.645,
+    "move_c": 0.0,
+    "first_move_s": 53.4,
+    "lag_to_settled_s": 6.0,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "12:34:43",
+   "t": 1795977283.082,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.415,
+    "settled_mid": 0.485,
+    "move_c": 7.0,
+    "first_move_s": 17.3,
+    "lag_to_settled_s": 17.3,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": true,
+     "edge_c": 6.5,
+     "ask": 0.42,
+     "depth_usd": 0.0
+    },
+    "stale_3p5": {
+     "stale": true,
+     "edge_c": 6.5,
+     "ask": 0.42,
+     "depth_usd": 0.0
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.35,
+    "settled_mid": 0.285,
+    "move_c": -6.5,
+    "first_move_s": 31.4,
+    "lag_to_settled_s": 31.4,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": true,
+     "edge_c": 5.5,
+     "bid": 0.34,
+     "depth_usd": null
+    },
+    "stale_3p5": {
+     "stale": true,
+     "edge_c": 5.5,
+     "bid": 0.34,
+     "depth_usd": null
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.645,
+    "settled_mid": 0.635,
+    "move_c": -1.0,
+    "first_move_s": 17.9,
+    "lag_to_settled_s": 5.1,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "12:35:28",
+   "t": 1795977328.241,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.485,
+    "settled_mid": 0.505,
+    "move_c": 2.0,
+    "first_move_s": 52.9,
+    "lag_to_settled_s": 4.7,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.305,
+    "settled_mid": 0.265,
+    "move_c": -4.0,
+    "first_move_s": 5.0,
+    "lag_to_settled_s": 5.0,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.635,
+    "settled_mid": 0.665,
+    "move_c": 3.0,
+    "first_move_s": 37.0,
+    "lag_to_settled_s": 37.0,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "12:35:43",
+   "t": 1795977343.57,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.485,
+    "settled_mid": 0.505,
+    "move_c": 2.0,
+    "first_move_s": 37.6,
+    "lag_to_settled_s": 4.8,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.285,
+    "settled_mid": 0.26,
+    "move_c": -2.5,
+    "first_move_s": 37.9,
+    "lag_to_settled_s": 37.9,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.635,
+    "settled_mid": 0.655,
+    "move_c": 2.0,
+    "first_move_s": 21.7,
+    "lag_to_settled_s": 5.3,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "12:36:15",
+   "t": 1795977375.499,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.485,
+    "settled_mid": 0.495,
+    "move_c": 1.0,
+    "first_move_s": 5.6,
+    "lag_to_settled_s": 5.6,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.285,
+    "settled_mid": 0.265,
+    "move_c": -2.0,
+    "first_move_s": 6.0,
+    "lag_to_settled_s": 6.0,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.64,
+    "settled_mid": 0.635,
+    "move_c": -0.5,
+    "first_move_s": 6.3,
+    "lag_to_settled_s": 39.3,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "12:38:44",
+   "t": 1795977524.233,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.445,
+    "settled_mid": 0.465,
+    "move_c": 2.0,
+    "first_move_s": 4.6,
+    "lag_to_settled_s": 4.6,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.295,
+    "settled_mid": 0.295,
+    "move_c": 0.0,
+    "first_move_s": 103.0,
+    "lag_to_settled_s": 4.9,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.605,
+    "settled_mid": 0.565,
+    "move_c": -4.0,
+    "first_move_s": 19.5,
+    "lag_to_settled_s": 19.5,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "12:39:13",
+   "t": 1795977553.817,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.465,
+    "settled_mid": 0.465,
+    "move_c": 0.0,
+    "first_move_s": 137.8,
+    "lag_to_settled_s": 5.2,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.295,
+    "settled_mid": 0.285,
+    "move_c": -1.0,
+    "first_move_s": 73.4,
+    "lag_to_settled_s": 5.6,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.575,
+    "settled_mid": 0.575,
+    "move_c": 0.0,
+    "first_move_s": 22.4,
+    "lag_to_settled_s": 5.9,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "12:48:54",
+   "t": 1795978134.499,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.535,
+    "settled_mid": 0.595,
+    "move_c": 6.0,
+    "first_move_s": 6.0,
+    "lag_to_settled_s": 23.6,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": true,
+     "edge_c": 6.5,
+     "ask": 0.53,
+     "depth_usd": 262.44
+    },
+    "stale_3p5": {
+     "stale": true,
+     "edge_c": 6.5,
+     "ask": 0.53,
+     "depth_usd": 262.44
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.215,
+    "settled_mid": 0.205,
+    "move_c": -1.0,
+    "first_move_s": 24.0,
+    "lag_to_settled_s": 24.0,
+    "suspended_at_print": false,
+    "stale_2p5": null,
+    "stale_3p5": null
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.575,
+    "settled_mid": 0.605,
+    "move_c": 3.0,
+    "first_move_s": 6.6,
+    "lag_to_settled_s": 56.0,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "12:49:44",
+   "t": 1795978184.411,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.595,
+    "settled_mid": 0.575,
+    "move_c": -2.0,
+    "first_move_s": 39.6,
+    "lag_to_settled_s": 5.6,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.205,
+    "settled_mid": 0.195,
+    "move_c": -1.0,
+    "first_move_s": 39.9,
+    "lag_to_settled_s": 21.8,
+    "suspended_at_print": false,
+    "stale_2p5": null,
+    "stale_3p5": null
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.575,
+    "settled_mid": 0.605,
+    "move_c": 3.0,
+    "first_move_s": 6.1,
+    "lag_to_settled_s": 6.1,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "12:51:34",
+   "t": 1795978294.843,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.575,
+    "settled_mid": 0.575,
+    "move_c": 0.0,
+    "first_move_s": 121.1,
+    "lag_to_settled_s": 5.2,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.195,
+    "settled_mid": 0.195,
+    "move_c": 0.0,
+    "first_move_s": 121.4,
+    "lag_to_settled_s": 5.5,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.595,
+    "settled_mid": 0.595,
+    "move_c": 0.0,
+    "first_move_s": 121.6,
+    "lag_to_settled_s": 5.8,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "12:54:20",
+   "t": 1795978460.248,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.625,
+    "settled_mid": 0.625,
+    "move_c": 0.0,
+    "first_move_s": 5.6,
+    "lag_to_settled_s": 5.6,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.155,
+    "settled_mid": 0.155,
+    "move_c": 0.0,
+    "first_move_s": 131.2,
+    "lag_to_settled_s": 5.9,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.635,
+    "settled_mid": 0.625,
+    "move_c": -1.0,
+    "first_move_s": 51.4,
+    "lag_to_settled_s": 6.2,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "12:54:37",
+   "t": 1795978477.63,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.615,
+    "settled_mid": 0.625,
+    "move_c": 1.0,
+    "first_move_s": 33.5,
+    "lag_to_settled_s": 5.3,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.155,
+    "settled_mid": 0.155,
+    "move_c": 0.0,
+    "first_move_s": 113.9,
+    "lag_to_settled_s": 5.6,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.635,
+    "settled_mid": 0.625,
+    "move_c": -1.0,
+    "first_move_s": 34.0,
+    "lag_to_settled_s": 5.9,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "12:56:09",
+   "t": 1795978569.088,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.625,
+    "settled_mid": 0.5775,
+    "move_c": -4.75,
+    "first_move_s": 22.1,
+    "lag_to_settled_s": 22.1,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": true,
+     "edge_c": 4.25,
+     "bid": 0.62,
+     "depth_usd": 29079.78
+    },
+    "stale_3p5": {
+     "stale": true,
+     "edge_c": 4.25,
+     "bid": 0.62,
+     "depth_usd": 0.0
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.155,
+    "settled_mid": 0.18,
+    "move_c": 2.5,
+    "first_move_s": 22.4,
+    "lag_to_settled_s": 22.4,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": true,
+     "edge_c": 2.0,
+     "ask": 0.16,
+     "depth_usd": null
+    },
+    "stale_3p5": {
+     "stale": true,
+     "edge_c": 2.0,
+     "ask": 0.16,
+     "depth_usd": null
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.625,
+    "settled_mid": 0.5525,
+    "move_c": -7.25,
+    "first_move_s": 22.6,
+    "lag_to_settled_s": 22.6,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": true,
+     "edge_c": 6.75,
+     "bid": 0.62,
+     "depth_usd": null
+    },
+    "stale_3p5": {
+     "stale": true,
+     "edge_c": 6.75,
+     "bid": 0.62,
+     "depth_usd": null
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "12:58:35",
+   "t": 1795978715.289,
+   "kind": "scoring",
+   "scoring_type": "Field Goal",
+   "team": "BAL",
+   "text": "Riley Patterson 22 Yd Field Goal ",
+   "ml": {
+    "pre_mid": 0.535,
+    "settled_mid": 0.535,
+    "move_c": 0.0,
+    "first_move_s": 159.8,
+    "lag_to_settled_s": 5.3,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.205,
+    "settled_mid": 0.215,
+    "move_c": 1.0,
+    "first_move_s": 26.1,
+    "lag_to_settled_s": 5.7,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.515,
+    "settled_mid": 0.515,
+    "move_c": 0.0,
+    "first_move_s": 160.5,
+    "lag_to_settled_s": 6.0,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "13:09:27",
+   "t": 1795979367.624,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.505,
+    "settled_mid": 0.505,
+    "move_c": 0.0,
+    "first_move_s": null,
+    "lag_to_settled_s": 3.4,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.205,
+    "settled_mid": 0.215,
+    "move_c": 1.0,
+    "first_move_s": 3.5,
+    "lag_to_settled_s": 3.5,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.43,
+    "settled_mid": 0.435,
+    "move_c": 0.5,
+    "first_move_s": 3.6,
+    "lag_to_settled_s": 3.6,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "13:09:44",
+   "t": 1795979384.387,
+   "kind": "scoring",
+   "scoring_type": "Field Goal",
+   "team": "HOU",
+   "text": "Ka'imi Fairbairn 41 Yd Field Goal ",
+   "ml": {
+    "pre_mid": 0.495,
+    "settled_mid": 0.495,
+    "move_c": 0.0,
+    "first_move_s": null,
+    "lag_to_settled_s": 19.8,
+    "suspended_at_print": false,
+    "stale_2p5": null,
+    "stale_3p5": null
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-HOU",
+   "spread": {
+    "pre_mid": 0.215,
+    "settled_mid": 0.215,
+    "move_c": 0.0,
+    "first_move_s": 86.2,
+    "lag_to_settled_s": 7.5,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.435,
+    "settled_mid": 0.435,
+    "move_c": 0.0,
+    "first_move_s": 153.1,
+    "lag_to_settled_s": 7.6,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "13:22:08",
+   "t": 1795980128.94,
+   "kind": "scoring",
+   "scoring_type": "Field Goal",
+   "team": "BAL",
+   "text": "Riley Patterson 27 Yd Field Goal ",
+   "ml": {
+    "pre_mid": 0.565,
+    "settled_mid": 0.565,
+    "move_c": 0.0,
+    "first_move_s": null,
+    "lag_to_settled_s": 13.6,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.155,
+    "settled_mid": 0.165,
+    "move_c": 1.0,
+    "first_move_s": 3.4,
+    "lag_to_settled_s": 3.4,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": null
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.475,
+    "settled_mid": 0.465,
+    "move_c": -1.0,
+    "first_move_s": 3.5,
+    "lag_to_settled_s": 3.5,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "13:39:28",
+   "t": 1795981168.933,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.605,
+    "settled_mid": 0.605,
+    "move_c": 0.0,
+    "first_move_s": null,
+    "lag_to_settled_s": 7.3,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.125,
+    "settled_mid": 0.125,
+    "move_c": 0.0,
+    "first_move_s": null,
+    "lag_to_settled_s": 7.4,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.345,
+    "settled_mid": 0.345,
+    "move_c": 0.0,
+    "first_move_s": null,
+    "lag_to_settled_s": 7.5,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "13:45:34",
+   "t": 1795981534.003,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.605,
+    "settled_mid": 0.69,
+    "move_c": 8.5,
+    "first_move_s": 52.4,
+    "lag_to_settled_s": null,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": true,
+     "edge_c": 8.0,
+     "ask": 0.61,
+     "depth_usd": 46418.06
+    },
+    "stale_3p5": {
+     "stale": true,
+     "edge_c": 8.0,
+     "ask": 0.61,
+     "depth_usd": 46418.06
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.125,
+    "settled_mid": 0.1,
+    "move_c": -2.5,
+    "first_move_s": 19.6,
+    "lag_to_settled_s": null,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": true,
+     "edge_c": 2.0,
+     "bid": 0.12,
+     "depth_usd": null
+    },
+    "stale_3p5": {
+     "stale": true,
+     "edge_c": 2.0,
+     "bid": 0.12,
+     "depth_usd": null
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.345,
+    "settled_mid": 0.3625,
+    "move_c": 1.75,
+    "first_move_s": 7.5,
+    "lag_to_settled_s": 7.5,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "13:47:14",
+   "t": 1795981634.922,
+   "kind": "scoring",
+   "scoring_type": "Touchdown",
+   "team": "BAL",
+   "text": "Zay Flowers 75 Yd pass from Jacoby Brissett ",
+   "ml": {
+    "pre_mid": 0.755,
+    "settled_mid": 0.755,
+    "move_c": 0.0,
+    "first_move_s": 150.9,
+    "lag_to_settled_s": 18.2,
+    "suspended_at_print": false,
+    "stale_2p5": null,
+    "stale_3p5": null
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.065,
+    "settled_mid": 0.065,
+    "move_c": 0.0,
+    "first_move_s": null,
+    "lag_to_settled_s": 18.3,
+    "suspended_at_print": false,
+    "stale_2p5": null,
+    "stale_3p5": null
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.595,
+    "settled_mid": 0.635,
+    "move_c": 4.0,
+    "first_move_s": 39.7,
+    "lag_to_settled_s": 39.7,
+    "suspended_at_print": false,
+    "stale_2p5": null,
+    "stale_3p5": null
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "13:48:36",
+   "t": 1795981716.619,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.245,
+    "settled_mid": 0.23,
+    "move_c": -1.5,
+    "first_move_s": 69.2,
+    "lag_to_settled_s": 3.3,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": null
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-HOU",
+   "spread": {
+    "pre_mid": 0.065,
+    "settled_mid": 0.065,
+    "move_c": 0.0,
+    "first_move_s": 125.8,
+    "lag_to_settled_s": 3.4,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": null
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.635,
+    "settled_mid": 0.625,
+    "move_c": -1.0,
+    "first_move_s": 24.1,
+    "lag_to_settled_s": 3.5,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "13:54:22",
+   "t": 1795982062.34,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.815,
+    "settled_mid": 0.815,
+    "move_c": 0.0,
+    "first_move_s": 151.9,
+    "lag_to_settled_s": 7.3,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.055,
+    "settled_mid": 0.055,
+    "move_c": 0.0,
+    "first_move_s": null,
+    "lag_to_settled_s": 7.4,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.515,
+    "settled_mid": 0.495,
+    "move_c": -2.0,
+    "first_move_s": 7.5,
+    "lag_to_settled_s": 7.5,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "14:08:28",
+   "t": 1795982908.689,
+   "kind": "scoring",
+   "scoring_type": "Touchdown",
+   "team": "HOU",
+   "text": "Dalton Schultz 4 Yd pass from C.J. Stroud ",
+   "ml": {
+    "pre_mid": 0.315,
+    "settled_mid": 0.315,
+    "move_c": 0.0,
+    "first_move_s": null,
+    "lag_to_settled_s": 3.4,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-HOU",
+   "spread": {
+    "pre_mid": 0.065,
+    "settled_mid": 0.07,
+    "move_c": 0.5,
+    "first_move_s": 71.3,
+    "lag_to_settled_s": 3.5,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": null
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.575,
+    "settled_mid": 0.575,
+    "move_c": 0.0,
+    "first_move_s": 3.6,
+    "lag_to_settled_s": 3.6,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "14:22:30",
+   "t": 1795983750.233,
+   "kind": "scoring",
+   "scoring_type": "Field Goal",
+   "team": "BAL",
+   "text": "Riley Patterson 31 Yd Field Goal ",
+   "ml": {
+    "pre_mid": 0.775,
+    "settled_mid": 0.775,
+    "move_c": 0.0,
+    "first_move_s": null,
+    "lag_to_settled_s": 3.6,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.035,
+    "settled_mid": 0.035,
+    "move_c": 0.0,
+    "first_move_s": 156.0,
+    "lag_to_settled_s": 3.8,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.595,
+    "settled_mid": 0.595,
+    "move_c": 0.0,
+    "first_move_s": 143.6,
+    "lag_to_settled_s": 3.9,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "14:26:38",
+   "t": 1795983998.263,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.725,
+    "settled_mid": 0.715,
+    "move_c": -1.0,
+    "first_move_s": 0.1,
+    "lag_to_settled_s": 0.1,
+    "suspended_at_print": false,
+    "stale_2p5": null,
+    "stale_3p5": null
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.045,
+    "settled_mid": 0.045,
+    "move_c": 0.0,
+    "first_move_s": null,
+    "lag_to_settled_s": 9.8,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.675,
+    "settled_mid": 0.665,
+    "move_c": -1.0,
+    "first_move_s": 21.6,
+    "lag_to_settled_s": 9.9,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "14:31:49",
+   "t": 1795984309.342,
+   "kind": "scoring",
+   "scoring_type": "Field Goal",
+   "team": "HOU",
+   "text": "Ka'imi Fairbairn 32 Yd Field Goal ",
+   "ml": {
+    "pre_mid": 0.205,
+    "settled_mid": 0.205,
+    "move_c": 0.0,
+    "first_move_s": 215.7,
+    "lag_to_settled_s": 3.3,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-HOU",
+   "spread": {
+    "pre_mid": 0.025,
+    "settled_mid": 0.025,
+    "move_c": 0.0,
+    "first_move_s": null,
+    "lag_to_settled_s": 3.4,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": null
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.585,
+    "settled_mid": 0.595,
+    "move_c": 1.0,
+    "first_move_s": 3.5,
+    "lag_to_settled_s": 3.5,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "14:35:03",
+   "t": 1795984503.933,
+   "kind": "scoring",
+   "scoring_type": "Field Goal",
+   "team": "HOU",
+   "text": "Ka'imi Fairbairn 41 Yd Field Goal",
+   "ml": {
+    "pre_mid": 0.205,
+    "settled_mid": 0.225,
+    "move_c": 2.0,
+    "first_move_s": 21.2,
+    "lag_to_settled_s": 21.2,
+    "suspended_at_print": false,
+    "stale_2p5": null,
+    "stale_3p5": null
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-HOU",
+   "spread": {
+    "pre_mid": 0.025,
+    "settled_mid": 0.03,
+    "move_c": 0.5,
+    "first_move_s": 9.9,
+    "lag_to_settled_s": 1.1,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.595,
+    "settled_mid": 0.565,
+    "move_c": -3.0,
+    "first_move_s": 1.3,
+    "lag_to_settled_s": 1.3,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "14:35:03",
+   "t": 1795984503.933,
+   "kind": "scoring",
+   "scoring_type": "Touchdown",
+   "team": "BAL",
+   "text": "Justice Hill 3 Yd Rush (Riley Patterson Kick)",
+   "ml": {
+    "pre_mid": 0.795,
+    "settled_mid": 0.775,
+    "move_c": -2.0,
+    "first_move_s": 21.2,
+    "lag_to_settled_s": 21.2,
+    "suspended_at_print": false,
+    "stale_2p5": null,
+    "stale_3p5": null
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.025,
+    "settled_mid": 0.03,
+    "move_c": 0.5,
+    "first_move_s": 9.9,
+    "lag_to_settled_s": 1.1,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.595,
+    "settled_mid": 0.565,
+    "move_c": -3.0,
+    "first_move_s": 1.3,
+    "lag_to_settled_s": 1.3,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "14:35:03",
+   "t": 1795984503.933,
+   "kind": "scoring",
+   "scoring_type": "Field Goal",
+   "team": "BAL",
+   "text": "Riley Patterson 22 Yd Field Goal",
+   "ml": {
+    "pre_mid": 0.795,
+    "settled_mid": 0.775,
+    "move_c": -2.0,
+    "first_move_s": 21.2,
+    "lag_to_settled_s": 21.2,
+    "suspended_at_print": false,
+    "stale_2p5": null,
+    "stale_3p5": null
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.025,
+    "settled_mid": 0.03,
+    "move_c": 0.5,
+    "first_move_s": 9.9,
+    "lag_to_settled_s": 1.1,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.595,
+    "settled_mid": 0.565,
+    "move_c": -3.0,
+    "first_move_s": 1.3,
+    "lag_to_settled_s": 1.3,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "14:35:03",
+   "t": 1795984503.933,
+   "kind": "scoring",
+   "scoring_type": "Field Goal",
+   "team": "HOU",
+   "text": "Ka'imi Fairbairn 41 Yd Field Goal",
+   "ml": {
+    "pre_mid": 0.205,
+    "settled_mid": 0.225,
+    "move_c": 2.0,
+    "first_move_s": 21.2,
+    "lag_to_settled_s": 21.2,
+    "suspended_at_print": false,
+    "stale_2p5": null,
+    "stale_3p5": null
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-HOU",
+   "spread": {
+    "pre_mid": 0.025,
+    "settled_mid": 0.03,
+    "move_c": 0.5,
+    "first_move_s": 9.9,
+    "lag_to_settled_s": 1.1,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.595,
+    "settled_mid": 0.565,
+    "move_c": -3.0,
+    "first_move_s": 1.3,
+    "lag_to_settled_s": 1.3,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "14:35:03",
+   "t": 1795984503.933,
+   "kind": "scoring",
+   "scoring_type": "Field Goal",
+   "team": "BAL",
+   "text": "Riley Patterson 27 Yd Field Goal",
+   "ml": {
+    "pre_mid": 0.795,
+    "settled_mid": 0.775,
+    "move_c": -2.0,
+    "first_move_s": 21.2,
+    "lag_to_settled_s": 21.2,
+    "suspended_at_print": false,
+    "stale_2p5": null,
+    "stale_3p5": null
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.025,
+    "settled_mid": 0.03,
+    "move_c": 0.5,
+    "first_move_s": 9.9,
+    "lag_to_settled_s": 1.1,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.595,
+    "settled_mid": 0.565,
+    "move_c": -3.0,
+    "first_move_s": 1.3,
+    "lag_to_settled_s": 1.3,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "14:35:03",
+   "t": 1795984503.933,
+   "kind": "scoring",
+   "scoring_type": "Touchdown",
+   "team": "BAL",
+   "text": "Zay Flowers 75 Yd pass from Jacoby Brissett (Riley Patterson Kick)",
+   "ml": {
+    "pre_mid": 0.795,
+    "settled_mid": 0.775,
+    "move_c": -2.0,
+    "first_move_s": 21.2,
+    "lag_to_settled_s": 21.2,
+    "suspended_at_print": false,
+    "stale_2p5": null,
+    "stale_3p5": null
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.025,
+    "settled_mid": 0.03,
+    "move_c": 0.5,
+    "first_move_s": 9.9,
+    "lag_to_settled_s": 1.1,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.595,
+    "settled_mid": 0.565,
+    "move_c": -3.0,
+    "first_move_s": 1.3,
+    "lag_to_settled_s": 1.3,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "14:35:03",
+   "t": 1795984503.933,
+   "kind": "scoring",
+   "scoring_type": "Touchdown",
+   "team": "HOU",
+   "text": "Dalton Schultz 4 Yd pass from C.J. Stroud (Ka'imi Fairbairn Kick)",
+   "ml": {
+    "pre_mid": 0.205,
+    "settled_mid": 0.225,
+    "move_c": 2.0,
+    "first_move_s": 21.2,
+    "lag_to_settled_s": 21.2,
+    "suspended_at_print": false,
+    "stale_2p5": null,
+    "stale_3p5": null
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-HOU",
+   "spread": {
+    "pre_mid": 0.025,
+    "settled_mid": 0.03,
+    "move_c": 0.5,
+    "first_move_s": 9.9,
+    "lag_to_settled_s": 1.1,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.595,
+    "settled_mid": 0.565,
+    "move_c": -3.0,
+    "first_move_s": 1.3,
+    "lag_to_settled_s": 1.3,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "14:35:03",
+   "t": 1795984503.933,
+   "kind": "scoring",
+   "scoring_type": "Field Goal",
+   "team": "BAL",
+   "text": "Riley Patterson 31 Yd Field Goal",
+   "ml": {
+    "pre_mid": 0.795,
+    "settled_mid": 0.775,
+    "move_c": -2.0,
+    "first_move_s": 21.2,
+    "lag_to_settled_s": 21.2,
+    "suspended_at_print": false,
+    "stale_2p5": null,
+    "stale_3p5": null
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.025,
+    "settled_mid": 0.03,
+    "move_c": 0.5,
+    "first_move_s": 9.9,
+    "lag_to_settled_s": 1.1,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.595,
+    "settled_mid": 0.565,
+    "move_c": -3.0,
+    "first_move_s": 1.3,
+    "lag_to_settled_s": 1.3,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "14:35:03",
+   "t": 1795984503.933,
+   "kind": "scoring",
+   "scoring_type": "Field Goal",
+   "team": "HOU",
+   "text": "Ka'imi Fairbairn 32 Yd Field Goal ",
+   "ml": {
+    "pre_mid": 0.205,
+    "settled_mid": 0.225,
+    "move_c": 2.0,
+    "first_move_s": 21.2,
+    "lag_to_settled_s": 21.2,
+    "suspended_at_print": false,
+    "stale_2p5": null,
+    "stale_3p5": null
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-HOU",
+   "spread": {
+    "pre_mid": 0.025,
+    "settled_mid": 0.03,
+    "move_c": 0.5,
+    "first_move_s": 9.9,
+    "lag_to_settled_s": 1.1,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.595,
+    "settled_mid": 0.565,
+    "move_c": -3.0,
+    "first_move_s": 1.3,
+    "lag_to_settled_s": 1.3,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "14:35:03",
+   "t": 1795984503.933,
+   "kind": "turnover_candidate",
+   "scoring_type": null,
+   "team": null,
+   "text": "(Shotgun) C.Stroud sacked at HST 22 for -6 yards (E.Burke). FUMBLES (E.Burke) [E.Burke], touched at HST 23, recovered by HST-B.Smith at HST 19.",
+   "ml": {
+    "pre_mid": 0.795,
+    "settled_mid": 0.775,
+    "move_c": -2.0,
+    "first_move_s": 21.2,
+    "lag_to_settled_s": 21.2,
+    "suspended_at_print": false,
+    "stale_2p5": null,
+    "stale_3p5": null
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.025,
+    "settled_mid": 0.03,
+    "move_c": 0.5,
+    "first_move_s": 9.9,
+    "lag_to_settled_s": 1.1,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.595,
+    "settled_mid": 0.565,
+    "move_c": -3.0,
+    "first_move_s": 1.3,
+    "lag_to_settled_s": 1.3,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "14:35:40",
+   "t": 1795984540.051,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.785,
+    "settled_mid": 0.7525,
+    "move_c": -3.25,
+    "first_move_s": 8.3,
+    "lag_to_settled_s": 83.5,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.035,
+    "settled_mid": 0.03,
+    "move_c": -0.5,
+    "first_move_s": 24.8,
+    "lag_to_settled_s": 24.8,
+    "suspended_at_print": false,
+    "stale_2p5": null,
+    "stale_3p5": null
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.585,
+    "settled_mid": 0.545,
+    "move_c": -4.0,
+    "first_move_s": 9.6,
+    "lag_to_settled_s": 9.6,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "14:36:12",
+   "t": 1795984572.018,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.775,
+    "settled_mid": 0.74,
+    "move_c": -3.5,
+    "first_move_s": 34.2,
+    "lag_to_settled_s": 51.5,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": true,
+     "edge_c": 3.0,
+     "bid": 0.77,
+     "depth_usd": 41802.95
+    },
+    "stale_3p5": {
+     "stale": true,
+     "edge_c": 3.0,
+     "bid": 0.77,
+     "depth_usd": 41802.95
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.03,
+    "settled_mid": 0.035,
+    "move_c": 0.5,
+    "first_move_s": 51.8,
+    "lag_to_settled_s": 34.4,
+    "suspended_at_print": false,
+    "stale_2p5": null,
+    "stale_3p5": null
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.565,
+    "settled_mid": 0.635,
+    "move_c": 7.0,
+    "first_move_s": 8.4,
+    "lag_to_settled_s": 52.1,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": true,
+     "edge_c": 7.5,
+     "ask": 0.56,
+     "depth_usd": null
+    },
+    "stale_3p5": {
+     "stale": true,
+     "edge_c": 7.5,
+     "ask": 0.56,
+     "depth_usd": null
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "14:36:31",
+   "t": 1795984591.919,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.775,
+    "settled_mid": 0.755,
+    "move_c": -2.0,
+    "first_move_s": 14.3,
+    "lag_to_settled_s": 31.6,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": true,
+     "edge_c": 3.5,
+     "bid": 0.79,
+     "depth_usd": 0.0
+    },
+    "stale_3p5": {
+     "stale": true,
+     "edge_c": 3.5,
+     "bid": 0.79,
+     "depth_usd": 0.0
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.03,
+    "settled_mid": 0.0375,
+    "move_c": 0.75,
+    "first_move_s": 31.9,
+    "lag_to_settled_s": 14.5,
+    "suspended_at_print": false,
+    "stale_2p5": null,
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.555,
+    "settled_mid": 0.5875,
+    "move_c": 3.25,
+    "first_move_s": 14.7,
+    "lag_to_settled_s": 63.4,
+    "suspended_at_print": false,
+    "stale_2p5": null,
+    "stale_3p5": {
+     "stale": true,
+     "edge_c": 3.75,
+     "ask": 0.55,
+     "depth_usd": null
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "14:36:59",
+   "t": 1795984619.362,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.295,
+    "settled_mid": 0.2575,
+    "move_c": -3.75,
+    "first_move_s": 4.2,
+    "lag_to_settled_s": 4.2,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-HOU",
+   "spread": {
+    "pre_mid": 0.03,
+    "settled_mid": 0.03,
+    "move_c": 0.0,
+    "first_move_s": 4.4,
+    "lag_to_settled_s": 4.4,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.545,
+    "settled_mid": 0.59,
+    "move_c": 4.5,
+    "first_move_s": 4.8,
+    "lag_to_settled_s": 35.9,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "14:38:24",
+   "t": 1795984704.332,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.735,
+    "settled_mid": 0.73,
+    "move_c": -0.5,
+    "first_move_s": 13.8,
+    "lag_to_settled_s": 13.8,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.03,
+    "settled_mid": 0.0525,
+    "move_c": 2.25,
+    "first_move_s": 14.1,
+    "lag_to_settled_s": 53.0,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.59,
+    "settled_mid": 0.5775,
+    "move_c": -1.25,
+    "first_move_s": 14.4,
+    "lag_to_settled_s": 14.4,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "14:38:51",
+   "t": 1795984731.78,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.725,
+    "settled_mid": 0.735,
+    "move_c": 1.0,
+    "first_move_s": 42.8,
+    "lag_to_settled_s": 4.8,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.035,
+    "settled_mid": 0.055,
+    "move_c": 2.0,
+    "first_move_s": 25.5,
+    "lag_to_settled_s": 25.5,
+    "suspended_at_print": false,
+    "stale_2p5": null,
+    "stale_3p5": null
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.585,
+    "settled_mid": 0.5725,
+    "move_c": -1.25,
+    "first_move_s": 43.8,
+    "lag_to_settled_s": 6.1,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "14:39:26",
+   "t": 1795984766.479,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.725,
+    "settled_mid": 0.78,
+    "move_c": 5.5,
+    "first_move_s": 8.1,
+    "lag_to_settled_s": null,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": true,
+     "edge_c": 4.0,
+     "ask": 0.74,
+     "depth_usd": 38282.24
+    },
+    "stale_3p5": {
+     "stale": true,
+     "edge_c": 4.0,
+     "ask": 0.74,
+     "depth_usd": 38282.24
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.05,
+    "settled_mid": 0.045,
+    "move_c": -0.5,
+    "first_move_s": 69.8,
+    "lag_to_settled_s": 8.6,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.58,
+    "settled_mid": 0.555,
+    "move_c": -2.5,
+    "first_move_s": 9.1,
+    "lag_to_settled_s": 9.1,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "14:39:40",
+   "t": 1795984780.466,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.735,
+    "settled_mid": 0.825,
+    "move_c": 9.0,
+    "first_move_s": 55.2,
+    "lag_to_settled_s": 55.2,
+    "suspended_at_print": false,
+    "stale_2p5": null,
+    "stale_3p5": null
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.055,
+    "settled_mid": 0.035,
+    "move_c": -2.0,
+    "first_move_s": 55.8,
+    "lag_to_settled_s": 55.8,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": true,
+     "edge_c": 1.5,
+     "bid": 0.05,
+     "depth_usd": null
+    },
+    "stale_3p5": {
+     "stale": true,
+     "edge_c": 1.5,
+     "bid": 0.05,
+     "depth_usd": null
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.575,
+    "settled_mid": 0.53,
+    "move_c": -4.5,
+    "first_move_s": 41.0,
+    "lag_to_settled_s": 56.5,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "14:39:56",
+   "t": 1795984796.604,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.735,
+    "settled_mid": 0.825,
+    "move_c": 9.0,
+    "first_move_s": 39.1,
+    "lag_to_settled_s": 39.1,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": true,
+     "edge_c": 8.5,
+     "ask": 0.74,
+     "depth_usd": 16180.99
+    },
+    "stale_3p5": {
+     "stale": true,
+     "edge_c": 8.5,
+     "ask": 0.74,
+     "depth_usd": 16180.99
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.055,
+    "settled_mid": 0.035,
+    "move_c": -2.0,
+    "first_move_s": 39.7,
+    "lag_to_settled_s": 39.7,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": true,
+     "edge_c": 1.5,
+     "bid": 0.05,
+     "depth_usd": null
+    },
+    "stale_3p5": {
+     "stale": true,
+     "edge_c": 1.5,
+     "bid": 0.05,
+     "depth_usd": null
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.575,
+    "settled_mid": 0.465,
+    "move_c": -11.0,
+    "first_move_s": 24.9,
+    "lag_to_settled_s": 64.2,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": true,
+     "edge_c": 8.5,
+     "bid": 0.55,
+     "depth_usd": null
+    },
+    "stale_3p5": {
+     "stale": true,
+     "edge_c": 8.5,
+     "bid": 0.55,
+     "depth_usd": null
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "14:40:47",
+   "t": 1795984847.244,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.825,
+    "settled_mid": 0.815,
+    "move_c": -1.0,
+    "first_move_s": 69.8,
+    "lag_to_settled_s": 12.9,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.035,
+    "settled_mid": 0.035,
+    "move_c": 0.0,
+    "first_move_s": 136.9,
+    "lag_to_settled_s": 13.2,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.53,
+    "settled_mid": 0.45,
+    "move_c": -8.0,
+    "first_move_s": 13.5,
+    "lag_to_settled_s": 13.5,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "14:41:16",
+   "t": 1795984876.31,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.825,
+    "settled_mid": 0.805,
+    "move_c": -2.0,
+    "first_move_s": 40.7,
+    "lag_to_settled_s": 5.1,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.035,
+    "settled_mid": 0.035,
+    "move_c": 0.0,
+    "first_move_s": 107.8,
+    "lag_to_settled_s": 5.7,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.465,
+    "settled_mid": 0.455,
+    "move_c": -1.0,
+    "first_move_s": 26.7,
+    "lag_to_settled_s": 6.3,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "14:41:33",
+   "t": 1795984893.314,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.825,
+    "settled_mid": 0.775,
+    "move_c": -5.0,
+    "first_move_s": 23.7,
+    "lag_to_settled_s": null,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": true,
+     "edge_c": 4.5,
+     "bid": 0.82,
+     "depth_usd": 0.0
+    },
+    "stale_3p5": {
+     "stale": true,
+     "edge_c": 4.5,
+     "bid": 0.82,
+     "depth_usd": 0.0
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.035,
+    "settled_mid": 0.035,
+    "move_c": 0.0,
+    "first_move_s": 90.8,
+    "lag_to_settled_s": 9.4,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.465,
+    "settled_mid": 0.45,
+    "move_c": -1.5,
+    "first_move_s": 9.7,
+    "lag_to_settled_s": 9.7,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "14:42:54",
+   "t": 1795984974.28,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.745,
+    "settled_mid": 0.695,
+    "move_c": -5.0,
+    "first_move_s": 26.9,
+    "lag_to_settled_s": 26.9,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": true,
+     "edge_c": 4.5,
+     "bid": 0.74,
+     "depth_usd": 20674.98
+    },
+    "stale_3p5": {
+     "stale": true,
+     "edge_c": 4.5,
+     "bid": 0.74,
+     "depth_usd": 20674.98
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.035,
+    "settled_mid": 0.045,
+    "move_c": 1.0,
+    "first_move_s": 9.9,
+    "lag_to_settled_s": 9.9,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.45,
+    "settled_mid": 0.5525,
+    "move_c": 10.25,
+    "first_move_s": 10.2,
+    "lag_to_settled_s": 43.2,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": true,
+     "edge_c": 5.25,
+     "ask": 0.5,
+     "depth_usd": null
+    },
+    "stale_3p5": {
+     "stale": true,
+     "edge_c": 5.25,
+     "ask": 0.5,
+     "depth_usd": null
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "14:44:15",
+   "t": 1795985055.703,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.685,
+    "settled_mid": 0.72,
+    "move_c": 3.5,
+    "first_move_s": 8.5,
+    "lag_to_settled_s": 105.8,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.045,
+    "settled_mid": 0.045,
+    "move_c": 0.0,
+    "first_move_s": 121.8,
+    "lag_to_settled_s": 8.9,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.54,
+    "settled_mid": 0.565,
+    "move_c": 2.5,
+    "first_move_s": 9.2,
+    "lag_to_settled_s": 9.2,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "14:47:27",
+   "t": 1795985247.689,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.525,
+    "settled_mid": 0.525,
+    "move_c": 0.0,
+    "first_move_s": 172.6,
+    "lag_to_settled_s": 7.4,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.065,
+    "settled_mid": 0.075,
+    "move_c": 1.0,
+    "first_move_s": 47.6,
+    "lag_to_settled_s": 26.5,
+    "suspended_at_print": false,
+    "stale_2p5": null,
+    "stale_3p5": null
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.925,
+    "settled_mid": 0.98,
+    "move_c": 5.5,
+    "first_move_s": 8.7,
+    "lag_to_settled_s": 26.7,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": true,
+     "edge_c": 2.0,
+     "ask": 0.96,
+     "depth_usd": null
+    },
+    "stale_3p5": {
+     "stale": true,
+     "edge_c": 2.0,
+     "ask": 0.96,
+     "depth_usd": null
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "14:47:44",
+   "t": 1795985264.401,
+   "kind": "scoring",
+   "scoring_type": "Touchdown",
+   "team": "HOU",
+   "text": "Marvin Harrison Jr. 32 Yd pass from C.J. Stroud",
+   "ml": {
+    "pre_mid": 0.475,
+    "settled_mid": 0.475,
+    "move_c": 0.0,
+    "first_move_s": 155.9,
+    "lag_to_settled_s": 9.4,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-HOU",
+   "spread": {
+    "pre_mid": 0.065,
+    "settled_mid": 0.075,
+    "move_c": 1.0,
+    "first_move_s": 30.9,
+    "lag_to_settled_s": 9.7,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.945,
+    "settled_mid": 0.975,
+    "move_c": 3.0,
+    "first_move_s": 10.0,
+    "lag_to_settled_s": 10.0,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "14:48:02",
+   "t": 1795985282.267,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.525,
+    "settled_mid": 0.525,
+    "move_c": 0.0,
+    "first_move_s": 138.0,
+    "lag_to_settled_s": 12.8,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.065,
+    "settled_mid": 0.075,
+    "move_c": 1.0,
+    "first_move_s": 13.0,
+    "lag_to_settled_s": 13.0,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.975,
+    "settled_mid": 0.98,
+    "move_c": 0.5,
+    "first_move_s": 23.1,
+    "lag_to_settled_s": 13.3,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "14:48:37",
+   "t": 1795985317.114,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.525,
+    "settled_mid": 0.525,
+    "move_c": 0.0,
+    "first_move_s": 103.2,
+    "lag_to_settled_s": 14.8,
+    "suspended_at_print": false,
+    "stale_2p5": null,
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.075,
+    "settled_mid": 0.0725,
+    "move_c": -0.25,
+    "first_move_s": 70.0,
+    "lag_to_settled_s": 15.5,
+    "suspended_at_print": false,
+    "stale_2p5": null,
+    "stale_3p5": null
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.985,
+    "settled_mid": 0.9825,
+    "move_c": -0.25,
+    "first_move_s": 16.1,
+    "lag_to_settled_s": 16.1,
+    "suspended_at_print": false,
+    "stale_2p5": null,
+    "stale_3p5": null
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "14:49:24",
+   "t": 1795985364.269,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.525,
+    "settled_mid": 0.555,
+    "move_c": 3.0,
+    "first_move_s": 56.0,
+    "lag_to_settled_s": 56.0,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.075,
+    "settled_mid": 0.0725,
+    "move_c": -0.25,
+    "first_move_s": 22.8,
+    "lag_to_settled_s": 6.9,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.985,
+    "settled_mid": 0.985,
+    "move_c": 0.0,
+    "first_move_s": 23.1,
+    "lag_to_settled_s": 7.2,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "14:51:17",
+   "t": 1795985477.301,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.595,
+    "settled_mid": 0.595,
+    "move_c": 0.0,
+    "first_move_s": 86.5,
+    "lag_to_settled_s": 6.0,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.065,
+    "settled_mid": 0.065,
+    "move_c": 0.0,
+    "first_move_s": 38.5,
+    "lag_to_settled_s": 6.3,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.98,
+    "settled_mid": 0.9775,
+    "move_c": -0.25,
+    "first_move_s": 70.4,
+    "lag_to_settled_s": 7.0,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "14:56:08",
+   "t": 1795985768.548,
+   "kind": "injury_blob_change",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.125,
+    "settled_mid": 0.145,
+    "move_c": 2.0,
+    "first_move_s": 8.4,
+    "lag_to_settled_s": 8.4,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-HOU",
+   "spread": {
+    "pre_mid": 0.035,
+    "settled_mid": 0.025,
+    "move_c": -1.0,
+    "first_move_s": 9.1,
+    "lag_to_settled_s": 9.1,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.985,
+    "settled_mid": 0.985,
+    "move_c": 0.0,
+    "first_move_s": 191.8,
+    "lag_to_settled_s": 10.0,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "15:07:56",
+   "t": 1795986476.388,
+   "kind": "turnover_candidate",
+   "scoring_type": null,
+   "team": null,
+   "text": "K.Fairbairn kicks 64 yards from HST 35 to BLT 1. D.Walker to BLT 29 for 28 yards (M.Stewart). FUMBLES (M.Stewart), recovered by BLT-T.Buchanan at BLT 29. T.Buchanan to BLT 30 for 1 yard.",
+   "ml": {
+    "pre_mid": 0.445,
+    "settled_mid": 0.445,
+    "move_c": 0.0,
+    "first_move_s": 8.8,
+    "lag_to_settled_s": 41.0,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": {
+    "pre_mid": 0.005,
+    "settled_mid": 0.005,
+    "move_c": 0.0,
+    "first_move_s": null,
+    "lag_to_settled_s": 9.0,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.94,
+    "settled_mid": 0.925,
+    "move_c": -1.5,
+    "first_move_s": 9.3,
+    "lag_to_settled_s": 9.3,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "15:20:44",
+   "t": 1795987244.355,
+   "kind": "scoring",
+   "scoring_type": "Field Goal",
+   "team": "HOU",
+   "text": "Ka'imi Fairbairn 57 Yd Field Goal ",
+   "ml": {
+    "pre_mid": 0.995,
+    "settled_mid": 0.995,
+    "move_c": 0.0,
+    "first_move_s": 105.6,
+    "lag_to_settled_s": 10.0,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-HOU",
+   "spread": {
+    "pre_mid": 0.005,
+    "settled_mid": 0.005,
+    "move_c": 0.0,
+    "first_move_s": null,
+    "lag_to_settled_s": 25.7,
+    "suspended_at_print": false,
+    "stale_2p5": null,
+    "stale_3p5": null
+   },
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.995,
+    "settled_mid": 0.995,
+    "move_c": 0.0,
+    "first_move_s": null,
+    "lag_to_settled_s": 10.5,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  },
+  {
+   "t_feed_ct": "15:21:14",
+   "t": 1795987274.871,
+   "kind": "status",
+   "scoring_type": null,
+   "team": null,
+   "text": null,
+   "ml": {
+    "pre_mid": 0.005,
+    "settled_mid": 0.005,
+    "move_c": 0.0,
+    "first_move_s": 75.1,
+    "lag_to_settled_s": 10.0,
+    "suspended_at_print": false,
+    "stale_2p5": {
+     "stale": false,
+     "reason": "already repriced"
+    },
+    "stale_3p5": {
+     "stale": false,
+     "reason": "already repriced"
+    }
+   },
+   "ml_ticker": "KXNFLGAME-26NOV29BALHOU-BAL",
+   "spread": null,
+   "spread_ticker": "KXNFLSPREAD-26NOV29BALHOU-HOU7",
+   "total": {
+    "pre_mid": 0.995,
+    "settled_mid": 0.995,
+    "move_c": 0.0,
+    "first_move_s": null,
+    "lag_to_settled_s": 25.7,
+    "suspended_at_print": false,
+    "stale_2p5": null,
+    "stale_3p5": null
+   },
+   "total_ticker": "KXNFLTOTAL-26NOV29BALHOU-48"
+  }
+ ]
+}

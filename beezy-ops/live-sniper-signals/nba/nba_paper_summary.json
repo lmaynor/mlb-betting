@@ -1,0 +1,83 @@
+{
+ "generated_utc": "2026-11-30T05:39:57.828120+00:00",
+ "final": true,
+ "paper_only": true,
+ "model": "SIMPLE anchored fair: pregame Kalshi ML mid anchor + Stage-0-audit Stern WP delta since tip (NOT the Dec 2-4 engine)",
+ "games": {
+  "ORLDET": {
+   "gid": "401910055",
+   "state": "post",
+   "anchor_mid_home_c": 59.5,
+   "anchor_mid_away_c": 40.0,
+   "final": "101-108",
+   "signals": 3,
+   "entries": 0
+  },
+  "ATLNY": {
+   "gid": "401910056",
+   "state": "post",
+   "anchor_mid_home_c": 64.5,
+   "anchor_mid_away_c": 35.5,
+   "final": "108-132",
+   "signals": 0,
+   "entries": 0
+  },
+  "DENTOR": {
+   "gid": "401910057",
+   "state": "post",
+   "anchor_mid_home_c": 43.5,
+   "anchor_mid_away_c": 56.5,
+   "final": "118-105",
+   "signals": 13,
+   "entries": 3
+  },
+  "NOPOR": {
+   "gid": "401910058",
+   "state": "post",
+   "anchor_mid_home_c": 82.5,
+   "anchor_mid_away_c": 17.5,
+   "final": "112-109",
+   "signals": 7,
+   "entries": 2
+  },
+  "LACGS": {
+   "gid": "401910059",
+   "state": "post",
+   "anchor_mid_home_c": 57.5,
+   "anchor_mid_away_c": 43.5,
+   "final": "105-103",
+   "signals": 19,
+   "entries": 3
+  },
+  "MINSAC": {
+   "gid": "401910060",
+   "state": "post",
+   "anchor_mid_home_c": 23.5,
+   "anchor_mid_away_c": 76.5,
+   "final": "98-116",
+   "signals": 0,
+   "entries": 0
+  }
+ },
+ "counters": {
+  "signals": 42,
+  "taken": 8,
+  "skips": {
+   "DEPTH": 7,
+   "NOT_STALE": 14,
+   "POSITION_OPEN": 5,
+   "MAX_PER_GAME": 7,
+   "PRICE_BAND": 1
+  },
+  "fills": 8,
+  "no_fill_converged": 0,
+  "no_fill_depth": 0,
+  "trades_closed": 8,
+  "exits_time_stop": 8,
+  "exits_settlement": 0,
+  "net_pnl": -1.92,
+  "fees_paid": 4.43
+ },
+ "open_positions": [],
+ "pending_fills": 0
+}

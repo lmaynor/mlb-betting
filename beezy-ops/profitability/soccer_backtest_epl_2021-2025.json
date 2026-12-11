@@ -1,0 +1,53 @@
+{
+  "leagues": {
+    "epl": {
+      "matches_scored": 1269,
+      "brier_1x2_model": 0.5901,
+      "brier_1x2_pinnacle_close": 0.5745,
+      "logloss_1x2_model": 0.9915,
+      "logloss_1x2_pinnacle_close": 0.967,
+      "totals_matches": 1265,
+      "brier_totals25_model": 0.2441,
+      "brier_totals25_pinnacle_close": 0.238,
+      "logloss_totals25_model": 0.6817,
+      "logloss_totals25_pinnacle_close": 0.6686,
+      "blend_home_win": {
+        "c": -0.047,
+        "t": -0.29
+      },
+      "blend_over25": {
+        "c": 0.067,
+        "t": 0.36
+      },
+      "edge_bets": 938,
+      "roi_at_pinnacle_open": -0.099,
+      "roi_at_market_max": -0.0319,
+      "mean_price_clv_open_vs_close": -0.0408
+    }
+  },
+  "validated": false,
+  "pooled": {
+    "matches_scored": 1269,
+    "brier_1x2_model": 0.5901,
+    "brier_1x2_pinnacle_close": 0.5745,
+    "logloss_1x2_model": 0.9915,
+    "logloss_1x2_pinnacle_close": 0.967,
+    "totals_matches": 1265,
+    "brier_totals25_model": 0.2441,
+    "brier_totals25_pinnacle_close": 0.238,
+    "logloss_totals25_model": 0.6817,
+    "logloss_totals25_pinnacle_close": 0.6686,
+    "blend_home_win": {
+      "c": -0.047,
+      "t": -0.29
+    },
+    "blend_over25": {
+      "c": 0.067,
+      "t": 0.36
+    },
+    "edge_bets": 938,
+    "roi_at_pinnacle_open": -0.099,
+    "roi_at_market_max": -0.0319,
+    "mean_price_clv_open_vs_close": -0.0408
+  }
+}

@@ -1,0 +1,11 @@
+#!/bin/bash
+# bbq — BestBook query CLI wrapper (OPS-21).
+# Pulls the API key from Secret Manager into this process's environment
+# only (REST subcommands need it; tape subcommands ignore it). The key
+# is never written to disk or echoed.
+cd "$(dirname "$0")"
+if [ -z "$BESTBOOK_KEY" ]; then
+  BESTBOOK_KEY="$("$HOME/google-cloud-sdk/bin/gcloud" secrets versions access latest --secret=bestbook-api-key --project=concrete-crow-445205-m4 2>/dev/null)"
+  export BESTBOOK_KEY
+fi
+exec "$HOME/.build1-venv/bin/python" bestbook_query.py "$@"

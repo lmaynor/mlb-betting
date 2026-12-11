@@ -1,0 +1,34 @@
+{
+  "screen": {
+    "argmin": [
+      0.12,
+      0.12
+    ],
+    "wf_ll": 0.6740920408970091,
+    "production_wf_ll": 0.6743487889683311,
+    "delta": 0.0002567480713219217,
+    "on_grid_boundary": true,
+    "ls_fit": null,
+    "n_claimed_rows": 1050,
+    "ls_fit_claimed": [
+      0.0,
+      0.02
+    ]
+  },
+  "board": {
+    "argmin": [
+      0.16,
+      0.12
+    ],
+    "wf_ll": 0.6171555344789003,
+    "production_wf_ll": 0.6172562611543136,
+    "delta": 0.00010072667541338731,
+    "on_grid_boundary": true,
+    "ls_fit": null,
+    "n_claimed_rows": 6936,
+    "ls_fit_claimed": [
+      0.0,
+      0.02
+    ]
+  }
+}

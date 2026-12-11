@@ -1,0 +1,266 @@
+{
+  "label": "PARTIAL -- q_kalshi absent for all legs (never banked); p_max partial (see component_presence)",
+  "n_banked_fires": 533,
+  "n_reconstructed": 533,
+  "n_unpriced_reconstruction": 0,
+  "n_reconstructed_not_refiring": 2,
+  "tune_days": [
+    "2026-10-16",
+    "2026-10-18",
+    "2026-10-20",
+    "2026-10-21",
+    "2026-10-22",
+    "2026-10-23",
+    "2026-10-24",
+    "2026-10-25",
+    "2026-10-26"
+  ],
+  "holdout_days": [
+    "2026-10-27",
+    "2026-10-28",
+    "2026-10-29",
+    "2026-10-30",
+    "2026-10-31",
+    "2026-11-01"
+  ],
+  "component_presence": {
+    "legs": 1.0,
+    "p_max": 0.28825622775800713,
+    "disp": 1.0,
+    "q_kalshi": 0.0,
+    "age_pos": 1.0
+  },
+  "monotonic_calibration_check_all_evaluated": {
+    "n_evaluated_banked": 2068,
+    "n_reconstructed": 2068,
+    "n_unpriced_reconstruction": 0,
+    "deciles": [
+      {
+        "bucket": 1,
+        "n": 1,
+        "realized_no_win_rate": 0.0
+      },
+      {
+        "bucket": 2,
+        "n": 2,
+        "realized_no_win_rate": 0.0
+      },
+      {
+        "bucket": 3,
+        "n": 8,
+        "realized_no_win_rate": 0.25
+      },
+      {
+        "bucket": 4,
+        "n": 32,
+        "realized_no_win_rate": 0.40625
+      },
+      {
+        "bucket": 5,
+        "n": 141,
+        "realized_no_win_rate": 0.7446808510638298
+      },
+      {
+        "bucket": 6,
+        "n": 262,
+        "realized_no_win_rate": 0.7862595419847328
+      },
+      {
+        "bucket": 7,
+        "n": 441,
+        "realized_no_win_rate": 0.8707482993197279
+      },
+      {
+        "bucket": 8,
+        "n": 604,
+        "realized_no_win_rate": 0.9387417218543046
+      },
+      {
+        "bucket": 9,
+        "n": 577,
+        "realized_no_win_rate": 0.9722703639514731
+      }
+    ],
+    "adjacent_inversions": 0,
+    "monotonic_non_decreasing": true
+  },
+  "thetas": {
+    "-0.02": {
+      "tune": {
+        "n": 405,
+        "n_flagged": 28,
+        "flag_rate": 0.0691358024691358,
+        "flagged_mean_pnl": -0.006040785714285721,
+        "unflagged_mean_pnl": 0.275001899204244,
+        "gap_unflagged_minus_flagged": {
+          "gap": 0.28104268491852974,
+          "ci_lo": 0.022722971688451665,
+          "ci_hi": 0.5393623981486078,
+          "clusters": 9,
+          "se": 0.11202069090636517
+        },
+        "collateral_weighted_roi_gap_unflagged_minus_flagged": {
+          "gap": 0.4244486821446251,
+          "ci_lo": -0.5243354672857432,
+          "ci_hi": 1.3732328315749933,
+          "clusters": 9,
+          "se": 0.41144152186919697
+        },
+        "flagged_calibration_gap_pred_minus_realized_no_win": 0.3748205960643803,
+        "unflagged_calibration_gap_pred_minus_realized_no_win": -0.17045792821951833,
+        "calibration_prong_flagged_worse_by": 0.5452785242838987,
+        "flag_conditions_hist": {
+          "EDGE_COLLAPSE": 13,
+          "TAIL_RATIO_ANOMALY": 15
+        }
+      },
+      "holdout": {
+        "n": 128,
+        "n_flagged": 21,
+        "flag_rate": 0.1640625,
+        "flagged_mean_pnl": 0.19957357142857143,
+        "unflagged_mean_pnl": 0.18323266355140186,
+        "gap_unflagged_minus_flagged": {
+          "gap": -0.016340907877169575,
+          "ci_lo": -0.18471579318788486,
+          "ci_hi": 0.15203397743354571,
+          "clusters": 6,
+          "se": 0.06549003707145674
+        },
+        "collateral_weighted_roi_gap_unflagged_minus_flagged": {
+          "gap": -0.1470915296665397,
+          "ci_lo": -0.728870066856587,
+          "ci_hi": 0.43468700752350753,
+          "clusters": 6,
+          "se": 0.22628492306108408
+        },
+        "flagged_calibration_gap_pred_minus_realized_no_win": 0.11550656705433993,
+        "unflagged_calibration_gap_pred_minus_realized_no_win": -0.08040116638596251,
+        "calibration_prong_flagged_worse_by": 0.19590773344030243,
+        "flag_conditions_hist": {
+          "EDGE_COLLAPSE": 13,
+          "TAIL_RATIO_ANOMALY": 8
+        }
+      },
+      "theta_in_flag_band_on_tune": true
+    },
+    "0.0": {
+      "tune": {
+        "n": 405,
+        "n_flagged": 44,
+        "flag_rate": 0.10864197530864197,
+        "flagged_mean_pnl": 0.11521906818181817,
+        "unflagged_mean_pnl": 0.27267849030470914,
+        "gap_unflagged_minus_flagged": {
+          "gap": 0.157459422122891,
+          "ci_lo": -0.05781339175450967,
+          "ci_hi": 0.37273223600029165,
+          "clusters": 9,
+          "se": 0.0933533451333047
+        },
+        "collateral_weighted_roi_gap_unflagged_minus_flagged": {
+          "gap": 0.20164857139889303,
+          "ci_lo": -0.4651357814005055,
+          "ci_hi": 0.8684329241982915,
+          "clusters": 9,
+          "se": 0.2891519309624451
+        },
+        "flagged_calibration_gap_pred_minus_realized_no_win": 0.1398313170593325,
+        "unflagged_calibration_gap_pred_minus_realized_no_win": -0.1659840448741452,
+        "calibration_prong_flagged_worse_by": 0.3058153619334777,
+        "flag_conditions_hist": {
+          "EDGE_COLLAPSE": 29,
+          "TAIL_RATIO_ANOMALY": 15
+        }
+      },
+      "holdout": {
+        "n": 128,
+        "n_flagged": 29,
+        "flag_rate": 0.2265625,
+        "flagged_mean_pnl": 0.16561293103448274,
+        "unflagged_mean_pnl": 0.19186025252525252,
+        "gap_unflagged_minus_flagged": {
+          "gap": 0.026247321490769776,
+          "ci_lo": -0.15339578546445692,
+          "ci_hi": 0.20589042844599648,
+          "clusters": 6,
+          "se": 0.0698728537359886
+        },
+        "collateral_weighted_roi_gap_unflagged_minus_flagged": {
+          "gap": 0.009007585656120864,
+          "ci_lo": -0.29799311311258964,
+          "ci_hi": 0.31600828442483136,
+          "clusters": 6,
+          "se": 0.1194090621426334
+        },
+        "flagged_calibration_gap_pred_minus_realized_no_win": 0.07670588718997962,
+        "unflagged_calibration_gap_pred_minus_realized_no_win": -0.08486623862289167,
+        "calibration_prong_flagged_worse_by": 0.16157212581287128,
+        "flag_conditions_hist": {
+          "EDGE_COLLAPSE": 21,
+          "TAIL_RATIO_ANOMALY": 8
+        }
+      },
+      "theta_in_flag_band_on_tune": true
+    },
+    "0.01": {
+      "tune": {
+        "n": 405,
+        "n_flagged": 70,
+        "flag_rate": 0.1728395061728395,
+        "flagged_mean_pnl": 0.1936551,
+        "unflagged_mean_pnl": 0.2685096029850746,
+        "gap_unflagged_minus_flagged": {
+          "gap": 0.0748545029850746,
+          "ci_lo": -0.10582841460376838,
+          "ci_hi": 0.2555374205739176,
+          "clusters": 9,
+          "se": 0.07835339010791109
+        },
+        "collateral_weighted_roi_gap_unflagged_minus_flagged": {
+          "gap": 0.0771205945183302,
+          "ci_lo": -0.4167132470411356,
+          "ci_hi": 0.5709544360777961,
+          "clusters": 9,
+          "se": 0.21415170926256105
+        },
+        "flagged_calibration_gap_pred_minus_realized_no_win": -0.012437927502207513,
+        "unflagged_calibration_gap_pred_minus_realized_no_win": -0.1579015143994067,
+        "calibration_prong_flagged_worse_by": 0.14546358689719918,
+        "flag_conditions_hist": {
+          "EDGE_COLLAPSE": 55,
+          "TAIL_RATIO_ANOMALY": 15
+        }
+      },
+      "holdout": {
+        "n": 128,
+        "n_flagged": 41,
+        "flag_rate": 0.3203125,
+        "flagged_mean_pnl": 0.1762641707317073,
+        "unflagged_mean_pnl": 0.19046102298850578,
+        "gap_unflagged_minus_flagged": {
+          "gap": 0.014196852256798481,
+          "ci_lo": -0.22530650090076615,
+          "ci_hi": 0.2537002054143631,
+          "clusters": 6,
+          "se": 0.09315571884774976
+        },
+        "collateral_weighted_roi_gap_unflagged_minus_flagged": {
+          "gap": 0.01479050732263798,
+          "ci_lo": -0.3767515658809395,
+          "ci_hi": 0.40633258052621546,
+          "clusters": 6,
+          "se": 0.15229174375868434
+        },
+        "flagged_calibration_gap_pred_minus_realized_no_win": 0.01077454561484359,
+        "unflagged_calibration_gap_pred_minus_realized_no_win": -0.07608095707316609,
+        "calibration_prong_flagged_worse_by": 0.08685550268800968,
+        "flag_conditions_hist": {
+          "EDGE_COLLAPSE": 33,
+          "TAIL_RATIO_ANOMALY": 8
+        }
+      },
+      "theta_in_flag_band_on_tune": true
+    }
+  }
+}

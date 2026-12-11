@@ -1,0 +1,120 @@
+{
+ "coverage": {
+  "raw_rows": 48375,
+  "raw_dates": 285,
+  "raw_date_min": "2024-03-20",
+  "raw_date_max": "2026-06-26",
+  "raw_books": [
+   15,
+   30,
+   68,
+   75,
+   79,
+   123
+  ],
+  "raw_pitcher_games_quoted": 7295,
+  "raw_by_season": {
+   "2024": 2357,
+   "2025": 2457,
+   "2026": 2481
+  },
+  "export_log_rows": 127959,
+  "export_ambiguous_names": [
+   "diego castillo",
+   "javy guerra",
+   "jose rodriguez",
+   "logan allen",
+   "luis garcia",
+   "luis ortiz",
+   "yunior marte"
+  ]
+ },
+ "runs": {
+  "min_books_1": {
+   "min_books": 1,
+   "panel_counts": {
+    "rows_in": 48375,
+    "not_main_or_side": 0,
+    "not_real_book": 27058,
+    "book_not_two_sided": 117,
+    "rows_pre_gate": 7026,
+    "below_min_books": 0
+   },
+   "panel_rows": 7026,
+   "settle_counts": {
+    "unresolved": 112,
+    "ambiguous": 0,
+    "team_mismatch": 219,
+    "push": 0,
+    "settled": 6695,
+    "void_dnp": 0
+   },
+   "settled_rows": 6695,
+   "settled_by_season": {
+    "2024": 2147,
+    "2025": 2297,
+    "2026": 2251
+   },
+   "panel_by_season": {
+    "2024": 2294,
+    "2025": 2400,
+    "2026": 2332
+   }
+  },
+  "min_books_4": {
+   "min_books": 4,
+   "panel_counts": {
+    "rows_in": 48375,
+    "not_main_or_side": 0,
+    "not_real_book": 27058,
+    "book_not_two_sided": 117,
+    "rows_pre_gate": 7026,
+    "below_min_books": 6994
+   },
+   "panel_rows": 32,
+   "settle_counts": {
+    "unresolved": 0,
+    "ambiguous": 0,
+    "team_mismatch": 1,
+    "push": 0,
+    "settled": 31,
+    "void_dnp": 0
+   },
+   "settled_rows": 31,
+   "settled_by_season": {
+    "2025": 31
+   },
+   "panel_by_season": {
+    "2025": 32
+   },
+   "n_oos_pre_floor": 0,
+   "metrics": {
+    "n_oos": 0,
+    "n_dates": 0,
+    "c": null,
+    "t_c": null,
+    "d_ll_blend": null,
+    "d_ll_model": null,
+    "ece_blend": null,
+    "med_roi": null,
+    "n_gated": 0,
+    "model_best_roi": null,
+    "model_best_n": 0,
+    "control_best_roi": null,
+    "control_best_n": 0,
+    "ctrl_sub_roi": null
+   },
+   "verdict": "insufficient_data",
+   "verdict_reasons": [
+    "n_oos=0 (floor 1000), dates=0 (floor 40), gated=0 (floor 250)"
+   ],
+   "line_distribution": {
+    "1.5": 5,
+    "2.5": 25,
+    "3.5": 1
+   },
+   "over_rate": 0.4838709677419355,
+   "mean_actual_er": 2.903225806451613
+  }
+ }
+}

@@ -1,0 +1,41 @@
+{
+  "gate": "RUL-20261202 Part 2(b) historical OOF archive gate",
+  "requirements": {
+    "n_distinct_starts_min": 2000,
+    "lines_per_start": 1,
+    "abs_bias_pp_max": 1.25,
+    "slope_range": [
+      0.9,
+      1.15
+    ]
+  },
+  "split_protocol": {
+    "n": 2920,
+    "mix_bias_pp": 0.45,
+    "mix_slope": 0.278,
+    "base_bias_pp": -2.56,
+    "base_slope": 0.305,
+    "bias_prong": "PASS (mixture) / FAIL (incumbent)",
+    "slope_prong": "FAIL (both)"
+  },
+  "wf_protocol": {
+    "n": 4442,
+    "mix_bias_pp": 0.95,
+    "mix_slope": 0.446,
+    "base_bias_pp": -2.16,
+    "base_slope": 0.497,
+    "bias_prong": "PASS (mixture) / FAIL (incumbent)",
+    "slope_prong": "FAIL (both)"
+  },
+  "overall": "DOES NOT CLEAR - slope prong fails for mixture and incumbent alike",
+  "live_banked_analogues_on_ops20_bank": {
+    "realized_bias_mix_guard_pp": -0.63,
+    "cluster_se_pp": 3.09,
+    "abs_bias_le_2se": true,
+    "brier_ll_improvement_vs_baseline": true,
+    "mean_diff_vs_market_pp": -0.02,
+    "mean_diff_bar_pp": 1.5,
+    "slope_vs_market": "not evaluable from bank p_market (near-constant ~0.49 by construction)"
+  },
+  "liquidity_bar": "not gradable from this build's inputs; belongs to the Dec 6 live read"
+}

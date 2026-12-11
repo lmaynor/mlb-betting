@@ -1,0 +1,107 @@
+@import "tailwindcss";
+
+@theme {
+  --color-background-primary-default: #090a0f;
+  --color-background-secondary-default: #11131a;
+  --color-separator-border: #1e2230;
+  --color-border-button-hover: #3a4156;
+  --color-text-primary: #f3f4f6;
+  --color-text-secondary: #9ca3af;
+  --text-mini: 11px;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+/* Mobile tap behavior: no grey tap-highlight flash, and no double-tap zoom delay on controls. */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+button, a, input, select, textarea, summary, [role="button"] {
+  touch-action: manipulation;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  -ms-text-size-adjust: 100%;
+  overflow-x: hidden;
+  width: 100%;
+  background: #090a0f;
+  color: #f3f4f6;
+}
+
+body {
+  margin: 0;
+  width: 100%;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  background: #090a0f;
+  color: #f3f4f6;
+  font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-display), system-ui, -apple-system, sans-serif;
+}
+
+.mono {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+:root {
+  --carbon: #090a0f;
+  --graphite: #11131a;
+  --obsidian: #171a24;
+  --slate: #1b1f2b;
+  --basalt: #1e2230;
+  --iron: #2e3446;
+  --steel: #4b5469;
+  --fog: #7d8596;
+  --silver: #9ca3af;
+  --ash: #f3f4f6;
+  --chalk: #ffffff;
+  --signal: #57f287;
+  --loss: #ef4444;
+  --warn: #facc15;
+  --link: #38bdf8;
+  --win-wash: color-mix(in oklab, var(--signal) 14%, #090a0f);
+  --color-background-primary-default: #090a0f;
+  --color-background-secondary-default: #11131a;
+  --color-separator-border: #1e2230;
+  --color-text-primary: #f3f4f6;
+  --color-text-secondary: #9ca3af;
+}
+
+.btn-primary {
+  background: var(--signal);
+  color: #090a0f;
+  border: 1px solid var(--signal);
+  border-radius: 6px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+.btn-primary:not(:disabled):hover {
+  background: #46d973;
+  border-color: #46d973;
+}
+
+.btn-ghost {
+  background: #171a24;
+  color: #f3f4f6;
+  border: 1px solid #2e3446;
+  border-radius: 6px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+.btn-ghost:not(:disabled):hover {
+  background: #1b1f2b;
+  border-color: #4b5469;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

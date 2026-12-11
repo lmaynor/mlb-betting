@@ -1,0 +1,147 @@
+{
+ "n_parlay_events": 4,
+ "n_parlay_scoring_plays": 0,
+ "n_espn_scoring_events": 22,
+ "matched": [],
+ "sensitivity": [],
+ "parlay_injury_mentions": [],
+ "usage_rows": [
+  {
+   "t": 1795975450.7549486,
+   "ts": "2026-11-29T18:04:10.754949+00:00",
+   "kind": "live_points",
+   "credits": 1,
+   "status": 200,
+   "headers": {
+    "ratelimit-limit": "unlimited",
+    "ratelimit-policy": "\"pro\"; window=1; comment=\"No per-second cap on paid tiers.\"",
+    "ratelimit-remaining": "unlimited",
+    "ratelimit-reset": "1",
+    "x-ratelimit-limit": "unlimited",
+    "x-ratelimit-remaining": "unlimited",
+    "x-ratelimit-tier": "pro",
+    "x-ratelimit-window-seconds": "1"
+   }
+  },
+  {
+   "t": 1795975451.758119,
+   "ts": "2026-11-29T18:04:11.758119+00:00",
+   "kind": "live_sse_connect",
+   "credits": 5,
+   "status": 200,
+   "headers": {
+    "ratelimit-limit": "unlimited",
+    "ratelimit-policy": "\"pro\"; window=1; comment=\"No per-second cap on paid tiers.\"",
+    "ratelimit-remaining": "unlimited",
+    "ratelimit-reset": "1",
+    "x-ratelimit-limit": "unlimited",
+    "x-ratelimit-remaining": "unlimited",
+    "x-ratelimit-tier": "pro",
+    "x-ratelimit-window-seconds": "1"
+   }
+  },
+  {
+   "t": 1795977204.2909906,
+   "ts": "2026-11-29T18:33:24.290991+00:00",
+   "kind": "live_points",
+   "credits": 1,
+   "status": 200,
+   "headers": {
+    "ratelimit-limit": "unlimited",
+    "ratelimit-policy": "\"pro\"; window=1; comment=\"No per-second cap on paid tiers.\"",
+    "ratelimit-remaining": "unlimited",
+    "ratelimit-reset": "1",
+    "x-ratelimit-limit": "unlimited",
+    "x-ratelimit-remaining": "unlimited",
+    "x-ratelimit-tier": "pro",
+    "x-ratelimit-window-seconds": "1"
+   }
+  },
+  {
+   "t": 1795977205.0352705,
+   "ts": "2026-11-29T18:33:25.035270+00:00",
+   "kind": "live_sse_connect",
+   "credits": 5,
+   "status": 200,
+   "headers": {
+    "ratelimit-limit": "unlimited",
+    "ratelimit-policy": "\"pro\"; window=1; comment=\"No per-second cap on paid tiers.\"",
+    "ratelimit-remaining": "unlimited",
+    "ratelimit-reset": "1",
+    "x-ratelimit-limit": "unlimited",
+    "x-ratelimit-remaining": "unlimited",
+    "x-ratelimit-tier": "pro",
+    "x-ratelimit-window-seconds": "1"
+   }
+  },
+  {
+   "t": 1795984507.399447,
+   "ts": "2026-11-29T20:35:07.399447+00:00",
+   "kind": "live_points",
+   "credits": 1,
+   "status": 200,
+   "headers": {
+    "ratelimit-limit": "unlimited",
+    "ratelimit-policy": "\"pro\"; window=1; comment=\"No per-second cap on paid tiers.\"",
+    "ratelimit-remaining": "unlimited",
+    "ratelimit-reset": "1",
+    "x-ratelimit-limit": "unlimited",
+    "x-ratelimit-remaining": "unlimited",
+    "x-ratelimit-tier": "pro",
+    "x-ratelimit-window-seconds": "1"
+   }
+  },
+  {
+   "t": 1795984508.2957795,
+   "ts": "2026-11-29T20:35:08.295779+00:00",
+   "kind": "live_sse_connect",
+   "credits": 5,
+   "status": 200,
+   "headers": {
+    "ratelimit-limit": "unlimited",
+    "ratelimit-policy": "\"pro\"; window=1; comment=\"No per-second cap on paid tiers.\"",
+    "ratelimit-remaining": "unlimited",
+    "ratelimit-reset": "1",
+    "x-ratelimit-limit": "unlimited",
+    "x-ratelimit-remaining": "unlimited",
+    "x-ratelimit-tier": "pro",
+    "x-ratelimit-window-seconds": "1"
+   }
+  },
+  {
+   "t": 1795992344.5710444,
+   "ts": "2026-11-29T22:45:44.571044+00:00",
+   "kind": "live_points",
+   "credits": 1,
+   "status": 200,
+   "headers": {
+    "ratelimit-limit": "unlimited",
+    "ratelimit-policy": "\"pro\"; window=1; comment=\"No per-second cap on paid tiers.\"",
+    "ratelimit-remaining": "unlimited",
+    "ratelimit-reset": "1",
+    "x-ratelimit-limit": "unlimited",
+    "x-ratelimit-remaining": "unlimited",
+    "x-ratelimit-tier": "pro",
+    "x-ratelimit-window-seconds": "1"
+   }
+  },
+  {
+   "t": 1795992345.6939938,
+   "ts": "2026-11-29T22:45:45.693994+00:00",
+   "kind": "live_sse_connect",
+   "credits": 5,
+   "status": 200,
+   "headers": {
+    "ratelimit-limit": "unlimited",
+    "ratelimit-policy": "\"pro\"; window=1; comment=\"No per-second cap on paid tiers.\"",
+    "ratelimit-remaining": "unlimited",
+    "ratelimit-reset": "1",
+    "x-ratelimit-limit": "unlimited",
+    "x-ratelimit-remaining": "unlimited",
+    "x-ratelimit-tier": "pro",
+    "x-ratelimit-window-seconds": "1"
+   }
+  }
+ ],
+ "total_credits_logged": 24
+}

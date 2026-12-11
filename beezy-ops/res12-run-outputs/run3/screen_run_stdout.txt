@@ -1,0 +1,155 @@
+[
+ {
+  "league": "nhl",
+  "stat": "shots_on_goal",
+  "n_rows": 1261,
+  "n_dates": 86,
+  "min_books": 4.0,
+  "eligible": true,
+  "shortfalls": []
+ },
+ {
+  "league": "nba",
+  "stat": "threes",
+  "n_rows": 887,
+  "n_dates": 81,
+  "min_books": 4.0,
+  "eligible": false,
+  "shortfalls": [
+   "rows 887 < 1000 (short 113)"
+  ]
+ },
+ {
+  "league": "nba",
+  "stat": "rebounds",
+  "n_rows": 881,
+  "n_dates": 81,
+  "min_books": 4.0,
+  "eligible": false,
+  "shortfalls": [
+   "rows 881 < 1000 (short 119)"
+  ]
+ },
+ {
+  "league": "nba",
+  "stat": "points",
+  "n_rows": 733,
+  "n_dates": 83,
+  "min_books": 4.0,
+  "eligible": false,
+  "shortfalls": [
+   "rows 733 < 1000 (short 267)"
+  ]
+ },
+ {
+  "league": "nba",
+  "stat": "assists",
+  "n_rows": 611,
+  "n_dates": 80,
+  "min_books": 4.0,
+  "eligible": false,
+  "shortfalls": [
+   "rows 611 < 1000 (short 389)"
+  ]
+ },
+ {
+  "league": "nba",
+  "stat": "pra",
+  "n_rows": 208,
+  "n_dates": 46,
+  "min_books": 4.0,
+  "eligible": false,
+  "shortfalls": [
+   "rows 208 < 1000 (short 792)"
+  ]
+ },
+ {
+  "league": "nba",
+  "stat": "pr",
+  "n_rows": 206,
+  "n_dates": 46,
+  "min_books": 4.0,
+  "eligible": false,
+  "shortfalls": [
+   "rows 206 < 1000 (short 794)"
+  ]
+ },
+ {
+  "league": "nhl",
+  "stat": "points",
+  "n_rows": 201,
+  "n_dates": 12,
+  "min_books": 4.0,
+  "eligible": false,
+  "shortfalls": [
+   "rows 201 < 1000 (short 799)",
+   "dates 12 < 40 (short 28)"
+  ]
+ },
+ {
+  "league": "nba",
+  "stat": "pa",
+  "n_rows": 163,
+  "n_dates": 44,
+  "min_books": 4.0,
+  "eligible": false,
+  "shortfalls": [
+   "rows 163 < 1000 (short 837)"
+  ]
+ },
+ {
+  "league": "nhl",
+  "stat": "assists",
+  "n_rows": 148,
+  "n_dates": 10,
+  "min_books": 4.0,
+  "eligible": false,
+  "shortfalls": [
+   "rows 148 < 1000 (short 852)",
+   "dates 10 < 40 (short 30)"
+  ]
+ },
+ {
+  "league": "mlb",
+  "stat": "singles",
+  "n_rows": 50,
+  "n_dates": 4,
+  "min_books": 4.0,
+  "eligible": false,
+  "shortfalls": [
+   "rows 50 < 1000 (short 950)",
+   "dates 4 < 40 (short 36)"
+  ]
+ },
+ {
+  "league": "mlb",
+  "stat": "doubles",
+  "n_rows": 27,
+  "n_dates": 6,
+  "min_books": 4.0,
+  "eligible": false,
+  "shortfalls": [
+   "rows 27 < 1000 (short 973)",
+   "dates 6 < 40 (short 34)"
+  ]
+ },
+ {
+  "league": "nhl",
+  "stat": "saves",
+  "n_rows": 24,
+  "n_dates": 15,
+  "min_books": 4.0,
+  "eligible": false,
+  "shortfalls": [
+   "rows 24 < 1000 (short 976)",
+   "dates 15 < 40 (short 25)"
+  ]
+ }
+]
+Loading dataset from /home/hatch/workspace/beezy/res12-run-outputs/run3/res12_input.csv...
+
+=== DISCOVERY SCREEN CELL CLASSIFICATION RESULTS ===
+league          stat                 status  c_stat  effective_c_stat  t_stat  delta_ll    ece  delta_roi  p4_roi  n_rows  n_dates  n_devigged  n_devig_missing  n_mask_excluded  n_after_mask                               mask_routing_counts
+   nhl shots_on_goal CONSENSUS_OUTLIER_ONLY   0.567               0.0     0.4   0.00195 0.1186      0.837    0.09    1261       86        1261                0              112          1149 {'OVER_ELIGIBLE': 1149, 'ROUTE_TO_NO_TAKER': 112}
+===================================================
+

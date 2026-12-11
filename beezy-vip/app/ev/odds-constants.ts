@@ -1,5 +1,4 @@
 import { type SportSlug } from '@/lib/sports'
-import { type OddsScreenMode } from '@/lib/odds-screen'
 
 export type SportFilter = 'all' | SportSlug
 export type SortKey = 'ev' | 'time' | 'player'
@@ -36,7 +35,7 @@ export const LONGSHOT_MIN_REF = 2 // ... on the Alt & Longshots view, where a li
 export const CELL_EDGE = 0.015    // a book cell is tinted when its price beats the row's fair value by this much EV
 export const NEAR_ARB_PCT = -1.5
 export const MID_COST = [2, 5, 8]                       // the most a missed middle may cost, percent of the outlay
-export const MID_GAP = [{ label: 'ANY', v: 0 }, { label: '2+', v: 2 }, { label: '3+', v: 3 }, { label: '5+', v: 5 }]
+export const MID_GAP = [{ label: 'Any', v: 0 }, { label: '2+', v: 2 }, { label: '3+', v: 3 }, { label: '5+', v: 5 }]
 export const MIDDLE_MIN_REF = 2
 
 export const OUTLIER_GAP_OPTIONS = [
@@ -58,30 +57,18 @@ export const OUTLIER_MIN_BOOKS = [
 ]
 
 // The banker rewrites the boards every 30 minutes, so a faster poll only re-downloads identical data.
-export const POLL_MS = 3 * 60_000
+// 5 minutes (OPS-08): a 3-minute poll sampled each 30-minute snapshot ~10 times for ~9 identical 304s;
+// 5 minutes still samples it ~6 times, and each avoided poll is one less function invocation.
+export const POLL_MS = 5 * 60_000
 
-export const MODES: { key: OddsScreenMode; label: string }[] = [
+export const MODES: { key: BadgeKey; label: string }[] = [
   { key: 'ev', label: '+EV Scanner' },
   { key: 'outliers', label: 'Market Outliers' },
   { key: 'arb', label: 'Arbitrage' },
   { key: 'middles', label: 'Middles' },
-  { key: 'longshots', label: 'Alt & Tail Ladders' },
-  { key: 'sgp', label: 'SGP Proxies' },
+  { key: 'longshots', label: 'Alt Ladders' },
 ]
 
-export type BadgeKey = 'ev' | 'outliers' | 'arb' | 'middles' | 'longshots' | 'sgp'
-export const BADGE_KEYS: BadgeKey[] = ['ev', 'outliers', 'arb', 'middles', 'longshots', 'sgp']
+export type BadgeKey = 'ev' | 'outliers' | 'arb' | 'middles' | 'longshots'
+export const BADGE_KEYS: BadgeKey[] = ['ev', 'outliers', 'arb', 'middles', 'longshots']
 
-export const SGP_ARCHETYPE_OPTIONS = [
-  { v: 'all', label: 'All Combos' },
-  { v: 'stacks', label: 'Teammate Stacks (NHL Linemates / QB+WR / PG+Scorer)' },
-  { v: 'milestones', label: 'Milestones (10+ Reb and 10+ Ast)' },
-  { v: 'combos', label: 'Stat Combos (P+R / P+A / R+A / G+A)' },
-]
-
-export const SGP_MIN_EV_OPTIONS = [
-  { v: 0, label: 'All' },
-  { v: 2, label: '+2%+' },
-  { v: 5, label: '+5%+' },
-  { v: 10, label: '+10%+' },
-]

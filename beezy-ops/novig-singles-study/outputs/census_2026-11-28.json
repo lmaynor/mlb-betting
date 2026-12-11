@@ -1,0 +1,1345 @@
+{
+  "generated_utc": "2026-11-29T02:13:41.439434+00:00",
+  "note": "Novig public catalog (/v3/public/*), read-only, declared UA. Spreads in probability units (0.05 = 5c).",
+  "systems": {
+    "nba/props/rebounds": {
+      "system": "nba/props/rebounds",
+      "league": "NBA",
+      "mtype": "REBOUNDS",
+      "markets": 405,
+      "events": 8,
+      "two_sided_pct": 44.4,
+      "spread": {
+        "n": 180,
+        "median": 0.2325,
+        "p25": 0.1437,
+        "p75": 0.375,
+        "mean": 0.2918
+      },
+      "spread_ge5c_share_of_two_sided_pct": 95.0,
+      "spread_ge5c_share_of_all_pct": 42.2,
+      "bid_qty_over_touch": {
+        "n": 180,
+        "median": 13189.5,
+        "p25": 5757.75,
+        "p75": 24467.5,
+        "mean": 35549.8611
+      },
+      "bid_qty_under_touch": {
+        "n": 180,
+        "median": 17220.5,
+        "p25": 6100.5,
+        "p75": 88000.25,
+        "mean": 44487.3889
+      },
+      "volume_total": 29481801,
+      "open_interest_total": 25949728,
+      "markets_starting_next_24h": 163,
+      "strikes_per_player_median": 5.0,
+      "voids_values": [
+        "FMV"
+      ],
+      "fee_tuples": [
+        [
+          "0.06",
+          "0.25",
+          "WHEN_LIVE"
+        ]
+      ]
+    },
+    "nba/props/points": {
+      "system": "nba/props/points",
+      "league": "NBA",
+      "mtype": "POINTS",
+      "markets": 482,
+      "events": 7,
+      "two_sided_pct": 58.7,
+      "spread": {
+        "n": 283,
+        "median": 0.145,
+        "p25": 0.075,
+        "p75": 0.22,
+        "mean": 0.1831
+      },
+      "spread_ge5c_share_of_two_sided_pct": 84.8,
+      "spread_ge5c_share_of_all_pct": 49.8,
+      "bid_qty_over_touch": {
+        "n": 283,
+        "median": 24193.0,
+        "p25": 10000.0,
+        "p75": 100000.0,
+        "mean": 47123.1237
+      },
+      "bid_qty_under_touch": {
+        "n": 283,
+        "median": 13300.0,
+        "p25": 2700.0,
+        "p75": 80350.0,
+        "mean": 38325.629
+      },
+      "volume_total": 38718224,
+      "open_interest_total": 35281483,
+      "markets_starting_next_24h": 201,
+      "strikes_per_player_median": 6.0,
+      "voids_values": [
+        "FMV"
+      ],
+      "fee_tuples": [
+        [
+          "0.06",
+          "0.25",
+          "WHEN_LIVE"
+        ]
+      ]
+    },
+    "nba/props/assists": {
+      "system": "nba/props/assists",
+      "league": "NBA",
+      "mtype": "ASSISTS",
+      "markets": 287,
+      "events": 8,
+      "two_sided_pct": 52.6,
+      "spread": {
+        "n": 151,
+        "median": 0.16,
+        "p25": 0.1295,
+        "p75": 0.282,
+        "mean": 0.2137
+      },
+      "spread_ge5c_share_of_two_sided_pct": 90.7,
+      "spread_ge5c_share_of_all_pct": 47.7,
+      "bid_qty_over_touch": {
+        "n": 151,
+        "median": 16129.0,
+        "p25": 6924.5,
+        "p75": 50000.0,
+        "mean": 38499.4768
+      },
+      "bid_qty_under_touch": {
+        "n": 151,
+        "median": 16200.0,
+        "p25": 6117.0,
+        "p75": 45044.5,
+        "mean": 32678.9934
+      },
+      "volume_total": 25997832,
+      "open_interest_total": 22756909,
+      "markets_starting_next_24h": 115,
+      "strikes_per_player_median": 4.0,
+      "voids_values": [
+        "FMV"
+      ],
+      "fee_tuples": [
+        [
+          "0.06",
+          "0.25",
+          "WHEN_LIVE"
+        ]
+      ]
+    },
+    "nba/props/threes": {
+      "system": "nba/props/threes",
+      "league": "NBA",
+      "mtype": "THREE_POINTERS_MADE",
+      "markets": 373,
+      "events": 7,
+      "two_sided_pct": 29.8,
+      "spread": {
+        "n": 111,
+        "median": 0.185,
+        "p25": 0.0775,
+        "p75": 0.368,
+        "mean": 0.2686
+      },
+      "spread_ge5c_share_of_two_sided_pct": 88.3,
+      "spread_ge5c_share_of_all_pct": 26.3,
+      "bid_qty_over_touch": {
+        "n": 111,
+        "median": 10000.0,
+        "p25": 1519.0,
+        "p75": 29050.0,
+        "mean": 29956.3153
+      },
+      "bid_qty_under_touch": {
+        "n": 111,
+        "median": 14000.0,
+        "p25": 2000.0,
+        "p75": 107600.0,
+        "mean": 44364.6036
+      },
+      "volume_total": 14295393,
+      "open_interest_total": 12821023,
+      "markets_starting_next_24h": 166,
+      "strikes_per_player_median": 5.0,
+      "voids_values": [
+        "FMV"
+      ],
+      "fee_tuples": [
+        [
+          "0.06",
+          "0.25",
+          "WHEN_LIVE"
+        ]
+      ]
+    },
+    "nba/props/blocks": {
+      "system": "nba/props/blocks",
+      "league": "NBA",
+      "mtype": "BLOCKS",
+      "markets": 31,
+      "events": 6,
+      "two_sided_pct": 3.2,
+      "spread": {
+        "n": 1,
+        "median": 0.591,
+        "p25": 0.591,
+        "p75": 0.591,
+        "mean": 0.591
+      },
+      "spread_ge5c_share_of_two_sided_pct": 100.0,
+      "spread_ge5c_share_of_all_pct": 3.2,
+      "bid_qty_over_touch": {
+        "n": 1,
+        "median": 30700.0,
+        "p25": 30700.0,
+        "p75": 30700.0,
+        "mean": 30700.0
+      },
+      "bid_qty_under_touch": {
+        "n": 1,
+        "median": 30000.0,
+        "p25": 30000.0,
+        "p75": 30000.0,
+        "mean": 30000.0
+      },
+      "volume_total": 248914,
+      "open_interest_total": 218392,
+      "markets_starting_next_24h": 2,
+      "strikes_per_player_median": 2.0,
+      "voids_values": [
+        "FMV"
+      ],
+      "fee_tuples": [
+        [
+          "0.06",
+          "0.25",
+          "WHEN_LIVE"
+        ]
+      ]
+    },
+    "nba/props/steals": {
+      "system": "nba/props/steals",
+      "league": "NBA",
+      "mtype": "STEALS",
+      "markets": 51,
+      "events": 6,
+      "two_sided_pct": 2.0,
+      "spread": {
+        "n": 1,
+        "median": 0.135,
+        "p25": 0.135,
+        "p75": 0.135,
+        "mean": 0.135
+      },
+      "spread_ge5c_share_of_two_sided_pct": 100.0,
+      "spread_ge5c_share_of_all_pct": 2.0,
+      "bid_qty_over_touch": {
+        "n": 1,
+        "median": 317.0,
+        "p25": 317.0,
+        "p75": 317.0,
+        "mean": 317.0
+      },
+      "bid_qty_under_touch": {
+        "n": 1,
+        "median": 1500.0,
+        "p25": 1500.0,
+        "p75": 1500.0,
+        "mean": 1500.0
+      },
+      "volume_total": 1094274,
+      "open_interest_total": 1069741,
+      "markets_starting_next_24h": 1,
+      "strikes_per_player_median": 2.0,
+      "voids_values": [
+        "FMV"
+      ],
+      "fee_tuples": [
+        [
+          "0.06",
+          "0.25",
+          "WHEN_LIVE"
+        ]
+      ]
+    },
+    "nba/props/pra": {
+      "system": "nba/props/pra",
+      "league": "NBA",
+      "mtype": "POINTS_REBOUNDS_ASSISTS",
+      "markets": 361,
+      "events": 8,
+      "two_sided_pct": 23.8,
+      "spread": {
+        "n": 86,
+        "median": 0.432,
+        "p25": 0.235,
+        "p75": 0.6668,
+        "mean": 0.4685
+      },
+      "spread_ge5c_share_of_two_sided_pct": 100.0,
+      "spread_ge5c_share_of_all_pct": 23.8,
+      "bid_qty_over_touch": {
+        "n": 86,
+        "median": 10000.0,
+        "p25": 5000.0,
+        "p75": 24193.0,
+        "mean": 13439.3953
+      },
+      "bid_qty_under_touch": {
+        "n": 86,
+        "median": 10000.0,
+        "p25": 1250.0,
+        "p75": 25000.0,
+        "mean": 28055.6977
+      },
+      "volume_total": 9917789,
+      "open_interest_total": 9331044,
+      "markets_starting_next_24h": 107,
+      "strikes_per_player_median": 4.5,
+      "voids_values": [
+        "FMV"
+      ],
+      "fee_tuples": [
+        [
+          "0.06",
+          "0.25",
+          "WHEN_LIVE"
+        ]
+      ]
+    },
+    "nba/props/pa": {
+      "system": "nba/props/pa",
+      "league": "NBA",
+      "mtype": "POINTS_ASSISTS",
+      "markets": 221,
+      "events": 7,
+      "two_sided_pct": 10.9,
+      "spread": {
+        "n": 24,
+        "median": 0.2625,
+        "p25": 0.235,
+        "p75": 0.66,
+        "mean": 0.3854
+      },
+      "spread_ge5c_share_of_two_sided_pct": 100.0,
+      "spread_ge5c_share_of_all_pct": 10.9,
+      "bid_qty_over_touch": {
+        "n": 24,
+        "median": 24193.0,
+        "p25": 24193.0,
+        "p75": 24193.0,
+        "mean": 20057.9583
+      },
+      "bid_qty_under_touch": {
+        "n": 24,
+        "median": 32096.5,
+        "p25": 16666.0,
+        "p75": 40000.0,
+        "mean": 28275.75
+      },
+      "volume_total": 3150424,
+      "open_interest_total": 2971812,
+      "markets_starting_next_24h": 74,
+      "strikes_per_player_median": 4.0,
+      "voids_values": [
+        "FMV"
+      ],
+      "fee_tuples": [
+        [
+          "0.06",
+          "0.25",
+          "WHEN_LIVE"
+        ]
+      ]
+    },
+    "nba/props/pr": {
+      "system": "nba/props/pr",
+      "league": "NBA",
+      "mtype": "POINTS_REBOUNDS",
+      "markets": 332,
+      "events": 8,
+      "two_sided_pct": 13.3,
+      "spread": {
+        "n": 44,
+        "median": 0.38,
+        "p25": 0.215,
+        "p75": 0.4962,
+        "mean": 0.3655
+      },
+      "spread_ge5c_share_of_two_sided_pct": 100.0,
+      "spread_ge5c_share_of_all_pct": 13.3,
+      "bid_qty_over_touch": {
+        "n": 44,
+        "median": 24193.0,
+        "p25": 23538.5,
+        "p75": 35714.0,
+        "mean": 37253.7955
+      },
+      "bid_qty_under_touch": {
+        "n": 44,
+        "median": 19355.0,
+        "p25": 218.5,
+        "p75": 24193.0,
+        "mean": 19906.9773
+      },
+      "volume_total": 4550187,
+      "open_interest_total": 4406398,
+      "markets_starting_next_24h": 92,
+      "strikes_per_player_median": 5.0,
+      "voids_values": [
+        "FMV"
+      ],
+      "fee_tuples": [
+        [
+          "0.06",
+          "0.25",
+          "WHEN_LIVE"
+        ]
+      ]
+    },
+    "nba/props/ra": {
+      "system": "nba/props/ra",
+      "league": "NBA",
+      "mtype": "REBOUNDS_ASSISTS",
+      "markets": 105,
+      "events": 8,
+      "two_sided_pct": 9.5,
+      "spread": {
+        "n": 10,
+        "median": 0.27,
+        "p25": 0.2338,
+        "p75": 0.275,
+        "mean": 0.2755
+      },
+      "spread_ge5c_share_of_two_sided_pct": 100.0,
+      "spread_ge5c_share_of_all_pct": 9.5,
+      "bid_qty_over_touch": {
+        "n": 10,
+        "median": 24193.0,
+        "p25": 24193.0,
+        "p75": 24193.0,
+        "mean": 23790.0
+      },
+      "bid_qty_under_touch": {
+        "n": 10,
+        "median": 40000.0,
+        "p25": 40000.0,
+        "p75": 40000.0,
+        "mean": 36838.6
+      },
+      "volume_total": 1946246,
+      "open_interest_total": 1896273,
+      "markets_starting_next_24h": 22,
+      "strikes_per_player_median": 2.0,
+      "voids_values": [
+        "FMV"
+      ],
+      "fee_tuples": [
+        [
+          "0.06",
+          "0.25",
+          "WHEN_LIVE"
+        ]
+      ]
+    },
+    "nhl/props/saves": {
+      "system": "nhl/props/saves",
+      "league": "NHL",
+      "mtype": "SAVES",
+      "markets": 51,
+      "events": 11,
+      "two_sided_pct": 9.8,
+      "spread": {
+        "n": 5,
+        "median": 0.145,
+        "p25": 0.055,
+        "p75": 0.98,
+        "mean": 0.435
+      },
+      "spread_ge5c_share_of_two_sided_pct": 80.0,
+      "spread_ge5c_share_of_all_pct": 7.8,
+      "bid_qty_over_touch": {
+        "n": 5,
+        "median": 5400.0,
+        "p25": 1400.0,
+        "p75": 50000.0,
+        "mean": 31580.0
+      },
+      "bid_qty_under_touch": {
+        "n": 5,
+        "median": 50000.0,
+        "p25": 50000.0,
+        "p75": 56221.0,
+        "mean": 55506.8
+      },
+      "volume_total": 7520938,
+      "open_interest_total": 7328558,
+      "markets_starting_next_24h": 3,
+      "strikes_per_player_median": 2.0,
+      "voids_values": [
+        "FMV"
+      ],
+      "fee_tuples": [
+        [
+          "0.06",
+          "0.25",
+          "WHEN_LIVE"
+        ]
+      ]
+    },
+    "nhl/props/sog": {
+      "system": "nhl/props/sog",
+      "league": "NHL",
+      "mtype": "SHOTS_ON_GOAL",
+      "markets": 855,
+      "events": 14,
+      "two_sided_pct": 6.9,
+      "spread": {
+        "n": 59,
+        "median": 0.11,
+        "p25": 0.0225,
+        "p75": 0.135,
+        "mean": 0.1257
+      },
+      "spread_ge5c_share_of_two_sided_pct": 71.2,
+      "spread_ge5c_share_of_all_pct": 4.9,
+      "bid_qty_over_touch": {
+        "n": 59,
+        "median": 3400.0,
+        "p25": 2950.0,
+        "p75": 17866.5,
+        "mean": 22528.1525
+      },
+      "bid_qty_under_touch": {
+        "n": 59,
+        "median": 7700.0,
+        "p25": 2600.0,
+        "p75": 29705.5,
+        "mean": 20870.9661
+      },
+      "volume_total": 49420019,
+      "open_interest_total": 47448531,
+      "markets_starting_next_24h": 128,
+      "strikes_per_player_median": 4.0,
+      "voids_values": [
+        "FMV"
+      ],
+      "fee_tuples": [
+        [
+          "0.06",
+          "0.25",
+          "WHEN_LIVE"
+        ]
+      ]
+    },
+    "nfl/props/pass_yds": {
+      "system": "nfl/props/pass_yds",
+      "league": "NFL",
+      "mtype": "PASSING_YARDS",
+      "markets": 414,
+      "events": 11,
+      "two_sided_pct": 86.5,
+      "spread": {
+        "n": 358,
+        "median": 0.145,
+        "p25": 0.055,
+        "p75": 0.25,
+        "mean": 0.1605
+      },
+      "spread_ge5c_share_of_two_sided_pct": 83.0,
+      "spread_ge5c_share_of_all_pct": 71.7,
+      "bid_qty_over_touch": {
+        "n": 358,
+        "median": 19736.0,
+        "p25": 9967.0,
+        "p75": 25000.0,
+        "mean": 21212.2207
+      },
+      "bid_qty_under_touch": {
+        "n": 358,
+        "median": 22463.5,
+        "p25": 9711.25,
+        "p75": 83275.0,
+        "mean": 47888.8631
+      },
+      "volume_total": 4418291,
+      "open_interest_total": 4167729,
+      "markets_starting_next_24h": 386,
+      "strikes_per_player_median": 18.0,
+      "voids_values": [
+        "FMV"
+      ],
+      "fee_tuples": [
+        [
+          "0.06",
+          "0.25",
+          "WHEN_LIVE"
+        ]
+      ]
+    },
+    "nfl/props/pass_cmp": {
+      "system": "nfl/props/pass_cmp",
+      "league": "NFL",
+      "mtype": "PASSING_COMPLETIONS",
+      "markets": 47,
+      "events": 11,
+      "two_sided_pct": 95.7,
+      "spread": {
+        "n": 45,
+        "median": 0.065,
+        "p25": 0.02,
+        "p75": 0.145,
+        "mean": 0.0992
+      },
+      "spread_ge5c_share_of_two_sided_pct": 53.3,
+      "spread_ge5c_share_of_all_pct": 51.1,
+      "bid_qty_over_touch": {
+        "n": 45,
+        "median": 18076.0,
+        "p25": 9615.0,
+        "p75": 29411.0,
+        "mean": 22719.0
+      },
+      "bid_qty_under_touch": {
+        "n": 45,
+        "median": 15800.0,
+        "p25": 9174.0,
+        "p75": 45714.0,
+        "mean": 40510.2889
+      },
+      "volume_total": 6912011,
+      "open_interest_total": 6428296,
+      "markets_starting_next_24h": 43,
+      "strikes_per_player_median": 2.0,
+      "voids_values": [
+        "FMV"
+      ],
+      "fee_tuples": [
+        [
+          "0.06",
+          "0.25",
+          "WHEN_LIVE"
+        ]
+      ]
+    },
+    "nfl/props/pass_att": {
+      "system": "nfl/props/pass_att",
+      "league": "NFL",
+      "mtype": "PASSING_ATTEMPTS",
+      "markets": 55,
+      "events": 11,
+      "two_sided_pct": 100.0,
+      "spread": {
+        "n": 55,
+        "median": 0.08,
+        "p25": 0.03,
+        "p75": 0.2225,
+        "mean": 0.1427
+      },
+      "spread_ge5c_share_of_two_sided_pct": 61.8,
+      "spread_ge5c_share_of_all_pct": 61.8,
+      "bid_qty_over_touch": {
+        "n": 55,
+        "median": 16666.0,
+        "p25": 6524.0,
+        "p75": 26892.5,
+        "mean": 22349.7273
+      },
+      "bid_qty_under_touch": {
+        "n": 55,
+        "median": 15000.0,
+        "p25": 4650.0,
+        "p75": 45000.0,
+        "mean": 42245.3636
+      },
+      "volume_total": 3441858,
+      "open_interest_total": 3311936,
+      "markets_starting_next_24h": 51,
+      "strikes_per_player_median": 2.0,
+      "voids_values": [
+        "FMV"
+      ],
+      "fee_tuples": [
+        [
+          "0.06",
+          "0.25",
+          "WHEN_LIVE"
+        ]
+      ]
+    },
+    "nfl/props/pass_tds": {
+      "system": "nfl/props/pass_tds",
+      "league": "NFL",
+      "mtype": "PASSING_TOUCHDOWNS",
+      "markets": 85,
+      "events": 11,
+      "two_sided_pct": 76.5,
+      "spread": {
+        "n": 65,
+        "median": 0.025,
+        "p25": 0.02,
+        "p75": 0.04,
+        "mean": 0.0426
+      },
+      "spread_ge5c_share_of_two_sided_pct": 16.9,
+      "spread_ge5c_share_of_all_pct": 12.9,
+      "bid_qty_over_touch": {
+        "n": 65,
+        "median": 14925.0,
+        "p25": 10100.0,
+        "p75": 40000.0,
+        "mean": 28378.1385
+      },
+      "bid_qty_under_touch": {
+        "n": 65,
+        "median": 31178.0,
+        "p25": 13726.0,
+        "p75": 50000.0,
+        "mean": 39372.8308
+      },
+      "volume_total": 1023906,
+      "open_interest_total": 920516,
+      "markets_starting_next_24h": 77,
+      "strikes_per_player_median": 4.0,
+      "voids_values": [
+        "FMV"
+      ],
+      "fee_tuples": [
+        [
+          "0.06",
+          "0.25",
+          "WHEN_LIVE"
+        ]
+      ]
+    },
+    "nfl/props/pass_int": {
+      "system": "nfl/props/pass_int",
+      "league": "NFL",
+      "mtype": "INTERCEPTIONS_THROWN",
+      "markets": 24,
+      "events": 11,
+      "two_sided_pct": 95.8,
+      "spread": {
+        "n": 23,
+        "median": 0.02,
+        "p25": 0.01,
+        "p75": 0.03,
+        "mean": 0.023
+      },
+      "spread_ge5c_share_of_two_sided_pct": 13.0,
+      "spread_ge5c_share_of_all_pct": 12.5,
+      "bid_qty_over_touch": {
+        "n": 23,
+        "median": 12000.0,
+        "p25": 6950.0,
+        "p75": 32000.0,
+        "mean": 44743.9565
+      },
+      "bid_qty_under_touch": {
+        "n": 23,
+        "median": 27000.0,
+        "p25": 10351.5,
+        "p75": 52736.5,
+        "mean": 51770.4783
+      },
+      "volume_total": 3914198,
+      "open_interest_total": 3843370,
+      "markets_starting_next_24h": 22,
+      "strikes_per_player_median": 1.0,
+      "voids_values": [
+        "FMV"
+      ],
+      "fee_tuples": [
+        [
+          "0.06",
+          "0.25",
+          "WHEN_LIVE"
+        ]
+      ]
+    },
+    "nfl/props/rec_yds": {
+      "system": "nfl/props/rec_yds",
+      "league": "NFL",
+      "mtype": "RECEIVING_YARDS",
+      "markets": 1779,
+      "events": 11,
+      "two_sided_pct": 86.1,
+      "spread": {
+        "n": 1531,
+        "median": 0.06,
+        "p25": 0.04,
+        "p75": 0.145,
+        "mean": 0.1028
+      },
+      "spread_ge5c_share_of_two_sided_pct": 68.1,
+      "spread_ge5c_share_of_all_pct": 58.6,
+      "bid_qty_over_touch": {
+        "n": 1531,
+        "median": 17000.0,
+        "p25": 12000.0,
+        "p75": 31914.0,
+        "mean": 25099.4481
+      },
+      "bid_qty_under_touch": {
+        "n": 1531,
+        "median": 16666.0,
+        "p25": 12000.0,
+        "p75": 35440.5,
+        "mean": 33483.0222
+      },
+      "volume_total": 30835969,
+      "open_interest_total": 30117068,
+      "markets_starting_next_24h": 1591,
+      "strikes_per_player_median": 13.0,
+      "voids_values": [
+        "FMV"
+      ],
+      "fee_tuples": [
+        [
+          "0.06",
+          "0.25",
+          "WHEN_LIVE"
+        ]
+      ]
+    },
+    "nfl/props/receptions": {
+      "system": "nfl/props/receptions",
+      "league": "NFL",
+      "mtype": "RECEPTIONS",
+      "markets": 816,
+      "events": 11,
+      "two_sided_pct": 73.4,
+      "spread": {
+        "n": 599,
+        "median": 0.05,
+        "p25": 0.03,
+        "p75": 0.065,
+        "mean": 0.0702
+      },
+      "spread_ge5c_share_of_two_sided_pct": 53.1,
+      "spread_ge5c_share_of_all_pct": 39.0,
+      "bid_qty_over_touch": {
+        "n": 599,
+        "median": 22800.0,
+        "p25": 12000.0,
+        "p75": 45466.0,
+        "mean": 33335.1302
+      },
+      "bid_qty_under_touch": {
+        "n": 599,
+        "median": 19700.0,
+        "p25": 12000.0,
+        "p75": 36395.0,
+        "mean": 29169.601
+      },
+      "volume_total": 52706819,
+      "open_interest_total": 48943399,
+      "markets_starting_next_24h": 737,
+      "strikes_per_player_median": 6.0,
+      "voids_values": [
+        "FMV"
+      ],
+      "fee_tuples": [
+        [
+          "0.06",
+          "0.25",
+          "WHEN_LIVE"
+        ]
+      ]
+    },
+    "nfl/props/rush_yds": {
+      "system": "nfl/props/rush_yds",
+      "league": "NFL",
+      "mtype": "RUSHING_YARDS",
+      "markets": 800,
+      "events": 11,
+      "two_sided_pct": 86.4,
+      "spread": {
+        "n": 691,
+        "median": 0.06,
+        "p25": 0.04,
+        "p75": 0.135,
+        "mean": 0.0945
+      },
+      "spread_ge5c_share_of_two_sided_pct": 68.0,
+      "spread_ge5c_share_of_all_pct": 58.8,
+      "bid_qty_over_touch": {
+        "n": 691,
+        "median": 16666.0,
+        "p25": 12000.0,
+        "p75": 31957.0,
+        "mean": 23613.1187
+      },
+      "bid_qty_under_touch": {
+        "n": 691,
+        "median": 16802.0,
+        "p25": 9675.0,
+        "p75": 43683.0,
+        "mean": 34595.2735
+      },
+      "volume_total": 19738897,
+      "open_interest_total": 18818714,
+      "markets_starting_next_24h": 737,
+      "strikes_per_player_median": 12.0,
+      "voids_values": [
+        "FMV"
+      ],
+      "fee_tuples": [
+        [
+          "0.06",
+          "0.25",
+          "WHEN_LIVE"
+        ]
+      ]
+    },
+    "nfl/props/rush_att": {
+      "system": "nfl/props/rush_att",
+      "league": "NFL",
+      "mtype": "RUSHING_ATTEMPTS",
+      "markets": 75,
+      "events": 11,
+      "two_sided_pct": 98.7,
+      "spread": {
+        "n": 74,
+        "median": 0.0375,
+        "p25": 0.0213,
+        "p75": 0.1125,
+        "mean": 0.0857
+      },
+      "spread_ge5c_share_of_two_sided_pct": 45.9,
+      "spread_ge5c_share_of_all_pct": 45.3,
+      "bid_qty_over_touch": {
+        "n": 74,
+        "median": 17745.5,
+        "p25": 8003.5,
+        "p75": 36445.5,
+        "mean": 31755.0946
+      },
+      "bid_qty_under_touch": {
+        "n": 74,
+        "median": 14216.0,
+        "p25": 5996.0,
+        "p75": 24914.5,
+        "mean": 19361.4324
+      },
+      "volume_total": 8956603,
+      "open_interest_total": 8206956,
+      "markets_starting_next_24h": 68,
+      "strikes_per_player_median": 2.0,
+      "voids_values": [
+        "FMV"
+      ],
+      "fee_tuples": [
+        [
+          "0.06",
+          "0.25",
+          "WHEN_LIVE"
+        ]
+      ]
+    }
+  },
+  "protected_twins_census_only": {
+    "NBA": {
+      "league": "NBA",
+      "markets": 2680,
+      "events": null,
+      "two_sided_pct": 0.0,
+      "spread": {
+        "n": 0,
+        "median": null,
+        "p25": null,
+        "p75": null,
+        "mean": null
+      },
+      "spread_ge5c_share_of_two_sided_pct": null,
+      "volume_total": 956685
+    },
+    "NFL": {
+      "league": "NFL",
+      "markets": 4345,
+      "events": null,
+      "two_sided_pct": 47.1,
+      "spread": {
+        "n": 2048,
+        "median": 0.4745,
+        "p25": 0.1532,
+        "p75": 0.559,
+        "mean": 0.4319
+      },
+      "spread_ge5c_share_of_two_sided_pct": 86.5,
+      "volume_total": 447019
+    }
+  },
+  "depth_within_3c_of_touch_sample": {
+    "nba/props/rebounds": {
+      "n": 30,
+      "median": 18411.0,
+      "p25": 15873.0,
+      "p75": 46519.75,
+      "mean": 32393.8333
+    },
+    "nba/props/points": {
+      "n": 30,
+      "median": 17826.5,
+      "p25": 7462.25,
+      "p75": 44507.0,
+      "mean": 31130.2
+    },
+    "nba/props/assists": {
+      "n": 30,
+      "median": 16666.0,
+      "p25": 6474.0,
+      "p75": 50000.0,
+      "mean": 33647.0
+    },
+    "nba/props/threes": {
+      "n": 30,
+      "median": 18016.0,
+      "p25": 15188.0,
+      "p75": 43100.25,
+      "mean": 33443.1667
+    },
+    "nba/props/blocks": {
+      "n": 2,
+      "median": 32150.0,
+      "p25": 31825.0,
+      "p75": 32475.0,
+      "mean": 32150.0
+    },
+    "nba/props/steals": {
+      "n": 2,
+      "median": 908.5,
+      "p25": 612.75,
+      "p75": 1204.25,
+      "mean": 908.5
+    },
+    "nba/props/pra": {
+      "n": 30,
+      "median": 24193.0,
+      "p25": 16666.0,
+      "p75": 24376.0,
+      "mean": 32641.7
+    },
+    "nba/props/pa": {
+      "n": 30,
+      "median": 24193.0,
+      "p25": 16666.0,
+      "p75": 24193.0,
+      "mean": 24021.3333
+    },
+    "nba/props/pr": {
+      "n": 30,
+      "median": 24193.0,
+      "p25": 21818.75,
+      "p75": 43504.25,
+      "mean": 45977.8333
+    },
+    "nba/props/ra": {
+      "n": 20,
+      "median": 24193.0,
+      "p25": 24193.0,
+      "p75": 40000.0,
+      "mean": 30314.3
+    },
+    "nhl/props/saves": {
+      "n": 10,
+      "median": 91572.0,
+      "p25": 59822.5,
+      "p75": 117641.5,
+      "mean": 108811.3
+    },
+    "nhl/props/sog": {
+      "n": 30,
+      "median": 24583.0,
+      "p25": 4608.0,
+      "p75": 59975.0,
+      "mean": 41647.3333
+    },
+    "nfl/props/pass_yds": {
+      "n": 30,
+      "median": 24193.0,
+      "p25": 20981.75,
+      "p75": 155421.75,
+      "mean": 72202.5667
+    },
+    "nfl/props/pass_cmp": {
+      "n": 30,
+      "median": 58078.0,
+      "p25": 20000.0,
+      "p75": 84065.25,
+      "mean": 61709.8333
+    },
+    "nfl/props/pass_att": {
+      "n": 30,
+      "median": 35073.5,
+      "p25": 24942.5,
+      "p75": 84120.0,
+      "mean": 75945.8
+    },
+    "nfl/props/pass_tds": {
+      "n": 29,
+      "median": 55023.0,
+      "p25": 18304.0,
+      "p75": 115479.0,
+      "mean": 87533.5862
+    },
+    "nfl/props/pass_int": {
+      "n": 30,
+      "median": 132000.0,
+      "p25": 68617.5,
+      "p75": 225637.25,
+      "mean": 156770.7
+    },
+    "nfl/props/rec_yds": {
+      "n": 30,
+      "median": 24795.0,
+      "p25": 21505.75,
+      "p75": 125528.75,
+      "mean": 68236.8
+    },
+    "nfl/props/receptions": {
+      "n": 30,
+      "median": 125620.5,
+      "p25": 56823.5,
+      "p75": 233811.5,
+      "mean": 148080.5333
+    },
+    "nfl/props/rush_yds": {
+      "n": 30,
+      "median": 24173.0,
+      "p25": 17914.75,
+      "p75": 34627.25,
+      "mean": 43806.2667
+    },
+    "nfl/props/rush_att": {
+      "n": 30,
+      "median": 27276.5,
+      "p25": 12000.0,
+      "p75": 63388.0,
+      "mean": 51585.8667
+    }
+  },
+  "n1_edge_snapshot": {
+    "nba/props/rebounds": {
+      "n_matched": 47,
+      "n_exact_strike": 21,
+      "mean_best_take_ev_fee_as_charged_c": -9.808,
+      "median_best_take_ev_fee_as_charged_c": -5.084,
+      "share_best_ev_ge_0p5c_fee_as_charged_pct": 0.0,
+      "share_best_ev_ge_0p5c_stress_fee_pct": 0.0,
+      "mean_best_take_ev_stress_c": -11.004,
+      "mid_minus_fair_mean_c_descriptive_only": -2.948
+    },
+    "nba/props/points": {
+      "n_matched": 105,
+      "n_exact_strike": 37,
+      "mean_best_take_ev_fee_as_charged_c": -4.957,
+      "median_best_take_ev_fee_as_charged_c": -3.541,
+      "share_best_ev_ge_0p5c_fee_as_charged_pct": 8.6,
+      "share_best_ev_ge_0p5c_stress_fee_pct": 8.6,
+      "mean_best_take_ev_stress_c": -6.225,
+      "mid_minus_fair_mean_c_descriptive_only": -3.318
+    },
+    "nba/props/assists": {
+      "n_matched": 52,
+      "n_exact_strike": 15,
+      "mean_best_take_ev_fee_as_charged_c": -6.413,
+      "median_best_take_ev_fee_as_charged_c": -5.707,
+      "share_best_ev_ge_0p5c_fee_as_charged_pct": 1.9,
+      "share_best_ev_ge_0p5c_stress_fee_pct": 1.9,
+      "mean_best_take_ev_stress_c": -7.489,
+      "mid_minus_fair_mean_c_descriptive_only": -5.411
+    },
+    "nba/props/threes": {
+      "n_matched": 21,
+      "n_exact_strike": 11,
+      "mean_best_take_ev_fee_as_charged_c": -9.906,
+      "median_best_take_ev_fee_as_charged_c": -4.97,
+      "share_best_ev_ge_0p5c_fee_as_charged_pct": 0.0,
+      "share_best_ev_ge_0p5c_stress_fee_pct": 0.0,
+      "mean_best_take_ev_stress_c": -10.943,
+      "mid_minus_fair_mean_c_descriptive_only": -13.372
+    },
+    "nba/props/blocks": {
+      "n_matched": 1,
+      "n_exact_strike": 1,
+      "mean_best_take_ev_fee_as_charged_c": -5.333,
+      "median_best_take_ev_fee_as_charged_c": -5.333,
+      "share_best_ev_ge_0p5c_fee_as_charged_pct": 0.0,
+      "share_best_ev_ge_0p5c_stress_fee_pct": 0.0,
+      "mean_best_take_ev_stress_c": -6.779,
+      "mid_minus_fair_mean_c_descriptive_only": -24.217
+    },
+    "nba/props/steals": {
+      "n_matched": 1,
+      "n_exact_strike": 1,
+      "mean_best_take_ev_fee_as_charged_c": -3.259,
+      "median_best_take_ev_fee_as_charged_c": -3.259,
+      "share_best_ev_ge_0p5c_fee_as_charged_pct": 0.0,
+      "share_best_ev_ge_0p5c_stress_fee_pct": 0.0,
+      "mean_best_take_ev_stress_c": -4.554,
+      "mid_minus_fair_mean_c_descriptive_only": 3.491
+    },
+    "nba/props/pra": {
+      "n_matched": 37,
+      "n_exact_strike": 25,
+      "mean_best_take_ev_fee_as_charged_c": -9.028,
+      "median_best_take_ev_fee_as_charged_c": -4.418,
+      "share_best_ev_ge_0p5c_fee_as_charged_pct": 5.4,
+      "share_best_ev_ge_0p5c_stress_fee_pct": 2.7,
+      "mean_best_take_ev_stress_c": -10.421,
+      "mid_minus_fair_mean_c_descriptive_only": -2.835
+    },
+    "nba/props/pa": {
+      "n_matched": 19,
+      "n_exact_strike": 15,
+      "mean_best_take_ev_fee_as_charged_c": -9.484,
+      "median_best_take_ev_fee_as_charged_c": -4.987,
+      "share_best_ev_ge_0p5c_fee_as_charged_pct": 0.0,
+      "share_best_ev_ge_0p5c_stress_fee_pct": 0.0,
+      "mean_best_take_ev_stress_c": -10.912,
+      "mid_minus_fair_mean_c_descriptive_only": -1.531
+    },
+    "nba/props/pr": {
+      "n_matched": 34,
+      "n_exact_strike": 19,
+      "mean_best_take_ev_fee_as_charged_c": -9.949,
+      "median_best_take_ev_fee_as_charged_c": -4.0,
+      "share_best_ev_ge_0p5c_fee_as_charged_pct": 5.9,
+      "share_best_ev_ge_0p5c_stress_fee_pct": 5.9,
+      "mean_best_take_ev_stress_c": -11.354,
+      "mid_minus_fair_mean_c_descriptive_only": -4.864
+    },
+    "nba/props/ra": {
+      "n_matched": 10,
+      "n_exact_strike": 9,
+      "mean_best_take_ev_fee_as_charged_c": -7.083,
+      "median_best_take_ev_fee_as_charged_c": -5.582,
+      "share_best_ev_ge_0p5c_fee_as_charged_pct": 0.0,
+      "share_best_ev_ge_0p5c_stress_fee_pct": 0.0,
+      "mean_best_take_ev_stress_c": -8.515,
+      "mid_minus_fair_mean_c_descriptive_only": -5.161
+    },
+    "nhl/props/saves": {
+      "n_matched": 3,
+      "n_exact_strike": 2,
+      "mean_best_take_ev_fee_as_charged_c": 1.888,
+      "median_best_take_ev_fee_as_charged_c": 2.276,
+      "share_best_ev_ge_0p5c_fee_as_charged_pct": 66.7,
+      "share_best_ev_ge_0p5c_stress_fee_pct": 66.7,
+      "mean_best_take_ev_stress_c": 0.401,
+      "mid_minus_fair_mean_c_descriptive_only": -5.458
+    },
+    "nhl/props/sog": {
+      "n_matched": 58,
+      "n_exact_strike": 17,
+      "mean_best_take_ev_fee_as_charged_c": -3.023,
+      "median_best_take_ev_fee_as_charged_c": -2.264,
+      "share_best_ev_ge_0p5c_fee_as_charged_pct": 19.0,
+      "share_best_ev_ge_0p5c_stress_fee_pct": 6.9,
+      "mean_best_take_ev_stress_c": -4.096,
+      "mid_minus_fair_mean_c_descriptive_only": -2.516
+    },
+    "nfl/props/pass_yds": {
+      "n_matched": 80,
+      "n_exact_strike": 18,
+      "mean_best_take_ev_fee_as_charged_c": -7.078,
+      "median_best_take_ev_fee_as_charged_c": -5.561,
+      "share_best_ev_ge_0p5c_fee_as_charged_pct": 2.5,
+      "share_best_ev_ge_0p5c_stress_fee_pct": 0.0,
+      "mean_best_take_ev_stress_c": -8.523,
+      "mid_minus_fair_mean_c_descriptive_only": -1.46
+    },
+    "nfl/props/pass_cmp": {
+      "n_matched": 41,
+      "n_exact_strike": 19,
+      "mean_best_take_ev_fee_as_charged_c": -1.686,
+      "median_best_take_ev_fee_as_charged_c": -0.719,
+      "share_best_ev_ge_0p5c_fee_as_charged_pct": 22.0,
+      "share_best_ev_ge_0p5c_stress_fee_pct": 14.6,
+      "mean_best_take_ev_stress_c": -3.153,
+      "mid_minus_fair_mean_c_descriptive_only": -1.737
+    },
+    "nfl/props/pass_att": {
+      "n_matched": 45,
+      "n_exact_strike": 20,
+      "mean_best_take_ev_fee_as_charged_c": -2.47,
+      "median_best_take_ev_fee_as_charged_c": -1.82,
+      "share_best_ev_ge_0p5c_fee_as_charged_pct": 15.6,
+      "share_best_ev_ge_0p5c_stress_fee_pct": 6.7,
+      "mean_best_take_ev_stress_c": -3.958,
+      "mid_minus_fair_mean_c_descriptive_only": -1.589
+    },
+    "nfl/props/pass_tds": {
+      "n_matched": 60,
+      "n_exact_strike": 20,
+      "mean_best_take_ev_fee_as_charged_c": 1.842,
+      "median_best_take_ev_fee_as_charged_c": 1.415,
+      "share_best_ev_ge_0p5c_fee_as_charged_pct": 56.7,
+      "share_best_ev_ge_0p5c_stress_fee_pct": 48.3,
+      "mean_best_take_ev_stress_c": 0.776,
+      "mid_minus_fair_mean_c_descriptive_only": -2.041
+    },
+    "nfl/props/pass_int": {
+      "n_matched": 21,
+      "n_exact_strike": 20,
+      "mean_best_take_ev_fee_as_charged_c": -0.332,
+      "median_best_take_ev_fee_as_charged_c": -0.37,
+      "share_best_ev_ge_0p5c_fee_as_charged_pct": 9.5,
+      "share_best_ev_ge_0p5c_stress_fee_pct": 0.0,
+      "mean_best_take_ev_stress_c": -1.785,
+      "mid_minus_fair_mean_c_descriptive_only": 0.238
+    },
+    "nfl/props/rec_yds": {
+      "n_matched": 426,
+      "n_exact_strike": 117,
+      "mean_best_take_ev_fee_as_charged_c": -1.617,
+      "median_best_take_ev_fee_as_charged_c": -1.307,
+      "share_best_ev_ge_0p5c_fee_as_charged_pct": 26.3,
+      "share_best_ev_ge_0p5c_stress_fee_pct": 17.1,
+      "mean_best_take_ev_stress_c": -3.08,
+      "mid_minus_fair_mean_c_descriptive_only": -1.455
+    },
+    "nfl/props/receptions": {
+      "n_matched": 440,
+      "n_exact_strike": 118,
+      "mean_best_take_ev_fee_as_charged_c": -0.755,
+      "median_best_take_ev_fee_as_charged_c": -0.493,
+      "share_best_ev_ge_0p5c_fee_as_charged_pct": 23.9,
+      "share_best_ev_ge_0p5c_stress_fee_pct": 8.6,
+      "mean_best_take_ev_stress_c": -1.949,
+      "mid_minus_fair_mean_c_descriptive_only": -1.083
+    },
+    "nfl/props/rush_yds": {
+      "n_matched": 211,
+      "n_exact_strike": 58,
+      "mean_best_take_ev_fee_as_charged_c": -1.823,
+      "median_best_take_ev_fee_as_charged_c": -1.025,
+      "share_best_ev_ge_0p5c_fee_as_charged_pct": 27.0,
+      "share_best_ev_ge_0p5c_stress_fee_pct": 15.6,
+      "mean_best_take_ev_stress_c": -3.291,
+      "mid_minus_fair_mean_c_descriptive_only": -1.234
+    },
+    "nfl/props/rush_att": {
+      "n_matched": 64,
+      "n_exact_strike": 34,
+      "mean_best_take_ev_fee_as_charged_c": -1.094,
+      "median_best_take_ev_fee_as_charged_c": -0.354,
+      "share_best_ev_ge_0p5c_fee_as_charged_pct": 28.1,
+      "share_best_ev_ge_0p5c_stress_fee_pct": 7.8,
+      "mean_best_take_ev_stress_c": -2.569,
+      "mid_minus_fair_mean_c_descriptive_only": -0.727
+    }
+  },
+  "sharp_players_matched": 807
+}

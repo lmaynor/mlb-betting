@@ -1,0 +1,37 @@
+{
+  "gate_agreement": 1.0,
+  "n_population": 27721,
+  "n_fit": 16428,
+  "n_validation": 11293,
+  "production": {
+    "params": {
+      "veto_cap": 0.12,
+      "knee": 0.08,
+      "slope": 0.5,
+      "peer_gap": 0.015,
+      "corrob_cap": 0.06
+    },
+    "ll_fit": 0.5333196340672323,
+    "roi_fit": 0.08840321547954708,
+    "n_passed_fit": 1563,
+    "ll_val": 0.45573395975870074,
+    "roi_val": -0.146512534908763,
+    "n_passed_val": 941
+  },
+  "selected": {
+    "params": {
+      "veto_cap": 0.11,
+      "knee": 0.065,
+      "slope": 0.5,
+      "peer_gap": 0.0225,
+      "corrob_cap": 0.05
+    },
+    "ll_fit": 0.4988836513838371,
+    "roi_fit": 0.07339928537818205,
+    "n_passed_fit": 700,
+    "ll_val": 0.4449689019494111,
+    "roi_val": -0.05159357486328658,
+    "n_passed_val": 368
+  },
+  "delta_ll_val": 0.010765057809289658
+}

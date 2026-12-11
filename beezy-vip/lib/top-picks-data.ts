@@ -19,14 +19,58 @@ import type { Bet, SportProjections } from '@/lib/types'
 /** Every live sport whose board is a projection feed (lib/sports.ts `board`): a new sport joins the Top 10 by registry entry. */
 const PROJECTION_SPORTS = LIVE_SPORTS.filter(p => p.board === 'projection').map(p => p.slug) as Exclude<SportSlug, 'mlb'>[]
 
+/** Page size matching the backend public API's maximum allowed limit per request. */
+const PAGE_SIZE = 200
+
+/** Safety bound to prevent runaway pagination loops if the API keeps returning full pages; not a data limit. */
+const MAX_PAGES = 50
+
+async function fetchPagedPicks(params: Parameters<typeof apiGetPicks>[0]): Promise<Bet[]> {
+  const accumulated: Bet[] = []
+  const seenIds = new Set<Bet['id']>()
+
+  for (let pageIdx = 0; pageIdx < MAX_PAGES; pageIdx++) {
+    const offset = pageIdx * PAGE_SIZE
+    let page: Bet[]
+    try {
+      page = (await apiGetPicks({ ...params, limit: PAGE_SIZE, offset })) ?? []
+    } catch {
+      // If the first page request throws, that query contributes []. If a later
+      // page throws, keep the rows accumulated so far and stop paging (never discard a partial day).
+      if (pageIdx === 0) {
+        return []
+      }
+      break
+    }
+
+    for (const bet of page) {
+      if (!seenIds.has(bet.id)) {
+        seenIds.add(bet.id)
+        accumulated.push(bet)
+      }
+    }
+
+    if (page.length < PAGE_SIZE) {
+      break
+    }
+  }
+
+  return accumulated
+}
+
 /**
  * One day's tracked bets the Daily Card can be built from: the MLB card plus the model's own NFL / NHL / NBA 'PROPS' picks. Two requests
  * because the API's default sport is MLB and a busy MLB day (every +EV alert is a row) must not crowd the PROPS rows out of one page.
+ *
+ * Both queries are paginated to completion. The backend API caps a single page at 200 rows, while the picks logger writes 450-730 PROPS
+ * rows per day ordered newest-first. Because official plays are logged at first sighting (often in the morning), a single 200-row page
+ * silently hid most official plays by evening (the PRD-03 fix). Paging through each query until a short page arrives ensures the fetch
+ * is complete no matter how many rows a day has.
  */
 export async function loadLedgerBets(date: string): Promise<Bet[]> {
   const [mlb, props] = await Promise.all([
-    apiGetPicks({ date, limit: 200 }).catch(() => [] as Bet[]),
-    apiGetPicks({ date, system: 'PROPS', sport: 'all', limit: 200 }).catch(() => [] as Bet[]),
+    fetchPagedPicks({ date }),
+    fetchPagedPicks({ date, system: 'PROPS', sport: 'all' }),
   ])
   return [...mlb, ...props]
 }
@@ -37,10 +81,12 @@ export async function loadTopPlayerPicks(date: string): Promise<{ top: TopPick[]
     ...PROJECTION_SPORTS.map(s => apiGetSportProjections(s, { limit: 600 }).catch(() => null as SportProjections | null)),
   ])
   const mlbToday = ledger.filter(b => b.system !== 'PROPS')
-  const projected = boards.flatMap(b => (b?.rows ?? []).map(fromProjection).filter((p): p is TopPick => p != null))
+  // The card keeps plays after their game starts; the Top 10 / Top Signals candidates stay pre-start only.
+  const projected = boards.flatMap(b => (b?.rows ?? []).map(r => fromProjection(r)).filter((p): p is TopPick => p != null))
+  const projectedAll = boards.flatMap(b => (b?.rows ?? []).map(r => fromProjection(r, { includeStarted: true })).filter((p): p is TopPick => p != null))
   // `candidates` is every scored pick (the filters on /picks cut from it); `top` is the unfiltered ten.
   const candidates = withHeadshotIds(rankTopPicks([...topFromBets(mlbToday, 1000), ...projected], 1000))
-  return { top: candidates.slice(0, TOP_N), candidates, mlbToday, dailyCard: todaysDailyCard(ledger, projected) }
+  return { top: candidates.slice(0, TOP_N), candidates, mlbToday, dailyCard: todaysDailyCard(ledger, projectedAll) }
 }
 
 /**
@@ -65,4 +111,18 @@ export async function loadDailyPlaysHistory(dates: string[]): Promise<DailyPlays
       return { date, picks, record: recordOf(picks) }
     })
     .filter(d => d.picks.length > 0)
+}
+
+/** The bets that were on each day's Daily Card, grouped by game_date and run through the same dailyPlaysFromBets rules Graded History uses. The Results page's 'Daily Picks' population is exactly this set. */
+export function dailyBetsFromLedger(bets: Bet[]): Bet[] {
+  const byDate = new Map<string, Bet[]>()
+  for (const b of bets) {
+    const arr = byDate.get(b.game_date)
+    if (arr) arr.push(b); else byDate.set(b.game_date, [b])
+  }
+  const out: Bet[] = []
+  for (const dayBets of byDate.values()) {
+    for (const p of dailyPlaysFromBets(dayBets)) if (p.bet) out.push(p.bet)
+  }
+  return out
 }

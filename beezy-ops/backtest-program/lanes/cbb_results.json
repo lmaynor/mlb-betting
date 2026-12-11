@@ -1,0 +1,525 @@
+{
+ "cbb_game_lines": {
+  "family": "cbb_game_lines",
+  "verdict": "DEAD-ON-PRICE",
+  "n": 10747,
+  "seasons": [
+   2024,
+   2025
+  ],
+  "ll_cons": 0.5169571850547008,
+  "ll_model": 0.5501953659477463,
+  "gain": -0.03323818089304568,
+  "paired_SE": 0.0024687391303515236,
+  "ci": [
+   -0.037976393320690645,
+   -0.028282940699758077
+  ],
+  "ece_model": 0.023551136988797766,
+  "ece_cons": 0.009519393081203548,
+  "slope": 0.8984215729170972,
+  "bias_pp": 1.2064242741834597,
+  "blend": {
+   "best_w": 0.15,
+   "gain": -0.0008119874294064357,
+   "ci_lo": -0.0015021341393917527,
+   "ci_hi": -7.991359814203034e-05,
+   "lb_above_zero": false
+  },
+  "roi": {
+   "n_fires": 7706,
+   "roi_best": 0.07691296244345408,
+   "ci_best": [
+    0.030208771807669177,
+    0.12443391933206854
+   ],
+   "roi_med": -0.08742035272749829,
+   "ci_med": [
+    -0.11756942135840384,
+    -0.05670036963818279
+   ]
+  },
+  "subframes": {
+   "ml": {
+    "n": 10747,
+    "ll_cons": 0.5169571850547008,
+    "ll_model": 0.5501953659477463,
+    "gain": -0.03323818089304568,
+    "paired_SE": 0.0024687391303515236,
+    "ci": [
+     -0.037976393320690645,
+     -0.028282940699758077
+    ],
+    "ece_model": 0.023551136988797766,
+    "ece_cons": 0.009519393081203548,
+    "slope": 0.8984215729170972,
+    "bias_pp": 1.2064242741834597,
+    "blend": {
+     "best_w": 0.15,
+     "gain": -0.0008119874294064357,
+     "ci_lo": -0.0015021341393917527,
+     "ci_hi": -7.991359814203034e-05,
+     "lb_above_zero": false
+    },
+    "roi": {
+     "n_fires": 7706,
+     "roi_best": 0.07691296244345408,
+     "ci_best": [
+      0.030208771807669177,
+      0.12443391933206854
+     ],
+     "roi_med": -0.08742035272749829,
+     "ci_med": [
+      -0.11756942135840384,
+      -0.05670036963818279
+     ]
+    },
+    "seasons": [
+     2024,
+     2025
+    ]
+   },
+   "spread": {
+    "n": 9795,
+    "ll_cons": 0.6931034965502638,
+    "ll_model": 0.745570528781183,
+    "gain": -0.052467032230919385,
+    "paired_SE": 0.003483727545084589,
+    "ci": [
+     -0.05942356406053444,
+     -0.0456480452970389
+    ],
+    "ece_model": 0.11938823500526748,
+    "ece_cons": 0.007204212337885174,
+    "slope": -0.014924905389839717,
+    "bias_pp": 6.689978450922585,
+    "blend": {
+     "best_w": 0.15,
+     "gain": -0.0016307618111323396,
+     "ci_lo": -0.002643415021689609,
+     "ci_hi": -0.0006788805343657604,
+     "lb_above_zero": false
+    },
+    "roi": {
+     "n_fires": 7961,
+     "roi_best": -0.03575624134866229,
+     "ci_best": [
+      -0.05685345871791447,
+      -0.01582392175981062
+     ],
+     "roi_med": -0.055565460148040834,
+     "ci_med": [
+      -0.07606298989785078,
+      -0.035937342592217744
+     ]
+    },
+    "seasons": [
+     2024,
+     2025
+    ]
+   },
+   "total": {
+    "n": 8991,
+    "ll_cons": 0.6928531950993851,
+    "ll_model": 0.7267699915819245,
+    "gain": -0.03391679648253926,
+    "paired_SE": 0.0027148716737159834,
+    "ci": [
+     -0.039290900529178364,
+     -0.028689070124520103
+    ],
+    "ece_model": 0.09559881151065074,
+    "ece_cons": 0.011282539313404078,
+    "slope": -0.060505482103517,
+    "bias_pp": 2.27068149043429,
+    "blend": {
+     "best_w": 0.15,
+     "gain": -0.0013121038574070915,
+     "ci_lo": -0.002085488640189446,
+     "ci_hi": -0.0005501094256330103,
+     "lb_above_zero": false
+    },
+    "roi": {
+     "n_fires": 6408,
+     "roi_best": -0.04801123770927758,
+     "ci_best": [
+      -0.07114743571934619,
+      -0.023808817393697872
+     ],
+     "roi_med": -0.06424653989418987,
+     "ci_med": [
+      -0.08699312647601369,
+      -0.04040654463184011
+     ]
+    },
+    "seasons": [
+     2024,
+     2025
+    ]
+   }
+  },
+  "build_published": {
+   "ml": {
+    "gain": -0.0332,
+    "paired_SE": 0.0025,
+    "n": 10747,
+    "ll_model": 0.5502,
+    "ll_cons": 0.517,
+    "ece_model": 0.0236,
+    "slope": 0.898,
+    "bias_pp": 1.21,
+    "roi_med_any_ev": -0.097,
+    "roi_best_any_ev": 0.037
+   },
+   "spread": {
+    "gain": -0.0537,
+    "paired_SE": 0.0032,
+    "n": 10792,
+    "ece_model": 0.1203,
+    "slope": -0.03,
+    "bias_pp": 6.41,
+    "roi_med_any_ev": -0.055,
+    "roi_best_any_ev": -0.035
+   },
+   "total": {
+    "gain": -0.0362,
+    "paired_SE": 0.0025,
+    "n": 10832,
+    "ece_model": 0.0987,
+    "slope": -0.08,
+    "bias_pp": 1.92,
+    "roi_med_any_ev": -0.062,
+    "roi_best_any_ev": -0.045
+   }
+  },
+  "reconciliation": "Moneyline reproduces the published price grade on the same rows and the same POWER-devig panel consensus. Spread and total differ from the published grade in population: the published grade fell back to the Consensus row quote on games with fewer than 3 books at the consensus line (1,044 spread games, 1,908 total games); this frame applies the strict K >= 3 panel rule with no fallback, so those games drop. ROI differs in basis: the published grade fired on any positive expected value at each price separately; this frame uses the uniform fire rule (edge at best price >= 0.025) and settles the fired side at best and median closing prices. All ROI here is closing-price ROI, since the bank holds closes only.",
+  "clv": "not applicable: no Kalshi CBB series exists"
+ },
+ "cbb_props_points": {
+  "family": "cbb_props_points",
+  "verdict": "BLEND-ONLY",
+  "seasons": [
+   2023,
+   2024,
+   2025
+  ],
+  "n": 64013,
+  "ll_cons": 0.6898153635842069,
+  "ll_model": 0.6904447225023241,
+  "gain": -0.0006293589181171888,
+  "paired_SE": 0.00034626288645511435,
+  "ci": [
+   -0.0012717352179202044,
+   6.301204278134812e-05
+  ],
+  "ece_model": 0.011580211203840781,
+  "ece_cons": 0.022591912717032217,
+  "slope": 0.9719609734661863,
+  "bias_pp": 1.1108758095518423,
+  "blend": {
+   "best_w": 0.4,
+   "gain": 0.0004483418067292808,
+   "ci_lo": 0.0001931357559335552,
+   "ci_hi": 0.0007232656356561952,
+   "lb_above_zero": true
+  },
+  "roi": {
+   "n_fires": 3674,
+   "roi_best": 0.028188699910713853,
+   "ci_best": [
+    -0.002511161168118134,
+    0.06367939046587587
+   ],
+   "roi_med": 0.028188699910713853,
+   "ci_med": [
+    -0.002511161168118134,
+    0.06367939046587587
+   ]
+  },
+  "shipped_column": "p_cal_B (Model B: opponent defensive-efficiency term kept per the v1 ablation)",
+  "open_roi_population_n": 39199,
+  "main_line_grade": {
+   "n": 39176,
+   "ll_cons": 0.6920685215041876,
+   "ll_model": 0.691454280133474,
+   "gain": 0.0006142413707135768,
+   "paired_SE": 0.00034624192231636695,
+   "ci": [
+    -8.299853693184552e-05,
+    0.0013080347547857636
+   ],
+   "ece_model": 0.009050387848914355,
+   "ece_cons": 0.02220460338302362,
+   "slope": 0.7926402727235693,
+   "bias_pp": 0.5684686415753204
+  },
+  "build_published": {
+   "all_rungs": {
+    "n": 64013,
+    "ll_model": 0.6904,
+    "ll_cons": 0.6898,
+    "gain": -0.0006,
+    "gain_LB": -0.0013,
+    "ece_model": 0.0116,
+    "slope": 0.977,
+    "bias_pp": 1.11
+   },
+   "main_line": {
+    "n": 39176,
+    "gain": 0.0006,
+    "slope": 0.797,
+    "bias_pp": 0.57
+   },
+   "executable_open": {
+    "fires": 2855,
+    "roi": -0.016,
+    "ci": [
+     -0.049,
+     0.019
+    ],
+    "rule": "consensus open prob + 0.01 cost, edge >= 0.025, open prob in [0.15, 0.85], main lines only"
+   }
+  },
+  "reconciliation": "Close-frame numbers should match the build's all-rungs scope closely: same shipped column (p_cal_B), same banked cons_p_over, same folds and push handling. ROI differs by construction: the build fired on main lines only, at a synthetic price (consensus open probability plus 1 point of cost); this frame fires under the uniform rule (edge at best book >= 0.025, no probability band) at best and median per-book open prices joined from the BNK-24 per-book file, over every open rung the join carries. Open bank structure: the BNK-24 per-book file carries exactly one book quote per (event, player, line) at the open snapshot, so best and median open prices are identical by construction; there is no multi-book softest line at the open. The build's executable grade is over-side only, settled at a synthetic price (consensus open probability plus 1 point); replicated exactly on this data it reproduces the published fires, mean price and ROI. The uniform two-sided rule's profit sits in under fires: on this banked population realized overs (including did-not-play zeros) hit less often than quoted prices imply (the build measured +4.77pp of bias in the consensus itself on the rebounds close population), so under firing harvests a population effect, while the model's over fires, the side its probabilities express, lose under both fire rules.",
+  "clv": "not applicable: no Kalshi CBB prop series exists",
+  "roi_decomposition": {
+   "over_fires": 569,
+   "over_roi": -0.1264,
+   "under_fires": 3105,
+   "under_roi": 0.0565
+  },
+  "open_bank_note": "Open bank structure: the BNK-24 per-book file carries exactly one book quote per (event, player, line) at the open snapshot, so best and median open prices are identical by construction; there is no multi-book softest line at the open. The build's executable grade is over-side only, settled at a synthetic price (consensus open probability plus 1 point); replicated exactly on this data it reproduces the published fires, mean price and ROI. The uniform two-sided rule's profit sits in under fires: on this banked population realized overs (including did-not-play zeros) hit less often than quoted prices imply (the build measured +4.77pp of bias in the consensus itself on the rebounds close population), so under firing harvests a population effect, while the model's over fires, the side its probabilities express, lose under both fire rules."
+ },
+ "cbb_props_rebounds": {
+  "family": "cbb_props_rebounds",
+  "verdict": "DEAD-ON-PRICE",
+  "seasons": [
+   2023,
+   2024,
+   2025
+  ],
+  "n": 46292,
+  "ll_cons": 0.6885162872484835,
+  "ll_model": 0.6844308957979693,
+  "gain": 0.004085391450513997,
+  "paired_SE": 0.0007039689093270597,
+  "ci": [
+   0.0027406166174688347,
+   0.00542355834799807
+  ],
+  "ece_model": 0.025569783626123915,
+  "ece_cons": 0.04770713822873185,
+  "slope": 1.0091664804545493,
+  "bias_pp": 2.556978362612383,
+  "blend": {
+   "best_w": 0.4,
+   "gain": 0.0037155735946515557,
+   "ci_lo": 0.003174958202333293,
+   "ci_hi": 0.004253839904419395,
+   "lb_above_zero": true
+  },
+  "roi": {
+   "n_fires": 11448,
+   "roi_best": 0.06962319397534357,
+   "ci_best": [
+    0.05110338873267549,
+    0.08878206970849989
+   ],
+   "roi_med": 0.06962319397534357,
+   "ci_med": [
+    0.05110338873267549,
+    0.08878206970849989
+   ]
+  },
+  "shipped_column": "p_cal_A (Model A: no opponent term, per the v1 ablation)",
+  "open_roi_population_n": 35526,
+  "low_line_slice": {
+   "n": 21419,
+   "ll_cons": 0.6860294575281455,
+   "ll_model": 0.6839531699544813,
+   "gain": 0.0020762875736641136,
+   "paired_SE": 0.0008917768451612559,
+   "ci": [
+    0.00026592651031917856,
+    0.003773998316449604
+   ],
+   "ece_model": 0.02371898295576542,
+   "ece_cons": 0.03910048116987183,
+   "slope": 1.2170602780830126,
+   "bias_pp": 2.3285428940717665
+  },
+  "build_published": {
+   "all_rungs": {
+    "n": 46292,
+    "ll_model": 0.6844,
+    "ll_cons": 0.6885,
+    "gain": 0.0041,
+    "gain_LB": 0.0024,
+    "ece_model": 0.0256,
+    "slope": 1.008,
+    "bias_pp": 2.56
+   },
+   "executable_open": {
+    "fires": 7077,
+    "roi": -0.025,
+    "z": -1.95
+   },
+   "low_line_slice": {
+    "gain": 0.0021,
+    "gain_LB": 0.0001,
+    "slope": 1.216,
+    "bias_pp": 2.33,
+    "roi": -0.021,
+    "fires": 4539
+   }
+  },
+  "reconciliation": "Close frame uses the shipped p_cal_A and the banked cons_p_over on the same folds and population as the build's all-rungs scope. ROI differs by construction: the build fired at a synthetic consensus-open-plus-cost price on main lines; this frame uses the uniform rule at best and median per-book open prices over all joined open rows. Open bank structure: the BNK-24 per-book file carries exactly one book quote per (event, player, line) at the open snapshot, so best and median open prices are identical by construction; there is no multi-book softest line at the open. The build's executable grade is over-side only, settled at a synthetic price (consensus open probability plus 1 point); replicated exactly on this data it reproduces the published fires, mean price and ROI. The uniform two-sided rule's profit sits in under fires: on this banked population realized overs (including did-not-play zeros) hit less often than quoted prices imply (the build measured +4.77pp of bias in the consensus itself on the rebounds close population), so under firing harvests a population effect, while the model's over fires, the side its probabilities express, lose under both fire rules.",
+  "clv": "not applicable: no Kalshi CBB prop series exists",
+  "roi_decomposition": {
+   "over_fires": 3345,
+   "over_roi": -0.0404,
+   "under_fires": 8103,
+   "under_roi": 0.1151
+  },
+  "open_bank_note": "Open bank structure: the BNK-24 per-book file carries exactly one book quote per (event, player, line) at the open snapshot, so best and median open prices are identical by construction; there is no multi-book softest line at the open. The build's executable grade is over-side only, settled at a synthetic price (consensus open probability plus 1 point); replicated exactly on this data it reproduces the published fires, mean price and ROI. The uniform two-sided rule's profit sits in under fires: on this banked population realized overs (including did-not-play zeros) hit less often than quoted prices imply (the build measured +4.77pp of bias in the consensus itself on the rebounds close population), so under firing harvests a population effect, while the model's over fires, the side its probabilities express, lose under both fire rules."
+ },
+ "cbb_props_rebounds_v2": {
+  "family": "cbb_props_rebounds_v2",
+  "verdict": "DEAD-ON-PRICE",
+  "seasons": [
+   2023,
+   2024,
+   2025
+  ],
+  "n": 46292,
+  "ll_cons": 0.6885162872484835,
+  "ll_model": 0.6833675595783734,
+  "gain": 0.005148727670109916,
+  "paired_SE": 0.0007260677747420907,
+  "ci": [
+   0.0037625053484757515,
+   0.006561327799662445
+  ],
+  "ece_model": 0.01691243348663125,
+  "ece_cons": 0.04770713822873185,
+  "slope": 1.0982786540680405,
+  "bias_pp": 1.5093039819657372,
+  "blend": {
+   "best_w": 0.4,
+   "gain": 0.004247446657271435,
+   "ci_lo": 0.0036841537592470467,
+   "ci_hi": 0.0048101245798377185,
+   "lb_above_zero": true
+  },
+  "roi": {
+   "n_fires": 11984,
+   "roi_best": 0.07904756504491733,
+   "ci_best": [
+    0.060262967652282354,
+    0.09733142417702924
+   ],
+   "roi_med": 0.07904756504491733,
+   "ci_med": [
+    0.060262967652282354,
+    0.09733142417702924
+   ]
+  },
+  "shipped_column": "p_R3 (within-season recalibration plus minutes-band dispersion, the pre-specified v2 candidate)",
+  "open_roi_population_n": 35526,
+  "low_line_slice": {
+   "n": 21419,
+   "ll_cons": 0.6860294575281455,
+   "ll_model": 0.6831450295316855,
+   "gain": 0.002884427996459987,
+   "paired_SE": 0.0009160959939571465,
+   "ci": [
+    0.000987745723058212,
+    0.0046338783227487
+   ],
+   "ece_model": 0.020065551357630815,
+   "ece_cons": 0.03910048116987183,
+   "slope": 1.3360209714456437,
+   "bias_pp": 1.2794321530805175
+  },
+  "reconciliation_arms": {
+   "R0": {
+    "n": 46292,
+    "ll_cons": 0.6885162872484835,
+    "ll_model": 0.6844308957979693,
+    "gain": 0.004085391450513997,
+    "paired_SE": 0.0007039689093270597,
+    "ci": [
+     0.0027406166174688347,
+     0.00542355834799807
+    ],
+    "ece_model": 0.025569783626123915,
+    "ece_cons": 0.04770713822873185,
+    "slope": 1.0091664804545493,
+    "bias_pp": 2.556978362612383
+   },
+   "R1": {
+    "n": 46292,
+    "ll_cons": 0.6885162872484835,
+    "ll_model": 0.6835714961962317,
+    "gain": 0.00494479105225175,
+    "paired_SE": 0.0007203213590633794,
+    "ci": [
+     0.0035710471842594505,
+     0.006313249464521611
+    ],
+    "ece_model": 0.016471137182880135,
+    "ece_cons": 0.04770713822873185,
+    "slope": 1.1087928704570302,
+    "bias_pp": 1.5288659644375702
+   }
+  },
+  "fit_window_note": "R1 and R3 recalibrate within the season on strictly earlier dates, so the season-granular fit_max_season field (season minus 1) understates the fit window; the walk-forward is date-strict, as the build report discloses.",
+  "build_published": {
+   "R3_all_rungs": {
+    "n": 46292,
+    "ll_model": 0.6834,
+    "ll_cons": 0.6885,
+    "gain": 0.0051,
+    "gain_LB": 0.0037,
+    "ece_model": 0.0169,
+    "slope": 1.097,
+    "bias_pp": 1.51
+   },
+   "R1_all_rungs": {
+    "ll_model": 0.6836,
+    "gain": 0.0049,
+    "bias_pp": 1.53
+   },
+   "R0_control": {
+    "ll_model": 0.6844,
+    "gain": 0.0041,
+    "bias_pp": 2.56
+   },
+   "executable_open_R3": {
+    "fires": 5145,
+    "roi": -0.012,
+    "ci": [
+     -0.043,
+     0.015
+    ]
+   },
+   "low_line_R3": {
+    "gain": 0.0029,
+    "gain_LB": 0.0011,
+    "slope": 1.335,
+    "bias_pp": 1.28,
+    "roi": -0.013,
+    "fires": 3397
+   }
+  },
+  "reconciliation": "R0 on this frame reproduces v1's published rebounds numbers, as the v2 report's control check states. ROI differs from the build's executable grade by basis: best-book per-book opens and the uniform fire rule here, against the build's consensus-open-plus-cost price on main lines. Open bank structure: the BNK-24 per-book file carries exactly one book quote per (event, player, line) at the open snapshot, so best and median open prices are identical by construction; there is no multi-book softest line at the open. The build's executable grade is over-side only, settled at a synthetic price (consensus open probability plus 1 point); replicated exactly on this data it reproduces the published fires, mean price and ROI. The uniform two-sided rule's profit sits in under fires: on this banked population realized overs (including did-not-play zeros) hit less often than quoted prices imply (the build measured +4.77pp of bias in the consensus itself on the rebounds close population), so under firing harvests a population effect, while the model's over fires, the side its probabilities express, lose under both fire rules.",
+  "clv": "not applicable: no Kalshi CBB prop series exists",
+  "roi_decomposition": {
+   "over_fires": 2112,
+   "over_roi": -0.0191,
+   "under_fires": 9872,
+   "under_roi": 0.1001
+  },
+  "open_bank_note": "Open bank structure: the BNK-24 per-book file carries exactly one book quote per (event, player, line) at the open snapshot, so best and median open prices are identical by construction; there is no multi-book softest line at the open. The build's executable grade is over-side only, settled at a synthetic price (consensus open probability plus 1 point); replicated exactly on this data it reproduces the published fires, mean price and ROI. The uniform two-sided rule's profit sits in under fires: on this banked population realized overs (including did-not-play zeros) hit less often than quoted prices imply (the build measured +4.77pp of bias in the consensus itself on the rebounds close population), so under firing harvests a population effect, while the model's over fires, the side its probabilities express, lose under both fire rules."
+ }
+}

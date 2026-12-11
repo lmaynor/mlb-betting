@@ -21,7 +21,29 @@ export type SideFilter = 'both' | 'over' | 'under'
 export type OddsScreenMode = 'ev' | 'outliers' | 'arb' | 'middles' | 'longshots' | 'sgp'
 export type LongshotSubfilter = 'all' | 'plus_ev_over' | 'fade_under'
 
-export interface BoardBook { book: string; over: number | null; under: number | null }
+export interface BoardBook {
+  book: string
+  over: number | null
+  under: number | null
+  /** the book market's last_update ISO timestamp (ev/odds_board.py) */
+  ts?: string | null
+  /** this side's price is a placeholder cap (<= -5000 or >= +10000) */
+  over_cap?: boolean
+  under_cap?: boolean
+  /** the book has not moved this quote since the group's open while the main line moved */
+  stale_opener?: boolean
+}
+
+export interface LadderBestSide {
+  book: string
+  american: number
+  /** leave-one-out de-vigged consensus P(over) at this exact line, target book excluded */
+  p_cons_loo: number | null
+  /** leave-one-out dispersion (MAD of fairs); null with fewer than 2 reference books */
+  disp_loo: number | null
+  n_ref_loo: number
+}
+
 export interface BoardRow {
   key: string
   game_key: string
@@ -45,6 +67,31 @@ export interface BoardRow {
   curve_fair_over?: number | null
   /** rungs behind the curve */
   curve_n?: number
+  /** the skater's even-strength line id from nhl.data.lines, annotated at board production; absent when the skater is in no derived line */
+  line_id?: string | null
+  /** cross-book dispersion at this exact line (MAD of per-book de-vigged P(over)); the outlier gate field (IA Q5c) */
+  disp?: number | null
+  /** two-sided reference books at this line, >120min laggards excluded (ev/odds_board.py) */
+  n_ref?: number
+  /** de-vigged consensus P(over) at this exact line */
+  p_cons?: number | null
+  /** reference books at this line updated within 30 min of board build */
+  n_fresh_ref?: number
+  /** median two-way overround at this line (0.045 = 4.5%) */
+  rung_vig?: number | null
+  best_over?: LadderBestSide | null
+  best_under?: LadderBestSide | null
+  /** no book quotes this line two-sided */
+  is_one_sided?: boolean
+  /** some book posts a placeholder cap price at this line */
+  is_placeholder_cap?: boolean
+  /** distinct books quoting any rung of this (game, player, stat) group */
+  grp_books_any?: number
+  /** distinct books quoting at least one two-sided rung of the group */
+  grp_books_2sided?: number
+  /** the group's modal (main) line when the board first saw the group */
+  modal_open?: number | null
+  modal_first_ts?: string | null
 }
 export interface OddsBoard {
   sport: string
@@ -251,6 +298,46 @@ export interface OutlierRow {
   trueEvPct: number | null
   fairAmerican: number | null
   fairSource: 'consensus' | 'curve' | null
+  disp?: number | null
+}
+
+/**
+ * Pure helper returning quote freshness and unmoved status of the outlier book vs the rest of the market.
+ * lagMin: (freshest ts across row.books minus the outlier book's ts) in minutes, null when either ts is missing.
+ * unmoved: the outlier book entry's stale_opener === true.
+ */
+export function outlierQuoteState(item: OutlierRow): { lagMin: number | null; unmoved: boolean } {
+  const books = item.row?.books ?? []
+  const outlierBook = books.find(b => b.book === item.outlierBook)
+  const unmoved = outlierBook?.stale_opener === true
+
+  if (!outlierBook?.ts) {
+    return { lagMin: null, unmoved }
+  }
+
+  const outlierTsMs = Date.parse(outlierBook.ts)
+  if (isNaN(outlierTsMs)) {
+    return { lagMin: null, unmoved }
+  }
+
+  let freshestTsMs: number | null = null
+  for (const b of books) {
+    if (b.ts) {
+      const t = Date.parse(b.ts)
+      if (!isNaN(t)) {
+        if (freshestTsMs == null || t > freshestTsMs) {
+          freshestTsMs = t
+        }
+      }
+    }
+  }
+
+  if (freshestTsMs == null) {
+    return { lagMin: null, unmoved }
+  }
+
+  const lagMin = (freshestTsMs - outlierTsMs) / 60000
+  return { lagMin, unmoved }
 }
 
 export interface OutlierOptions {
@@ -357,14 +444,17 @@ export function computeOutliers(rows: BoardRow[], opts: OutlierOptions): Outlier
         nRef += 1
       }
 
+      const dispBlocked = row.disp != null && row.disp > 0.06
       let pOver: number | null = null
       let fairSource: 'consensus' | 'curve' | null = null
-      if (nRef >= minRef) {
-        pOver = sumFair / nRef
-        fairSource = 'consensus'
-      } else if (useCurve && row.curve_fair_over != null && row.curve_fair_over > 0 && row.curve_fair_over < 1) {
-        pOver = row.curve_fair_over
-        fairSource = 'curve'
+      if (!dispBlocked) {
+        if (nRef >= minRef) {
+          pOver = sumFair / nRef
+          fairSource = 'consensus'
+        } else if (useCurve && row.curve_fair_over != null && row.curve_fair_over > 0 && row.curve_fair_over < 1) {
+          pOver = row.curve_fair_over
+          fairSource = 'curve'
+        }
       }
 
       let trueEvPct: number | null = null
@@ -408,6 +498,7 @@ export function computeOutliers(rows: BoardRow[], opts: OutlierOptions): Outlier
         trueEvPct,
         fairAmerican,
         fairSource,
+        disp: row.disp ?? null,
       })
     }
   }
@@ -1136,7 +1227,6 @@ const SGP_ARCH_DEFS: Record<string, SgpArchDef> = {
   nba_pts_reb_vs_pr: { key: 'nba_pts_reb_vs_pr', label: 'PTS+REB', sport: 'nba', rhoTrue: 0.15, rhoBook: 0.06, holdBook: 0.14 },
   nba_pts_ast_vs_pa: { key: 'nba_pts_ast_vs_pa', label: 'PTS+AST', sport: 'nba', rhoTrue: 0.18, rhoBook: 0.07, holdBook: 0.14 },
   nba_reb_ast_vs_ra: { key: 'nba_reb_ast_vs_ra', label: 'REB+AST', sport: 'nba', rhoTrue: 0.22, rhoBook: 0.08, holdBook: 0.14 },
-  nhl_goal_ast_vs_pts: { key: 'nhl_goal_ast_vs_pts', label: 'GOAL+AST', sport: 'nhl', rhoTrue: 0.25, rhoBook: 0.10, holdBook: 0.15 },
   nhl_linemate_pts_stack: { key: 'nhl_linemate_pts_stack', label: 'LINEMATE PTS', sport: 'nhl', rhoTrue: 0.32, rhoBook: 0.10, holdBook: 0.14 },
   nfl_qb_wr_stack: { key: 'nfl_qb_wr_stack', label: 'QB+WR STACK', sport: 'nfl', rhoTrue: 0.35, rhoBook: 0.18, holdBook: 0.15 },
   nba_teammate_ast_pts_stack: { key: 'nba_teammate_ast_pts_stack', label: 'AST+PTS STACK', sport: 'nba', rhoTrue: 0.26, rhoBook: 0.08, holdBook: 0.14 },
@@ -1345,17 +1435,6 @@ export function computeSgpProxies(rows: BoardRow[], opts: SgpProxyOptions): SgpP
       }
     }
 
-    // NHL 1+ Goal AND 1+ Assist
-    const goal05 = statMap.get('goals|0.5')
-    const ast05 = statMap.get('assists|0.5')
-    const aga = SGP_ARCH_DEFS.nhl_goal_ast_vs_pts
-    if (goal05 && ast05 && sp === 'nhl' && wanted(aga)) {
-      scanPair({
-        arch: aga, sample, r1: goal05, r2: ast05, ...who,
-        leg1: { stat: 'goals', label: '1+ Goal', line: 0.5 },
-        leg2: { stat: 'assists', label: '1+ Assist', line: 0.5 },
-      })
-    }
   }
 
   // 2. Multi-player teammate stacks (NHL linemates, NFL QB+WR, NBA Ast+Pts). The pricing book is left out of each
@@ -1381,22 +1460,30 @@ export function computeSgpProxies(rows: BoardRow[], opts: SgpProxyOptions): SgpP
     if (sp === 'nhl') {
       const arch = SGP_ARCH_DEFS.nhl_linemate_pts_stack
       if (wanted(arch)) {
-        const skaters: { row: BoardRow; fairProb: number }[] = []
+        const skaters: { row: BoardRow; fairProb: number; lineId: string }[] = []
         for (const plRows of teamPlayers.values()) {
           const ptsRow = plRows.find(r => r.stat === 'points' && r.line === 0.5)
-          const f = ptsRow ? pick(ptsRow) : null
-          if (ptsRow && f != null) skaters.push({ row: ptsRow, fairProb: f })
+          if (ptsRow && ptsRow.line_id) {
+            const f = pick(ptsRow)
+            if (f != null) skaters.push({ row: ptsRow, fairProb: f, lineId: ptsRow.line_id })
+          }
         }
-        skaters.sort((a, b) => b.fairProb - a.fairProb)
-        const top = skaters.slice(0, 3)
-        for (let i = 0; i < top.length; i++) {
-          for (let j = i + 1; j < top.length; j++) {
-            const a = top[i].row, b = top[j].row
-            scanPair({
-              arch, sample, r1: a, r2: b, ...pairWho(a, b),
-              leg1: { stat: 'points', label: `${a.player} 1+ Pt`, line: 0.5 },
-              leg2: { stat: 'points', label: `${b.player} 1+ Pt`, line: 0.5 },
-            })
+        const byLine = new Map<string, typeof skaters>()
+        for (const s of skaters) {
+          const g = byLine.get(s.lineId)
+          if (g) g.push(s)
+          else byLine.set(s.lineId, [s])
+        }
+        for (const group of byLine.values()) {
+          for (let i = 0; i < group.length; i++) {
+            for (let j = i + 1; j < group.length; j++) {
+              const a = group[i].row, b = group[j].row
+              scanPair({
+                arch, sample, r1: a, r2: b, ...pairWho(a, b),
+                leg1: { stat: 'points', label: `${a.player} 1+ Pt`, line: 0.5 },
+                leg2: { stat: 'points', label: `${b.player} 1+ Pt`, line: 0.5 },
+              })
+            }
           }
         }
       }

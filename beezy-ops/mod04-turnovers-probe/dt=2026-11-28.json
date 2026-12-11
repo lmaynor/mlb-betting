@@ -1,0 +1,221 @@
+{
+  "probe": "MOD-04 cluster (f) NBA turnovers venue availability",
+  "date": "2026-11-28",
+  "run_at_utc": "2026-11-28T18:52:15.446753+00:00",
+  "read_only": true,
+  "unlock_condition": "turnovers props posted on >=1 automated exchange OR >=3 recreational books, on >=5 of 7 game nights, two-way vig <= 7%, playable limits",
+  "venues": {
+    "prophetx": {
+      "venue": "prophetx",
+      "type": "exchange",
+      "posted": false,
+      "markets": [],
+      "evidence": {
+        "nba_market_rows_scanned_for_date": 258519,
+        "games_seen": [
+          "Atlanta Hawks at Boston Celtics",
+          "Brooklyn Nets at Charlotte Hornets",
+          "Brooklyn Nets at Toronto Raptors",
+          "Dallas Mavericks at Phoenix Suns",
+          "Denver Nuggets at Utah Jazz",
+          "Golden State Warriors at Portland Trail Blazers",
+          "Los Angeles Lakers at San Antonio Spurs",
+          "Memphis Grizzlies at Minnesota Timberwolves",
+          "Miami Heat at New York Knicks",
+          "Milwaukee Bucks at Detroit Pistons",
+          "New Orleans Pelicans at Los Angeles Clippers",
+          "Orlando Magic at Washington Wizards",
+          "Philadelphia 76ers at Indiana Pacers"
+        ],
+        "categories_seen": {
+          "First Half": 12362,
+          "Game Lines": 17723,
+          "Points": 38315,
+          "Rebounds": 30259,
+          "Assists": 21263,
+          "Threes": 17335,
+          "Pts + Reb": 24820,
+          "Reb + Ast": 19361,
+          "Pts + Reb + Ast": 36458,
+          "Pts + Ast": 26051,
+          "Double-Double": 3233,
+          "Triple-Double": 1024,
+          "Steals": 7214,
+          "Blocks": 2900,
+          "Stl + Blk": 201
+        },
+        "source": "gs://concrete-crow-445205-m4-mlb-data/ProphetX/probe/dt=2026-11-27/ and dt=2026-11-28/"
+      },
+      "errors": []
+    },
+    "kalshi": {
+      "venue": "kalshi",
+      "type": "exchange",
+      "posted": false,
+      "markets": [],
+      "evidence": {
+        "partition_used": "dt=2026-11-24",
+        "files_scanned": 3,
+        "nba_rows_scanned": 1217,
+        "nba_families_seen": {
+          "NBA_POINTS": 284,
+          "NBA_REBOUNDS": 293,
+          "NBA_THREES": 312,
+          "NBA_GAME_MONEYLINE": 10,
+          "NBA_GAME_SPREAD": 165,
+          "NBA_GAME_TOTAL": 153
+        },
+        "stale_note": "Kalshi probe banking may lag the target date; partition date is the evidence date.",
+        "source": "gs://concrete-crow-445205-m4-mlb-data/Kalshi/probe/dt=2026-11-24/"
+      },
+      "errors": []
+    },
+    "fanatics": {
+      "venue": "fanatics",
+      "type": "recreational_book",
+      "posted": false,
+      "markets": [],
+      "evidence": {
+        "source": "gs://concrete-crow-445205-m4-mlb-data/EVSweep/nba_props/odds_board_latest.json",
+        "board_ts": "2026-11-28T18:27:19.126378+00:00"
+      }
+    },
+    "hardrock": {
+      "venue": "hardrock",
+      "type": "recreational_book",
+      "posted": false,
+      "markets": [],
+      "evidence": {
+        "source": "gs://concrete-crow-445205-m4-mlb-data/EVSweep/nba_props/odds_board_latest.json",
+        "board_ts": "2026-11-28T18:27:19.126378+00:00"
+      }
+    },
+    "betrivers": {
+      "venue": "betrivers",
+      "type": "recreational_book",
+      "posted": false,
+      "markets": [],
+      "evidence": {
+        "source": "gs://concrete-crow-445205-m4-mlb-data/EVSweep/nba_props/odds_board_latest.json",
+        "board_ts": "2026-11-28T18:27:19.126378+00:00"
+      }
+    },
+    "caesars": {
+      "venue": "caesars",
+      "type": "recreational_book",
+      "posted": false,
+      "markets": [],
+      "evidence": {
+        "source": "gs://concrete-crow-445205-m4-mlb-data/EVSweep/nba_props/odds_board_latest.json",
+        "board_ts": "2026-11-28T18:27:19.126378+00:00"
+      }
+    },
+    "draftkings": {
+      "venue": "draftkings",
+      "type": "recreational_book",
+      "posted": false,
+      "markets": [],
+      "evidence": {
+        "source": "gs://concrete-crow-445205-m4-mlb-data/EVSweep/nba_props/odds_board_latest.json",
+        "board_ts": "2026-11-28T18:27:19.126378+00:00"
+      }
+    },
+    "espnbet": {
+      "venue": "espnbet",
+      "type": "recreational_book",
+      "posted": false,
+      "markets": [],
+      "evidence": {
+        "source": "gs://concrete-crow-445205-m4-mlb-data/EVSweep/nba_props/odds_board_latest.json",
+        "board_ts": "2026-11-28T18:27:19.126378+00:00"
+      }
+    },
+    "fanduel": {
+      "venue": "fanduel",
+      "type": "recreational_book",
+      "posted": false,
+      "markets": [],
+      "evidence": {
+        "source": "gs://concrete-crow-445205-m4-mlb-data/EVSweep/nba_props/odds_board_latest.json",
+        "board_ts": "2026-11-28T18:27:19.126378+00:00"
+      }
+    },
+    "novig_board": {
+      "venue": "novig",
+      "type": "exchange",
+      "posted": false,
+      "markets": [],
+      "evidence": {
+        "source": "EVSweep board per-book rows (book=novig)",
+        "board_ts": "2026-11-28T18:27:19.126378+00:00",
+        "note": "Board only carries stats our stack prices; absence here is corroborating, not standalone, evidence."
+      }
+    },
+    "novig_ledgers": {
+      "venue": "novig",
+      "type": "exchange",
+      "posted": false,
+      "markets": [],
+      "evidence": {
+        "turnover_rows_in_ledgers_scanned": 0,
+        "nba_turnover_rows": 0,
+        "note": "Ledgers are our own Novig quote records (NHL/NFL lanes); not a Novig market catalog. Corroboration only."
+      },
+      "errors": []
+    }
+  },
+  "errors": [],
+  "evsweep_meta": {
+    "board_ts": "2026-11-28T18:27:19.126378+00:00",
+    "rows_for_date": 633,
+    "stats_seen": {
+      "assists": 76,
+      "pa": 67,
+      "points": 86,
+      "pr": 77,
+      "pra": 71,
+      "ra": 59,
+      "rebounds": 76,
+      "steals": 46,
+      "threes": 59,
+      "blocks": 16
+    },
+    "books_seen": [
+      "bet365",
+      "betmgm",
+      "betrivers",
+      "caesars",
+      "draftkings",
+      "espnbet",
+      "fanatics",
+      "fanduel",
+      "hardrock",
+      "novig",
+      "parx",
+      "prophetx",
+      "thescore_bet"
+    ],
+    "games_for_date": [
+      "nba:2026-11-28:BKN@CHA",
+      "nba:2026-11-28:IND@CHI",
+      "nba:2026-11-28:OKC@MIL",
+      "nba:2026-11-28:ORL@WAS",
+      "nba:2026-11-28:PHI@HOU"
+    ],
+    "turnover_rows_on_board": 0,
+    "raw_latest_json_turnover_mentions": 0
+  },
+  "is_game_day": true,
+  "games": [
+    "nba:2026-11-28:BKN@CHA",
+    "nba:2026-11-28:IND@CHI",
+    "nba:2026-11-28:OKC@MIL",
+    "nba:2026-11-28:ORL@WAS",
+    "nba:2026-11-28:PHI@HOU"
+  ],
+  "summary": {
+    "venues_posted": [],
+    "any_exchange_posted": false,
+    "rec_books_posted_count": 0
+  }
+}

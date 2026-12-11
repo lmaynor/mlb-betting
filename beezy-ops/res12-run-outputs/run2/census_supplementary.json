@@ -1,0 +1,33 @@
+{
+ "total_rows_scanned_incl_excluded": 63025,
+ "peer_src_counts": {
+  "p_over_market": 48936,
+  "none": 3540,
+  "p_cons_w_over": 2970
+ },
+ "stage_by_sport": {
+  "nba": {
+   "n": 25242,
+   "stage2_routing": 13245,
+   "stage3_veto": 10520,
+   "stage3_damped_pass": 612,
+   "clean_pass_stage3_not_engaged": 865
+  },
+  "nhl": {
+   "n": 25096,
+   "stage3_veto": 21187,
+   "stage2_routing": 862,
+   "stage3_damped_pass": 2254,
+   "clean_pass_stage3_not_engaged": 793
+  },
+  "nfl": {
+   "n": 5108,
+   "stage3_veto": 2512,
+   "stage2_routing": 2488,
+   "stage3_damped_pass": 83,
+   "clean_pass_stage3_not_engaged": 25
+  }
+ },
+ "stage3_veto_rate_of_engaged_pct": 92.1,
+ "pop_delta_gt_0.12_all_rows": 3588
+}

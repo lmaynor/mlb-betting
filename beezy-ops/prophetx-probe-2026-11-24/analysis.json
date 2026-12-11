@@ -1,0 +1,1819 @@
+{
+ "by_tourn_type": {
+  "('NBA', 'moneyline')": {
+   "n": 45,
+   "both_sided": 14,
+   "median_spread_cents": 7.66,
+   "median_touch_qty_min_side": 17.5,
+   "median_depth3_qty_min_side": 17.5
+  },
+  "('NBA', 'spread')": {
+   "n": 198,
+   "both_sided": 140,
+   "median_spread_cents": 3.75,
+   "median_touch_qty_min_side": 24.81,
+   "median_depth3_qty_min_side": 93.2
+  },
+  "('NBA', 'total')": {
+   "n": 6149,
+   "both_sided": 1138,
+   "median_spread_cents": 14.89,
+   "median_touch_qty_min_side": 7.7,
+   "median_depth3_qty_min_side": 16.98
+  },
+  "('NCAAB', 'moneyline')": {
+   "n": 15,
+   "both_sided": 10,
+   "median_spread_cents": 2.48,
+   "median_touch_qty_min_side": 71.04,
+   "median_depth3_qty_min_side": 985.79
+  },
+  "('NCAAB', 'spread')": {
+   "n": 433,
+   "both_sided": 182,
+   "median_spread_cents": 27.11,
+   "median_touch_qty_min_side": 35.69,
+   "median_depth3_qty_min_side": 100.0
+  },
+  "('NCAAB', 'total')": {
+   "n": 1057,
+   "both_sided": 629,
+   "median_spread_cents": 12.21,
+   "median_touch_qty_min_side": 213.0,
+   "median_depth3_qty_min_side": 1100.0
+  },
+  "('NCAAF', 'moneyline')": {
+   "n": 203,
+   "both_sided": 81,
+   "median_spread_cents": 27.0,
+   "median_touch_qty_min_side": 3.0,
+   "median_depth3_qty_min_side": 3.0
+  },
+  "('NCAAF', 'spread')": {
+   "n": 556,
+   "both_sided": 457,
+   "median_spread_cents": 4.95,
+   "median_touch_qty_min_side": 20.94,
+   "median_depth3_qty_min_side": 62.49
+  },
+  "('NCAAF', 'total')": {
+   "n": 2692,
+   "both_sided": 974,
+   "median_spread_cents": 9.36,
+   "median_touch_qty_min_side": 17.55,
+   "median_depth3_qty_min_side": 18.95
+  },
+  "('NFL', 'moneyline')": {
+   "n": 1135,
+   "both_sided": 214,
+   "median_spread_cents": 4.21,
+   "median_touch_qty_min_side": 13.37,
+   "median_depth3_qty_min_side": 28.26
+  },
+  "('NFL', 'spread')": {
+   "n": 661,
+   "both_sided": 622,
+   "median_spread_cents": 5.71,
+   "median_touch_qty_min_side": 49.44,
+   "median_depth3_qty_min_side": 176.15
+  },
+  "('NFL', 'total')": {
+   "n": 7887,
+   "both_sided": 3118,
+   "median_spread_cents": 8.44,
+   "median_touch_qty_min_side": 12.5,
+   "median_depth3_qty_min_side": 15.0
+  },
+  "('NHL', 'moneyline')": {
+   "n": 48,
+   "both_sided": 3,
+   "median_spread_cents": 58.31,
+   "median_touch_qty_min_side": 4.0,
+   "median_depth3_qty_min_side": 4.0
+  },
+  "('NHL', 'spread')": {
+   "n": 9,
+   "both_sided": 2,
+   "median_spread_cents": 52.64,
+   "median_touch_qty_min_side": 24.9,
+   "median_depth3_qty_min_side": 243.23
+  },
+  "('NHL', 'total')": {
+   "n": 80,
+   "both_sided": 3,
+   "median_spread_cents": 16.14,
+   "median_touch_qty_min_side": 20.49,
+   "median_depth3_qty_min_side": 38.3
+  }
+ },
+ "by_type_status": {
+  "('moneyline', 'live')": {
+   "n": 60,
+   "both_sided": 9,
+   "median_spread_cents": 2.72,
+   "median_touch_qty_min_side": 14.68,
+   "median_depth3_qty_min_side": 559.36
+  },
+  "('moneyline', 'not_started')": {
+   "n": 1386,
+   "both_sided": 313,
+   "median_spread_cents": 5.39,
+   "median_touch_qty_min_side": 7.23,
+   "median_depth3_qty_min_side": 17.94
+  },
+  "('spread', 'live')": {
+   "n": 388,
+   "both_sided": 137,
+   "median_spread_cents": 34.41,
+   "median_touch_qty_min_side": 62.45,
+   "median_depth3_qty_min_side": 138.0
+  },
+  "('spread', 'not_started')": {
+   "n": 1469,
+   "both_sided": 1266,
+   "median_spread_cents": 5.17,
+   "median_touch_qty_min_side": 30.94,
+   "median_depth3_qty_min_side": 94.2
+  },
+  "('total', 'live')": {
+   "n": 1873,
+   "both_sided": 319,
+   "median_spread_cents": 20.91,
+   "median_touch_qty_min_side": 10.87,
+   "median_depth3_qty_min_side": 15.43
+  },
+  "('total', 'not_started')": {
+   "n": 15992,
+   "both_sided": 5543,
+   "median_spread_cents": 10.25,
+   "median_touch_qty_min_side": 15.0,
+   "median_depth3_qty_min_side": 19.63
+  }
+ },
+ "by_tourn_type_status": {
+  "('NBA', 'moneyline', 'live')": {
+   "n": 2,
+   "both_sided": 2,
+   "median_spread_cents": 0.66,
+   "median_touch_qty_min_side": 44.65,
+   "median_depth3_qty_min_side": 15214.14
+  },
+  "('NBA', 'moneyline', 'not_started')": {
+   "n": 43,
+   "both_sided": 12,
+   "median_spread_cents": 8.6,
+   "median_touch_qty_min_side": 17.5,
+   "median_depth3_qty_min_side": 17.5
+  },
+  "('NBA', 'spread', 'live')": {
+   "n": 66,
+   "both_sided": 25,
+   "median_spread_cents": 14.07,
+   "median_touch_qty_min_side": 100.0,
+   "median_depth3_qty_min_side": 163.93
+  },
+  "('NBA', 'spread', 'not_started')": {
+   "n": 132,
+   "both_sided": 115,
+   "median_spread_cents": 3.59,
+   "median_touch_qty_min_side": 24.66,
+   "median_depth3_qty_min_side": 80.35
+  },
+  "('NBA', 'total', 'live')": {
+   "n": 1467,
+   "both_sided": 201,
+   "median_spread_cents": 18.23,
+   "median_touch_qty_min_side": 10.11,
+   "median_depth3_qty_min_side": 11.9
+  },
+  "('NBA', 'total', 'not_started')": {
+   "n": 4682,
+   "both_sided": 937,
+   "median_spread_cents": 13.45,
+   "median_touch_qty_min_side": 5.0,
+   "median_depth3_qty_min_side": 17.5
+  },
+  "('NCAAB', 'moneyline', 'live')": {
+   "n": 9,
+   "both_sided": 4,
+   "median_spread_cents": 3.27,
+   "median_touch_qty_min_side": 71.04,
+   "median_depth3_qty_min_side": 414.59
+  },
+  "('NCAAB', 'moneyline', 'not_started')": {
+   "n": 6,
+   "both_sided": 6,
+   "median_spread_cents": 1.08,
+   "median_touch_qty_min_side": 86.95,
+   "median_depth3_qty_min_side": 2209.82
+  },
+  "('NCAAB', 'spread', 'live')": {
+   "n": 280,
+   "both_sided": 110,
+   "median_spread_cents": 36.22,
+   "median_touch_qty_min_side": 61.23,
+   "median_depth3_qty_min_side": 127.0
+  },
+  "('NCAAB', 'spread', 'not_started')": {
+   "n": 153,
+   "both_sided": 72,
+   "median_spread_cents": 8.82,
+   "median_touch_qty_min_side": 28.38,
+   "median_depth3_qty_min_side": 66.84
+  },
+  "('NCAAB', 'total', 'live')": {
+   "n": 293,
+   "both_sided": 115,
+   "median_spread_cents": 26.56,
+   "median_touch_qty_min_side": 25.0,
+   "median_depth3_qty_min_side": 85.0
+  },
+  "('NCAAB', 'total', 'not_started')": {
+   "n": 764,
+   "both_sided": 514,
+   "median_spread_cents": 12.07,
+   "median_touch_qty_min_side": 894.0,
+   "median_depth3_qty_min_side": 1100.0
+  },
+  "('NCAAF', 'moneyline', 'live')": {
+   "n": 1,
+   "both_sided": 0,
+   "median_spread_cents": null,
+   "median_touch_qty_min_side": null,
+   "median_depth3_qty_min_side": null
+  },
+  "('NCAAF', 'moneyline', 'not_started')": {
+   "n": 202,
+   "both_sided": 81,
+   "median_spread_cents": 27.0,
+   "median_touch_qty_min_side": 3.0,
+   "median_depth3_qty_min_side": 3.0
+  },
+  "('NCAAF', 'spread', 'live')": {
+   "n": 33,
+   "both_sided": 0,
+   "median_spread_cents": null,
+   "median_touch_qty_min_side": null,
+   "median_depth3_qty_min_side": null
+  },
+  "('NCAAF', 'spread', 'not_started')": {
+   "n": 523,
+   "both_sided": 457,
+   "median_spread_cents": 4.95,
+   "median_touch_qty_min_side": 20.94,
+   "median_depth3_qty_min_side": 62.49
+  },
+  "('NCAAF', 'total', 'live')": {
+   "n": 33,
+   "both_sided": 0,
+   "median_spread_cents": null,
+   "median_touch_qty_min_side": null,
+   "median_depth3_qty_min_side": null
+  },
+  "('NCAAF', 'total', 'not_started')": {
+   "n": 2659,
+   "both_sided": 974,
+   "median_spread_cents": 9.36,
+   "median_touch_qty_min_side": 17.55,
+   "median_depth3_qty_min_side": 18.95
+  },
+  "('NFL', 'moneyline', 'not_started')": {
+   "n": 1135,
+   "both_sided": 214,
+   "median_spread_cents": 4.21,
+   "median_touch_qty_min_side": 13.37,
+   "median_depth3_qty_min_side": 28.26
+  },
+  "('NFL', 'spread', 'not_started')": {
+   "n": 661,
+   "both_sided": 622,
+   "median_spread_cents": 5.71,
+   "median_touch_qty_min_side": 49.44,
+   "median_depth3_qty_min_side": 176.15
+  },
+  "('NFL', 'total', 'not_started')": {
+   "n": 7887,
+   "both_sided": 3118,
+   "median_spread_cents": 8.44,
+   "median_touch_qty_min_side": 12.5,
+   "median_depth3_qty_min_side": 15.0
+  },
+  "('NHL', 'moneyline', 'live')": {
+   "n": 48,
+   "both_sided": 3,
+   "median_spread_cents": 58.31,
+   "median_touch_qty_min_side": 4.0,
+   "median_depth3_qty_min_side": 4.0
+  },
+  "('NHL', 'spread', 'live')": {
+   "n": 9,
+   "both_sided": 2,
+   "median_spread_cents": 52.64,
+   "median_touch_qty_min_side": 24.9,
+   "median_depth3_qty_min_side": 243.23
+  },
+  "('NHL', 'total', 'live')": {
+   "n": 80,
+   "both_sided": 3,
+   "median_spread_cents": 16.14,
+   "median_touch_qty_min_side": 20.49,
+   "median_depth3_qty_min_side": 38.3
+  }
+ },
+ "game_line_mains": [
+  {
+   "event": "Boston Celtics at Washington Wizards",
+   "tournament": "NBA",
+   "type": "spread",
+   "rungs": 33,
+   "both_sided_rungs": 11,
+   "tightest": {
+    "line": 7.5,
+    "spread_cents": 5.93,
+    "touch": [
+     409.84,
+     539.0
+    ]
+   }
+  },
+  {
+   "event": "Boston Celtics at Washington Wizards",
+   "tournament": "NBA",
+   "type": "total",
+   "rungs": 29,
+   "both_sided_rungs": 9,
+   "tightest": {
+    "line": 246.5,
+    "spread_cents": 2.55,
+    "touch": [
+     3796.06,
+     56.63
+    ]
+   }
+  },
+  {
+   "event": "Cleveland Cavaliers at New York Knicks",
+   "tournament": "NBA",
+   "type": "spread",
+   "rungs": 33,
+   "both_sided_rungs": 33,
+   "tightest": {
+    "line": -4.5,
+    "spread_cents": 1.06,
+    "touch": [
+     43.09,
+     7.26
+    ]
+   }
+  },
+  {
+   "event": "Cleveland Cavaliers at New York Knicks",
+   "tournament": "NBA",
+   "type": "total",
+   "rungs": 33,
+   "both_sided_rungs": 33,
+   "tightest": {
+    "line": 219,
+    "spread_cents": 1.22,
+    "touch": [
+     1466.0,
+     18.08
+    ]
+   }
+  },
+  {
+   "event": "Dallas Mavericks at Denver Nuggets",
+   "tournament": "NBA",
+   "type": "spread",
+   "rungs": 33,
+   "both_sided_rungs": 14,
+   "tightest": {
+    "line": -2.5,
+    "spread_cents": 3.88,
+    "touch": [
+     7546.37,
+     8327.08
+    ]
+   }
+  },
+  {
+   "event": "Dallas Mavericks at Denver Nuggets",
+   "tournament": "NBA",
+   "type": "total",
+   "rungs": 33,
+   "both_sided_rungs": 14,
+   "tightest": {
+    "line": 222.5,
+    "spread_cents": 3.61,
+    "touch": [
+     58.0,
+     8005.66
+    ]
+   }
+  },
+  {
+   "event": "Miami Heat at Philadelphia 76ers",
+   "tournament": "NBA",
+   "type": "spread",
+   "rungs": 33,
+   "both_sided_rungs": 27,
+   "tightest": {
+    "line": -2.5,
+    "spread_cents": 1.0,
+    "touch": [
+     41.0,
+     9.0
+    ]
+   }
+  },
+  {
+   "event": "Miami Heat at Philadelphia 76ers",
+   "tournament": "NBA",
+   "type": "total",
+   "rungs": 33,
+   "both_sided_rungs": 33,
+   "tightest": {
+    "line": 239,
+    "spread_cents": 1.17,
+    "touch": [
+     9.17,
+     1501.0
+    ]
+   }
+  },
+  {
+   "event": "Minnesota Timberwolves at Oklahoma City Thunder",
+   "tournament": "NBA",
+   "type": "spread",
+   "rungs": 33,
+   "both_sided_rungs": 27,
+   "tightest": {
+    "line": 1.5,
+    "spread_cents": 1.57,
+    "touch": [
+     13.35,
+     41.0
+    ]
+   }
+  },
+  {
+   "event": "Minnesota Timberwolves at Oklahoma City Thunder",
+   "tournament": "NBA",
+   "type": "total",
+   "rungs": 33,
+   "both_sided_rungs": 33,
+   "tightest": {
+    "line": 224,
+    "spread_cents": 1.72,
+    "touch": [
+     756.0,
+     1427.0
+    ]
+   }
+  },
+  {
+   "event": "Phoenix Suns at Houston Rockets",
+   "tournament": "NBA",
+   "type": "spread",
+   "rungs": 33,
+   "both_sided_rungs": 28,
+   "tightest": {
+    "line": -9.5,
+    "spread_cents": 1.57,
+    "touch": [
+     53.05,
+     20.0
+    ]
+   }
+  },
+  {
+   "event": "Phoenix Suns at Houston Rockets",
+   "tournament": "NBA",
+   "type": "total",
+   "rungs": 33,
+   "both_sided_rungs": 33,
+   "tightest": {
+    "line": 226.5,
+    "spread_cents": 1.57,
+    "touch": [
+     18.57,
+     1052.0
+    ]
+   }
+  },
+  {
+   "event": "Bucknell at Cornell",
+   "tournament": "NCAAB",
+   "type": "spread",
+   "rungs": 21,
+   "both_sided_rungs": 0,
+   "tightest": null
+  },
+  {
+   "event": "Bucknell at Cornell",
+   "tournament": "NCAAB",
+   "type": "total",
+   "rungs": 29,
+   "both_sided_rungs": 0,
+   "tightest": null
+  },
+  {
+   "event": "Charleston at UTEP",
+   "tournament": "NCAAB",
+   "type": "spread",
+   "rungs": 33,
+   "both_sided_rungs": 9,
+   "tightest": {
+    "line": -5.5,
+    "spread_cents": 3.3,
+    "touch": [
+     10.64,
+     18.37
+    ]
+   }
+  },
+  {
+   "event": "Charleston at UTEP",
+   "tournament": "NCAAB",
+   "type": "total",
+   "rungs": 33,
+   "both_sided_rungs": 13,
+   "tightest": {
+    "line": 150.5,
+    "spread_cents": 3.32,
+    "touch": [
+     12.4,
+     16.61
+    ]
+   }
+  },
+  {
+   "event": "Colorado State at VCU",
+   "tournament": "NCAAB",
+   "type": "spread",
+   "rungs": 30,
+   "both_sided_rungs": 27,
+   "tightest": {
+    "line": -5.5,
+    "spread_cents": 0.44,
+    "touch": [
+     736.0,
+     35.37
+    ]
+   }
+  },
+  {
+   "event": "Colorado State at VCU",
+   "tournament": "NCAAB",
+   "type": "total",
+   "rungs": 29,
+   "both_sided_rungs": 29,
+   "tightest": {
+    "line": 149.5,
+    "spread_cents": 0.23,
+    "touch": [
+     2500.0,
+     630.62
+    ]
+   }
+  },
+  {
+   "event": "Evansville at Missouri",
+   "tournament": "NCAAB",
+   "type": "spread",
+   "rungs": 32,
+   "both_sided_rungs": 17,
+   "tightest": {
+    "line": -19.5,
+    "spread_cents": 3.42,
+    "touch": [
+     13.82,
+     15.15
+    ]
+   }
+  },
+  {
+   "event": "Evansville at Missouri",
+   "tournament": "NCAAB",
+   "type": "total",
+   "rungs": 33,
+   "both_sided_rungs": 22,
+   "tightest": {
+    "line": 150.5,
+    "spread_cents": 2.74,
+    "touch": [
+     12.0,
+     17.18
+    ]
+   }
+  },
+  {
+   "event": "Grand Canyon at Saint Louis",
+   "tournament": "NCAAB",
+   "type": "spread",
+   "rungs": 33,
+   "both_sided_rungs": 18,
+   "tightest": {
+    "line": 1.5,
+    "spread_cents": 3.05,
+    "touch": [
+     9.4,
+     20.0
+    ]
+   }
+  },
+  {
+   "event": "Grand Canyon at Saint Louis",
+   "tournament": "NCAAB",
+   "type": "total",
+   "rungs": 33,
+   "both_sided_rungs": 17,
+   "tightest": {
+    "line": 161.5,
+    "spread_cents": 3.01,
+    "touch": [
+     17.9,
+     11.19
+    ]
+   }
+  },
+  {
+   "event": "High Point at Duquesne",
+   "tournament": "NCAAB",
+   "type": "spread",
+   "rungs": 29,
+   "both_sided_rungs": 3,
+   "tightest": {
+    "line": 7.5,
+    "spread_cents": 18.82,
+    "touch": [
+     340.13,
+     18.39
+    ]
+   }
+  },
+  {
+   "event": "High Point at Duquesne",
+   "tournament": "NCAAB",
+   "type": "total",
+   "rungs": 33,
+   "both_sided_rungs": 7,
+   "tightest": {
+    "line": 148.5,
+    "spread_cents": 15.67,
+    "touch": [
+     39.47,
+     635.03
+    ]
+   }
+  },
+  {
+   "event": "Idaho State at Boise State",
+   "tournament": "NCAAB",
+   "type": "spread",
+   "rungs": 33,
+   "both_sided_rungs": 14,
+   "tightest": {
+    "line": -19.5,
+    "spread_cents": 2.95,
+    "touch": [
+     353.78,
+     710.57
+    ]
+   }
+  },
+  {
+   "event": "Idaho State at Boise State",
+   "tournament": "NCAAB",
+   "type": "total",
+   "rungs": 33,
+   "both_sided_rungs": 12,
+   "tightest": {
+    "line": 165.5,
+    "spread_cents": 4.09,
+    "touch": [
+     397.36,
+     654.5
+    ]
+   }
+  },
+  {
+   "event": "Kansas State at Gonzaga",
+   "tournament": "NCAAB",
+   "type": "spread",
+   "rungs": 31,
+   "both_sided_rungs": 3,
+   "tightest": {
+    "line": -5.5,
+    "spread_cents": 3.33,
+    "touch": [
+     1200.0,
+     6021.1
+    ]
+   }
+  },
+  {
+   "event": "Kansas State at Gonzaga",
+   "tournament": "NCAAB",
+   "type": "total",
+   "rungs": 29,
+   "both_sided_rungs": 29,
+   "tightest": {
+    "line": 159,
+    "spread_cents": 1.46,
+    "touch": [
+     2000.0,
+     1158.0
+    ]
+   }
+  },
+  {
+   "event": "Sam Houston State at Washington State",
+   "tournament": "NCAAB",
+   "type": "spread",
+   "rungs": 33,
+   "both_sided_rungs": 18,
+   "tightest": {
+    "line": -6.5,
+    "spread_cents": 2.86,
+    "touch": [
+     28.34,
+     24.92
+    ]
+   }
+  },
+  {
+   "event": "Sam Houston State at Washington State",
+   "tournament": "NCAAB",
+   "type": "total",
+   "rungs": 33,
+   "both_sided_rungs": 16,
+   "tightest": {
+    "line": 155.5,
+    "spread_cents": 3.74,
+    "touch": [
+     10.12,
+     5.71
+    ]
+   }
+  },
+  {
+   "event": "St. John's at Oregon",
+   "tournament": "NCAAB",
+   "type": "spread",
+   "rungs": 32,
+   "both_sided_rungs": 9,
+   "tightest": {
+    "line": 4.5,
+    "spread_cents": 1.46,
+    "touch": [
+     36.6,
+     202.36
+    ]
+   }
+  },
+  {
+   "event": "St. John's at Oregon",
+   "tournament": "NCAAB",
+   "type": "total",
+   "rungs": 33,
+   "both_sided_rungs": 33,
+   "tightest": {
+    "line": 156.5,
+    "spread_cents": 0.66,
+    "touch": [
+     22.19,
+     1573.78
+    ]
+   }
+  },
+  {
+   "event": "UNC Asheville at Florida State",
+   "tournament": "NCAAB",
+   "type": "spread",
+   "rungs": 33,
+   "both_sided_rungs": 17,
+   "tightest": {
+    "line": -28.5,
+    "spread_cents": 20.21,
+    "touch": [
+     9.38,
+     12.62
+    ]
+   }
+  },
+  {
+   "event": "UNC Asheville at Florida State",
+   "tournament": "NCAAB",
+   "type": "total",
+   "rungs": 33,
+   "both_sided_rungs": 14,
+   "tightest": {
+    "line": 167.5,
+    "spread_cents": 16.6,
+    "touch": [
+     6.38,
+     7.45
+    ]
+   }
+  },
+  {
+   "event": "UNC Greensboro at UC Santa Barbara",
+   "tournament": "NCAAB",
+   "type": "spread",
+   "rungs": 33,
+   "both_sided_rungs": 14,
+   "tightest": {
+    "line": -31.5,
+    "spread_cents": 21.12,
+    "touch": [
+     75.67,
+     6.59
+    ]
+   }
+  },
+  {
+   "event": "UNC Greensboro at UC Santa Barbara",
+   "tournament": "NCAAB",
+   "type": "total",
+   "rungs": 33,
+   "both_sided_rungs": 14,
+   "tightest": {
+    "line": 151.5,
+    "spread_cents": 14.24,
+    "touch": [
+     9.28,
+     18.33
+    ]
+   }
+  },
+  {
+   "event": "Appalachian State at South Alabama",
+   "tournament": "NCAAF",
+   "type": "spread",
+   "rungs": 33,
+   "both_sided_rungs": 33,
+   "tightest": {
+    "line": -3.5,
+    "spread_cents": 0.91,
+    "touch": [
+     1567.5,
+     77.28
+    ]
+   }
+  },
+  {
+   "event": "Appalachian State at South Alabama",
+   "tournament": "NCAAF",
+   "type": "total",
+   "rungs": 33,
+   "both_sided_rungs": 33,
+   "tightest": {
+    "line": 54.5,
+    "spread_cents": 0.96,
+    "touch": [
+     870.0,
+     19.02
+    ]
+   }
+  },
+  {
+   "event": "Buffalo at Akron",
+   "tournament": "NCAAF",
+   "type": "spread",
+   "rungs": 33,
+   "both_sided_rungs": 32,
+   "tightest": {
+    "line": 10.5,
+    "spread_cents": 1.35,
+    "touch": [
+     65.85,
+     659.17
+    ]
+   }
+  },
+  {
+   "event": "Buffalo at Akron",
+   "tournament": "NCAAF",
+   "type": "total",
+   "rungs": 33,
+   "both_sided_rungs": 33,
+   "tightest": {
+    "line": 48.5,
+    "spread_cents": 0.24,
+    "touch": [
+     52.0,
+     285.57
+    ]
+   }
+  },
+  {
+   "event": "Florida at Florida State",
+   "tournament": "NCAAF",
+   "type": "spread",
+   "rungs": 33,
+   "both_sided_rungs": 33,
+   "tightest": {
+    "line": 7,
+    "spread_cents": 0.85,
+    "touch": [
+     71.13,
+     1.53
+    ]
+   }
+  },
+  {
+   "event": "Florida at Florida State",
+   "tournament": "NCAAF",
+   "type": "total",
+   "rungs": 33,
+   "both_sided_rungs": 33,
+   "tightest": {
+    "line": 54.5,
+    "spread_cents": 1.09,
+    "touch": [
+     26.36,
+     133.0
+    ]
+   }
+  },
+  {
+   "event": "Miami Ohio at Western Michigan",
+   "tournament": "NCAAF",
+   "type": "spread",
+   "rungs": 33,
+   "both_sided_rungs": 0,
+   "tightest": null
+  },
+  {
+   "event": "Miami Ohio at Western Michigan",
+   "tournament": "NCAAF",
+   "type": "total",
+   "rungs": 33,
+   "both_sided_rungs": 0,
+   "tightest": null
+  },
+  {
+   "event": "Mississippi State at Ole Miss",
+   "tournament": "NCAAF",
+   "type": "spread",
+   "rungs": 33,
+   "both_sided_rungs": 33,
+   "tightest": {
+    "line": -17,
+    "spread_cents": 1.0,
+    "touch": [
+     57.27,
+     32.0
+    ]
+   }
+  },
+  {
+   "event": "Mississippi State at Ole Miss",
+   "tournament": "NCAAF",
+   "type": "total",
+   "rungs": 33,
+   "both_sided_rungs": 33,
+   "tightest": {
+    "line": 56,
+    "spread_cents": 1.69,
+    "touch": [
+     725.0,
+     315.42
+    ]
+   }
+  },
+  {
+   "event": "Nebraska at Iowa",
+   "tournament": "NCAAF",
+   "type": "spread",
+   "rungs": 33,
+   "both_sided_rungs": 33,
+   "tightest": {
+    "line": -6.5,
+    "spread_cents": 1.06,
+    "touch": [
+     341.99,
+     59.09
+    ]
+   }
+  },
+  {
+   "event": "Nebraska at Iowa",
+   "tournament": "NCAAF",
+   "type": "total",
+   "rungs": 33,
+   "both_sided_rungs": 33,
+   "tightest": {
+    "line": 42,
+    "spread_cents": 1.58,
+    "touch": [
+     27.92,
+     54.75
+    ]
+   }
+  },
+  {
+   "event": "TCU at Texas Tech",
+   "tournament": "NCAAF",
+   "type": "spread",
+   "rungs": 33,
+   "both_sided_rungs": 32,
+   "tightest": {
+    "line": -14.5,
+    "spread_cents": 2.42,
+    "touch": [
+     846.91,
+     495.04
+    ]
+   }
+  },
+  {
+   "event": "TCU at Texas Tech",
+   "tournament": "NCAAF",
+   "type": "total",
+   "rungs": 33,
+   "both_sided_rungs": 33,
+   "tightest": {
+    "line": 47.5,
+    "spread_cents": 1.17,
+    "touch": [
+     5.0,
+     924.92
+    ]
+   }
+  },
+  {
+   "event": "Toledo at Ohio",
+   "tournament": "NCAAF",
+   "type": "spread",
+   "rungs": 33,
+   "both_sided_rungs": 33,
+   "tightest": {
+    "line": 2.5,
+    "spread_cents": 1.25,
+    "touch": [
+     157.08,
+     76.33
+    ]
+   }
+  },
+  {
+   "event": "Toledo at Ohio",
+   "tournament": "NCAAF",
+   "type": "total",
+   "rungs": 33,
+   "both_sided_rungs": 33,
+   "tightest": {
+    "line": 46.5,
+    "spread_cents": 1.11,
+    "touch": [
+     600.0,
+     16.01
+    ]
+   }
+  },
+  {
+   "event": "Tulsa at UTSA",
+   "tournament": "NCAAF",
+   "type": "spread",
+   "rungs": 33,
+   "both_sided_rungs": 33,
+   "tightest": {
+    "line": -1.5,
+    "spread_cents": 0.22,
+    "touch": [
+     60.0,
+     31.01
+    ]
+   }
+  },
+  {
+   "event": "Tulsa at UTSA",
+   "tournament": "NCAAF",
+   "type": "total",
+   "rungs": 33,
+   "both_sided_rungs": 33,
+   "tightest": {
+    "line": 58.5,
+    "spread_cents": 0.22,
+    "touch": [
+     177.96,
+     961.0
+    ]
+   }
+  },
+  {
+   "event": "Baltimore Ravens at Houston Texans",
+   "tournament": "NFL",
+   "type": "spread",
+   "rungs": 33,
+   "both_sided_rungs": 33,
+   "tightest": {
+    "line": -6.5,
+    "spread_cents": 1.39,
+    "touch": [
+     383.93,
+     71.59
+    ]
+   }
+  },
+  {
+   "event": "Baltimore Ravens at Houston Texans",
+   "tournament": "NFL",
+   "type": "total",
+   "rungs": 33,
+   "both_sided_rungs": 32,
+   "tightest": {
+    "line": 46.5,
+    "spread_cents": 0.64,
+    "touch": [
+     124.03,
+     5.0
+    ]
+   }
+  },
+  {
+   "event": "Chicago Bears at Detroit Lions",
+   "tournament": "NFL",
+   "type": "spread",
+   "rungs": 33,
+   "both_sided_rungs": 33,
+   "tightest": {
+    "line": -1.5,
+    "spread_cents": 0.38,
+    "touch": [
+     3384.47,
+     73.0
+    ]
+   }
+  },
+  {
+   "event": "Chicago Bears at Detroit Lions",
+   "tournament": "NFL",
+   "type": "total",
+   "rungs": 33,
+   "both_sided_rungs": 33,
+   "tightest": {
+    "line": 55,
+    "spread_cents": 0.46,
+    "touch": [
+     211.0,
+     221.26
+    ]
+   }
+  },
+  {
+   "event": "Denver Broncos at Pittsburgh Steelers",
+   "tournament": "NFL",
+   "type": "spread",
+   "rungs": 33,
+   "both_sided_rungs": 33,
+   "tightest": {
+    "line": 3.5,
+    "spread_cents": 0.38,
+    "touch": [
+     56.77,
+     5.0
+    ]
+   }
+  },
+  {
+   "event": "Denver Broncos at Pittsburgh Steelers",
+   "tournament": "NFL",
+   "type": "total",
+   "rungs": 33,
+   "both_sided_rungs": 33,
+   "tightest": {
+    "line": 39,
+    "spread_cents": 0.93,
+    "touch": [
+     42.74,
+     460.54
+    ]
+   }
+  },
+  {
+   "event": "Green Bay Packers at Los Angeles Rams",
+   "tournament": "NFL",
+   "type": "spread",
+   "rungs": 33,
+   "both_sided_rungs": 33,
+   "tightest": {
+    "line": -2.5,
+    "spread_cents": 0.75,
+    "touch": [
+     408.9,
+     515.74
+    ]
+   }
+  },
+  {
+   "event": "Green Bay Packers at Los Angeles Rams",
+   "tournament": "NFL",
+   "type": "total",
+   "rungs": 33,
+   "both_sided_rungs": 33,
+   "tightest": {
+    "line": 45,
+    "spread_cents": 0.82,
+    "touch": [
+     9362.98,
+     160.34
+    ]
+   }
+  },
+  {
+   "event": "Kansas City Chiefs at Buffalo Bills",
+   "tournament": "NFL",
+   "type": "spread",
+   "rungs": 33,
+   "both_sided_rungs": 33,
+   "tightest": {
+    "line": -1.5,
+    "spread_cents": 0.82,
+    "touch": [
+     63.0,
+     340.64
+    ]
+   }
+  },
+  {
+   "event": "Kansas City Chiefs at Buffalo Bills",
+   "tournament": "NFL",
+   "type": "total",
+   "rungs": 33,
+   "both_sided_rungs": 33,
+   "tightest": {
+    "line": 48.5,
+    "spread_cents": 0.8,
+    "touch": [
+     44.25,
+     193.97
+    ]
+   }
+  },
+  {
+   "event": "New York Giants at Indianapolis Colts",
+   "tournament": "NFL",
+   "type": "spread",
+   "rungs": 33,
+   "both_sided_rungs": 33,
+   "tightest": {
+    "line": 6,
+    "spread_cents": 0.88,
+    "touch": [
+     300.0,
+     61.73
+    ]
+   }
+  },
+  {
+   "event": "New York Giants at Indianapolis Colts",
+   "tournament": "NFL",
+   "type": "total",
+   "rungs": 33,
+   "both_sided_rungs": 33,
+   "tightest": {
+    "line": 40,
+    "spread_cents": 1.34,
+    "touch": [
+     5665.0,
+     132.76
+    ]
+   }
+  },
+  {
+   "event": "New York Jets at Miami Dolphins",
+   "tournament": "NFL",
+   "type": "spread",
+   "rungs": 33,
+   "both_sided_rungs": 33,
+   "tightest": {
+    "line": 4,
+    "spread_cents": 1.59,
+    "touch": [
+     284.37,
+     198.55
+    ]
+   }
+  },
+  {
+   "event": "New York Jets at Miami Dolphins",
+   "tournament": "NFL",
+   "type": "total",
+   "rungs": 33,
+   "both_sided_rungs": 33,
+   "tightest": {
+    "line": 41,
+    "spread_cents": 0.87,
+    "touch": [
+     158.85,
+     179.07
+    ]
+   }
+  },
+  {
+   "event": "Philadelphia Eagles at Dallas Cowboys",
+   "tournament": "NFL",
+   "type": "spread",
+   "rungs": 33,
+   "both_sided_rungs": 33,
+   "tightest": {
+    "line": -8.5,
+    "spread_cents": 0.74,
+    "touch": [
+     1376.59,
+     1304.12
+    ]
+   }
+  },
+  {
+   "event": "Philadelphia Eagles at Dallas Cowboys",
+   "tournament": "NFL",
+   "type": "total",
+   "rungs": 33,
+   "both_sided_rungs": 33,
+   "tightest": {
+    "line": 47.5,
+    "spread_cents": 0.44,
+    "touch": [
+     5.0,
+     231.78
+    ]
+   }
+  },
+  {
+   "event": "Vegas Golden Knights at Edmonton Oilers",
+   "tournament": "NHL",
+   "type": "spread",
+   "rungs": 9,
+   "both_sided_rungs": 2,
+   "tightest": {
+    "line": 2.5,
+    "spread_cents": 51.68,
+    "touch": [
+     3.05,
+     359.71
+    ]
+   }
+  },
+  {
+   "event": "Vegas Golden Knights at Edmonton Oilers",
+   "tournament": "NHL",
+   "type": "total",
+   "rungs": 18,
+   "both_sided_rungs": 3,
+   "tightest": {
+    "line": 8.5,
+    "spread_cents": 7.56,
+    "touch": [
+     37.56,
+     20.49
+    ]
+   }
+  }
+ ],
+ "top_quotable": [
+  {
+   "tournament": "NFL",
+   "event": "Philadelphia Eagles at Dallas Cowboys",
+   "status": "not_started",
+   "market": "Fixed home -9",
+   "type": "spread",
+   "line": -9,
+   "spread_cents": 2.42,
+   "touch": [
+    [
+     "Dallas Cowboys -9",
+     -102.0,
+     1303.78
+    ],
+    [
+     "Philadelphia Eagles +9",
+     -108.0,
+     1191.4
+    ]
+   ],
+   "depth3_min_side": 11699.71
+  },
+  {
+   "tournament": "NFL",
+   "event": "Green Bay Packers at Los Angeles Rams",
+   "status": "not_started",
+   "market": "Fixed total 47.5",
+   "type": "total",
+   "line": 47.5,
+   "spread_cents": 1.8,
+   "touch": [
+    [
+     "under 47.5",
+     -164.0,
+     273.87
+    ],
+    [
+     "over 47.5",
+     152.0,
+     3696.22
+    ]
+   ],
+   "depth3_min_side": 11375.42
+  },
+  {
+   "tournament": "NFL",
+   "event": "Denver Broncos at Pittsburgh Steelers",
+   "status": "not_started",
+   "market": "Fixed total 36.5",
+   "type": "total",
+   "line": 36.5,
+   "spread_cents": 1.58,
+   "touch": [
+    [
+     "under 36.5",
+     107.0,
+     191.66
+    ],
+    [
+     "over 36.5",
+     -114.0,
+     299.79
+    ]
+   ],
+   "depth3_min_side": 9701.66
+  },
+  {
+   "tournament": "NFL",
+   "event": "Chicago Bears at Detroit Lions",
+   "status": "not_started",
+   "market": "Fixed total 58.5",
+   "type": "total",
+   "line": 58.5,
+   "spread_cents": 1.64,
+   "touch": [
+    [
+     "under 58.5",
+     -152.0,
+     2953.28
+    ],
+    [
+     "over 58.5",
+     142.0,
+     3918.87
+    ]
+   ],
+   "depth3_min_side": 9435.28
+  },
+  {
+   "tournament": "NFL",
+   "event": "Denver Broncos at Pittsburgh Steelers",
+   "status": "not_started",
+   "market": "Fixed total 35.5",
+   "type": "total",
+   "line": 35.5,
+   "spread_cents": 1.57,
+   "touch": [
+    [
+     "under 35.5",
+     122.0,
+     4026.0
+    ],
+    [
+     "over 35.5",
+     -130.0,
+     398.88
+    ]
+   ],
+   "depth3_min_side": 9058.88
+  },
+  {
+   "tournament": "NFL",
+   "event": "New York Jets at Miami Dolphins",
+   "status": "not_started",
+   "market": "Fixed home +3.5",
+   "type": "spread",
+   "line": 3.5,
+   "spread_cents": 2.43,
+   "touch": [
+    [
+     "Miami Dolphins +3.5",
+     -103.0,
+     280.29
+    ],
+    [
+     "New York Jets -3.5",
+     -107.0,
+     462.78
+    ]
+   ],
+   "depth3_min_side": 9028.22
+  },
+  {
+   "tournament": "NFL",
+   "event": "Denver Broncos at Pittsburgh Steelers",
+   "status": "not_started",
+   "market": "Fixed total 39.5",
+   "type": "total",
+   "line": 39.5,
+   "spread_cents": 1.72,
+   "touch": [
+    [
+     "under 39.5",
+     -146.0,
+     5109.32
+    ],
+    [
+     "over 39.5",
+     136.0,
+     527.98
+    ]
+   ],
+   "depth3_min_side": 8705.53
+  },
+  {
+   "tournament": "NFL",
+   "event": "Green Bay Packers at Los Angeles Rams",
+   "status": "not_started",
+   "market": "Fixed total 46",
+   "type": "total",
+   "line": 46,
+   "spread_cents": 1.65,
+   "touch": [
+    [
+     "under 46",
+     -138.0,
+     6242.55
+    ],
+    [
+     "over 46",
+     129.0,
+     3946.54
+    ]
+   ],
+   "depth3_min_side": 8672.04
+  },
+  {
+   "tournament": "NFL",
+   "event": "New York Giants at Indianapolis Colts",
+   "status": "not_started",
+   "market": "Fixed home +6.5",
+   "type": "spread",
+   "line": 6.5,
+   "spread_cents": 2.92,
+   "touch": [
+    [
+     "Indianapolis Colts +6.5",
+     -106.0,
+     608.29
+    ],
+    [
+     "New York Giants -6.5",
+     -106.0,
+     299.57
+    ]
+   ],
+   "depth3_min_side": 8208.24
+  },
+  {
+   "tournament": "NFL",
+   "event": "Kansas City Chiefs at Buffalo Bills",
+   "status": "not_started",
+   "market": "Fixed total 44.5",
+   "type": "total",
+   "line": 44.5,
+   "spread_cents": 1.76,
+   "touch": [
+    [
+     "under 44.5",
+     134.0,
+     3377.66
+    ],
+    [
+     "over 44.5",
+     -144.0,
+     2926.08
+    ]
+   ],
+   "depth3_min_side": 8176.74
+  },
+  {
+   "tournament": "NBA",
+   "event": "Dallas Mavericks at Denver Nuggets",
+   "status": "live",
+   "market": "Fixed total 222.5",
+   "type": "total",
+   "line": 222.5,
+   "spread_cents": 3.61,
+   "touch": [
+    [
+     "under 222.5",
+     -108.0,
+     58.0
+    ],
+    [
+     "over 222.5",
+     -107.0,
+     8005.66
+    ]
+   ],
+   "depth3_min_side": 8156.02
+  },
+  {
+   "tournament": "NFL",
+   "event": "New York Giants at Indianapolis Colts",
+   "status": "not_started",
+   "market": "Fixed total 41",
+   "type": "total",
+   "line": 41,
+   "spread_cents": 1.57,
+   "touch": [
+    [
+     "under 41",
+     108.0,
+     4068.0
+    ],
+    [
+     "over 41",
+     -115.0,
+     162.88
+    ]
+   ],
+   "depth3_min_side": 8065.51
+  },
+  {
+   "tournament": "NFL",
+   "event": "Baltimore Ravens at Houston Texans",
+   "status": "not_started",
+   "market": "Fixed home -7",
+   "type": "spread",
+   "line": -7,
+   "spread_cents": 1.64,
+   "touch": [
+    [
+     "Houston Texans -7",
+     103.0,
+     123.56
+    ],
+    [
+     "Baltimore Ravens +7",
+     -110.0,
+     408.34
+    ]
+   ],
+   "depth3_min_side": 8031.68
+  },
+  {
+   "tournament": "NBA",
+   "event": "Dallas Mavericks at Denver Nuggets",
+   "status": "live",
+   "market": "Fixed home -2.5",
+   "type": "spread",
+   "line": -2.5,
+   "spread_cents": 3.88,
+   "touch": [
+    [
+     "Denver Nuggets -2.5",
+     -118.0,
+     7546.37
+    ],
+    [
+     "Dallas Mavericks +2.5",
+     101.0,
+     8327.08
+    ]
+   ],
+   "depth3_min_side": 7753.98
+  },
+  {
+   "tournament": "NBA",
+   "event": "Dallas Mavericks at Denver Nuggets",
+   "status": "live",
+   "market": "Fixed home -4.5",
+   "type": "spread",
+   "line": -4.5,
+   "spread_cents": 3.95,
+   "touch": [
+    [
+     "Denver Nuggets -4.5",
+     110.0,
+     8680.43
+    ],
+    [
+     "Dallas Mavericks +4.5",
+     -129.0,
+     7183.88
+    ]
+   ],
+   "depth3_min_side": 7566.82
+  },
+  {
+   "tournament": "NBA",
+   "event": "Dallas Mavericks at Denver Nuggets",
+   "status": "live",
+   "market": "Fixed total 223.5",
+   "type": "total",
+   "line": 223.5,
+   "spread_cents": 3.77,
+   "touch": [
+    [
+     "under 223.5",
+     -121.0,
+     7443.93
+    ],
+    [
+     "over 223.5",
+     104.0,
+     8386.83
+    ]
+   ],
+   "depth3_min_side": 7454.87
+  },
+  {
+   "tournament": "NCAAF",
+   "event": "Nebraska at Iowa",
+   "status": "not_started",
+   "market": "Fixed home -5",
+   "type": "spread",
+   "line": -5,
+   "spread_cents": 2.43,
+   "touch": [
+    [
+     "Iowa -5",
+     -103.0,
+     115.95
+    ],
+    [
+     "Nebraska +5",
+     -107.0,
+     52.78
+    ]
+   ],
+   "depth3_min_side": 7369.14
+  },
+  {
+   "tournament": "NCAAF",
+   "event": "Nebraska at Iowa",
+   "status": "not_started",
+   "market": "Fixed home -4.5",
+   "type": "spread",
+   "line": -4.5,
+   "spread_cents": 1.96,
+   "touch": [
+    [
+     "Iowa -4.5",
+     -105.0,
+     66.82
+    ],
+    [
+     "Nebraska +4.5",
+     -103.0,
+     70.0
+    ]
+   ],
+   "depth3_min_side": 7364.26
+  },
+  {
+   "tournament": "NCAAB",
+   "event": "Colorado State at VCU",
+   "status": "not_started",
+   "market": "Fixed home -6",
+   "type": "spread",
+   "line": -6,
+   "spread_cents": 2.89,
+   "touch": [
+    [
+     "VCU -6",
+     -109.0,
+     239.23
+    ],
+    [
+     "Colorado State +6",
+     -103.0,
+     246.31
+    ]
+   ],
+   "depth3_min_side": 7334.79
+  },
+  {
+   "tournament": "NFL",
+   "event": "New York Giants at Indianapolis Colts",
+   "status": "not_started",
+   "market": "Fixed total 43",
+   "type": "total",
+   "line": 43,
+   "spread_cents": 1.66,
+   "touch": [
+    [
+     "under 43",
+     -124.0,
+     163.72
+    ],
+    [
+     "over 43",
+     116.0,
+     1897.0
+    ]
+   ],
+   "depth3_min_side": 7118.72
+  }
+ ]
+}

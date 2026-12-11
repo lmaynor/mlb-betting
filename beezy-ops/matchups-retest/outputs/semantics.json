@@ -1,0 +1,362 @@
+{
+ "census_regular": {
+  "2017": {
+   "rows": 231888,
+   "games": 1222,
+   "game_id_min": 21700001,
+   "game_id_max": 21701230,
+   "ids_not_starting_2": 0,
+   "dup_pair_rows": 0,
+   "poss_nan": 0,
+   "poss_zero": 374,
+   "poss_total": 1178708.5999999999,
+   "off_players": 540,
+   "def_players": 541
+  },
+  "2018": {
+   "rows": 232985,
+   "games": 1223,
+   "game_id_min": 21800001,
+   "game_id_max": 21801230,
+   "ids_not_starting_2": 0,
+   "dup_pair_rows": 0,
+   "poss_nan": 0,
+   "poss_zero": 223,
+   "poss_total": 1280601.7000000004,
+   "off_players": 529,
+   "def_players": 529
+  },
+  "2019": {
+   "rows": 181840,
+   "games": 967,
+   "game_id_min": 21900001,
+   "game_id_max": 21900973,
+   "ids_not_starting_2": 0,
+   "dup_pair_rows": 0,
+   "poss_nan": 0,
+   "poss_zero": 108,
+   "poss_total": 962425.0,
+   "off_players": 514,
+   "def_players": 514
+  },
+  "2020": {
+   "rows": 202195,
+   "games": 1080,
+   "game_id_min": 22000001,
+   "game_id_max": 22001080,
+   "ids_not_starting_2": 0,
+   "dup_pair_rows": 0,
+   "poss_nan": 0,
+   "poss_zero": 122,
+   "poss_total": 1065721.2000000002,
+   "off_players": 540,
+   "def_players": 540
+  },
+  "2021": {
+   "rows": 229901,
+   "games": 1229,
+   "game_id_min": 22100001,
+   "game_id_max": 22101230,
+   "ids_not_starting_2": 0,
+   "dup_pair_rows": 0,
+   "poss_nan": 0,
+   "poss_zero": 128,
+   "poss_total": 1199076.4,
+   "off_players": 605,
+   "def_players": 605
+  },
+  "2022": {
+   "rows": 229185,
+   "games": 1230,
+   "game_id_min": 22200001,
+   "game_id_max": 22201230,
+   "ids_not_starting_2": 0,
+   "dup_pair_rows": 0,
+   "poss_nan": 0,
+   "poss_zero": 135,
+   "poss_total": 1214298.7,
+   "off_players": 539,
+   "def_players": 539
+  },
+  "2023": {
+   "rows": 230703,
+   "games": 1227,
+   "game_id_min": 22300001,
+   "game_id_max": 22301229,
+   "ids_not_starting_2": 0,
+   "dup_pair_rows": 0,
+   "poss_nan": 0,
+   "poss_zero": 133,
+   "poss_total": 1201196.7000000002,
+   "off_players": 572,
+   "def_players": 572
+  },
+  "2024": {
+   "rows": 231961,
+   "games": 1229,
+   "game_id_min": 22400001,
+   "game_id_max": 22401230,
+   "ids_not_starting_2": 0,
+   "dup_pair_rows": 0,
+   "poss_nan": 0,
+   "poss_zero": 149,
+   "poss_total": 1206921.6,
+   "off_players": 569,
+   "def_players": 569
+  },
+  "2025": {
+   "rows": 240839,
+   "games": 1230,
+   "game_id_min": 22500001,
+   "game_id_max": 22501230,
+   "ids_not_starting_2": 0,
+   "dup_pair_rows": 0,
+   "poss_nan": 0,
+   "poss_zero": 172,
+   "poss_total": 1212258.1,
+   "off_players": 582,
+   "def_players": 583
+  }
+ },
+ "file_year_dates": {
+  "2017": {
+   "games_matched_in_team_game": 0,
+   "games_in_file": 1222,
+   "date_min": "NaT",
+   "date_max": "NaT"
+  },
+  "2021": {
+   "games_matched_in_team_game": 0,
+   "games_in_file": 1229,
+   "date_min": "NaT",
+   "date_max": "NaT"
+  },
+  "2023": {
+   "games_matched_in_team_game": 1227,
+   "games_in_file": 1227,
+   "date_min": "2023-10-24",
+   "date_max": "2024-04-14"
+  },
+  "2025": {
+   "games_matched_in_team_game": 1230,
+   "games_in_file": 1230,
+   "date_min": "2025-10-21",
+   "date_max": "2026-04-12"
+  }
+ },
+ "playoff_2023": {
+  "rows": 13600,
+  "games": 82,
+  "ids_starting_4": 13600,
+  "rows_total": 13600,
+  "date_min": "2024-04-20",
+  "date_max": "2024-06-17"
+ },
+ "checks_2023-24": {
+  "team_poss_ratio": {
+   "n_team_games": 2454,
+   "median": 4.948484848484848,
+   "p10": 4.842268041237113,
+   "p90": 5.046669819351178
+  },
+  "player_poss_ratio_vs_poss_on_floor": {
+   "n": 26267,
+   "median": 0.4915254237288136,
+   "p10": 0.4575132743362832,
+   "p90": 0.5412579365079365
+  },
+  "player_poss_ratio_vs_team_poss_on_floor": {
+   "n": 26242,
+   "median": 0.9833333333333334,
+   "p10": 0.9171874999999999,
+   "p90": 1.0811223162003905
+  },
+  "minutes_ratio": {
+   "n": 26267,
+   "median": 0.39093951259236126,
+   "p10": 0.34496123196770534,
+   "p90": 0.4501740728867957
+  },
+  "team_pts_ratio": {
+   "n": 2454,
+   "median": 1.048780487804878
+  },
+  "player_pts_ratio_10plus": {
+   "n": 12350,
+   "median": 1.0,
+   "p10": 0.8333333333333334,
+   "p90": 1.2666666666666666
+  },
+  "team_id_is_off_team_share_poss": 1.0,
+  "defender_validity_poss_shares": {
+   "opp_team": 0.999984015921474,
+   "same_team": 0.0,
+   "not_in_game": 1.5984078525781778e-05
+  }
+ },
+ "checks_2024-25": {
+  "team_poss_ratio": {
+   "n_team_games": 2458,
+   "median": 4.9473401245048105,
+   "p10": 4.825398230088496,
+   "p90": 5.044235874744724
+  },
+  "player_poss_ratio_vs_poss_on_floor": {
+   "n": 26231,
+   "median": 0.49210526315789477,
+   "p10": 0.45909090909090905,
+   "p90": 0.5362318840579711
+  },
+  "player_poss_ratio_vs_team_poss_on_floor": {
+   "n": 26215,
+   "median": 0.9835443037974684,
+   "p10": 0.919047619047619,
+   "p90": 1.070164964650432
+  },
+  "minutes_ratio": {
+   "n": 26231,
+   "median": 0.3922996053894682,
+   "p10": 0.3436736364367625,
+   "p90": 0.45024966389116644
+  },
+  "team_pts_ratio": {
+   "n": 2458,
+   "median": 1.0353982300884956
+  },
+  "player_pts_ratio_10plus": {
+   "n": 12433,
+   "median": 1.0,
+   "p10": 0.8333333333333334,
+   "p90": 1.2413793103448276
+  },
+  "team_id_is_off_team_share_poss": 1.0,
+  "defender_validity_poss_shares": {
+   "opp_team": 0.9999696747668455,
+   "same_team": 0.0,
+   "not_in_game": 3.0325233154229415e-05
+  }
+ },
+ "named_checks": {
+  "game_22300001": {
+   "note": "CLE at IND, 2023-10-25 (first game in the 2023 file)",
+   "mitchell_top_defs": [
+    [
+     "B. Brown",
+     33.9
+    ],
+    [
+     "A. Nesmith",
+     9.9
+    ],
+    [
+     "A. Nembhard",
+     8.5
+    ],
+    [
+     "T. Haliburton",
+     7.5
+    ],
+    [
+     "M. Turner",
+     5.7
+    ]
+   ],
+   "haliburton_top_defs": [
+    [
+     "D. Garland",
+     22.5
+    ],
+    [
+     "I. Okoro",
+     17.1
+    ],
+    [
+     "E. Mobley",
+     7.4
+    ],
+    [
+     "C. LeVert",
+     7.3
+    ],
+    [
+     "D. Mitchell",
+     7.1
+    ]
+   ]
+  },
+  "season_2023-24": {
+   "doncic_top_defs": [
+    [
+     "J. Sochan",
+     139.8
+    ],
+    [
+     "K. Murray",
+     129.2
+    ],
+    [
+     "D. Brooks",
+     110.9
+    ],
+    [
+     "T. Prince",
+     92.9
+    ],
+    [
+     "G. Allen",
+     83.1
+    ]
+   ],
+   "tatum_top_defs": [
+    [
+     "J. Hart",
+     116.9
+    ],
+    [
+     "A. Nesmith",
+     99.9
+    ],
+    [
+     "K. Middleton",
+     98.89999999999999
+    ],
+    [
+     "K. Durant",
+     87.7
+    ],
+    [
+     "T. Harris",
+     85.7
+    ]
+   ],
+   "gilgeous_alexander_top_defs": [
+    [
+     "K. Ellis",
+     123.5
+    ],
+    [
+     "D. Brooks",
+     121.6
+    ],
+    [
+     "D. Jones Jr.",
+     96.19999999999999
+    ],
+    [
+     "J. Sochan",
+     93.5
+    ],
+    [
+     "K. Caldwell-Pope",
+     78.9
+    ]
+   ]
+  }
+ },
+ "quirks_2023": {
+  "rows_minutes0_poss_pos": 0,
+  "rows_switches_pos_share": 0.0,
+  "pct_def_time_max": 1.0,
+  "comment_nonempty": 0
+ }
+}

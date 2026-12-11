@@ -25,6 +25,7 @@ Conventions that differ from the pasted spec (deliberate):
 
 from __future__ import annotations
 
+import hashlib
 import math
 import re
 import time
@@ -65,6 +66,7 @@ REJ_HOT_LINEUP_SCRATCH = "REJ_HOT_LINEUP_SCRATCH"
 REJ_COMBO_LEG_UNVALIDATED = "REJ_COMBO_LEG_UNVALIDATED"
 REJ_SGP_DISABLED = "REJ_SGP_DISABLED"
 REJ_SGP_SAME_PLAYER = "REJ_SGP_SAME_PLAYER"
+REJ_SGP_COLLINEAR = "REJ_SGP_COLLINEAR"
 REJ_COMBO_NOT_LONGSHOT = "REJ_COMBO_NOT_LONGSHOT"
 REJ_LOW_ROI = "REJ_LOW_ROI"
 REJ_NO_EDGE = "REJ_NO_EDGE"
@@ -168,16 +170,58 @@ _SGP_DIFF_PLAYER_MEASURED = {
     ("assists", "assists"): 0.20,
 }
 
+COMBO_STAT_COMPONENTS = {
+    "pra": {"points", "rebounds", "assists"},
+    "pr": {"points", "rebounds"},
+    "pa": {"points", "assists"},
+    "ra": {"rebounds", "assists"},
+}
+
+
+def is_sgp_collinear(stat_a: str, stat_b: str) -> bool:
+    """Return True if a same-player stat pair is in the collinear hard-reject set."""
+    if stat_a in COMBO_STAT_COMPONENTS and stat_b in COMBO_STAT_COMPONENTS[stat_a]:
+        return True
+    if stat_b in COMBO_STAT_COMPONENTS and stat_a in COMBO_STAT_COMPONENTS[stat_b]:
+        return True
+    pair = {stat_a, stat_b}
+    if pair == {"goals", "points"}:
+        return True
+    if pair == {"points", "threes"}:
+        return True
+    return False
+
+
 SGP_CORR_TABLE = {
     **{sgp_corr_key(rel, a, b): v for (a, b), v in _SGP_DIFF_PLAYER_MEASURED.items()
        for rel in (SGP_RELATION_SAME_TEAM_DIFF_PLAYER, SGP_RELATION_CROSS_TEAM)},
     sgp_corr_key(SGP_RELATION_SAME_TEAM_DIFF_PLAYER, "k_over", "nrfi_yes"): 0.22,
-    # Same-player measured cells (Nov 2): previously unreachable -- the pricer hard-rejects same-player combos (REJ_SGP_SAME_PLAYER,
-    # Argon Candidate 2, flag default False) -- and recorded here so the taxonomy holds them for the grade-first path, NOT so the
-    # pricer starts pricing them. Values: sweep Part 3 section 3.2 layer L1 (NBA points x threes 0.70 [0.60, 0.80]; NFL rec_yds x
-    # receptions 0.78 -- the 2026-10-25 analysis table prints 0.76 for the same cell; the sweep's 0.78 is used and the gap is flagged).
+    # Game-line x prop correlations (Batch 2 / RES-12b, pooled under same_team_diff_player;
+    # under legs flip the sign via the direction multiplier in _pair_rho)
+    sgp_corr_key(SGP_RELATION_SAME_TEAM_DIFF_PLAYER, "ml", "pass_tds"): 0.28,
+    sgp_corr_key(SGP_RELATION_SAME_TEAM_DIFF_PLAYER, "ml", "rush_yds"): 0.31,
+    sgp_corr_key(SGP_RELATION_SAME_TEAM_DIFF_PLAYER, "ml", "pass_yds"): -0.08,
+    sgp_corr_key(SGP_RELATION_SAME_TEAM_DIFF_PLAYER, "total", "pass_yds"): 0.34,
+    sgp_corr_key(SGP_RELATION_SAME_TEAM_DIFF_PLAYER, "total", "rec_yds"): 0.26,
+    # Same-player measured cells:
+    # Note: Argon's spec values (0.68 for rec_yds x receptions) differ from the repo's measured
+    # values (0.78 Nov 2 measurement) and the repo's measured values govern.
     sgp_corr_key(SGP_RELATION_SAME_PLAYER, "points", "threes"): 0.70,
     sgp_corr_key(SGP_RELATION_SAME_PLAYER, "rec_yds", "receptions"): 0.78,
+    # Same-player allowlisted pairs (Batch 2 / RES-12b)
+    # NFL
+    sgp_corr_key(SGP_RELATION_SAME_PLAYER, "rush_yds", "anytime_td"): 0.32,
+    sgp_corr_key(SGP_RELATION_SAME_PLAYER, "rec_yds", "anytime_td"): 0.32,
+    # NBA
+    sgp_corr_key(SGP_RELATION_SAME_PLAYER, "points", "rebounds"): 0.18,
+    sgp_corr_key(SGP_RELATION_SAME_PLAYER, "points", "assists"): 0.15,
+    sgp_corr_key(SGP_RELATION_SAME_PLAYER, "rebounds", "assists"): 0.22,
+    # NHL
+    sgp_corr_key(SGP_RELATION_SAME_PLAYER, "goals", "assists"): 0.18,
+    sgp_corr_key(SGP_RELATION_SAME_PLAYER, "sog", "goals"): 0.35,
+    # MLB
+    sgp_corr_key(SGP_RELATION_SAME_PLAYER, "hits", "tb"): 0.72,
+    sgp_corr_key(SGP_RELATION_SAME_PLAYER, "k_over", "outs"): 0.48,
 }
 
 
@@ -195,12 +239,23 @@ class PricerConfig:
     max_ticker_contracts: float = 500.0
     tick: float = 0.01
     quote_single_leg: bool = False          # single-leg props are -EV to make passively (market_making_2026-10-12)
-    allow_same_game_combos: bool = False
+    # Argon Candidate 1 (verbatim directions, 2026-11-10): the shipped SGP-OFF default refused the same-game segment, which is
+    # the only segment with a positive lay point estimate (+12.5c/contract) and ~83% of the fully priced pool, while every
+    # measured run (replay QUOTE_CFG, the recorder) ran with SGP on. Default now matches the tested configuration.
+    allow_same_game_combos: bool = True
     max_legs: int = 16
     # A combo may carry up to this many legs we cannot price (unmapped / thin / dispersed / stale). Such a leg is DROPPED from
     # the joint, which is a sound UPPER bound on P(YES) (a leg's probability is <= 1), so the lay quote only gets more
     # conservative. 0 = strict (any unpriced leg rejects the combo). A HOT (scratch/injury) leg always rejects the combo.
-    max_unpriced_legs: int = 0
+    # Argon Candidate 1 cap: 3, not the ad-hoc 16 of the measured runs -- bounded pricing graded +7.4c/contract at 2-3 unpriced
+    # legs and decayed to -1.0c at 16+. Bounded pricing additionally requires an SGP anchor (a priced same-game pair; see
+    # _price_combo): a pure cross-game combo keeps the hard rejection / effective max_unpriced_legs = 0 (cross-game graded
+    # -5.4c/contract), per the same direction.
+    max_unpriced_legs: int = 3
+    # The SGP-anchor requirement for bounded pricing above, as a switch so the replay's MEASURE pass can disable it: the
+    # measure pass is the grading instrument for every population (including the bounded cross-game tail Argon's metric
+    # compares against), so it must stay permissive. Quote-path configs leave this True.
+    bounded_requires_sgp_anchor: bool = True
     longshot_max_p: float = 0.35
     per_leg_edge: float = 0.015
     min_combo_edge: float = 0.035
@@ -222,10 +277,10 @@ class PricerConfig:
     sgp_diff_player_default_rho: float = SGP_DIFF_PLAYER_DEFAULT_RHO
     sgp_mc_draws: int = 100_000
     model_guard: float = 0.15               # |p_model - p_cons| above this => trust the market (winner's curse)
-    # Fee reserve as a multiple of the 0.07 taker formula. Kalshi's fee schedule (kalshi-fee-schedule-2026-07-07.pdf) charges maker orders
-    # M x 0.0175 x C x P x (1-P) and lists KXMVE combos (excluding uncorrelated NFL combos) at maker multiplier 2 / taker 1, i.e. 0.035 =
-    # 0.5 x the taker formula. Assumes the quote creator pays the MAKER rate (the schedule does not say; the demo exchange does not charge) and
-    # does not zero the reserve for NFL cross-game combos (the schedule's "uncorrelated" is undefined and the reserve is < 0.4c there anyway).
+    # Fee schedule multipliers (maker_fee_mult = 0.5 for resting maker quotes; taker_fee_mult = 1.0 for taker fills).
+    maker_fee_mult: float = 0.5
+    taker_fee_mult: float = 1.0
+    # Fee reserve as a multiple of the 0.07 taker formula. Retained for backward compatibility.
     fee_mult: float = 0.5
     # P(yes | the protected twin did not void) is above the base series' P(over): a player who exits hurt after the first half settles a *PROT
     # market at the pre-game fair price instead of NO. That only hurts the LAY on a YES leg (a NO leg is already the favourable side), so the pad
@@ -249,6 +304,11 @@ class LegFairValue:
     pooled: bool                    # consensus came from the adjacent-half-point pooled fallback
     updated_ts: float               # epoch seconds
     is_hot_scratch: bool = False
+    # RUL-20261123 item 11: the highest de-vigged YES probability among the consensus books for this leg (the V2
+    # stress input p_j,max, pre-registration section 5). Populated where the source retains per-book values (raw
+    # prop-index exact rungs, directly-quoted game-line rungs); None where it does not (cycle-frame consensus
+    # rows, interpolated / curve rungs) -- consumers treat None as "component missing", never as 0.
+    p_max: float | None = None
     p_true_yes: float | None = None  # blended truth; defaults to blend(p_cons, p_model) in __post_init__
     protected: bool = False         # a <SERIES>PROT ticker (void-on-first-half-exit twin): see PricerConfig.prot_yes_pad
     team: str | None = None         # player's team code when known (prop ticker / feed row `team`); drives the SGP relation taxonomy
@@ -308,8 +368,9 @@ def leg_from_row(row: dict, now: float | None = None) -> LegFairValue | None:
         player_norm=row.get("player_norm") or None, team=(str(row["team"]) if row.get("team") else None),
         stat=str(row.get("stat") or ""),
         strike=_num(row.get("strike"), 0.0), p_cons_yes=p, n_books=int(row.get("n_books") or 0),
-        disp=_num(row.get("disp"), 1.0), p_model_yes=_num(row.get("p_model_yes")), pooled=pooled,
-        updated_ts=_ts(row.get("updated_ts", row.get("ts")), now))
+        disp=_num(row.get("disp"), 1.0), p_max=_num(row.get("p_max")), p_model_yes=_num(row.get("p_model_yes")), pooled=pooled,
+        updated_ts=_ts(row.get("updated_ts", row.get("ts")), now),
+        protected=bool(row.get("protected")))
 
 
 class InMemoryFairBook:
@@ -325,6 +386,17 @@ class InMemoryFairBook:
 
     def __len__(self) -> int:
         return len(self._legs)
+
+    def vintage_id(self) -> str:
+        """Tape schema v2 book_build_id: a short fingerprint of the current book vintage -- sha256 over
+        (leg count, min updated_ts, max updated_ts) of the legs currently loaded, first 16 hex chars.
+        "empty" when no legs are loaded. Two books with the same leg count and the same freshness span
+        share an id; that is deliberate (it identifies the feed vintage, not the full book contents)."""
+        if not self._legs:
+            return "empty"
+        stamps = [leg.updated_ts for leg in self._legs.values()]
+        payload = f"{len(stamps)}:{min(stamps)}:{max(stamps)}".encode("ascii")
+        return hashlib.sha256(payload).hexdigest()[:16]
 
     def replace_all(self, legs) -> int:
         new = {leg.ticker: leg for leg in legs}
@@ -500,6 +572,16 @@ def _pair_rho(a: LegFairValue, da: int, b: LegFairValue, db: int, cfg: PricerCon
     return max(0.0, base)
 
 
+def pair_rho_true(a: LegFairValue, da: int, b: LegFairValue, db: int, cfg: PricerConfig) -> float | None:
+    """Thin wrapper over _pair_rho(..., signed=True) for unbiased p_true."""
+    return _pair_rho(a, da, b, db, cfg, signed=True)
+
+
+def pair_rho_cons(a: LegFairValue, da: int, b: LegFairValue, db: int, cfg: PricerConfig) -> float | None:
+    """Thin wrapper over _pair_rho(..., signed=False) for conservative strike ceiling."""
+    return _pair_rho(a, da, b, db, cfg, signed=False)
+
+
 def _copula_joint(ps: list[float], R: np.ndarray, draws: int) -> float:
     """P(all events) under a Gaussian copula with correlation R (deterministic: fixed seed, common draws). Never below independence,
     unless R carries a negative correlation (only the unbiased p_true passes one): then the Monte Carlo value stands."""
@@ -597,7 +679,7 @@ class KalshiRFQPricer:
                 resolved.append((fv, l.side, fv.p_true_yes if l.side == "yes" else 1.0 - fv.p_true_yes))
         n_unpriced = k - len(resolved)
         notes = {"legs_status": status, "n_priced": len(resolved), "n_unpriced": n_unpriced}
-        if hot or bad_side or not resolved or n_unpriced > cfg.max_unpriced_legs:
+        if hot or bad_side or not resolved:
             return _reject(rfq.rfq_id, "combo", REJ_COMBO_LEG_UNVALIDATED, **notes)
 
         groups: dict[str, list[tuple[LegFairValue, str, float]]] = {}
@@ -606,10 +688,22 @@ class KalshiRFQPricer:
         sgp = any(len(g) > 1 for g in groups.values())
         if sgp and not cfg.allow_same_game_combos:
             return _reject(rfq.rfq_id, "combo", REJ_SGP_DISABLED, **notes)
+        # Bounded pricing (dropping unpriced legs) is SGP-anchored only (Argon Candidate 1, 2026-11-10): a pure cross-game
+        # combo -- no priced same-game pair -- keeps the hard rejection, i.e. its effective max_unpriced_legs is 0. A fully
+        # priced cross-game combo is unaffected and still quotes on its own legs.
+        if n_unpriced > cfg.max_unpriced_legs or (n_unpriced > 0 and not sgp and cfg.bounded_requires_sgp_anchor):
+            return _reject(rfq.rfq_id, "combo", REJ_COMBO_LEG_UNVALIDATED, **notes)
         for g in groups.values():
-            players = [fv.player_norm for fv, _, _ in g if fv.player_norm]
-            if len(players) != len(set(players)):
-                return _reject(rfq.rfq_id, "combo", REJ_SGP_SAME_PLAYER, **notes)
+            m = len(g)
+            for i in range(m):
+                for j in range(i + 1, m):
+                    fv_i, _, _ = g[i]
+                    fv_j, _, _ = g[j]
+                    if fv_i.player_norm and fv_j.player_norm and fv_i.player_norm == fv_j.player_norm:
+                        if is_sgp_collinear(fv_i.stat, fv_j.stat):
+                            return _reject(rfq.rfq_id, "combo", REJ_SGP_COLLINEAR, **notes)
+                        if lookup_sgp_rho(SGP_RELATION_SAME_PLAYER, fv_i.stat, fv_j.stat, cfg) is None:
+                            return _reject(rfq.rfq_id, "combo", REJ_SGP_SAME_PLAYER, **notes)
 
         p_true = self._joint(groups, pad=0.0, conservative=False)
         p_cons = self._joint(groups, pad=cfg.leg_safety_pad)
@@ -625,7 +719,7 @@ class KalshiRFQPricer:
         if no_bid <= 0.0:
             return _reject(rfq.rfq_id, "combo", REJ_NO_EDGE, p_cons=round(p_cons, 4), **notes)
         ev = (1.0 - p_true) - no_bid
-        fee = taker_fee(no_bid, 100, cfg.fee_mult) / 100.0
+        fee = taker_fee(no_bid, 100, cfg.maker_fee_mult) / 100.0
         roi = (ev - fee) / no_bid
         snaps = tuple(_snap(fv, side, p) for fv, side, p in resolved)
         notes.update(k=k, same_game=sgp, fee_reserve=round(fee, 5), bounded=n_unpriced > 0)
@@ -660,7 +754,9 @@ class KalshiRFQPricer:
             R = np.eye(m)
             for i in range(m):
                 for j in range(i + 1, m):
-                    rho = _pair_rho(g[i][0], dirs[i], g[j][0], dirs[j], cfg, signed=not conservative)
+                    rho = (pair_rho_cons(g[i][0], dirs[i], g[j][0], dirs[j], cfg)
+                           if conservative
+                           else pair_rho_true(g[i][0], dirs[i], g[j][0], dirs[j], cfg))
                     if rho is None:
                         return None
                     R[i, j] = R[j, i] = rho
@@ -673,9 +769,18 @@ class KalshiRFQPricer:
 
 
 def _snap(fv: LegFairValue, side: str, p_leg: float) -> dict:
-    """Per-leg baseline stored with the quote; the last-look shield compares against it."""
+    """Per-leg baseline stored with the quote; the last-look shield compares against it.
+
+    Tape schema v2 (additive): the LegFairValue fields the design materializes at write time ride beside
+    the v1 keys -- sport, market_class, stat, strike, team, disp, p_max, p_cons_yes, p_model_yes, pooled,
+    is_hot_scratch, protected and fv_updated_ts (= fv.updated_ts, the fair-value age input). p_max /
+    p_model_yes stay None where the source carries no such component (null = missing, never 0)."""
     return {"ticker": fv.ticker, "game_key": fv.game_key, "player_norm": fv.player_norm, "side": side,
-            "p_leg": round(p_leg, 6), "p_true_yes": round(fv.p_true_yes, 6), "n_books": fv.n_books}
+            "p_leg": round(p_leg, 6), "p_true_yes": round(fv.p_true_yes, 6), "n_books": fv.n_books,
+            "sport": fv.sport, "market_class": fv.market_class, "stat": fv.stat, "strike": fv.strike,
+            "team": fv.team, "disp": fv.disp, "p_max": fv.p_max, "p_cons_yes": fv.p_cons_yes,
+            "p_model_yes": fv.p_model_yes, "pooled": fv.pooled, "is_hot_scratch": fv.is_hot_scratch,
+            "protected": fv.protected, "fv_updated_ts": fv.updated_ts}
 
 
 def load_feed_rows(source: str) -> tuple[list[dict], float | None]:

@@ -1,0 +1,227 @@
+[
+ {
+  "slot": "nba_points",
+  "baseline_LL": 0.691565,
+  "treatment_LL": 0.691477,
+  "paired_SE": 0.00036,
+  "slope_before": 0.244167,
+  "slope_after": 1.107306,
+  "verdict": "BLEND-ONLY"
+ },
+ {
+  "slot": "nba_combos",
+  "baseline_LL": 0.692476,
+  "treatment_LL": 0.690839,
+  "paired_SE": 0.000486,
+  "slope_before": 0.810675,
+  "slope_after": 0.810675,
+  "verdict": "BLEND-ONLY"
+ },
+ {
+  "slot": "nba_rebounds",
+  "baseline_LL": 0.685705,
+  "treatment_LL": 0.689194,
+  "paired_SE": 0.000661,
+  "slope_before": 0.290957,
+  "slope_after": 0.903588,
+  "verdict": "BLEND-ONLY"
+ },
+ {
+  "slot": "nba_assists",
+  "baseline_LL": 0.684193,
+  "treatment_LL": 0.688148,
+  "paired_SE": 0.000658,
+  "slope_before": 0.398177,
+  "slope_after": 0.996683,
+  "verdict": "BLEND-ONLY"
+ },
+ {
+  "slot": "nba_threes",
+  "baseline_LL": 0.674621,
+  "treatment_LL": 0.679439,
+  "paired_SE": 0.000858,
+  "slope_before": 0.588557,
+  "slope_after": 0.969365,
+  "verdict": "BLEND-ONLY"
+ },
+ {
+  "slot": "nba_periods_margins",
+  "baseline_LL": 0.665448,
+  "treatment_LL": 0.666222,
+  "paired_SE": 0.001508,
+  "slope_before": 0.880555,
+  "slope_after": 0.880555,
+  "verdict": "DEAD-ON-PRICE"
+ },
+ {
+  "slot": "nba_periods",
+  "baseline_LL": 0.692792,
+  "treatment_LL": 0.72941,
+  "paired_SE": 0.007942,
+  "slope_before": -0.305287,
+  "slope_after": -0.305287,
+  "verdict": "DEAD-ON-PRICE"
+ },
+ {
+  "slot": "nba_steals",
+  "baseline_LL": 0.671419,
+  "treatment_LL": 0.677427,
+  "paired_SE": 0.000981,
+  "slope_before": 0.726622,
+  "slope_after": 0.736852,
+  "verdict": "BLEND-ONLY"
+ },
+ {
+  "slot": "nba_blocks",
+  "baseline_LL": 0.594806,
+  "treatment_LL": 0.607756,
+  "paired_SE": 0.001101,
+  "slope_before": 0.87331,
+  "slope_after": 0.872576,
+  "verdict": "DEAD-ON-PRICE"
+ },
+ {
+  "slot": "nba_turnovers",
+  "baseline_LL": 0.51914,
+  "treatment_LL": 0.47095,
+  "paired_SE": 0.001264,
+  "slope_before": 1.072743,
+  "slope_after": 1.006346,
+  "verdict": "UNGRADEABLE-ON-PRICE"
+ },
+ {
+  "slot": "nba_double_doubles",
+  "baseline_LL": 0.393463,
+  "treatment_LL": 0.406176,
+  "paired_SE": 0.001926,
+  "slope_before": 1.142228,
+  "slope_after": 0.903281,
+  "verdict": "BLEND-ONLY"
+ },
+ {
+  "slot": "nba_tipoff_top_scorer",
+  "baseline_LL": 2.3816,
+  "treatment_LL": 2.528,
+  "paired_SE": 0.0174,
+  "slope_before": 0.9842,
+  "slope_after": 1.0374,
+  "verdict": "UNGRADEABLE-ON-PRICE"
+ },
+ {
+  "slot": "nba_tipoff_first_basket",
+  "baseline_LL": null,
+  "treatment_LL": null,
+  "paired_SE": null,
+  "slope_before": null,
+  "slope_after": null,
+  "verdict": "UNVERIFIED"
+ },
+ {
+  "slot": "nhl_saves",
+  "baseline_LL": 0.6922053601166216,
+  "treatment_LL": 0.6941449890672157,
+  "paired_SE": 0.0017520414166221827,
+  "slope_before": 0.4970962225207649,
+  "slope_after": 0.4461939300994232,
+  "verdict": "DEAD-ON-PRICE"
+ },
+ {
+  "slot": "nhl_goals",
+  "baseline_LL": 0.4689542055822563,
+  "treatment_LL": 0.47004681478316895,
+  "paired_SE": 0.0017379404719564864,
+  "slope_before": 0.8043113505306513,
+  "slope_after": 0.8043113505306513,
+  "verdict": "BLEND-ONLY"
+ },
+ {
+  "slot": "nhl_sog",
+  "baseline_LL": 0.6814687051995942,
+  "treatment_LL": 0.6831149701673078,
+  "paired_SE": 0.0007045976958172654,
+  "slope_before": 0.8955025417712245,
+  "slope_after": 0.8955025417712245,
+  "verdict": "DEAD-ON-PRICE"
+ },
+ {
+  "slot": "nhl_game_lines",
+  "baseline_LL": 0.680779580648076,
+  "treatment_LL": 0.6971816278188009,
+  "paired_SE": 0.004152502387447005,
+  "slope_before": 0.42542194895440333,
+  "slope_after": 0.42542194895440333,
+  "verdict": "DEAD-ON-PRICE"
+ },
+ {
+  "slot": "nhl_points",
+  "baseline_LL": 0.6711152007453757,
+  "treatment_LL": 0.6809326060527428,
+  "paired_SE": 0.00078174929973088,
+  "slope_before": 0.8057681134911877,
+  "slope_after": 0.7055296255943294,
+  "verdict": "DEAD-ON-PRICE"
+ },
+ {
+  "slot": "nhl_blocked_shots",
+  "baseline_LL": 0.6894694183168657,
+  "treatment_LL": 0.690557508571969,
+  "paired_SE": 0.002627201634764805,
+  "slope_before": 0.5884272904336029,
+  "slope_after": 0.5568892457112422,
+  "verdict": "BLEND-ONLY"
+ },
+ {
+  "slot": "cbb_game_lines_ml",
+  "baseline_LL": 0.5169571850547008,
+  "treatment_LL": 0.5501953659477463,
+  "paired_SE": 0.0024687391303515236,
+  "slope_before": 1.0173397523381205,
+  "slope_after": 0.8984215729170972,
+  "verdict": "DEAD-ON-PRICE"
+ },
+ {
+  "slot": "cbb_game_lines_spread",
+  "baseline_LL": 0.6931034965502638,
+  "treatment_LL": 0.745570528781183,
+  "paired_SE": 0.003483727545084589,
+  "slope_before": 0.7476296532276303,
+  "slope_after": -0.014924905389839717,
+  "verdict": "DEAD-ON-PRICE"
+ },
+ {
+  "slot": "cbb_game_lines_total",
+  "baseline_LL": 0.6928531950993851,
+  "treatment_LL": 0.7267699915819245,
+  "paired_SE": 0.0027148716737159834,
+  "slope_before": 3.7277736109071338,
+  "slope_after": -0.060505482103517,
+  "verdict": "DEAD-ON-PRICE"
+ },
+ {
+  "slot": "cbb_props_points",
+  "baseline_LL": 0.6898153635842069,
+  "treatment_LL": 0.6904447225023241,
+  "paired_SE": 0.00034626288645511435,
+  "slope_before": 0.2264700323047414,
+  "slope_after": 0.9719609734661863,
+  "verdict": "BLEND-ONLY"
+ },
+ {
+  "slot": "cbb_props_rebounds",
+  "baseline_LL": 0.6885162872484835,
+  "treatment_LL": 0.6844308957979693,
+  "paired_SE": 0.0007039689093270597,
+  "slope_before": 0.511834204361533,
+  "slope_after": 1.0091664804545493,
+  "verdict": "DEAD-ON-PRICE"
+ },
+ {
+  "slot": "cbb_props_rebounds_v2",
+  "baseline_LL": 0.6885162872484835,
+  "treatment_LL": 0.6833675595783734,
+  "paired_SE": 0.0007260677747420907,
+  "slope_before": 0.47035389525369486,
+  "slope_after": 1.0982786540680405,
+  "verdict": "DEAD-ON-PRICE"
+ }
+]

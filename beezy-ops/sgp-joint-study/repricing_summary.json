@@ -1,0 +1,31 @@
+{
+ "executed_total": 1043,
+ "priced": 830,
+ "priced_settled": 666,
+ "model_no": {
+  "fires": 31,
+  "pnl": 5.33
+ },
+ "old_no": {
+  "fires": 2,
+  "pnl": -1.49
+ },
+ "model_yes": {
+  "fires": 15,
+  "pnl": -1.61
+ },
+ "old_yes": {
+  "fires": 578,
+  "pnl": -3.82
+ },
+ "scope30": {
+  "n": 30,
+  "median_model_gap_c": 10.33,
+  "median_old_gap_c": -0.19,
+  "fires": 22,
+  "pnl": 3.82,
+  "win_rate": 0.909,
+  "distinct_leg_sets_fired": 7
+ },
+ "fires_in_retest_scope": 2334
+}

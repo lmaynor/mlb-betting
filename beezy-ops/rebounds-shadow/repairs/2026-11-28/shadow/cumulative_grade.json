@@ -1,0 +1,193 @@
+{
+  "benchmark_standard": "RUL-20261128_forward_shadow",
+  "n_eval_rows": 61,
+  "G_eval_days": 1,
+  "span_days": 1,
+  "shadow_horizon": {
+    "start_date": "2026-11-28",
+    "min_read_date": "2026-12-12",
+    "early_read_allowed": false
+  },
+  "fire_counts": {
+    "logged_total": 1,
+    "graded": 0,
+    "n_over": 0,
+    "n_under": 1,
+    "status_breakdown": {
+      "ungraded_depth": 1
+    },
+    "post_open_inj_flagged": 0,
+    "vetoed": 0
+  },
+  "sportsbook_metrics": {
+    "n_bets": 0,
+    "G_bets": 0,
+    "fire_rate_per_week": 0.0,
+    "win_rate": null,
+    "ev_at_close_pct": {
+      "n": 0,
+      "G": 0,
+      "mean": null,
+      "se": null,
+      "z": null,
+      "ci_lo": null,
+      "ci_hi": null
+    },
+    "prob_clv_pp": {
+      "n": 0,
+      "G": 0,
+      "mean": null,
+      "se": null,
+      "z": null,
+      "ci_lo": null,
+      "ci_hi": null
+    },
+    "price_clv_vs_med_pct": {
+      "n": 0,
+      "G": 0,
+      "mean": null,
+      "se": null,
+      "z": null,
+      "ci_lo": null,
+      "ci_hi": null
+    },
+    "roi_pct": {
+      "n": 0,
+      "G": 0,
+      "mean": null,
+      "se": null,
+      "z": null,
+      "ci_lo": null,
+      "ci_hi": null
+    }
+  },
+  "kalshi_mapped_metrics": {
+    "n_mapped": 1,
+    "n_unmapped": 0,
+    "n_quoted_at_fire": 1,
+    "n_graded": 1,
+    "quote_sources": {
+      "candlestick_1m_at_open": 1
+    },
+    "ev_at_close_gross_pct": {
+      "n": 1,
+      "G": 1,
+      "mean": -11.726,
+      "se": null,
+      "z": null,
+      "ci_lo": null,
+      "ci_hi": null
+    },
+    "ev_at_close_net_pct": {
+      "n": 1,
+      "G": 1,
+      "mean": -15.24,
+      "se": null,
+      "z": null,
+      "ci_lo": null,
+      "ci_hi": null
+    },
+    "prob_clv_pp": {
+      "n": 1,
+      "G": 1,
+      "mean": -4.808,
+      "se": null,
+      "z": null,
+      "ci_lo": null,
+      "ci_hi": null
+    },
+    "roi_gross_pct": {
+      "n": 1,
+      "G": 1,
+      "mean": -100.0,
+      "se": null,
+      "z": null,
+      "ci_lo": null,
+      "ci_hi": null
+    },
+    "roi_net_pct": {
+      "n": 1,
+      "G": 1,
+      "mean": -100.0,
+      "se": null,
+      "z": null,
+      "ci_lo": null,
+      "ci_hi": null
+    },
+    "win_rate": 0.0
+  },
+  "kelly_sizing_usd": {
+    "bankroll_usd": 1000.0,
+    "n_bets_staked": 0,
+    "total_staked_usd": 0.0,
+    "total_pnl_usd": 0.0,
+    "roi_on_stakes_pct": null
+  },
+  "forward_shadow_gate_grid": {
+    "layer_1_global_close_accuracy": {
+      "bar": "delta_ll_open >= +0.00020, z >= 2.0",
+      "delta_ll_open": 0.000322,
+      "z_vs_open": null,
+      "oracle_kl_capture_pct": 5.15,
+      "pass": false
+    },
+    "layer_2_feature_value_add": {
+      "bar": "delta_ll_calib > 0.00000, z >= 1.65",
+      "delta_ll_calib": 0.000461,
+      "z_vs_calib": null,
+      "pass": false
+    },
+    "layer_3_close_target_calibration": {
+      "bar": "slope in [0.80, 1.25], ece_close <= 0.010",
+      "slope_close": 1.3283,
+      "ece_close": 0.010426,
+      "pass": false
+    },
+    "layer_4_primary_economic_clv": {
+      "bar": "EV-at-close >= +2.00% (95% lo CI > +0.25%), Prob CLV >= +1.00pp",
+      "ev_at_close_pct": null,
+      "ev_ci_lo_pct": null,
+      "prob_clv_pp": null,
+      "prob_clv_ci_lo_pp": null,
+      "pass": false
+    },
+    "layer_5_control_attribution": {
+      "bar": "beats calib-only by >= +0.50% OR adds volume with marginal EV >= +2.0%",
+      "calib_1pp_n": 0,
+      "calib_1pp_ev_pct": null,
+      "ev_diff_pp": null,
+      "glm_only_marginal_n": 0,
+      "glm_only_marginal_ev_pct": null,
+      "pass": false
+    },
+    "layer_6_outcome_consistency": {
+      "bar": "y_bar - p_close_bar >= -3.0pp, not (n>=100 and ROI hi < 0), excess_ece <= +0.005",
+      "y_bar_minus_p_close_bar_pp": null,
+      "roi_pct": null,
+      "roi_ci_lo_pct": null,
+      "roi_ci_hi_pct": null,
+      "excess_ece_over_p_close": -0.044851,
+      "roi_100_kill": false,
+      "pass": false
+    },
+    "layer_7_sample_and_fire_rate": {
+      "bar": "n_bets >= 50 across G_bets >= 25 days",
+      "n_bets": 0,
+      "G_bets": 0,
+      "fire_per_week": 0.0,
+      "early_read_allowed": false,
+      "pass": false
+    },
+    "audit_a1_leakage_free": {
+      "bar": "0 leaked eval rows, 0 leaked fired rows",
+      "eval_inj_leaked_pct": 0.0,
+      "eval_pb_leaked": 0,
+      "fired_inj_leaked": 0,
+      "fired_pb_leaked": 0,
+      "pass": true
+    }
+  },
+  "overall_forward_shadow_pass": false,
+  "last_updated_date": "2026-11-28",
+  "is_smoke": false
+}

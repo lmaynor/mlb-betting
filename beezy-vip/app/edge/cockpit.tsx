@@ -14,6 +14,12 @@
  * SVG paint attributes use literal hex (var() does not resolve there).
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import {
+  Tab as AriaTab,
+  TabList as AriaTabList,
+  TabPanel as AriaTabPanel,
+  Tabs as AriaTabs,
+} from 'react-aria-components'
 import type { CockpitFeed, CockpitForm, CockpitGame, CockpitRow, EvBookQuote } from '@/lib/types'
 import { apiGetEdgeCockpit } from '@/lib/betting-api'
 import { bookDisplay } from '@/lib/tokens'
@@ -97,26 +103,32 @@ function rememberIds(rows: CockpitRow[], ids: Map<string, number | string>) {
   for (const r of rows) if (r.player_id != null && r.player) ids.set(`${r.sport}|${foldName(r.player)}`, r.player_id)
 }
 
-/** Holds the cockpit feed, refreshes it every minute while the tab is visible, and keeps MLB headshot ids: those are
- * resolved server-side from the roster map, so a client refresh would otherwise drop them. */
+/** Holds the cockpit feed, refreshes it every two minutes while the tab is visible, and keeps MLB headshot ids: those are
+ * resolved server-side from the roster map, so a client refresh would otherwise drop them.
+ * Two minutes (OPS-08): the feed is a sweep snapshot whose boards rewrite on a 30-minute banker cadence
+ * (the /api/ev backend loop runs every 15 minutes), so a 60s poll mostly re-validated identical data;
+ * each poll is a function invocation, and the in-flight guard keeps a slow fetch from stacking another. */
 export function useCockpitFeed(initial: CockpitFeed | null) {
   const [ids] = useState(() => new Map<string, number | string>())
   const [feed, setFeed] = useState<CockpitFeed | null>(() => { rememberIds(initial?.rows ?? [], ids); return initial })
   const [updated, setUpdated] = useState<number>(() => Date.now())
   const [loading, setLoading] = useState(false)
+  const inFlight = useRef(false)
 
   const refresh = useCallback(async () => {
+    if (inFlight.current) return
+    inFlight.current = true
     setLoading(true)
     try {
       const f = await apiGetEdgeCockpit({ limit: 60 })
       rememberIds(f.rows, ids)
       setFeed({ ...f, rows: f.rows.map(r => (r.player_id == null && r.player ? { ...r, player_id: ids.get(`${r.sport}|${foldName(r.player)}`) ?? null } : r)) })
       setUpdated(Date.now())
-    } catch { /* keep showing the last good feed */ } finally { setLoading(false) }
+    } catch { /* keep showing the last good feed */ } finally { inFlight.current = false; setLoading(false) }
   }, [ids])
 
   useEffect(() => {
-    const id = setInterval(() => { if (document.visibilityState === 'visible') refresh() }, 60_000)
+    const id = setInterval(() => { if (document.visibilityState === 'visible') refresh() }, 120_000)
     return () => clearInterval(id)
   }, [refresh])
 
@@ -244,10 +256,10 @@ export function FormSparkline({ form, under }: { form: CockpitForm; under: boole
         <span className="text-text-secondary">{cleared} of {games.length} games</span>
       </div>
       <StatPills items={[
-        { label: 'L5 HIT%', value: pct0(l5), color: rateColor(l5) },
-        { label: 'L10 HIT%', value: pct0(l10), color: rateColor(l10) },
-        { label: 'SEASON AVG', value: form.szn_avg == null ? '--' : String(form.szn_avg) },
-        { label: 'LINE', value: line == null ? '--' : String(line) },
+        { label: 'L5 hit %', value: pct0(l5), color: rateColor(l5) },
+        { label: 'L10 hit %', value: pct0(l10), color: rateColor(l10) },
+        { label: 'Season avg', value: form.szn_avg == null ? '--' : String(form.szn_avg) },
+        { label: 'Line', value: line == null ? '--' : String(line) },
       ]} />
       {szn != null && (
         <div className="text-mini text-text-secondary mt-2">
@@ -286,7 +298,7 @@ export function UsageSparkline({ form }: { form: CockpitForm }) {
   return (
     <div>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" style={{ width: '100%', height: 'auto', display: 'block' }}
-        aria-label={`${label} over the last ${n} games, ${trend}`}>
+        aria-label={`${label} over the last ${n} games`}>
         <path d={area} fill="#38bdf8" opacity="0.12" />
         <line x1={padL} x2={W - padR} y1={y(avg)} y2={y(avg)} stroke="#7d8596" strokeWidth="1" strokeDasharray="4 4" />
         <text x={padL - 5} y={y(avg) + 3} textAnchor="end" fill="#9ca3af" style={{ fontSize: '10px', fontFamily: 'monospace' }}>{fmt(avg)}</text>
@@ -304,12 +316,12 @@ export function UsageSparkline({ form }: { form: CockpitForm }) {
         ))}
       </svg>
       <StatPills items={[
-        { label: `${label.toUpperCase()} L10 AVG`, value: fmt(avg) },
-        { label: 'LAST 3 AVG', value: fmt(recent) },
-        { label: 'TREND', value: change == null ? 'steady' : `${change >= 0 ? '+' : ''}${Math.round(change * 100)}%`, color: trendColor },
+        { label: `${label} L10 avg`, value: fmt(avg) },
+        { label: 'Last 3 avg', value: fmt(recent) },
+        { label: 'Change', value: change == null ? 'steady' : `${change >= 0 ? '+' : ''}${Math.round(change * 100)}%`, color: trendColor },
       ]} />
       <div className="text-compact text-neutral-300 mt-2 leading-[1.5]">
-        {label} are <b style={{ color: trendColor }}>{trend}</b>
+        {label}
         {prior != null ? <>: {fmt(recent)} over the last 3 games vs {fmt(prior)} before that.</> : '.'}
       </div>
     </div>
@@ -337,7 +349,7 @@ export function OddsMatrix({ r }: { r: CockpitRow }) {
     <div>
       <div role="table" aria-label={`Prices from every book quoting ${propText(r)}`} className="overflow-x-auto">
         <div role="row" className="grid min-w-[320px] gap-2 border-b border-separator-border px-1 pb-1.5" style={{ gridTemplateColumns: cols }}>
-          {['BOOK', 'OVER', 'UNDER', 'FAIR O%'].map(h => (
+          {['Book', 'Over', 'Under', 'Fair O%'].map(h => (
             <span key={h} role="columnheader" className="ui-heading text-text-secondary">{h}</span>
           ))}
         </div>
@@ -369,20 +381,21 @@ export function OddsMatrix({ r }: { r: CockpitRow }) {
 type NbaTab = 'trends' | 'shots' | 'prices'
 const NBA_TABS: { id: NbaTab; label: string }[] = [{ id: 'trends', label: 'Trends' }, { id: 'shots', label: 'Shots' }, { id: 'prices', label: 'Prices' }]
 
-function Inspector({ r, renderMlbExtras, onClose }: { r: CockpitRow; renderMlbExtras?: (r: CockpitRow) => ReactNode; onClose: () => void }) {
+function Inspector({ r, renderMlbExtras, renderLadderSection, onClose }: { r: CockpitRow; renderMlbExtras?: (r: CockpitRow) => ReactNode; renderLadderSection?: (r: CockpitRow) => ReactNode; onClose: () => void }) {
   const under = isUnder(r)
   const accent = SPORT_PILLARS[r.sport]?.accent ?? GOOD
   const fair = r.p_fair != null && r.p_fair > 0 && r.p_fair < 1 ? fairAmerican(r.p_fair) : null
   const book = bookDisplay(r.book)
   const form = r.recentForm
   const mlbExtras = r.sport === 'mlb' && renderMlbExtras ? renderMlbExtras(r) : null
+  const ladderSection = renderLadderSection ? renderLadderSection(r) : null
   const [nbaTab, setNbaTab] = useState<NbaTab>('trends')
   const logPanels = (
     <>
-      <Panel title={`L${form?.n_games ?? 10} GAME LOG VS LINE`} sub={form ? `${propStatLabel(r.stat)} \u00b7 ${under ? 'Under' : 'Over'} ${form.line ?? ''}` : undefined}>
-        {form && form.games.length ? <FormSparkline form={form} under={under} /> : <NoData>No game log is available for this player and stat yet. The line and price above are still live.</NoData>}
+      <Panel title={`L${form?.n_games ?? 10} game log vs line`} sub={form ? `${propStatLabel(r.stat)} \u00b7 ${under ? 'Under' : 'Over'} ${form.line ?? ''}` : undefined}>
+        {form && form.games.length ? <FormSparkline form={form} under={under} /> : <NoData>No game log is available for this player and stat yet.</NoData>}
       </Panel>
-      {r.sport === 'nba' && (form && form.games.length ? <Panel title="OPPORTUNITY AND VOLUME TREND" sub={form.usage_label ?? undefined}><UsageSparkline form={form} /></Panel> : null)}
+      {r.sport === 'nba' && (form && form.games.length ? <Panel title="Opportunity and volume" sub={form.usage_label ?? undefined}><UsageSparkline form={form} /></Panel> : null)}
     </>
   )
   return (
@@ -415,43 +428,45 @@ function Inspector({ r, renderMlbExtras, onClose }: { r: CockpitRow; renderMlbEx
       </header>
 
       {r.sport === 'nba' ? (
-        <>
-          <div role="tablist" aria-label="NBA research views" className="inline-flex gap-0.5 justify-self-start rounded-lg border border-separator-border bg-background-secondary-default p-[3px]">
+        <AriaTabs selectedKey={nbaTab} onSelectionChange={k => setNbaTab(k as NbaTab)} className="contents">
+          <AriaTabList aria-label="NBA research views" className="inline-flex max-w-full overflow-x-auto no-scrollbar gap-0.5 justify-self-start rounded-lg border border-separator-border bg-background-secondary-default p-[3px]">
             {NBA_TABS.map(t => (
-              <button key={t.id} role="tab" aria-selected={nbaTab === t.id} onClick={() => setNbaTab(t.id)}
+              <AriaTab key={t.id} id={t.id}
                 className={cx('cursor-pointer whitespace-nowrap rounded-md border px-[14px] py-1.5 text-caption-1-semibold', nbaTab === t.id ? 'border-border-button-hover bg-background-tertiary-default text-text-primary' : 'border-transparent bg-transparent text-text-secondary hover:bg-background-primary-hover')}>
                 {t.label}
-              </button>
+              </AriaTab>
             ))}
-          </div>
-          {nbaTab === 'trends' && (
-            <Panel title="TRENDS" sub={`${propStatLabel(r.stat)} \u00b7 ${under ? 'Under' : 'Over'} ${r.line ?? ''}`}>
+          </AriaTabList>
+          <AriaTabPanel id="trends">
+            <Panel title="Trends" sub={`${propStatLabel(r.stat)} \u00b7 ${under ? 'Under' : 'Over'} ${r.line ?? ''}`}>
               <TrendsPanel row={r} fallback={logPanels} />
             </Panel>
-          )}
-          {nbaTab === 'shots' && (
-            <Panel title="SHOT CHART" sub="vs league">
+          </AriaTabPanel>
+          <AriaTabPanel id="shots">
+            <Panel title="Shot chart" sub="vs league">
               <ShotChartPanel row={r} />
             </Panel>
-          )}
-          {nbaTab === 'prices' && (
-            <Panel title="MULTI-BOOK ODDS MATRIX" sub={r.all_books ? `${onshoreQuotes(r.all_books).length} books` : undefined}>
+          </AriaTabPanel>
+          <AriaTabPanel id="prices">
+            <Panel title="Multi-book odds matrix" sub={r.all_books ? `${onshoreQuotes(r.all_books).length} books` : undefined}>
               <OddsMatrix r={r} />
             </Panel>
-          )}
-        </>
+          </AriaTabPanel>
+        </AriaTabs>
       ) : (
         <>
           {logPanels}
-          <Panel title={r.sport === 'mlb' ? 'CONTACT QUALITY AND BATTED BALLS' : 'OPPORTUNITY AND VOLUME TREND'} sub={r.sport === 'mlb' ? 'Statcast' : form?.usage_label ?? undefined}>
+          <Panel title={r.sport === 'mlb' ? 'Contact quality and batted balls' : 'Opportunity and volume'} sub={r.sport === 'mlb' ? 'Statcast' : form?.usage_label ?? undefined}>
             {r.sport === 'mlb'
-              ? (mlbExtras ?? <NoData>Statcast batted-ball charts are not built for this player today.</NoData>)
+              ? (mlbExtras ?? <NoData>No Statcast batted-ball charts for this player today.</NoData>)
               : form && form.games.length ? <UsageSparkline form={form} /> : <NoData>No volume history for this player yet.</NoData>}
           </Panel>
 
-          <Panel title="MULTI-BOOK ODDS MATRIX" sub={r.all_books ? `${onshoreQuotes(r.all_books).length} books` : undefined}>
+          <Panel title="Multi-book odds matrix" sub={r.all_books ? `${onshoreQuotes(r.all_books).length} books` : undefined}>
             <OddsMatrix r={r} />
           </Panel>
+
+          {ladderSection}
         </>
       )}
     </div>
@@ -476,7 +491,7 @@ function PropCard({ r, active, onSelect }: { r: CockpitRow; active: boolean; onS
         <span className="flex min-w-0 items-center gap-[7px]">
           <span className="ui-heading shrink-0 rounded-chip border px-[5px] py-px" style={{ color: accent, borderColor: `${accent}55` }}>{r.sport.toUpperCase()}</span>
           {r.flag && <span className="ui-heading shrink-0 text-signal" title="A book is hanging this line well off the market and it passed the credibility gates">Flagged</span>}
-          {r.sport !== 'mlb' && <span className="ui-heading shrink-0 text-gold" title="NFL, NHL and NBA output has no tested edge against prices">Unvalidated</span>}
+          <span className="ui-heading shrink-0 text-text-secondary" title={r.source === 'model' ? 'A model projection row from the daily boards' : 'A market sweep row: a flagged price from the live odds sweep'}>{r.source === 'model' ? 'Model projection' : 'Market sweep'}</span>
           <span className="mono min-w-0 flex-1 truncate text-mini text-text-secondary">{meta}</span>
         </span>
       </span>
@@ -487,7 +502,7 @@ function PropCard({ r, active, onSelect }: { r: CockpitRow; active: boolean; onS
           <span className="mono text-body-2-bold text-text-primary">{r.american != null ? formatOdds(r.american) : '--'}</span>
         </span>
         <span className="mono rounded-full border border-separator-border bg-background-secondary-default px-2 py-0.5 text-mini font-semibold" style={{ color: rateColor(l10) }}>
-          L10: {pct0(l10)}
+          L10: {l10 == null ? 'n/a' : pct0(l10)}
         </span>
       </span>
     </button>
@@ -498,7 +513,7 @@ function PropCard({ r, active, onSelect }: { r: CockpitRow; active: boolean; onS
 /** Recessed segmented group: active = elevated slate surface, never the brand fill (that stays reserved for +EV). */
 function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { id: T; label: string }[]; onChange: (v: T) => void; label: string }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex max-w-full gap-0.5 overflow-x-auto rounded-lg border border-separator-border bg-background-secondary-default p-[3px]">
+    <div role="group" aria-label={label} className="flex max-w-full min-w-0 gap-0.5 overflow-x-auto no-scrollbar rounded-lg border border-separator-border bg-background-secondary-default p-[3px]">
       {options.map(o => {
         const active = value === o.id
         return (
@@ -516,20 +531,24 @@ function Segmented<T extends string>({ value, options, onChange, label }: { valu
 type SortKey = 'ev' | 'l10' | 'start'
 
 // -- Cockpit --------------------------------------------------------------------------------------------------------
-export function Cockpit({ feed, sport, updated, loading, onRefresh, renderMlbExtras }: {
+export function Cockpit({ feed, sport, updated, loading, onRefresh, renderMlbExtras, renderLadderSection, initialPropId = null }: {
   feed: CockpitFeed | null
   sport: CockpitSport
+  /** player-search deep link (T-4): the row to open in the inspector on arrival */
+  initialPropId?: string | null
   updated: number
   loading: boolean
   onRefresh: () => void
   renderMlbExtras?: (r: CockpitRow) => ReactNode
+  renderLadderSection?: (r: CockpitRow) => ReactNode
 }) {
   const [market, setMarket] = useState<string>('all')
   const [sort, setSort] = useState<SortKey>('ev')
+  const [sourceFilter, setSourceFilter] = useState<'all' | 'sweep' | 'model'>('all')
   const [credibleOnly, setCredibleOnly] = useState(false)
   const [query, setQuery] = useState('')
-  const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [drawer, setDrawer] = useState(false)
+  const [selectedId, setSelectedId] = useState<string | null>(initialPropId)
+  const [drawer, setDrawer] = useState(Boolean(initialPropId))
   const [now, setNow] = useState<number>(() => Date.now())
   const detailRef = useRef<HTMLDivElement>(null)
 
@@ -552,16 +571,23 @@ export function Cockpit({ feed, sport, updated, loading, onRefresh, renderMlbExt
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase()
     const list = inSport
+      .filter(r => sourceFilter === 'all' || (sourceFilter === 'model') === (r.source === 'model'))
       .filter(r => activeMarket === 'all' || r.stat === activeMarket)
       .filter(r => !credibleOnly || r.flag)
       .filter(r => !q || (r.player ?? '').toLowerCase().includes(q) || (r.matchup ?? '').toLowerCase().includes(q) || (r.team ?? '').toLowerCase().includes(q))
     const l10 = (r: CockpitRow) => (r.recentForm ? sideRate(r.recentForm.games, r.recentForm.line, isUnder(r), 10) : null)
     return list.slice().sort((a, b) => {
-      if (sort === 'l10') return (l10(b) ?? -1) - (l10(a) ?? -1) || (b.ev ?? 0) - (a.ev ?? 0)
+      if (sort === 'l10') {
+        const x = l10(a), y = l10(b)
+        if (x == null && y == null) return (b.ev ?? 0) - (a.ev ?? 0)
+        if (x == null) return 1   // no L10 log: sinks below every measured row, never sorted as a rate
+        if (y == null) return -1
+        return y - x || (b.ev ?? 0) - (a.ev ?? 0)
+      }
       if (sort === 'start') return (a.mins_to_kick ?? 1e9) - (b.mins_to_kick ?? 1e9) || (b.ev ?? 0) - (a.ev ?? 0)
-      return Number(!a.flag) - Number(!b.flag) || (b.ev ?? 0) - (a.ev ?? 0)
+      return (b.ev ?? 0) - (a.ev ?? 0)
     })
-  }, [inSport, activeMarket, credibleOnly, query, sort])
+  }, [inSport, activeMarket, credibleOnly, query, sort, sourceFilter])
 
   const selected = useMemo(() => rows.find(r => r.id === selectedId) ?? rows[0] ?? null, [rows, selectedId])
 
@@ -604,7 +630,7 @@ export function Cockpit({ feed, sport, updated, loading, onRefresh, renderMlbExt
       <div className={cx(CARD, 'px-5 py-9 text-center')}>
         <div className="mb-1.5 text-body-semibold text-text-primary">Prop research is temporarily unavailable</div>
         <div className="mx-auto max-w-[60ch] text-body-2-regular text-text-secondary">
-          Prop data is temporarily unavailable. This page retries every minute.
+          This page retries every minute.
         </div>
       </div>
     )
@@ -612,17 +638,19 @@ export function Cockpit({ feed, sport, updated, loading, onRefresh, renderMlbExt
 
   return (
     <div>
-      <section aria-label="Cockpit filters" className="mb-3.5 grid gap-2.5">
-        <div className="flex flex-wrap items-center gap-2.5">
+      <section aria-label="Shortlist filters" className="mb-3.5 grid gap-2.5 min-w-0">
+        <div className="flex flex-wrap items-center gap-2.5 min-w-0">
           <Segmented<string> label="Market" value={activeMarket} onChange={setMarket}
-            options={[{ id: 'all', label: `ALL MARKETS ${inSport.length}` }, ...markets.map(([k, n]) => ({ id: k, label: `${propStatLabel(k).toUpperCase()} ${n}` }))]} />
+            options={[{ id: 'all', label: `All markets ${inSport.length}` }, ...markets.map(([k, n]) => ({ id: k, label: `${propStatLabel(k)} ${n}` }))]} />
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 min-w-0">
           <div className="flex flex-wrap items-center gap-2.5">
             <Segmented<SortKey> label="Sort" value={sort} onChange={setSort}
-              options={[{ id: 'ev', label: 'BEST +EV' }, { id: 'l10', label: 'L10 HIT%' }, { id: 'start', label: 'STARTS SOON' }]} />
+              options={[{ id: 'ev', label: 'Net EV %' }, { id: 'l10', label: 'L10 hit %' }, { id: 'start', label: 'Starts soon' }]} />
             <Segmented<string> label="Confidence" value={credibleOnly ? 'credible' : 'all'} onChange={v => setCredibleOnly(v === 'credible')}
               options={[{ id: 'all', label: 'All players' }, { id: 'credible', label: 'Flagged only' }]} />
+            <Segmented<string> label="Source" value={sourceFilter} onChange={v => setSourceFilter(v as 'all' | 'sweep' | 'model')}
+              options={[{ id: 'all', label: 'All sources' }, { id: 'sweep', label: 'Market sweep' }, { id: 'model', label: 'Model projection' }]} />
           </div>
           <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search player or team" aria-label="Search player or team"
             className="h-[34px] min-w-0 max-w-[300px] flex-[1_1_180px] rounded-lg border border-border-button-default bg-background-secondary-default px-2.5 text-body-2-regular text-text-primary outline-none placeholder:text-text-placeholder focus:border-accent-500" />
@@ -630,7 +658,7 @@ export function Cockpit({ feed, sport, updated, loading, onRefresh, renderMlbExt
       </section>
 
       <div className="mx-0.5 mb-2.5 flex flex-wrap items-baseline justify-between gap-2.5">
-        <span className="mono text-caption-1-regular text-text-secondary">{rows.length} PROPS &middot; UPDATED {ageLabel.toUpperCase()}</span>
+        <span className="mono text-caption-1-regular text-text-secondary">{rows.length} props &middot; updated {ageLabel}</span>
         <button onClick={onRefresh} disabled={loading} className="btn btn-ghost px-3 py-[5px] text-xs">{loading ? 'Refreshing...' : 'Refresh'}</button>
       </div>
       {statusLine && (
@@ -654,7 +682,7 @@ export function Cockpit({ feed, sport, updated, loading, onRefresh, renderMlbExt
             ))}
           </div>
           <aside ref={detailRef} className={`cockpit-detail${drawer ? ' is-open' : ''}`} aria-label="Prop inspector">
-            {selected && <Inspector key={selected.id} r={selected} renderMlbExtras={renderMlbExtras} onClose={() => setDrawer(false)} />}
+            {selected && <Inspector key={selected.id} r={selected} renderMlbExtras={renderMlbExtras} renderLadderSection={renderLadderSection} onClose={() => setDrawer(false)} />}
           </aside>
         </div>
       )}

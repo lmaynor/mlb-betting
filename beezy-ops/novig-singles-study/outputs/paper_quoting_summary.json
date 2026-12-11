@@ -1,0 +1,84 @@
+{
+  "status": "ok",
+  "generated_utc": "2026-11-29T02:26:21.276526+00:00",
+  "n_book_snaps": 330,
+  "n_trades": 859,
+  "poll_interval_sec_limitation": 120.0,
+  "take_grades_n1": {
+    "nhl/props/saves": {
+      "n_snaps": 15,
+      "mean_best_take_ev_fee_as_charged_c": 2.055,
+      "median_best_take_ev_fee_as_charged_c": 2.276,
+      "share_ge_0p5c_fee_as_charged_pct": 66.7,
+      "mean_best_take_ev_stress_c": 0.567,
+      "share_ge_0p5c_stress_pct": 66.7
+    },
+    "nhl/props/sog": {
+      "n_snaps": 260,
+      "mean_best_take_ev_fee_as_charged_c": -1.67,
+      "median_best_take_ev_fee_as_charged_c": -1.838,
+      "share_ge_0p5c_fee_as_charged_pct": 22.7,
+      "mean_best_take_ev_stress_c": -2.757,
+      "share_ge_0p5c_stress_pct": 5.8
+    }
+  },
+  "books": {
+    "edge_only:nhl/props/saves": {
+      "n_quotes": 6,
+      "n_markets": 2,
+      "tt_fills": 0,
+      "tt_fill_rate_pct": 0.0,
+      "pess_fills": 0,
+      "pess_fill_rate_pct": 0.0
+    },
+    "edge_only:nhl/props/sog": {
+      "n_quotes": 141,
+      "n_markets": 36,
+      "tt_fills": 0,
+      "tt_fill_rate_pct": 0.0,
+      "pess_fills": 0,
+      "pess_fill_rate_pct": 0.0
+    },
+    "two_sided:nhl/props/saves": {
+      "n_quotes": 12,
+      "n_markets": 2,
+      "tt_fills": 1,
+      "tt_fill_rate_pct": 8.33,
+      "pess_fills": 6,
+      "pess_fill_rate_pct": 50.0,
+      "trade_through": {
+        "n_fills": 1,
+        "mean_markout_5m_c": -5.118,
+        "mean_markout_15m_c": null,
+        "mean_markout_60m_c": null,
+        "mean_markout_close_c": -5.118,
+        "mean_realized_c": null
+      },
+      "pessimistic_touch": {
+        "n_fills": 6,
+        "mean_markout_5m_c": -4.197,
+        "mean_markout_15m_c": null,
+        "mean_markout_60m_c": null,
+        "mean_markout_close_c": -3.89,
+        "mean_realized_c": null
+      }
+    },
+    "two_sided:nhl/props/sog": {
+      "n_quotes": 282,
+      "n_markets": 36,
+      "tt_fills": 0,
+      "tt_fill_rate_pct": 0.0,
+      "pess_fills": 25,
+      "pess_fill_rate_pct": 8.87,
+      "pessimistic_touch": {
+        "n_fills": 25,
+        "mean_markout_5m_c": -1.384,
+        "mean_markout_15m_c": null,
+        "mean_markout_60m_c": null,
+        "mean_markout_close_c": -1.302,
+        "mean_realized_c": null
+      }
+    }
+  },
+  "settled_markets_found": 0
+}

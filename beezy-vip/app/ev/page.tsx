@@ -8,13 +8,14 @@ import { withHeadshots } from '@/lib/odds-headshots'
 import type { OddsBoard } from '@/lib/odds-screen'
 import type { SportSlug } from '@/lib/sports'
 import { OddsClient } from './odds-client'
+import { PlayerSearch } from '@/components/search/player-search'
 
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
-  title: 'Odds Terminal',
+  title: 'Odds Screen',
   description:
-    'Every sportsbook and exchange price for NFL, NBA, NHL and MLB player props side by side, with fair value and EV from the reference books you choose, arbitrage and alt-line longshots.',
+    'Every sportsbook and exchange price for NFL, NBA, NHL and MLB player props side by side, with fair value and EV from the reference books you choose, arbitrage and alt ladders.',
 }
 
 const SPORTS: SportSlug[] = ['nfl', 'nhl', 'nba', 'mlb']
@@ -39,5 +40,10 @@ export default async function OddsPage({ searchParams }: { searchParams: Promise
   })
   // Whole-Terminal access (Pro, or anyone while the site is pre-launch / tiers are not enforced): drives the outlier book reveal.
   const fullAccess = canViewFull(viewer, 'ev_terminal', 'mlb')
-  return <OddsClient initial={cut} initialLocked={locked} headline={deep?.ev_headline ?? null} fullAccess={fullAccess} />
+  return (
+    <>
+      <PlayerSearch />
+      <OddsClient initial={cut} initialLocked={locked} headline={deep?.ev_headline ?? null} fullAccess={fullAccess} />
+    </>
+  )
 }

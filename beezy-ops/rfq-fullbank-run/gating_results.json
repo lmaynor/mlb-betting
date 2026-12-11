@@ -1,0 +1,79 @@
+{
+  "n_combos": 208272,
+  "agg_all": {
+    "no_snapshot_120m": 19557,
+    "no_banked_leg": 96078,
+    "blocked_solely": 65708,
+    "blocked_combination": 22949,
+    "evaluable": 3980
+  },
+  "agg_2_4_legs": {
+    "no_snapshot_120m": 8101,
+    "no_banked_leg": 45841,
+    "blocked_solely": 22760,
+    "evaluable": 2068,
+    "blocked_combination": 6224
+  },
+  "solely_by_family": {
+    "covered_miss": 63340,
+    "ncaaf": 1024,
+    "nba_period": 756,
+    "nba_special": 188,
+    "soccer": 140,
+    "mlb": 134,
+    "nfl_period": 74,
+    "mls": 29,
+    "big3_special": 23
+  },
+  "in_combination_by_family": {
+    "covered_miss": 22343,
+    "ncaaf": 10197,
+    "nba_period": 6371,
+    "mlb": 3213,
+    "nfl_period": 3058,
+    "soccer": 1824,
+    "nba_special": 1590,
+    "big3_special": 615,
+    "mls": 519,
+    "ncaab": 34
+  },
+  "marginal_unlock_ranked": [
+    [
+      "covered_miss",
+      63340
+    ],
+    [
+      "ncaaf",
+      1024
+    ],
+    [
+      "nba_period",
+      756
+    ],
+    [
+      "nba_special",
+      188
+    ],
+    [
+      "soccer",
+      140
+    ],
+    [
+      "mlb",
+      134
+    ],
+    [
+      "nfl_period",
+      74
+    ],
+    [
+      "mls",
+      29
+    ],
+    [
+      "big3_special",
+      23
+    ]
+  ],
+  "elapsed_sec": 135.9
+}

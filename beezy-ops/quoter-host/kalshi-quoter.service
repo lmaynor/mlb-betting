@@ -1,0 +1,14 @@
+[Unit]
+Description=Kalshi RFQ fill-test quoter (SPEED PACKAGE host; start ONLY via the swap procedure in quoter-host/README.md)
+Requires=kalshi-quoter-secrets.service
+After=network-online.target kalshi-quoter-secrets.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/run-quoter.sh
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

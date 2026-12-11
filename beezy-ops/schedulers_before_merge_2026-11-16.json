@@ -1,0 +1,4020 @@
+[
+  {
+    "attemptDeadline": "180s",
+    "description": "Trigger bb-live-nfl (sun-am) -> Odds/bestbook_live/nfl/latest.json",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/bb-live-nfl:run"
+    },
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/bb-live-nfl-sun-am",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "20,50 6-12 * 9-12,1-2 0",
+    "state": "PAUSED",
+    "status": {
+      "code": -1
+    },
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-16T20:27:52.676977Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-ucl-game-lines:run"
+    },
+    "lastAttemptTime": "2026-11-16T21:35:16.675044Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-ucl-game-lines-2135",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "35 21 * * *",
+    "scheduleTime": "2026-11-17T21:35:04.691841Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-04T03:28:12.833311Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-ucl-game-lines:run"
+    },
+    "lastAttemptTime": "2026-11-15T22:35:14.315286Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-ucl-game-lines-2235",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "35 22 * * *",
+    "scheduleTime": "2026-11-16T22:35:04.136386Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-04T03:28:17.923946Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/nhl-refresh-data:run"
+    },
+    "lastAttemptTime": "2026-11-16T12:30:16.905307Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/nhl-refresh-data",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "30 12 * * *",
+    "scheduleTime": "2026-11-17T12:30:01.758755Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-10-14T06:13:00.216588Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/nhl-trained-score:run"
+    },
+    "lastAttemptTime": "2026-11-16T19:30:08.754959Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/nhl-trained-score-sched1",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "30 9,13 * * *",
+    "scheduleTime": "2026-11-17T15:30:01.130957Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-02T06:01:35.956760Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/nhl-trained-score:run"
+    },
+    "lastAttemptTime": "2026-11-15T23:00:38.911575Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/nhl-trained-score-sched2",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "0 17 * * *",
+    "scheduleTime": "2026-11-16T23:00:04.670808Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-02T06:01:38.652055Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nhl-props:run"
+    },
+    "lastAttemptTime": "2026-11-16T19:30:09.746853Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nhl-props-1930",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "30 19 * * *",
+    "scheduleTime": "2026-11-17T19:30:01.126551Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-04T03:24:35.205965Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nhl-props:run"
+    },
+    "lastAttemptTime": "2026-11-16T12:30:26.793511Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nhl-props-1230",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "30 12 * * *",
+    "scheduleTime": "2026-11-17T12:30:03.991023Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-04T03:24:19.158866Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nhl-props:run"
+    },
+    "lastAttemptTime": "2026-11-16T15:30:27.250258Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nhl-props-1530",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "30 15 * * *",
+    "scheduleTime": "2026-11-17T15:30:03.890351Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-04T03:24:24.536627Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nhl-props:run"
+    },
+    "lastAttemptTime": "2026-11-16T17:30:20.692580Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nhl-props-1730",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "30 17 * * *",
+    "scheduleTime": "2026-11-17T17:30:03.082564Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-04T03:24:29.876903Z"
+  },
+  {
+    "attemptDeadline": "180s",
+    "description": "AUT-01 step c (Luc approved 2026-11-15): bank yesterday ET ClosingPanel/{nhl|nba} from OddsAccum raw snapshots (close + T-15m marks). REVIEW/DISABLE date Nov 29, 2026.",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/closing-panel:run"
+    },
+    "lastAttemptTime": "2026-11-16T12:00:00.891726Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/closing-panel-daily",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "0 6 * * *",
+    "scheduleTime": "2026-11-17T12:00:01.976641Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-15T23:57:35.642703Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/nba-espn-players:run"
+    },
+    "lastAttemptTime": "2026-11-16T11:00:39.817158Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/nba-espn-players-1",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "0 11 * * *",
+    "scheduleTime": "2026-11-17T11:00:03.118112Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-01T20:57:41.483372Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/first-scorer-outcomes-nfl:run"
+    },
+    "lastAttemptTime": "2026-11-16T14:30:36.299030Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/first-scorer-outcomes-nfl",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "30 14 * * *",
+    "scheduleTime": "2026-11-17T14:30:04.823909Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-14T05:26:08.464853Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/first-scorer-outcomes-nba:run"
+    },
+    "lastAttemptTime": "2026-11-16T14:30:35.920507Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/first-scorer-outcomes-nba",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "30 14 * * *",
+    "scheduleTime": "2026-11-17T14:30:04.622615Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-14T05:26:05.734097Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/daily-projections:run"
+    },
+    "lastAttemptTime": "2026-11-16T22:25:03.653129Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/daily-projections-30m",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "25,55 * * * *",
+    "scheduleTime": "2026-11-16T22:55:00.823303Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-04T03:28:55.173077Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/novig-shadow-nfl:run"
+    },
+    "lastAttemptTime": "2026-11-15T02:06:13.425557Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/novig-shadow-nfl-fri-sat",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "6 10-20/2 * * 5,6",
+    "scheduleTime": "2026-11-20T16:06:03.675233Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-05T22:10:56.187292Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nhl-props:run"
+    },
+    "lastAttemptTime": "2026-11-16T03:30:18.422292Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nhl-props-0330",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "30 3 * * *",
+    "scheduleTime": "2026-11-17T03:30:03.700210Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-04T03:24:08.745804Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nhl-props:run"
+    },
+    "lastAttemptTime": "2026-11-16T01:30:17.060112Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nhl-props-0130",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "30 1 * * *",
+    "scheduleTime": "2026-11-17T01:30:01.461728Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-04T03:24:59.626363Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nhl-props:run"
+    },
+    "lastAttemptTime": "2026-11-16T00:30:26.585223Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nhl-props-0030",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "30 0 * * *",
+    "scheduleTime": "2026-11-17T00:30:03.843817Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-04T03:24:54.601868Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nhl-props:run"
+    },
+    "lastAttemptTime": "2026-11-16T05:00:34.748489Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nhl-props-0500",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "0 5 * * *",
+    "scheduleTime": "2026-11-17T05:00:04.923368Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-04T03:24:13.890938Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/prop-clv-close-nhl:run"
+    },
+    "lastAttemptTime": "2026-11-15T21:55:14.591425Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/prop-clv-close-nhl-wknd",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "*/5 17-21 * * 0,6",
+    "scheduleTime": "2026-11-21T17:00:04.927131Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-14T03:01:39.098037Z"
+  },
+  {
+    "attemptDeadline": "180s",
+    "description": "Trigger ncaaf-bank-bp (ncaaf banking)",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/ncaaf-bank-bp:run"
+    },
+    "lastAttemptTime": "2026-11-16T22:20:14.403790Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/ncaaf-bank-bp",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "*/20 * * 8-12,1 *",
+    "scheduleTime": "2026-11-16T22:40:02.735684Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-14T03:02:23.256126Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/nhl-early-market-log:run"
+    },
+    "lastAttemptTime": "2026-11-16T22:10:19.355866Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/nhl-early-market-log",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "10,40 * * * *",
+    "scheduleTime": "2026-11-16T22:40:02.461479Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-14T03:20:16.717043Z"
+  },
+  {
+    "attemptDeadline": "180s",
+    "description": "RES-11 Stage 2 forward shadow (variant 2, G6 veto), read-only logger. Collection from Nov 16, 2026; judgment Dec 13, 2026. Review/disable Dec 14, 2026.",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/res11-shadow:run"
+    },
+    "lastAttemptTime": "2026-11-16T22:07:10.512157Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/res11-shadow-30m",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "7,37 * * * *",
+    "scheduleTime": "2026-11-16T22:37:01.752778Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-16T18:31:51.529357Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/novig-shadow-nfl:run"
+    },
+    "lastAttemptTime": "2026-11-16T02:06:06.926234Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/novig-shadow-nfl-sun-rest",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "6 12-20 * * 0",
+    "scheduleTime": "2026-11-22T18:06:01.726857Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-05T22:10:41.914126Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nhl-props:run"
+    },
+    "lastAttemptTime": "2026-11-16T21:30:26.515223Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nhl-props-2130",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "30 21 * * *",
+    "scheduleTime": "2026-11-17T21:30:04.548905Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-04T03:24:40.628855Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nhl-props:run"
+    },
+    "lastAttemptTime": "2026-11-16T22:30:10.824245Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nhl-props-2230",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "30 22 * * *",
+    "scheduleTime": "2026-11-17T22:30:01.018928Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-04T03:24:45.920857Z"
+  },
+  {
+    "attemptDeadline": "180s",
+    "description": "AUT-01 Phase 0 live shadow, 14-day window 2026-11-16 to 2026-11-30 (ET). Review/disable Dec 1, 2026.",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/autopilot-shadow:run"
+    },
+    "lastAttemptTime": "2026-11-16T12:30:00.904710Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/autopilot-shadow-daily",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "30 6 * * *",
+    "scheduleTime": "2026-11-17T12:30:01.911237Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-16T06:35:12.197414Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "description": "PRD-04 opener burst: NBA overnight window 22:30-01:30 CT at 10-min density (edge polls 22:00-22:20 / 01:30-01:50 are baseline-type; the job gates cohorts by its own clock). Cost trim Nov 16, 2026.",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/prd04-opener-shadow:run"
+    },
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/prd04-opener-shadow-burst-overnight",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "*/10 22,23,0,1 * * *",
+    "scheduleTime": "2026-11-17T04:00:00Z",
+    "state": "ENABLED",
+    "status": {
+      "code": -1
+    },
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-16T20:28:26.902156Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/nfl-refresh-data:run"
+    },
+    "lastAttemptTime": "2026-11-16T13:30:18.464600Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/nfl-refresh-data",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "30 13 * * *",
+    "scheduleTime": "2026-11-17T13:30:01.130081Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-10-17T05:24:46.167703Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/ev-nfl-props-sweep:run"
+    },
+    "lastAttemptTime": "2026-11-16T22:00:33.129582Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/ev-nfl-props-sweep-weekly",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "0 */2 * * 1-6",
+    "scheduleTime": "2026-11-17T00:00:02.999579Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-02T04:31:03.384845Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "description": "PRD-04 opener burst: NFL Wednesday 16:00 CT window-close poll. Cost trim Nov 16, 2026.",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/prd04-opener-shadow:run"
+    },
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/prd04-opener-shadow-burst-nfl-wed-close",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "0 16 * * 3",
+    "scheduleTime": "2026-11-18T22:00:00Z",
+    "state": "ENABLED",
+    "status": {
+      "code": -1
+    },
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-16T20:28:38.481839Z"
+  },
+  {
+    "attemptDeadline": "180s",
+    "description": "Trigger bb-live-nfl (sun-rest) -> Odds/bestbook_live/nfl/latest.json",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/bb-live-nfl:run"
+    },
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/bb-live-nfl-sun-rest",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "20 0-5,13-23 * 9-12,1-2 0",
+    "state": "PAUSED",
+    "status": {
+      "code": -1
+    },
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-16T20:27:55.261014Z"
+  },
+  {
+    "attemptDeadline": "180s",
+    "description": "Trigger bb-live-nfl (weekly) -> Odds/bestbook_live/nfl/latest.json",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/bb-live-nfl:run"
+    },
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/bb-live-nfl-weekly",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "20 * * 9-12,1-2 1-6",
+    "state": "PAUSED",
+    "status": {
+      "code": -1
+    },
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-16T20:27:57.714034Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/nba-refresh-data:run"
+    },
+    "lastAttemptTime": "2026-11-16T13:00:07.064318Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/nba-refresh-data",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "0 13 * * *",
+    "scheduleTime": "2026-11-17T13:00:00.612527Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-06-15T03:21:47.005475Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/nhl-trained-train:run"
+    },
+    "lastAttemptTime": "2026-11-15T14:00:26.335418Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/nhl-trained-train-sched1",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "0 8 * * 0",
+    "scheduleTime": "2026-11-22T14:00:02.570586Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-02T06:01:27.082291Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/decisions-n5-capture:run"
+    },
+    "lastAttemptTime": "2026-11-16T07:45:02.196727Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/decisions-n5-capture",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "45 7 * * *",
+    "scheduleTime": "2026-11-17T07:45:00.453695Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-14T03:24:16.326464Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/prop-clv-close-nhl:run"
+    },
+    "lastAttemptTime": "2026-11-16T03:55:11.128359Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/prop-clv-close-nhl-late",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "*/5 0-3 * * *",
+    "scheduleTime": "2026-11-17T00:00:01.522707Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-14T03:01:33.076348Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "description": "Recap tweet draft after overnight settle",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/mlb-tweet-recap:run"
+    },
+    "lastAttemptTime": "2026-11-16T10:00:24.539761Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/mlb-tweet-recap-schedule",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "0 10 * * *",
+    "scheduleTime": "2026-11-17T10:00:01.397208Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-10-20T04:31:17.952167Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/decisions-n6-capture:run"
+    },
+    "lastAttemptTime": "2026-11-16T13:30:22.448359Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/decisions-n6-capture",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "30 13 * * *",
+    "scheduleTime": "2026-11-17T13:30:03.537494Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-14T03:23:46.325063Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/prop-clv-close-nhl:run"
+    },
+    "lastAttemptTime": "2026-11-16T22:30:21.548731Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/prop-clv-close-nhl-eve",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "*/5 22-23 * * *",
+    "scheduleTime": "2026-11-16T22:35:02.019513Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-14T03:01:26.967310Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/novig-shadow-nfl:run"
+    },
+    "lastAttemptTime": "2026-11-15T17:36:06.362163Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/novig-shadow-nfl-sun-am",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "6,36 6-11 * * 0",
+    "scheduleTime": "2026-11-22T12:06:02.533033Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-05T22:10:37.032986Z"
+  },
+  {
+    "attemptDeadline": "180s",
+    "description": "Trigger ncaab-bank-kalshi (ncaab banking / board)",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/ncaab-bank-kalshi:run"
+    },
+    "lastAttemptTime": "2026-11-16T21:40:03.214021Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/ncaab-bank-kalshi",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "40 * * 11-12,1-4 *",
+    "scheduleTime": "2026-11-16T22:40:01.004844Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-04T02:55:05.385593Z"
+  },
+  {
+    "attemptDeadline": "180s",
+    "description": "BNK-11 daily Action Network banking (ncaaf): banks the prior ET date plus any missed dates in the 7-day lookback. Provisioned Nov 16, 2026.",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/an-daily-ncaaf:run"
+    },
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/an-daily-ncaaf",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "16 6 * * *",
+    "scheduleTime": "2026-11-17T12:16:00Z",
+    "state": "ENABLED",
+    "status": {
+      "code": -1
+    },
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-16T15:00:52.590834Z"
+  },
+  {
+    "attemptDeadline": "180s",
+    "description": "BNK-11 daily Action Network banking (ncaab): banks the prior ET date plus any missed dates in the 7-day lookback. Provisioned Nov 16, 2026.",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/an-daily-ncaab:run"
+    },
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/an-daily-ncaab",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "12 6 * * *",
+    "scheduleTime": "2026-11-17T12:12:00Z",
+    "state": "ENABLED",
+    "status": {
+      "code": -1
+    },
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-16T15:00:41.912786Z"
+  },
+  {
+    "attemptDeadline": "180s",
+    "description": "BNK-11 daily Action Network banking (ncaaw): banks the prior ET date plus any missed dates in the 7-day lookback. Provisioned Nov 16, 2026.",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/an-daily-ncaaw:run"
+    },
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/an-daily-ncaaw",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "52 6 * * *",
+    "scheduleTime": "2026-11-17T12:52:00Z",
+    "state": "ENABLED",
+    "status": {
+      "code": -1
+    },
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-16T15:02:56.447144Z"
+  },
+  {
+    "attemptDeadline": "180s",
+    "description": "Trigger ncaab-board (ncaab banking / board)",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/ncaab-board:run"
+    },
+    "lastAttemptTime": "2026-11-16T21:55:13.744338Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/ncaab-board",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "55 * * 11-12,1-4 *",
+    "scheduleTime": "2026-11-16T22:55:03.609686Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-04T02:55:15.041008Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/nhl-paper-settle:run"
+    },
+    "lastAttemptTime": "2026-11-16T13:30:11.801784Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/nhl-paper-settle-sched1",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "30 7 * * *",
+    "scheduleTime": "2026-11-17T13:30:00.645402Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-02T06:01:56.426717Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/nba-injury-bank:run"
+    },
+    "lastAttemptTime": "2026-11-16T22:30:30.576993Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/nba-injury-bank",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "*/30 14-23,0-4 * * *",
+    "scheduleTime": "2026-11-16T23:00:04.026457Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-10-20T16:55:59.656216Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/ev-nfl-props-sweep:run"
+    },
+    "lastAttemptTime": "2026-11-16T04:00:18.586768Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/ev-nfl-props-sweep-sun-rest",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "0 0,2,4,12-20,22 * * 0",
+    "scheduleTime": "2026-11-22T06:00:01.282694Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-02T04:31:20.837004Z"
+  },
+  {
+    "attemptDeadline": "180s",
+    "description": "Trigger ncaaf-bank-kalshi (ncaaf banking)",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/ncaaf-bank-kalshi:run"
+    },
+    "lastAttemptTime": "2026-11-16T22:20:05.181519Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/ncaaf-bank-kalshi",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "*/20 * * 8-12,1 *",
+    "scheduleTime": "2026-11-16T22:40:00.480672Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-14T03:02:54.117573Z"
+  },
+  {
+    "attemptDeadline": "180s",
+    "description": "BNK-11 daily Action Network banking (ligue1): banks the prior ET date plus any missed dates in the 7-day lookback. Provisioned Nov 16, 2026.",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/an-daily-ligue1:run"
+    },
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/an-daily-ligue1",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "48 6 * * *",
+    "scheduleTime": "2026-11-17T12:48:00Z",
+    "state": "ENABLED",
+    "status": {
+      "code": -1
+    },
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-16T15:02:45.144411Z"
+  },
+  {
+    "attemptDeadline": "180s",
+    "description": "Trigger novig-paper-executor 10 min after each Sunday-morning ev-nfl-props-sweep run (every 30 min, 06:00-11:30 CT).",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/novig-paper-executor:run"
+    },
+    "lastAttemptTime": "2026-11-15T17:40:21.331738Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/novig-paper-executor-sweep-sun-am",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "10,40 6-11 * * 0",
+    "scheduleTime": "2026-11-22T12:10:04.245607Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-12T18:08:16.710499Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/props-model-picks:run"
+    },
+    "lastAttemptTime": "2026-11-16T21:40:16.789130Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/props-model-picks-1",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "40 * * * *",
+    "scheduleTime": "2026-11-16T22:40:03.611370Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-02T16:05:08.279613Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/prop-clv-close-nba:run"
+    },
+    "lastAttemptTime": "2026-11-16T22:30:30.773520Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/prop-clv-close-nba-eve",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "*/5 22-23 * * *",
+    "scheduleTime": "2026-11-16T22:35:03.398483Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-14T03:00:52.365193Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "description": "Alt-ladder extraction. Overnight hours 01:00-07:45 CT dropped Nov 16, 2026 (cost trim): ladders do not move overnight; full 15-min density kept 08:00-00:45 CT covering every pre-game window.",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/ev-alt-ladder-extract:run"
+    },
+    "lastAttemptTime": "2026-11-16T22:30:34.048680Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/ev-alt-ladder-extract-q15",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "*/15 0,8-23 * * *",
+    "scheduleTime": "2026-11-16T22:45:04.477053Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-16T20:32:08.261412Z"
+  },
+  {
+    "attemptDeadline": "180s",
+    "description": "Trigger bb-live-nba (hourly) -> Odds/bestbook_live/nba/latest.json",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/bb-live-nba:run"
+    },
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/bb-live-nba-hourly",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "20 * * 10-12,1-6 *",
+    "state": "PAUSED",
+    "status": {
+      "code": -1
+    },
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-16T20:27:46.871783Z"
+  },
+  {
+    "attemptDeadline": "180s",
+    "description": "Trigger novig-paper-executor 10 min after each ev-nfl-props-sweep run (Mon-Sat, every 2h on the hour, CT). Paper money only.",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/novig-paper-executor:run"
+    },
+    "lastAttemptTime": "2026-11-16T22:10:23.606442Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/novig-paper-executor-sweep-weekly",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "10 */2 * * 1-6",
+    "scheduleTime": "2026-11-17T00:10:03.908117Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-12T18:08:13.129367Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nhl-game-lines:run"
+    },
+    "lastAttemptTime": "2026-11-15T22:35:02.187814Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nhl-game-lines-2235",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "35 22 * * *",
+    "scheduleTime": "2026-11-16T22:35:00.779280Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-04T03:25:31.901452Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nhl-game-lines:run"
+    },
+    "lastAttemptTime": "2026-11-16T21:35:16.765138Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nhl-game-lines-2135",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "35 21 * * *",
+    "scheduleTime": "2026-11-17T21:35:04.282744Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-04T03:25:26.563788Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/nhl-paper-snapshot:run"
+    },
+    "lastAttemptTime": "2026-11-16T22:10:15.256544Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/nhl-paper-snapshot-sched1",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "10,40 10-20 * * *",
+    "scheduleTime": "2026-11-16T22:40:02.736562Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-02T06:01:47.483746Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nhl-game-lines:run"
+    },
+    "lastAttemptTime": "2026-11-16T17:35:12.881462Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nhl-game-lines-1735",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "35 17 * * *",
+    "scheduleTime": "2026-11-17T17:35:02.758793Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-04T03:25:21.120797Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nhl-game-lines:run"
+    },
+    "lastAttemptTime": "2026-11-16T12:35:09.911631Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nhl-game-lines-1235",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "35 12 * * *",
+    "scheduleTime": "2026-11-17T12:35:02.879348Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-04T03:25:15.922719Z"
+  },
+  {
+    "attemptDeadline": "180s",
+    "description": "Trigger novig-paper-executor 10 min after each remaining Sunday ev-nfl-props-sweep run (00,02,04,12,14,16,18,20,22 CT).",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/novig-paper-executor:run"
+    },
+    "lastAttemptTime": "2026-11-16T04:10:17.888801Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/novig-paper-executor-sweep-sun-rest",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "10 0,2,4,12-20,22 * * 0",
+    "scheduleTime": "2026-11-22T06:10:03.994733Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-12T18:08:19.217187Z"
+  },
+  {
+    "attemptDeadline": "180s",
+    "description": "BNK-11 daily Action Network banking (wnba): banks the prior ET date plus any missed dates in the 7-day lookback. Provisioned Nov 16, 2026.",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/an-daily-wnba:run"
+    },
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/an-daily-wnba",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "24 6 * * *",
+    "scheduleTime": "2026-11-17T12:24:00Z",
+    "state": "ENABLED",
+    "status": {
+      "code": -1
+    },
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-16T15:01:25.934424Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nhl-game-lines:run"
+    },
+    "lastAttemptTime": "2026-11-16T01:00:21.365877Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nhl-game-lines-0100",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "0 1 * * *",
+    "scheduleTime": "2026-11-17T01:00:01.362602Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-04T03:25:37.204854Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nhl-game-lines:run"
+    },
+    "lastAttemptTime": "2026-11-16T03:35:12.103075Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nhl-game-lines-0335",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "35 3 * * *",
+    "scheduleTime": "2026-11-17T03:35:04.007831Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-04T03:25:10.659411Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/prop-clv-close-nba:run"
+    },
+    "lastAttemptTime": "2026-11-15T21:55:03.474163Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/prop-clv-close-nba-wknd",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "*/5 17-21 * * 0,6",
+    "scheduleTime": "2026-11-21T17:00:01.412083Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-14T03:01:07.944192Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "description": "DEC-08 first-scorer banking. Hours restricted Nov 16, 2026 (cost trim): no NBA/NFL game tips 00:00-07:00 CT, so those firings banked nothing; all days and all game hours kept at full 15-min density.",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/first-scorer-nfl:run"
+    },
+    "lastAttemptTime": "2026-11-16T22:30:19.111179Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/first-scorer-nfl",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "*/15 0-5,13-23 * * *",
+    "scheduleTime": "2026-11-16T22:45:00.775002Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-16T20:32:04.586276Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "description": "DEC-08 first-scorer banking. Hours restricted Nov 16, 2026 (cost trim): no NBA/NFL game tips 00:00-07:00 CT, so those firings banked nothing; all days and all game hours kept at full 15-min density.",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/first-scorer-nba:run"
+    },
+    "lastAttemptTime": "2026-11-16T22:30:32.484798Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/first-scorer-nba",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "*/15 0-5,13-23 * * *",
+    "scheduleTime": "2026-11-16T22:45:04.339598Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-16T20:32:01.644017Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "description": "PRD-04 opener burst: 13:00 CT morning-window close poll. Cost trim Nov 16, 2026.",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/prd04-opener-shadow:run"
+    },
+    "lastAttemptTime": "2026-11-16T20:29:10.174948Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/prd04-opener-shadow-burst-morning-close",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "0 13 * * *",
+    "scheduleTime": "2026-11-17T19:00:02.634824Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-16T20:28:32.671307Z"
+  },
+  {
+    "attemptDeadline": "180s",
+    "description": "BNK-11 daily Action Network banking (epl): banks the prior ET date plus any missed dates in the 7-day lookback. Provisioned Nov 16, 2026.",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/an-daily-epl:run"
+    },
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/an-daily-epl",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "28 6 * * *",
+    "scheduleTime": "2026-11-17T12:28:00Z",
+    "state": "ENABLED",
+    "status": {
+      "code": -1
+    },
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-16T15:01:43.238025Z"
+  },
+  {
+    "attemptDeadline": "180s",
+    "description": "BNK-11 daily Action Network banking (nhl): banks the prior ET date plus any missed dates in the 7-day lookback. Provisioned Nov 16, 2026.",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/an-daily-nhl:run"
+    },
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/an-daily-nhl",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "4 6 * * *",
+    "scheduleTime": "2026-11-17T12:04:00Z",
+    "state": "ENABLED",
+    "status": {
+      "code": -1
+    },
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-16T15:00:20.251698Z"
+  },
+  {
+    "attemptDeadline": "180s",
+    "description": "BNK-11 daily Action Network banking (nba): banks the prior ET date plus any missed dates in the 7-day lookback. Provisioned Nov 16, 2026.",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/an-daily-nba:run"
+    },
+    "lastAttemptTime": "2026-11-16T15:18:53.690091Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/an-daily-nba",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "0 6 * * *",
+    "scheduleTime": "2026-11-17T12:00:00.241798Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-16T15:00:03.421195Z"
+  },
+  {
+    "attemptDeadline": "180s",
+    "description": "BNK-11 daily Action Network banking (nfl): banks the prior ET date plus any missed dates in the 7-day lookback. Provisioned Nov 16, 2026.",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/an-daily-nfl:run"
+    },
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/an-daily-nfl",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "8 6 * * *",
+    "scheduleTime": "2026-11-17T12:08:00Z",
+    "state": "ENABLED",
+    "status": {
+      "code": -1
+    },
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-16T15:00:31.218017Z"
+  },
+  {
+    "attemptDeadline": "180s",
+    "description": "BNK-11 daily Action Network banking (mls): banks the prior ET date plus any missed dates in the 7-day lookback. Provisioned Nov 16, 2026.",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/an-daily-mls:run"
+    },
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/an-daily-mls",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "32 6 * * *",
+    "scheduleTime": "2026-11-17T12:32:00Z",
+    "state": "ENABLED",
+    "status": {
+      "code": -1
+    },
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-16T15:01:57.205984Z"
+  },
+  {
+    "attemptDeadline": "180s",
+    "description": "BNK-11 daily Action Network banking (mlb): banks the prior ET date plus any missed dates in the 7-day lookback. Provisioned Nov 16, 2026.",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/an-daily-mlb:run"
+    },
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/an-daily-mlb",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "20 6 * * *",
+    "scheduleTime": "2026-11-17T12:20:00Z",
+    "state": "ENABLED",
+    "status": {
+      "code": -1
+    },
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-16T15:01:11.093288Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/props-alerts-nhl:run"
+    },
+    "lastAttemptTime": "2026-11-16T17:35:11.935821Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/props-alerts-nhl-1",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "35 17 * * *",
+    "scheduleTime": "2026-11-17T17:35:02.537969Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-01T20:56:42.953987Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/props-alerts-nhl:run"
+    },
+    "lastAttemptTime": "2026-11-15T22:35:01.534261Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/props-alerts-nhl-2",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "35 22 * * *",
+    "scheduleTime": "2026-11-16T22:35:00.271495Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-01T20:56:48.580595Z"
+  },
+  {
+    "attemptDeadline": "600s",
+    "description": "Nightly bet settlement — fires after Statcast refresh",
+    "httpTarget": {
+      "body": "e30=",
+      "headers": {
+        "Content-Type": "application/json",
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oidcToken": {
+        "audience": "https://mlb-betting-628109313129.us-central1.run.app",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://mlb-betting-628109313129.us-central1.run.app/settle"
+    },
+    "lastAttemptTime": "2026-11-16T09:00:33.715280Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/mlb-settle",
+    "retryConfig": {
+      "maxBackoffDuration": "300s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "60s",
+      "retryCount": 3
+    },
+    "schedule": "0 9 * * *",
+    "scheduleTime": "2026-11-17T09:00:03.809662Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-10-29T04:23:09.602503Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/bp-live-nhl:run"
+    },
+    "lastAttemptTime": "2026-11-16T22:05:02.383780Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/bp-live-nhl-hourly",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "5 * * 10-12,1-6 *",
+    "scheduleTime": "2026-11-16T23:05:00.887375Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-10-17T06:37:25.738098Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "description": "Link-free reply snippets, 10 min after the 22:35 props sweep",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/mlb-tweet-reply-ammo:run"
+    },
+    "lastAttemptTime": "2026-11-15T22:45:11.364575Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/mlb-tweet-reply-ammo-schedule",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "45 22 * * *",
+    "scheduleTime": "2026-11-16T22:45:01.141670Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-10-20T04:31:23.079930Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/nba-hoopr-refresh:run"
+    },
+    "lastAttemptTime": "2026-11-16T13:45:09.434754Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/nba-hoopr-refresh",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "45 13 * * *",
+    "scheduleTime": "2026-11-17T13:45:01.970765Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-10-17T04:20:25.052165Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-epl-game-lines:run"
+    },
+    "lastAttemptTime": "2026-11-16T21:35:01.054133Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-epl-game-lines-2135",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "35 21 * * *",
+    "scheduleTime": "2026-11-17T21:35:00.207244Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-04T03:27:38.331252Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-epl-game-lines:run"
+    },
+    "lastAttemptTime": "2026-11-15T22:35:05.044755Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-epl-game-lines-2235",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "35 22 * * *",
+    "scheduleTime": "2026-11-16T22:35:01.479318Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-04T03:27:43.177365Z"
+  },
+  {
+    "attemptDeadline": "180s",
+    "description": "Trigger bb-live-cbb (hourly) -> Odds/bestbook_live/cbb/latest.json",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/bb-live-cbb:run"
+    },
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/bb-live-cbb-hourly",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "50 * * 11-12,1-4 *",
+    "state": "PAUSED",
+    "status": {
+      "code": -1
+    },
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-16T20:27:44.690473Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/nba-official-capture:run"
+    },
+    "lastAttemptTime": "2026-11-16T22:30:16.609016Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/nba-official-capture",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "*/15 11-23 * * *",
+    "scheduleTime": "2026-11-16T22:45:01.379871Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "America/New_York",
+    "userUpdateTime": "2026-11-14T05:41:58.029805Z"
+  },
+  {
+    "attemptDeadline": "180s",
+    "description": "BNK-11 daily Action Network banking (laliga): banks the prior ET date plus any missed dates in the 7-day lookback. Provisioned Nov 16, 2026.",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/an-daily-laliga:run"
+    },
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/an-daily-laliga",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "36 6 * * *",
+    "scheduleTime": "2026-11-17T12:36:00Z",
+    "state": "ENABLED",
+    "status": {
+      "code": -1
+    },
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-16T15:02:11.520491Z"
+  },
+  {
+    "attemptDeadline": "180s",
+    "description": "AUT-01 step c measurement capture (Luc approved 2026-11-15): fire novig-paper-executor-nba every 30 min, 10 min after the :25/:55 board republication marks, so Phase 0 gets repeated NBA paper-executor passes (fills/slippage at real latency + banked closes). Paper only. REVIEW/DISABLE date Nov 29, 2026.",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/novig-paper-executor-nba:run"
+    },
+    "lastAttemptTime": "2026-11-16T22:05:03.912576Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/novig-paper-executor-nba-30m",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "5,35 * * * *",
+    "scheduleTime": "2026-11-16T22:35:01.049140Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-15T23:29:22.827024Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/props-grade-nhl:run"
+    },
+    "lastAttemptTime": "2026-11-16T12:30:31.105906Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/props-grade-nhl-1",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "30 12 * * *",
+    "scheduleTime": "2026-11-17T12:30:04.650263Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-01T20:57:20.930024Z"
+  },
+  {
+    "attemptDeadline": "180s",
+    "description": "NOV-03 paper maker study (Luc approved 2026-11-14): fire novig-maker-study every 30 min, 5 min after the :25/:55 board republication marks. Paper only. Study window Nov 14-28, 2026 - DISABLE after Nov 28, 2026.",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/novig-maker-study:run"
+    },
+    "lastAttemptTime": "2026-11-16T22:30:19.594686Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/novig-maker-study-30m",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "0,30 * * * *",
+    "scheduleTime": "2026-11-16T23:00:02.145858Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-14T19:46:45.094659Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nba-props:run"
+    },
+    "lastAttemptTime": "2026-11-16T21:30:14.672144Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nba-props-2130",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "30 21 * * *",
+    "scheduleTime": "2026-11-17T21:30:01.795010Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-04T03:26:21.092242Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nba-props:run"
+    },
+    "lastAttemptTime": "2026-11-16T22:30:30.977216Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nba-props-2230",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "30 22 * * *",
+    "scheduleTime": "2026-11-17T22:30:03.808156Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-04T03:26:26.472902Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/ev-nfl-props-sweep:run"
+    },
+    "lastAttemptTime": "2026-11-15T17:30:20.732255Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/ev-nfl-props-sweep-sun-am",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "*/30 6-11 * * 0",
+    "scheduleTime": "2026-11-22T12:00:02.745551Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-02T04:31:12.750356Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-epl-game-lines:run"
+    },
+    "lastAttemptTime": "2026-11-16T03:35:14.206411Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-epl-game-lines-0335",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "35 3 * * *",
+    "scheduleTime": "2026-11-17T03:35:04.244548Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-04T03:27:23.051929Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-epl-game-lines:run"
+    },
+    "lastAttemptTime": "2026-11-16T01:00:25.779806Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-epl-game-lines-0100",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "0 1 * * *",
+    "scheduleTime": "2026-11-17T01:00:01.310189Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-04T03:27:48.152665Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nba-game-lines:run"
+    },
+    "lastAttemptTime": "2026-11-16T21:35:09.083269Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nba-game-lines-2135",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "35 21 * * *",
+    "scheduleTime": "2026-11-17T21:35:01.657537Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-04T03:27:03.673151Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nba-game-lines:run"
+    },
+    "lastAttemptTime": "2026-11-15T22:35:04.615589Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nba-game-lines-2235",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "35 22 * * *",
+    "scheduleTime": "2026-11-16T22:35:00.852005Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-04T03:27:08.640395Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/bp-live-nfl:run"
+    },
+    "lastAttemptTime": "2026-11-16T05:10:08.037479Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/bp-live-nfl-sun-rest",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "10 0-5,13-23 * 9-12,1-2 0",
+    "scheduleTime": "2026-11-22T06:10:01.394687Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-10-17T06:37:41.385998Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/novig-shadow-nfl:run"
+    },
+    "lastAttemptTime": "2026-11-16T22:06:12.247184Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/novig-shadow-nfl-mon",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "6 12-18/2 * * 1",
+    "scheduleTime": "2026-11-17T00:06:04.508104Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-05T22:10:50.764105Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/prop-clv-close-nba:run"
+    },
+    "lastAttemptTime": "2026-11-16T03:55:05.210088Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/prop-clv-close-nba-late",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "*/5 0-3 * * *",
+    "scheduleTime": "2026-11-17T00:00:02.029922Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-14T03:01:00.891472Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "description": "PRD-04 opener burst: NBA/NHL morning window 09:00-13:00 CT at 10-min density. Cost trim Nov 16, 2026.",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/prd04-opener-shadow:run"
+    },
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/prd04-opener-shadow-burst-morning",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "*/10 9-12 * * *",
+    "scheduleTime": "2026-11-17T15:00:00Z",
+    "state": "ENABLED",
+    "status": {
+      "code": -1
+    },
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-16T20:28:29.711211Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/novig-shadow-nfl:run"
+    },
+    "lastAttemptTime": "2026-11-13T00:06:13.514934Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/novig-shadow-nfl-thu",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "6 12-18/2 * * 4",
+    "scheduleTime": "2026-11-19T18:06:01.969843Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-05T22:10:46.188028Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-epl-game-lines:run"
+    },
+    "lastAttemptTime": "2026-11-16T17:35:13.956106Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-epl-game-lines-1735",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "35 17 * * *",
+    "scheduleTime": "2026-11-17T17:35:03.838352Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-04T03:27:33.338953Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-epl-game-lines:run"
+    },
+    "lastAttemptTime": "2026-11-16T12:35:12.563106Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-epl-game-lines-1235",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "35 12 * * *",
+    "scheduleTime": "2026-11-17T12:35:02.711493Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-04T03:27:27.993341Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/nhl-early-market-report:run"
+    },
+    "lastAttemptTime": "2026-11-16T13:15:24.280871Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/nhl-early-market-report",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "15 13 * * *",
+    "scheduleTime": "2026-11-17T13:15:04.104186Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-14T03:20:03.570003Z"
+  },
+  {
+    "attemptDeadline": "180s",
+    "description": "Trigger bb-live-nhl (hourly) -> Odds/bestbook_live/nhl/latest.json",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/bb-live-nhl:run"
+    },
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/bb-live-nhl-hourly",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "20 * * 10-12,1-6 *",
+    "state": "PAUSED",
+    "status": {
+      "code": -1
+    },
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-16T20:27:49.414543Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nba-props:run"
+    },
+    "lastAttemptTime": "2026-11-16T05:00:34.188637Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nba-props-0500",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "0 5 * * *",
+    "scheduleTime": "2026-11-17T05:00:04.879070Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-04T03:25:55.149205Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nba-props:run"
+    },
+    "lastAttemptTime": "2026-11-16T03:30:01.178201Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nba-props-0330",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "30 3 * * *",
+    "scheduleTime": "2026-11-17T03:30:00.316941Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-04T03:25:50.036540Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nba-props:run"
+    },
+    "lastAttemptTime": "2026-11-16T00:30:28.309219Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nba-props-0030",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "30 0 * * *",
+    "scheduleTime": "2026-11-17T00:30:03.931596Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-04T03:26:31.742168Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nba-props:run"
+    },
+    "lastAttemptTime": "2026-11-16T01:30:19.210464Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nba-props-0130",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "30 1 * * *",
+    "scheduleTime": "2026-11-17T01:30:01.875503Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-04T03:26:36.855850Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "description": "Games card + picks tweet draft",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/mlb-tweet-picks:run"
+    },
+    "lastAttemptTime": "2026-11-16T17:00:34.042237Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/mlb-tweet-picks-schedule",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "0 17 * * *",
+    "scheduleTime": "2026-11-17T17:00:03.909833Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-10-20T04:31:13.012924Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/nhl-early-market-settle:run"
+    },
+    "lastAttemptTime": "2026-11-16T13:00:36.889179Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/nhl-early-market-settle",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "0 13 * * *",
+    "scheduleTime": "2026-11-17T13:00:03.875109Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-14T03:23:20.060577Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/props-alerts-nba:run"
+    },
+    "lastAttemptTime": "2026-11-15T22:35:14.711189Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/props-alerts-nba-2",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "35 22 * * *",
+    "scheduleTime": "2026-11-16T22:35:04.597632Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-01T20:57:09.576839Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/props-alerts-nba:run"
+    },
+    "lastAttemptTime": "2026-11-16T17:35:11.341461Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/props-alerts-nba-1",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "35 17 * * *",
+    "scheduleTime": "2026-11-17T17:35:03.147002Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-01T20:56:59.698856Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/nhl-lines-build:run"
+    },
+    "lastAttemptTime": "2026-11-16T13:30:20.039404Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/nhl-lines-build",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "30 13 * * *",
+    "scheduleTime": "2026-11-17T13:30:02.621898Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-13T09:31:48.303443Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "description": "PRD-04 opener shadow BASELINE: hourly :40 poll (ruled design, RUL-20261115 R2/R3). 10-min density lives in the prd04-opener-shadow-burst-* schedulers. Was */10 24/7 until the Nov 16, 2026 cost trim restored the ruled schedule.",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/prd04-opener-shadow:run"
+    },
+    "lastAttemptTime": "2026-11-16T21:40:11.370960Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/prd04-opener-shadow-10m",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "40 * * * *",
+    "scheduleTime": "2026-11-16T22:40:02.138730Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-16T20:28:23.856443Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nba-props:run"
+    },
+    "lastAttemptTime": "2026-11-16T12:30:18.416952Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nba-props-1230",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "30 12 * * *",
+    "scheduleTime": "2026-11-17T12:30:01.549138Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-04T03:26:00.316590Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nba-props:run"
+    },
+    "lastAttemptTime": "2026-11-16T15:30:19.776418Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nba-props-1530",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "30 15 * * *",
+    "scheduleTime": "2026-11-17T15:30:01.867304Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-04T03:26:05.405538Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nba-props:run"
+    },
+    "lastAttemptTime": "2026-11-16T17:30:03.118500Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nba-props-1730",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "30 17 * * *",
+    "scheduleTime": "2026-11-17T17:30:00.409784Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-04T03:26:10.680570Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nba-props:run"
+    },
+    "lastAttemptTime": "2026-11-16T19:30:08.530284Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nba-props-1930",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "30 19 * * *",
+    "scheduleTime": "2026-11-17T19:30:00.758229Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-04T03:26:15.869336Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nba-game-lines:run"
+    },
+    "lastAttemptTime": "2026-11-16T03:35:03.817075Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nba-game-lines-0335",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "35 3 * * *",
+    "scheduleTime": "2026-11-17T03:35:01.558270Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-04T03:26:47.315697Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nba-game-lines:run"
+    },
+    "lastAttemptTime": "2026-11-16T01:00:09.658632Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nba-game-lines-0100",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "0 1 * * *",
+    "scheduleTime": "2026-11-17T01:00:00.638550Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-04T03:27:13.658568Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/bp-live-nba:run"
+    },
+    "lastAttemptTime": "2026-11-16T22:15:15.419420Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/bp-live-nba-hourly",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "15 * * 10-12,1-6 *",
+    "scheduleTime": "2026-11-16T23:15:03.205097Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-10-17T06:37:50.740228Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/bp-live-nfl:run"
+    },
+    "lastAttemptTime": "2026-11-15T18:40:11.947533Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/bp-live-nfl-sun-am",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "10,40 6-12 * 9-12,1-2 0",
+    "scheduleTime": "2026-11-22T12:10:01.667008Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-10-17T06:37:38.311552Z"
+  },
+  {
+    "attemptDeadline": "180s",
+    "description": "BNK-11 daily Action Network banking (seriea): banks the prior ET date plus any missed dates in the 7-day lookback. Provisioned Nov 16, 2026.",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/an-daily-seriea:run"
+    },
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/an-daily-seriea",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "44 6 * * *",
+    "scheduleTime": "2026-11-17T12:44:00Z",
+    "state": "ENABLED",
+    "status": {
+      "code": -1
+    },
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-16T15:02:34.886741Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nba-game-lines:run"
+    },
+    "lastAttemptTime": "2026-11-16T12:35:05.523414Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nba-game-lines-1235",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "35 12 * * *",
+    "scheduleTime": "2026-11-17T12:35:00.937084Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-04T03:26:52.595730Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nba-game-lines:run"
+    },
+    "lastAttemptTime": "2026-11-16T17:35:12.604804Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-nba-game-lines-1735",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "35 17 * * *",
+    "scheduleTime": "2026-11-17T17:35:03.096242Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-04T03:26:58.430259Z"
+  },
+  {
+    "attemptDeadline": "180s",
+    "description": "Trigger ncaab-bank-bp (ncaab banking / board)",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/ncaab-bank-bp:run"
+    },
+    "lastAttemptTime": "2026-11-16T21:35:10.652361Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/ncaab-bank-bp",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "35 * * 11-12,1-4 *",
+    "scheduleTime": "2026-11-16T22:35:01.704458Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-04T02:54:54.597935Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-ucl-game-lines:run"
+    },
+    "lastAttemptTime": "2026-11-16T12:35:12.454438Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-ucl-game-lines-1235",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "35 12 * * *",
+    "scheduleTime": "2026-11-17T12:35:02.037041Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-04T03:28:02.755743Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-ucl-game-lines:run"
+    },
+    "lastAttemptTime": "2026-11-16T17:35:14.450036Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-ucl-game-lines-1735",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "35 17 * * *",
+    "scheduleTime": "2026-11-17T17:35:03.445031Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-04T03:28:07.776670Z"
+  },
+  {
+    "attemptDeadline": "180s",
+    "description": "AUT-01 step c measurement capture (Luc approved 2026-11-15): fire novig-paper-executor-nhl every 30 min, 10 min after the :25/:55 board republication marks, so Phase 0 gets repeated NHL paper-executor passes (fills/slippage at real latency + banked closes). Paper only. REVIEW/DISABLE date Nov 29, 2026.",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/novig-paper-executor-nhl:run"
+    },
+    "lastAttemptTime": "2026-11-16T22:05:01.277061Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/novig-paper-executor-nhl-30m",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "5,35 * * * *",
+    "scheduleTime": "2026-11-16T22:35:00.507451Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-15T23:29:17.379609Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/props-grade-nba:run"
+    },
+    "lastAttemptTime": "2026-11-16T12:40:22.525071Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/props-grade-nba-1",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "40 12 * * *",
+    "scheduleTime": "2026-11-17T12:40:04.517265Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-01T20:57:31.633759Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "description": "PRD-04 opener burst: NFL Sunday window head 07:30-09:00 CT (09:00-10:00 covered by the morning burst; 07:00-07:20 polls are baseline-type). Cost trim Nov 16, 2026.",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/prd04-opener-shadow:run"
+    },
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/prd04-opener-shadow-burst-nfl-sun",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "*/10 7,8 * * 0",
+    "scheduleTime": "2026-11-22T13:00:00Z",
+    "state": "ENABLED",
+    "status": {
+      "code": -1
+    },
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-16T20:28:41.432969Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "description": "PRD-04 opener burst: NFL Wednesday window extension 13:00-16:00 CT (12:00-13:00 covered by the morning burst). Cost trim Nov 16, 2026.",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/prd04-opener-shadow:run"
+    },
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/prd04-opener-shadow-burst-nfl-wed",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "*/10 13-15 * * 3",
+    "scheduleTime": "2026-11-18T19:00:00Z",
+    "state": "ENABLED",
+    "status": {
+      "code": -1
+    },
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-16T20:28:35.643759Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/nhl-shiftcharts-bank:run"
+    },
+    "lastAttemptTime": "2026-11-16T13:00:01.818416Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/nhl-shiftcharts-bank",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "0 13 * * *",
+    "scheduleTime": "2026-11-17T13:00:00.258062Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-13T09:31:46.228990Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-ucl-game-lines:run"
+    },
+    "lastAttemptTime": "2026-11-16T03:35:13.792090Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-ucl-game-lines-0335",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "35 3 * * *",
+    "scheduleTime": "2026-11-17T03:35:04.567144Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-04T03:27:57.841102Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-ucl-game-lines:run"
+    },
+    "lastAttemptTime": "2026-11-16T01:00:33.721240Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/odds-bank-ucl-game-lines-0100",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "0 1 * * *",
+    "scheduleTime": "2026-11-17T01:00:02.977918Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "Etc/UTC",
+    "userUpdateTime": "2026-11-04T03:28:22.649463Z"
+  },
+  {
+    "attemptDeadline": "180s",
+    "description": "BNK-11 daily Action Network banking (bundesliga): banks the prior ET date plus any missed dates in the 7-day lookback. Provisioned Nov 16, 2026.",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/an-daily-bundesliga:run"
+    },
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/an-daily-bundesliga",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "40 6 * * *",
+    "scheduleTime": "2026-11-17T12:40:00Z",
+    "state": "ENABLED",
+    "status": {
+      "code": -1
+    },
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-16T15:02:23.310727Z"
+  },
+  {
+    "attemptDeadline": "320s",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/bp-live-nfl:run"
+    },
+    "lastAttemptTime": "2026-11-16T22:10:04.399458Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/bp-live-nfl-weekly",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "10 * * 9-12,1-2 1-6",
+    "scheduleTime": "2026-11-16T23:10:00.795733Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-10-17T06:37:35.259898Z"
+  },
+  {
+    "attemptDeadline": "180s",
+    "description": "AUT-10 paper operation of the AUT-09 own-account bettor (dry-run only; live locks untouched; consumes the AUT-01 shadow ledger read-only). Stood up Nov 16, 2026. Review/disable Dec 2, 2026, after the Dec 1 AUT-01 scoring.",
+    "httpTarget": {
+      "headers": {
+        "User-Agent": "Google-Cloud-Scheduler"
+      },
+      "httpMethod": "POST",
+      "oauthToken": {
+        "scope": "https://www.googleapis.com/auth/cloud-platform",
+        "serviceAccountEmail": "scheduler-invoker@concrete-crow-445205-m4.iam.gserviceaccount.com"
+      },
+      "uri": "https://run.googleapis.com/v2/projects/concrete-crow-445205-m4/locations/us-central1/jobs/ownbettor-paper:run"
+    },
+    "lastAttemptTime": "2026-11-16T22:17:08.969349Z",
+    "name": "projects/concrete-crow-445205-m4/locations/us-central1/jobs/ownbettor-paper-30m",
+    "retryConfig": {
+      "maxBackoffDuration": "3600s",
+      "maxDoublings": 5,
+      "maxRetryDuration": "0s",
+      "minBackoffDuration": "5s"
+    },
+    "schedule": "17,47 * * * *",
+    "scheduleTime": "2026-11-16T22:47:02.869887Z",
+    "state": "ENABLED",
+    "status": {},
+    "timeZone": "America/Chicago",
+    "userUpdateTime": "2026-11-16T19:45:48.822038Z"
+  }
+]

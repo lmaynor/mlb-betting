@@ -1,0 +1,29 @@
+{
+ "dropped": {
+  "2023-24": {
+   "graded_rows": 15742,
+   "with_cdf_and_delta_frame": 15742
+  },
+  "2024-25": {
+   "graded_rows": 16956,
+   "with_cdf_and_delta_frame": 16956
+  }
+ },
+ "n_rows": 32698,
+ "overall": {
+  "ll_m0": 0.6908391624562482,
+  "ll_m1": 0.6907719878801397,
+  "gain": 6.717457610867844e-05,
+  "se": 8.098610315529022e-05
+ },
+ "starter_slice": {
+  "n": 9945,
+  "gain": 3.871582981338588e-05,
+  "se": 0.0001399622621656609
+ },
+ "slope_m0": 0.8104787880299428,
+ "slope_m1": 0.8177420282765813,
+ "bias_pp_m0": 0.16106019561894502,
+ "bias_pp_m1": 0.16932343250143922,
+ "note": "Secondary extension only: the RUL-20261202-B Q2 4-part bar was written for points. PRA read against bar-1 magnitudes descriptively; no verdict taken from this table alone."
+}

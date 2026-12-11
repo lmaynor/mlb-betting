@@ -1,0 +1,36 @@
+{
+ "gate": "seed_verification_live_fixed_resolver",
+ "all_exact": true,
+ "results": [
+  {
+   "name": "Joel Embiid",
+   "expected_id": 3572,
+   "resolved": {
+    "player": "Joel Embiid",
+    "rotowire_id": 3572,
+    "slug": "joel-embiid"
+   },
+   "exact_match": true
+  },
+  {
+   "name": "Kawhi Leonard",
+   "expected_id": 3195,
+   "resolved": {
+    "player": "Kawhi Leonard",
+    "rotowire_id": 3195,
+    "slug": "kawhi-leonard"
+   },
+   "exact_match": true
+  },
+  {
+   "name": "Paolo Banchero",
+   "expected_id": 5700,
+   "resolved": {
+    "player": "Paolo Banchero",
+    "rotowire_id": 5700,
+    "slug": "paolo-banchero"
+   },
+   "exact_match": true
+  }
+ ]
+}

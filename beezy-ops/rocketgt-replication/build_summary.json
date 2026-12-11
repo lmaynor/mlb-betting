@@ -1,0 +1,32 @@
+{
+ "bp_events_total": 7846,
+ "bp_events_full_pairs": 7846,
+ "score_joined": 7810,
+ "score_join_rate": 0.9954116747387204,
+ "seasons": {
+  "2020-21": 860,
+  "2021-22": 1312,
+  "2022-23": 1312,
+  "2023-24": 1311,
+  "2024-25": 1312,
+  "2025-26": 1312,
+  "2026-27": 391
+ },
+ "open_books": {
+  "BetMGM": 490,
+  "BetRivers": 289,
+  "Caesars": 358,
+  "DraftKings": 3423,
+  "FanDuel": 2754,
+  "Fanatics": 446,
+  "bet365": 47,
+  "theScore Bet": 3
+ },
+ "hf_check": {
+  "n_overlap": 927,
+  "open_mae_vs_hf": 0.32308522114347354,
+  "close_mae_vs_hf": 0.1262135922330097,
+  "open_exact_share": 0.3743257820927724,
+  "close_exact_share": 0.7594390507011867
+ }
+}

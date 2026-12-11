@@ -1,0 +1,17 @@
+{
+ "baseline": "BettingPros consensus (POWER-devig), same outside set as v2",
+ "baseline_LL": 0.681469,
+ "bias_pp_after": -1.8,
+ "bias_pp_before": -5.46,
+ "paired_CI95": [
+  -0.00318,
+  -0.00029
+ ],
+ "paired_SE": 0.000737,
+ "paired_gain": -0.001737,
+ "slope_after": 0.89,
+ "slope_before": 0.744,
+ "slot": "MOD-NHL-SOG-v4",
+ "treatment_LL": 0.683205,
+ "verdict": "KILL"
+}

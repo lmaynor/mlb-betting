@@ -1,0 +1,52 @@
+{
+  "all_in_scope": {
+    "n": 96,
+    "wins": 90,
+    "win_rate_pct": 93.75,
+    "median_diff_c": -2.51110134677891,
+    "mean_diff_c": -2.562125727812881,
+    "bar_a_pass": true,
+    "bar_b_pass": false,
+    "breaker_refusals": 23
+  },
+  "cross_game": {
+    "n": 74,
+    "wins": 71,
+    "win_rate_pct": 95.94594594594594,
+    "median_diff_c": -2.05174327853187,
+    "mean_diff_c": -1.6829600023068394,
+    "bar_a_pass": true,
+    "bar_b_pass": false,
+    "breaker_refusals": 2
+  },
+  "same_game": {
+    "n": 22,
+    "wins": 19,
+    "win_rate_pct": 86.36363636363636,
+    "median_diff_c": -6.890499999999999,
+    "mean_diff_c": -5.519319531787749,
+    "bar_a_pass": true,
+    "bar_b_pass": false,
+    "breaker_refusals": 21
+  },
+  "tierA_only": {
+    "n": 96,
+    "wins": 90,
+    "win_rate_pct": 93.75,
+    "median_diff_c": -2.51110134677891,
+    "mean_diff_c": -2.562125727812881,
+    "bar_a_pass": true,
+    "bar_b_pass": false,
+    "breaker_refusals": 23
+  },
+  "out_of_scope": {
+    "n": 947,
+    "wins": 944,
+    "win_rate_pct": 99.68321013727561,
+    "median_diff_c": -7.783999999999991,
+    "mean_diff_c": -5.415754109807225,
+    "bar_a_pass": true,
+    "bar_b_pass": false,
+    "breaker_refusals": 634
+  }
+}

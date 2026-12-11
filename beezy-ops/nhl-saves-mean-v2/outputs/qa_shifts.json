@@ -1,0 +1,9 @@
+{
+  "games_in_shifts_pull": 163,
+  "starters_with_shift_data": 326,
+  "shifts_early_exit_rate": 0.13496932515337423,
+  "label_pull_or_hook_rate_same_games": 0.26666666666666666,
+  "agreement_shifts_vs_labels": 0.8166666666666667,
+  "n_compared": 180,
+  "note": "Deterministic audit only (Rank 3 hygiene). No parameter was fit on these games. EN separation in the mean target comes from the PBP extract's empty_net flag (goalie_id is null on 100% of EN shots), not from shifts; the shifts pull is used here only to cross-check realized early-exit (pull/hook) rates against the archive labels on the same games."
+}

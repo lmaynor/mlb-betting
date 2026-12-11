@@ -1,0 +1,53 @@
+{
+  "window": {
+    "start": "2021-10-19",
+    "end": "2026-11-11"
+  },
+  "archive_players": 258,
+  "total_regular_season_boxscore_rows": 217828,
+  "archive_player_games_total": 85599,
+  "flagged_window_g2_g1": 17236,
+  "primary_new_risk_count": 7905,
+  "excluded_no_previous_team_game": 15,
+  "excluded_did_not_play_previous_game": 9316,
+  "primary_realized_sits": 2463,
+  "primary_realized_sit_rate": 0.3116,
+  "per_season_breakdown": {
+    "2021": {
+      "box_rows": 15013,
+      "flagged": 2182,
+      "primary": 1016,
+      "primary_sits": 282
+    },
+    "2022": {
+      "box_rows": 16613,
+      "flagged": 3177,
+      "primary": 1461,
+      "primary_sits": 448
+    },
+    "2023": {
+      "box_rows": 17487,
+      "flagged": 3340,
+      "primary": 1656,
+      "primary_sits": 442
+    },
+    "2024": {
+      "box_rows": 17674,
+      "flagged": 4305,
+      "primary": 1968,
+      "primary_sits": 648
+    },
+    "2025": {
+      "box_rows": 16972,
+      "flagged": 3978,
+      "primary": 1670,
+      "primary_sits": 616
+    },
+    "2026": {
+      "box_rows": 1840,
+      "flagged": 254,
+      "primary": 134,
+      "primary_sits": 27
+    }
+  }
+}

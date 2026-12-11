@@ -1,0 +1,674 @@
+{
+ "protocol": {
+  "inner_pool_seasons": [
+   "2022-23",
+   "2023-24"
+  ],
+  "inner_calib": "2023-24 games on/after 2024-01-01",
+  "inner_test": "2024-25 (all)",
+  "final_pool": "2022-23 + 2023-24 + 2024-25 (split=train)",
+  "final_calib": "2024-25 games on/after 2025-01-01 (v1 rule)",
+  "final_test": "2025-26 read once",
+  "v1_published": {
+   "overall_ll": 0.4671,
+   "band_ll": 0.6258,
+   "q3q4_ll": 0.3509,
+   "jumps_union_ll": 0.5791
+  }
+ },
+ "inner": {
+  "stern_reference": {
+   "overall_ll": 0.5114,
+   "band_ll": 0.6632,
+   "close_late_ll": 0.6219,
+   "close_late_brier": 0.2088,
+   "midband_bias": {
+    "b04_05": {
+     "n": 27469,
+     "signed_gap": 0.043
+    },
+    "b05_06": {
+     "n": 28151,
+     "signed_gap": 0.0283
+    },
+    "b06_07": {
+     "n": 23439,
+     "signed_gap": -0.0191
+    },
+    "weighted_0407": 0.0194
+   }
+  },
+  "base": {
+   "n": 261154,
+   "overall": {
+    "ll": 0.4851,
+    "brier": 0.164
+   },
+   "band_common": {
+    "ll": 0.6381,
+    "brier": 0.2238
+   },
+   "q3q4": {
+    "ll": 0.3709,
+    "brier": 0.1203
+   },
+   "close_late": {
+    "ll": 0.5981,
+    "brier": 0.2074,
+    "n": 17905
+   },
+   "endgame": {
+    "ll": 0.3304,
+    "brier": 0.1039,
+    "n": 9344
+   },
+   "midband_bias": {
+    "b04_05": {
+     "n": 23549,
+     "signed_gap": 0.0286
+    },
+    "b05_06": {
+     "n": 17525,
+     "signed_gap": 0.0213
+    },
+    "b06_07": {
+     "n": 40993,
+     "signed_gap": 0.0213
+    },
+    "weighted_0407": 0.0234
+   },
+   "jumps": {
+    "union_post_ll": 0.5786,
+    "sternq_post_ll": 0.6294,
+    "n_events": 80532
+   },
+   "fit_counts": {
+    "train": 314821,
+    "es": 43007,
+    "calib": 163217,
+    "best_iter": 96
+   },
+   "calib_kind": "isotonic",
+   "features": [
+    "margin",
+    "total_pts",
+    "period",
+    "clock_sec",
+    "sec_rem_reg",
+    "is_ot",
+    "start_abs",
+    "offense_is_home",
+    "stern_wp",
+    "anchor_wp",
+    "roll10_net_diff",
+    "exp_net_diff",
+    "roll10_pace_diff",
+    "rest_diff",
+    "b2b_diff",
+    "tf_off",
+    "tf_def",
+    "pen2_off",
+    "pen2_def",
+    "off_in_bonus",
+    "def_in_bonus",
+    "to_off",
+    "to_def",
+    "starters_home",
+    "starters_away",
+    "starters_diff",
+    "rapm_diff",
+    "rapm_cov"
+   ]
+  },
+  "cand1_lineup": {
+   "n": 261154,
+   "overall": {
+    "ll": 0.4881,
+    "brier": 0.1651
+   },
+   "band_common": {
+    "ll": 0.6433,
+    "brier": 0.226
+   },
+   "q3q4": {
+    "ll": 0.3753,
+    "brier": 0.1219
+   },
+   "close_late": {
+    "ll": 0.6145,
+    "brier": 0.2144,
+    "n": 17905
+   },
+   "endgame": {
+    "ll": 0.3409,
+    "brier": 0.1078,
+    "n": 9344
+   },
+   "midband_bias": {
+    "b04_05": {
+     "n": 32166,
+     "signed_gap": 0.0521
+    },
+    "b05_06": {
+     "n": 19985,
+     "signed_gap": 0.0375
+    },
+    "b06_07": {
+     "n": 18422,
+     "signed_gap": -0.0171
+    },
+    "weighted_0407": 0.0299
+   },
+   "jumps": {
+    "union_post_ll": 0.6001,
+    "sternq_post_ll": 0.6453,
+    "n_events": 80532
+   },
+   "fit_counts": {
+    "train": 314821,
+    "es": 43007,
+    "calib": 163217,
+    "best_iter": 97
+   },
+   "calib_kind": "isotonic",
+   "features": [
+    "margin",
+    "total_pts",
+    "period",
+    "clock_sec",
+    "sec_rem_reg",
+    "is_ot",
+    "start_abs",
+    "offense_is_home",
+    "stern_wp",
+    "anchor_wp",
+    "roll10_net_diff",
+    "exp_net_diff",
+    "roll10_pace_diff",
+    "rest_diff",
+    "b2b_diff",
+    "tf_off",
+    "tf_def",
+    "pen2_off",
+    "pen2_def",
+    "off_in_bonus",
+    "def_in_bonus",
+    "to_off",
+    "to_def",
+    "starters_home",
+    "starters_away",
+    "starters_diff",
+    "rapm_diff",
+    "rapm_cov",
+    "lu_rapm_home",
+    "lu_rapm_away",
+    "lu_rapm_sum_diff",
+    "lu_bpm_diff",
+    "lu_orapm_diff",
+    "lu_drapm_diff",
+    "lu_rapm_max_diff",
+    "lu_rapm_min_diff",
+    "lu_off_rapm",
+    "lu_def_rapm",
+    "lu_resolved"
+   ]
+  },
+  "cand2_foul": {
+   "n": 261154,
+   "overall": {
+    "ll": 0.4858,
+    "brier": 0.1643
+   },
+   "band_common": {
+    "ll": 0.64,
+    "brier": 0.2245
+   },
+   "q3q4": {
+    "ll": 0.3712,
+    "brier": 0.1205
+   },
+   "close_late": {
+    "ll": 0.6011,
+    "brier": 0.2081,
+    "n": 17905
+   },
+   "endgame": {
+    "ll": 0.3318,
+    "brier": 0.1035,
+    "n": 9344
+   },
+   "midband_bias": {
+    "b04_05": {
+     "n": 30100,
+     "signed_gap": 0.0551
+    },
+    "b05_06": {
+     "n": 19432,
+     "signed_gap": 0.0345
+    },
+    "b06_07": {
+     "n": 32616,
+     "signed_gap": 0.0159
+    },
+    "weighted_0407": 0.0346
+   },
+   "jumps": {
+    "union_post_ll": 0.5829,
+    "sternq_post_ll": 0.6336,
+    "n_events": 80532
+   },
+   "fit_counts": {
+    "train": 314821,
+    "es": 43007,
+    "calib": 163217,
+    "best_iter": 101
+   },
+   "calib_kind": "isotonic",
+   "features": [
+    "margin",
+    "total_pts",
+    "period",
+    "clock_sec",
+    "sec_rem_reg",
+    "is_ot",
+    "start_abs",
+    "offense_is_home",
+    "stern_wp",
+    "anchor_wp",
+    "roll10_net_diff",
+    "exp_net_diff",
+    "roll10_pace_diff",
+    "rest_diff",
+    "b2b_diff",
+    "tf_off",
+    "tf_def",
+    "pen2_off",
+    "pen2_def",
+    "off_in_bonus",
+    "def_in_bonus",
+    "to_off",
+    "to_def",
+    "starters_home",
+    "starters_away",
+    "starters_diff",
+    "rapm_diff",
+    "rapm_cov",
+    "foul_max_home",
+    "foul_max_away",
+    "foul_max_diff",
+    "foul_n4_home",
+    "foul_n4_away",
+    "foul_n4_diff",
+    "foul_n5_home",
+    "foul_n5_away",
+    "foul_sum_home",
+    "foul_sum_away",
+    "star_fouls_home",
+    "star_fouls_away",
+    "star_on_home",
+    "star_on_away"
+   ]
+  },
+  "cand3a_recency_isotonic": {
+   "n": 261154,
+   "overall": {
+    "ll": 0.4851,
+    "brier": 0.164
+   },
+   "band_common": {
+    "ll": 0.6382,
+    "brier": 0.2238
+   },
+   "q3q4": {
+    "ll": 0.3711,
+    "brier": 0.1203
+   },
+   "close_late": {
+    "ll": 0.5984,
+    "brier": 0.2076,
+    "n": 17905
+   },
+   "endgame": {
+    "ll": 0.3305,
+    "brier": 0.104,
+    "n": 9344
+   },
+   "midband_bias": {
+    "b04_05": {
+     "n": 22197,
+     "signed_gap": 0.0361
+    },
+    "b05_06": {
+     "n": 9557,
+     "signed_gap": 0.028
+    },
+    "b06_07": {
+     "n": 50113,
+     "signed_gap": 0.0156
+    },
+    "weighted_0407": 0.0226
+   },
+   "jumps": {
+    "union_post_ll": 0.5808,
+    "sternq_post_ll": 0.6297,
+    "n_events": 80532
+   },
+   "fit_counts": {
+    "train": 314821,
+    "es": 43007,
+    "calib": 163217,
+    "best_iter": 96
+   },
+   "calib_kind": "isotonic_recency",
+   "features": [
+    "margin",
+    "total_pts",
+    "period",
+    "clock_sec",
+    "sec_rem_reg",
+    "is_ot",
+    "start_abs",
+    "offense_is_home",
+    "stern_wp",
+    "anchor_wp",
+    "roll10_net_diff",
+    "exp_net_diff",
+    "roll10_pace_diff",
+    "rest_diff",
+    "b2b_diff",
+    "tf_off",
+    "tf_def",
+    "pen2_off",
+    "pen2_def",
+    "off_in_bonus",
+    "def_in_bonus",
+    "to_off",
+    "to_def",
+    "starters_home",
+    "starters_away",
+    "starters_diff",
+    "rapm_diff",
+    "rapm_cov"
+   ]
+  },
+  "cand3b_platt_terms": {
+   "n": 261154,
+   "overall": {
+    "ll": 0.4863,
+    "brier": 0.1637
+   },
+   "band_common": {
+    "ll": 0.6374,
+    "brier": 0.2232
+   },
+   "q3q4": {
+    "ll": 0.3767,
+    "brier": 0.1212
+   },
+   "close_late": {
+    "ll": 0.6049,
+    "brier": 0.2098,
+    "n": 17905
+   },
+   "endgame": {
+    "ll": 0.3407,
+    "brier": 0.1058,
+    "n": 9344
+   },
+   "midband_bias": {
+    "b04_05": {
+     "n": 24192,
+     "signed_gap": 0.0429
+    },
+    "b05_06": {
+     "n": 24921,
+     "signed_gap": 0.0325
+    },
+    "b06_07": {
+     "n": 25794,
+     "signed_gap": -0.0005
+    },
+    "weighted_0407": 0.0245
+   },
+   "jumps": {
+    "union_post_ll": 0.6076,
+    "sternq_post_ll": 0.6358,
+    "n_events": 80532
+   },
+   "fit_counts": {
+    "train": 314821,
+    "es": 43007,
+    "calib": 163217,
+    "best_iter": 96
+   },
+   "calib_kind": "platt_terms",
+   "features": [
+    "margin",
+    "total_pts",
+    "period",
+    "clock_sec",
+    "sec_rem_reg",
+    "is_ot",
+    "start_abs",
+    "offense_is_home",
+    "stern_wp",
+    "anchor_wp",
+    "roll10_net_diff",
+    "exp_net_diff",
+    "roll10_pace_diff",
+    "rest_diff",
+    "b2b_diff",
+    "tf_off",
+    "tf_def",
+    "pen2_off",
+    "pen2_def",
+    "off_in_bonus",
+    "def_in_bonus",
+    "to_off",
+    "to_def",
+    "starters_home",
+    "starters_away",
+    "starters_diff",
+    "rapm_diff",
+    "rapm_cov"
+   ]
+  },
+  "cand3c_home_interactions": {
+   "n": 261154,
+   "overall": {
+    "ll": 0.4905,
+    "brier": 0.1664
+   },
+   "band_common": {
+    "ll": 0.6456,
+    "brier": 0.2273
+   },
+   "q3q4": {
+    "ll": 0.3781,
+    "brier": 0.1231
+   },
+   "close_late": {
+    "ll": 0.613,
+    "brier": 0.2133,
+    "n": 17905
+   },
+   "endgame": {
+    "ll": 0.3454,
+    "brier": 0.1078,
+    "n": 9344
+   },
+   "midband_bias": {
+    "b04_05": {
+     "n": 31007,
+     "signed_gap": 0.0538
+    },
+    "b05_06": {
+     "n": 28596,
+     "signed_gap": 0.0391
+    },
+    "b06_07": {
+     "n": 31268,
+     "signed_gap": -0.004
+    },
+    "weighted_0407": 0.0293
+   },
+   "jumps": {
+    "union_post_ll": 0.5868,
+    "sternq_post_ll": 0.6448,
+    "n_events": 80532
+   },
+   "fit_counts": {
+    "train": 314821,
+    "es": 43007,
+    "calib": 163217,
+    "best_iter": 107
+   },
+   "calib_kind": "isotonic",
+   "features": [
+    "margin",
+    "total_pts",
+    "period",
+    "clock_sec",
+    "sec_rem_reg",
+    "is_ot",
+    "start_abs",
+    "offense_is_home",
+    "stern_wp",
+    "anchor_wp",
+    "roll10_net_diff",
+    "exp_net_diff",
+    "roll10_pace_diff",
+    "rest_diff",
+    "b2b_diff",
+    "tf_off",
+    "tf_def",
+    "pen2_off",
+    "pen2_def",
+    "off_in_bonus",
+    "def_in_bonus",
+    "to_off",
+    "to_def",
+    "starters_home",
+    "starters_away",
+    "starters_diff",
+    "rapm_diff",
+    "rapm_cov",
+    "ix_anchor_stern",
+    "ix_net_stern",
+    "ix_net_late",
+    "ix_rest_stern",
+    "ix_anchor_margin"
+   ]
+  },
+  "cand4_endgame": {
+   "n": 261154,
+   "overall": {
+    "ll": 0.4865,
+    "brier": 0.1641
+   },
+   "band_common": {
+    "ll": 0.6385,
+    "brier": 0.2239
+   },
+   "q3q4": {
+    "ll": 0.3733,
+    "brier": 0.1205
+   },
+   "close_late": {
+    "ll": 0.605,
+    "brier": 0.2083,
+    "n": 17905
+   },
+   "endgame": {
+    "ll": 0.3675,
+    "brier": 0.1072,
+    "n": 9344
+   },
+   "midband_bias": {
+    "b04_05": {
+     "n": 23257,
+     "signed_gap": 0.0291
+    },
+    "b05_06": {
+     "n": 17267,
+     "signed_gap": 0.0217
+    },
+    "b06_07": {
+     "n": 40721,
+     "signed_gap": 0.0211
+    },
+    "weighted_0407": 0.0235
+   },
+   "jumps": {
+    "union_post_ll": 0.5761,
+    "sternq_post_ll": 0.6312,
+    "n_events": 80532
+   },
+   "fit_counts": {
+    "train": 314821,
+    "es": 43007,
+    "calib": 163217,
+    "best_iter": 96,
+    "head_train": 12548,
+    "head_calib": 5732,
+    "head_best_iter": 125
+   },
+   "calib_kind": "isotonic",
+   "features": [
+    "margin",
+    "total_pts",
+    "period",
+    "clock_sec",
+    "sec_rem_reg",
+    "is_ot",
+    "start_abs",
+    "offense_is_home",
+    "stern_wp",
+    "anchor_wp",
+    "roll10_net_diff",
+    "exp_net_diff",
+    "roll10_pace_diff",
+    "rest_diff",
+    "b2b_diff",
+    "tf_off",
+    "tf_def",
+    "pen2_off",
+    "pen2_def",
+    "off_in_bonus",
+    "def_in_bonus",
+    "to_off",
+    "to_def",
+    "starters_home",
+    "starters_away",
+    "starters_diff",
+    "rapm_diff",
+    "rapm_cov"
+   ]
+  }
+ },
+ "final": null,
+ "selection": {
+  "keep_lineup": false,
+  "keep_foul": false,
+  "keep_3": null,
+  "cand3_detail": {
+   "3a": {
+    "qualifies": false,
+    "abs_bias_0506": 0.028,
+    "overall_ll": 0.4851
+   },
+   "3b": {
+    "qualifies": false,
+    "abs_bias_0506": 0.0325,
+    "overall_ll": 0.4863
+   },
+   "3c": {
+    "qualifies": false,
+    "abs_bias_0506": 0.0391,
+    "overall_ll": 0.4905
+   }
+  },
+  "keep_endgame": false
+ },
+ "verdict": "stand_pat_no_inner_winners"
+}

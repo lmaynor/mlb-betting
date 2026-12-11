@@ -1,0 +1,5 @@
+[SMOKE TEST] NBA Rebounds STACK+E Shadow — 2026-11-27
+Day: 0 fire(s), 0 graded (vetoed=0, post-open injury review flags=0).
+Running cumulative (0 graded across 0 days): EV-at-close n/a [95% CI n/a..n/a], prob CLV n/a, ROI n/a.
+Kalshi KXNBAREB mapped: 0 mapped fires.
+RUL-20261128 forward-shadow grid: L1=FAIL L2=FAIL L3=FAIL L4=FAIL L5=FAIL L6=FAIL L7=FAIL A1=PASS

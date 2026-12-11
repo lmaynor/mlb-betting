@@ -1,0 +1,1815 @@
+[
+ {
+  "f": "app/ev/game-lines-view.tsx",
+  "l": 65,
+  "kind": "jsx-text",
+  "s": "Model margin",
+  "ctx": "<div className=\"ui-heading text-text-secondary\">Model margin</div>"
+ },
+ {
+  "f": "app/ev/game-lines-view.tsx",
+  "l": 71,
+  "kind": "jsx-text",
+  "s": "Model total",
+  "ctx": "<div className=\"ui-heading text-text-secondary\">Model total</div>"
+ },
+ {
+  "f": "app/ev/game-lines-view.tsx",
+  "l": 77,
+  "kind": "jsx-text",
+  "s": "Expected pace",
+  "ctx": "<div className=\"ui-heading text-text-secondary\">Expected pace</div>"
+ },
+ {
+  "f": "app/ev/game-lines-view.tsx",
+  "l": 87,
+  "kind": "jsx-text",
+  "s": "Expected goals",
+  "ctx": "<div className=\"ui-heading text-text-secondary\">Expected goals</div>"
+ },
+ {
+  "f": "app/ev/game-lines-view.tsx",
+  "l": 95,
+  "kind": "jsx-text",
+  "s": "Model total",
+  "ctx": "<div className=\"ui-heading text-text-secondary\">Model total</div>"
+ },
+ {
+  "f": "app/ev/game-lines-view.tsx",
+  "l": 119,
+  "kind": "jsx-text",
+  "s": "Market / side",
+  "ctx": "<th scope=\"col\" className=\"text-left py-1.5 px-2 font-semibold\">Market / side</th>"
+ },
+ {
+  "f": "app/ev/game-lines-view.tsx",
+  "l": 121,
+  "kind": "jsx-text",
+  "s": "Model %",
+  "ctx": "<th scope=\"col\" className=\"text-right py-1.5 px-2 font-semibold\">Model %</th>"
+ },
+ {
+  "f": "app/ev/game-lines-view.tsx",
+  "l": 122,
+  "kind": "jsx-text",
+  "s": "Mkt fair",
+  "ctx": "<th scope=\"col\" className=\"text-right py-1.5 px-2 font-semibold\">Mkt fair</th>"
+ },
+ {
+  "f": "app/ev/game-lines-view.tsx",
+  "l": 123,
+  "kind": "jsx-text",
+  "s": "Model diff",
+  "ctx": "<th scope=\"col\" className=\"text-right py-1.5 px-2 font-semibold\">Model diff</th>"
+ },
+ {
+  "f": "app/ev/game-lines-view.tsx",
+  "l": 124,
+  "kind": "jsx-text",
+  "s": "Best price",
+  "ctx": "<th scope=\"col\" className=\"text-right py-1.5 px-2 font-semibold\">Best price</th>"
+ },
+ {
+  "f": "app/ev/game-lines-view.tsx",
+  "l": 181,
+  "kind": "jsx-text",
+  "s": "Selection / line",
+  "ctx": "<th scope=\"col\" className=\"text-left min-w-[140px] py-2.5 px-3\">Selection / line</th>"
+ },
+ {
+  "f": "app/ev/game-lines-view.tsx",
+  "l": 182,
+  "kind": "jsx-text",
+  "s": "Model prob",
+  "ctx": "<th scope=\"col\" className=\"text-right min-w-[100px] py-2.5 px-3\">Model prob</th>"
+ },
+ {
+  "f": "app/ev/game-lines-view.tsx",
+  "l": 183,
+  "kind": "jsx-text",
+  "s": "Mkt fair",
+  "ctx": "<th scope=\"col\" className=\"text-right min-w-[100px] py-2.5 px-3\">Mkt fair</th>"
+ },
+ {
+  "f": "app/ev/game-lines-view.tsx",
+  "l": 184,
+  "kind": "jsx-text",
+  "s": "Model diff",
+  "ctx": "<th scope=\"col\" className=\"text-right min-w-[100px] py-2.5 px-3\">Model diff</th>"
+ },
+ {
+  "f": "app/ev/game-lines-view.tsx",
+  "l": 185,
+  "kind": "jsx-text",
+  "s": "Mkt EV",
+  "ctx": "<th scope=\"col\" className=\"text-right min-w-[100px] py-2.5 px-3\">Mkt EV</th>"
+ },
+ {
+  "f": "app/ev/game-lines-view.tsx",
+  "l": 186,
+  "kind": "jsx-text",
+  "s": "BEST ODDS &amp; BOOK",
+  "ctx": "<th scope=\"col\" className=\"text-right min-w-[160px] py-2.5 px-3\">BEST ODDS &amp; BOOK</th>"
+ },
+ {
+  "f": "app/ev/games/best-board.tsx",
+  "l": 54,
+  "kind": "title",
+  "s": "Since the board first saw this game. Market data, not a signal.",
+  "ctx": "<span className=\"inline-flex items-center gap-1.5\" data-testid=\"row-move\" title=\"Since the board first saw this game. Market data, not a signal.\">"
+ },
+ {
+  "f": "app/ev/games/best-board.tsx",
+  "l": 64,
+  "kind": "title",
+  "s": "No price beats the market fair price by 2% or more on 3+ books",
+  "ctx": "if (!e) return <span className=\"text-text-tertiary\" title=\"No price beats the market fair price by 2% or more on 3+ books\">--</span>"
+ },
+ {
+  "f": "app/ev/games/best-board.tsx",
+  "l": 84,
+  "kind": "title",
+  "s": "How old the newest prices on this board are. Green: under 15 min. Amber: up to an hour. Red: older, or the feed is stale.",
+  "ctx": "<span className=\"inline-flex items-center gap-1.5\" data-testid=\"freshness\" data-bin={bin ?? 'unknown'} title=\"How old the newest prices on this board are. Green"
+ },
+ {
+  "f": "app/ev/games/best-board.tsx",
+  "l": 135,
+  "kind": "jsx-text",
+  "s": "Game Lines",
+  "ctx": "<h1 className=\"text-[20px] font-semibold text-text-primary m-0 sr-only md:not-sr-only\">Game Lines</h1>"
+ },
+ {
+  "f": "app/ev/games/best-board.tsx",
+  "l": 140,
+  "kind": "title",
+  "s": "Best prices are limited to your books",
+  "ctx": "{myBooks.enabled && <span title=\"Best prices are limited to your books\">My books ({myBooks.books.length})</span>}"
+ },
+ {
+  "f": "app/ev/games/best-board.tsx",
+  "l": 148,
+  "kind": "jsx-text",
+  "s": "No book has posted game lines for this slate yet. Prices appear as soon as a slate and its lines are posted.",
+  "ctx": "<div role=\"status\" className=\"py-6 text-neutral-300 text-cozy\">No book has posted game lines for this slate yet. Prices appear as soon as a slate and its lines "
+ },
+ {
+  "f": "app/ev/games/best-board.tsx",
+  "l": 152,
+  "kind": "aria-label",
+  "s": "Edges now",
+  "ctx": "<section aria-label=\"Edges now\" className=\"mb-3\" data-testid=\"edges-now\">"
+ },
+ {
+  "f": "app/ev/games/best-board.tsx",
+  "l": 154,
+  "kind": "jsx-text",
+  "s": "Edges now",
+  "ctx": "<span className=\"text-compact font-semibold text-text-primary whitespace-nowrap\">Edges now</span>"
+ },
+ {
+  "f": "app/ev/games/best-board.tsx",
+  "l": 158,
+  "kind": "jsx-text",
+  "s": "Nothing clears the bar right now. The market is tight on every game below.",
+  "ctx": "<p className=\"m-0 rounded-xl border border-separator-border bg-background-primary-default px-3.5 py-3 text-compact text-text-secondary\" data-testid=\"edges-none\""
+ },
+ {
+  "f": "app/ev/games/best-board.tsx",
+  "l": 170,
+  "kind": "title",
+  "s": "Far better than the market fair price: often a stale quote. Confirm the price at the book.",
+  "ctx": "<span className=\"mt-1 flex items-center gap-1.5\"><BookLogo book={e.shop.book!} size={16} /><b className=\"mono text-[18px] font-semibold\" style={{ color: e.outli"
+ },
+ {
+  "f": "app/ev/games/best-board.tsx",
+  "l": 181,
+  "kind": "jsx-text",
+  "s": "Double-click any game to open its card",
+  "ctx": "<span className=\"hidden md:inline-flex items-center gap-1.5 text-[12px] text-text-secondary rounded-control border border-separator-border px-2.5 py-1\" data-tes"
+ },
+ {
+  "f": "app/ev/games/best-board.tsx",
+  "l": 188,
+  "kind": "jsx-text",
+  "s": "No games for this sport right now.",
+  "ctx": "<div role=\"status\" className=\"py-6 text-neutral-300 text-cozy\">No games for this sport right now.</div>"
+ },
+ {
+  "f": "app/ev/games/best-board.tsx",
+  "l": 198,
+  "kind": "title",
+  "s": "The best price that beats the market fair price by 2% or more",
+  "ctx": "<th scope=\"col\" className=\"text-left font-medium px-3 py-2 hidden md:table-cell\" title=\"The best price that beats the market fair price by 2% or more\">Edge</th>"
+ },
+ {
+  "f": "app/ev/games/best-board.tsx",
+  "l": 199,
+  "kind": "title",
+  "s": "How the line or fair price has moved since the board first saw the game",
+  "ctx": "<th scope=\"col\" className=\"text-left font-medium px-3 py-2 hidden lg:table-cell\" title=\"How the line or fair price has moved since the board first saw the game\""
+ },
+ {
+  "f": "app/ev/games/best-board.tsx",
+  "l": 229,
+  "kind": "title",
+  "s": "Open the card (or double-click the row)",
+  "ctx": "<button type=\"button\" onClick={e => { e.stopPropagation(); openCard(g.key) }} aria-label={`Open the card for ${g.away} at ${g.home}`} title=\"Open the card (or d"
+ },
+ {
+  "f": "app/ev/games/best-vs-rest.tsx",
+  "l": 24,
+  "kind": "jsx-text",
+  "s": "No book has a price on this line.",
+  "ctx": "if (sorted.length === 0) return <div className=\"text-compact text-text-secondary py-2\">No book has a price on this line.</div>"
+ },
+ {
+  "f": "app/ev/games/best-vs-rest.tsx",
+  "l": 76,
+  "kind": "jsx-text",
+  "s": "Market fair",
+  "ctx": "{hasFair && <span className=\"inline-flex items-center gap-1.5\"><span className=\"inline-block h-3 w-0\" style={{ borderLeft: `2px solid ${MARKET}` }} /><span clas"
+ },
+ {
+  "f": "app/ev/games/best-vs-rest.tsx",
+  "l": 77,
+  "kind": "jsx-text",
+  "s": "Model fair",
+  "ctx": "{hasFair && rung.pModel != null && <span className=\"inline-flex items-center gap-1.5\"><span className=\"inline-block h-3 w-0\" style={{ borderLeft: `2px dashed ${"
+ },
+ {
+  "f": "app/ev/games/best-vs-rest.tsx",
+  "l": 81,
+  "kind": "jsx-text",
+  "s": "better price &rarr;",
+  "ctx": "<span className=\"flex justify-between\"><span className=\"hidden sm:inline\">&larr; worse price</span>{hasFair && <span className=\"text-text-secondary mx-auto sm:m"
+ },
+ {
+  "f": "app/ev/games/book-matrix.tsx",
+  "l": 36,
+  "kind": "jsx-text",
+  "s": "No book has a price on this line.",
+  "ctx": "if (sorted.length === 0) return <div className=\"text-compact text-text-secondary py-2\">No book has a price on this line.</div>"
+ },
+ {
+  "f": "app/ev/games/book-matrix.tsx",
+  "l": 55,
+  "kind": "jsx-text",
+  "s": "Market fair",
+  "ctx": "<span className=\"inline-flex items-center gap-1.5\"><span className=\"inline-block h-3 w-0\" style={{ borderLeft: `2px solid ${MARKET}` }} /><span className=\"text-"
+ },
+ {
+  "f": "app/ev/games/book-matrix.tsx",
+  "l": 58,
+  "kind": "jsx-text",
+  "s": "Model fair",
+  "ctx": "<span className=\"inline-flex items-center gap-1.5\"><span className=\"inline-block h-3 w-0\" style={{ borderLeft: `2px dashed ${SKY}` }} /><span style={{ color: SK"
+ },
+ {
+  "f": "app/ev/games/book-matrix.tsx",
+  "l": 63,
+  "kind": "jsx-text",
+  "s": "better price &rarr;",
+  "ctx": "<span className=\"flex justify-between\"><span className=\"hidden sm:inline\">&larr; worse price</span>{hasFair && <span className=\"text-text-secondary mx-auto sm:m"
+ },
+ {
+  "f": "app/ev/games/game-detail.tsx",
+  "l": 110,
+  "kind": "title",
+  "s": "Prices are market data; the model is an estimate with no tested edge.",
+  "ctx": "<span className=\"mono text-[11px] font-semibold text-warn border border-[color:#facc1555] rounded-chip py-0 px-[6px]\" title=\"Prices are market data; the model i"
+ },
+ {
+  "f": "app/ev/games/game-detail.tsx",
+  "l": 129,
+  "kind": "jsx-text",
+  "s": "Model drivers",
+  "ctx": "<span className=\"mono text-[11px] text-text-tertiary\">Model drivers</span>"
+ },
+ {
+  "f": "app/ev/games/game-detail.tsx",
+  "l": 153,
+  "kind": "jsx-text",
+  "s": "Movement tracking started recently: not enough snapshots yet to draw how this line has moved.",
+  "ctx": "if (!hasMovement(mv)) return <p className=\"m-0 px-4 pt-3 text-[12px] text-text-tertiary\" data-testid=\"movement-empty\">Movement tracking started recently: not en"
+ },
+ {
+  "f": "app/ev/games/game-detail.tsx",
+  "l": 173,
+  "kind": "jsx-text",
+  "s": "not enough comparable snapshots",
+  "ctx": ": <span className=\"mono text-text-tertiary\">not enough comparable snapshots</span>}"
+ },
+ {
+  "f": "app/ev/games/game-detail.tsx",
+  "l": 183,
+  "kind": "jsx-text",
+  "s": "Market fair",
+  "ctx": "<span className=\"inline-flex items-center gap-1.5\"><svg width=\"18\" height=\"6\" aria-hidden><line x1=\"0\" y1=\"3\" x2=\"18\" y2=\"3\" stroke=\"#9ca3af\" strokeWidth=\"2\" />"
+ },
+ {
+  "f": "app/ev/games/game-detail.tsx",
+  "l": 184,
+  "kind": "jsx-text",
+  "s": "Our projection",
+  "ctx": "{hasModel && <span className=\"inline-flex items-center gap-1.5\"><svg width=\"18\" height=\"6\" aria-hidden><line x1=\"0\" y1=\"3\" x2=\"18\" y2=\"3\" stroke={SKY} strokeWid"
+ },
+ {
+  "f": "app/ev/games/game-detail.tsx",
+  "l": 185,
+  "kind": "jsx-text",
+  "s": "Best price",
+  "ctx": "<span className=\"inline-flex items-center gap-1.5\"><svg width=\"10\" height=\"10\" aria-hidden><circle cx=\"5\" cy=\"5\" r=\"4\" fill={GREEN} /></svg>Best price</span>"
+ },
+ {
+  "f": "app/ev/games/game-detail.tsx",
+  "l": 193,
+  "kind": "jsx-text",
+  "s": "Every line against every book",
+  "ctx": "<span className=\"text-compact font-semibold text-text-primary\">Every line against every book</span>"
+ },
+ {
+  "f": "app/ev/games/game-detail.tsx",
+  "l": 194,
+  "kind": "jsx-text",
+  "s": "Green = beats the market fair price (EV %), amber = unusually large, check it. Click to open a line.",
+  "ctx": "<span className=\"text-[12px] text-text-tertiary\">Green = beats the market fair price (EV %), amber = unusually large, check it. Click to open a line.</span>"
+ },
+ {
+  "f": "app/ev/games/game-detail.tsx",
+  "l": 211,
+  "kind": "title",
+  "s": "Fewer than 3 books quote this line: the price is shown, but no edge is claimed.",
+  "ctx": "{sel.rung.thin && <span className=\"text-[10px] font-semibold text-warn\" title=\"Fewer than 3 books quote this line: the price is shown, but no edge is claimed.\">"
+ },
+ {
+  "f": "app/ev/games/game-detail.tsx",
+  "l": 212,
+  "kind": "title",
+  "s": "Unusually large against the market fair value: often a stale quote. Check the price at the book.",
+  "ctx": "{!sel.rung.thin && sel.rung.suspect && <span className=\"text-[10px] font-semibold text-warn\" title=\"Unusually large against the market fair value: often a stale"
+ },
+ {
+  "f": "app/ev/games/game-lines-client.tsx",
+  "l": 31,
+  "kind": "aria-label",
+  "s": "Market",
+  "ctx": "<div role=\"group\" aria-label=\"Market\" className=\"flex gap-1.5 flex-wrap mb-3\">"
+ },
+ {
+  "f": "app/ev/games/game-popup.tsx",
+  "l": 42,
+  "kind": "title",
+  "s": "Unusually large against the market fair price: often a stale quote. Check the price at the book.",
+  "ctx": "{s.suspect && <span className=\"mono text-[10px] font-semibold text-warn\" title=\"Unusually large against the market fair price: often a stale quote. Check the pr"
+ },
+ {
+  "f": "app/ev/games/game-popup.tsx",
+  "l": 62,
+  "kind": "jsx-text",
+  "s": "no price",
+  "ctx": ") : <span className=\"text-text-tertiary\">no price</span>}"
+ },
+ {
+  "f": "app/ev/games/game-popup.tsx",
+  "l": 66,
+  "kind": "title",
+  "s": "Far better than the market fair price: often a stale quote, sometimes a mispriced line. Confirm the price at the book.",
+  "ctx": "{s.suspect && s.ev != null && <span className=\"mono text-[11px] font-semibold rounded-chip px-1.5 text-warn\" style={{ background: 'rgba(250,204,21,0.10)' }} tit"
+ },
+ {
+  "f": "app/ev/games/game-popup.tsx",
+  "l": 67,
+  "kind": "title",
+  "s": "The next best prices at other books",
+  "ctx": "{s.others.length > 0 && <span className=\"mono text-[11px] text-text-tertiary\" title=\"The next best prices at other books\">also {s.others.map(o => `${bookDisplay"
+ },
+ {
+  "f": "app/ev/games/game-popup.tsx",
+  "l": 88,
+  "kind": "jsx-text",
+  "s": "No book has posted this market yet.",
+  "ctx": "if (rows.length === 0 || !main) return <p className=\"m-0 text-compact text-text-secondary\" data-testid=\"market-empty\">No book has posted this market yet.</p>"
+ },
+ {
+  "f": "app/ev/games/game-popup.tsx",
+  "l": 103,
+  "kind": "aria-label",
+  "s": "Line",
+  "ctx": "<div className=\"flex gap-1.5 overflow-x-auto pb-1\" role=\"group\" aria-label=\"Line\" data-testid=\"line-scroller\">"
+ },
+ {
+  "f": "app/ev/games/game-popup.tsx",
+  "l": 123,
+  "kind": "jsx-text",
+  "s": "Fewer than 3 books quote this line, so no edge is claimed.",
+  "ctx": "{sel.thin && <p className=\"m-0 text-[12px] text-text-tertiary\">Fewer than 3 books quote this line, so no edge is claimed.</p>}"
+ },
+ {
+  "f": "app/ev/games/game-popup.tsx",
+  "l": 126,
+  "kind": "jsx-text",
+  "s": "All lines",
+  "ctx": "<div className=\"text-[11px] text-text-tertiary mb-1\">All lines</div>"
+ },
+ {
+  "f": "app/ev/games/game-popup.tsx",
+  "l": 141,
+  "kind": "jsx-text",
+  "s": "ALT_WINDOW &&",
+  "ctx": "{rows.length > ALT_WINDOW && <button type=\"button\" onClick={() => setAll(a => !a)} data-testid=\"alt-all\" className=\"mt-2 text-[13px] text-link cursor-pointer bg"
+ },
+ {
+  "f": "app/ev/games/game-popup.tsx",
+  "l": 152,
+  "kind": "jsx-text",
+  "s": "Green beats the market fair price (EV %), amber is a big gap to check.",
+  "ctx": "<span className=\"text-[12px] text-text-tertiary\">Green beats the market fair price (EV %), amber is a big gap to check.</span>"
+ },
+ {
+  "f": "app/ev/games/game-popup.tsx",
+  "l": 163,
+  "kind": "jsx-text",
+  "s": "Line movement is not available yet.",
+  "ctx": "if (!g.hasHistory) return <p className=\"m-0 text-compact text-text-secondary\" data-testid=\"move-empty\">Line movement is not available yet.</p>"
+ },
+ {
+  "f": "app/ev/games/game-popup.tsx",
+  "l": 165,
+  "kind": "jsx-text",
+  "s": "Movement tracking started recently: not enough snapshots yet to draw how these lines have moved.",
+  "ctx": "if (rows.length === 0) return <p className=\"m-0 text-compact text-text-secondary\" data-testid=\"move-empty\">Movement tracking started recently: not enough snapsh"
+ },
+ {
+  "f": "app/ev/games/game-popup.tsx",
+  "l": 187,
+  "kind": "jsx-text",
+  "s": "not enough comparable snapshots",
+  "ctx": ": <span className=\"mono text-text-tertiary\">not enough comparable snapshots</span>}"
+ },
+ {
+  "f": "app/ev/games/game-popup.tsx",
+  "l": 193,
+  "kind": "jsx-text",
+  "s": "Market fair price, de-vigged from the books. Shown, never read as a signal.",
+  "ctx": "<p className=\"m-0 text-[12px] text-text-tertiary\">Market fair price, de-vigged from the books. Shown, never read as a signal.</p>"
+ },
+ {
+  "f": "app/ev/games/game-popup.tsx",
+  "l": 237,
+  "kind": "aria-label",
+  "s": "Close",
+  "ctx": "<button type=\"button\" onClick={onClose} aria-label=\"Close\" className=\"size-8 rounded-control border border-separator-border bg-transparent text-text-secondary h"
+ },
+ {
+  "f": "app/ev/games/game-popup.tsx",
+  "l": 242,
+  "kind": "aria-label",
+  "s": "Card",
+  "ctx": "<AriaTabList ref={tabsRef} aria-label=\"Card\" className=\"flex gap-1 min-w-max\">"
+ },
+ {
+  "f": "app/ev/games/game-popup.tsx",
+  "l": 261,
+  "kind": "jsx-text",
+  "s": "Open as a page",
+  "ctx": "<Link className=\"text-link\" href={`/ev/games?view=analysis&game=${encodeURIComponent(game.key)}`}>Open as a page</Link>"
+ },
+ {
+  "f": "app/ev/games/game-prices-client.tsx",
+  "l": 143,
+  "kind": "label",
+  "s": "Min EV",
+  "ctx": "<Select id=\"gp-minev\" label=\"Min EV\" value={String(minEv)} onChange={v => { setMinEv(Number(v)); reset() }} options={MIN_EV} />"
+ },
+ {
+  "f": "app/ev/games/game-prices-client.tsx",
+  "l": 148,
+  "kind": "label",
+  "s": "De-vig method",
+  "ctx": "<PillGroup label=\"De-vig method\">"
+ },
+ {
+  "f": "app/ev/games/game-prices-client.tsx",
+  "l": 149,
+  "kind": "title",
+  "s": "Remove the vig in proportion to each side's implied probability",
+  "ctx": "<Pill active={method === 'proportional'} onClick={() => setMethod('proportional')} title=\"Remove the vig in proportion to each side's implied probability\">Propo"
+ },
+ {
+  "f": "app/ev/games/game-prices-client.tsx",
+  "l": 150,
+  "kind": "title",
+  "s": "Power method: shades the favorite less and the longshot more",
+  "ctx": "<Pill active={method === 'power'} onClick={() => setMethod('power')} title=\"Power method: shades the favorite less and the longshot more\">Power</Pill>"
+ },
+ {
+  "f": "app/ev/games/game-prices-client.tsx",
+  "l": 152,
+  "kind": "title",
+  "s": "Count Kalshi, Novig and ProphetX in the arbitrage search (Kalshi's taker fee is taken off its leg)",
+  "ctx": "<Toggle label=\"Exchanges\" checked={exchanges} onChange={setExchanges} title=\"Count Kalshi, Novig and ProphetX in the arbitrage search (Kalshi's taker fee is tak"
+ },
+ {
+  "f": "app/ev/games/game-prices-client.tsx",
+  "l": 153,
+  "kind": "label",
+  "s": "Arbs only",
+  "ctx": "<Toggle label=\"Arbs only\" checked={arbOnly} onChange={v => { setArbOnly(v); reset() }} />"
+ },
+ {
+  "f": "app/ev/games/game-prices-client.tsx",
+  "l": 155,
+  "kind": "aria-label",
+  "s": "Search teams",
+  "ctx": "<input className=\"bg-background-secondary-default text-text-primary h-8 py-0 px-[10px] text-compact w-[140px]\" type=\"search\" aria-label=\"Search teams\" placehold"
+ },
+ {
+  "f": "app/ev/games/game-prices-client.tsx",
+  "l": 155,
+  "kind": "placeholder",
+  "s": "Search team",
+  "ctx": "<input className=\"bg-background-secondary-default text-text-primary h-8 py-0 px-[10px] text-compact w-[140px]\" type=\"search\" aria-label=\"Search teams\" placehold"
+ },
+ {
+  "f": "app/ev/games/game-prices-client.tsx",
+  "l": 173,
+  "kind": "title",
+  "s": "Best bettable price on the away side (moneyline, spread) or the over (total)",
+  "ctx": "<th scope=\"col\" className=\"odds-ev\" title=\"Best bettable price on the away side (moneyline, spread) or the over (total)\">Best away / over</th>"
+ },
+ {
+  "f": "app/ev/games/game-prices-client.tsx",
+  "l": 173,
+  "kind": "jsx-text",
+  "s": "Best away / over",
+  "ctx": "<th scope=\"col\" className=\"odds-ev\" title=\"Best bettable price on the away side (moneyline, spread) or the over (total)\">Best away / over</th>"
+ },
+ {
+  "f": "app/ev/games/game-prices-client.tsx",
+  "l": 174,
+  "kind": "title",
+  "s": "Best bettable price on the home side (moneyline, spread) or the under (total)",
+  "ctx": "<th scope=\"col\" className=\"odds-ev\" title=\"Best bettable price on the home side (moneyline, spread) or the under (total)\">Best home / under</th>"
+ },
+ {
+  "f": "app/ev/games/game-prices-client.tsx",
+  "l": 174,
+  "kind": "jsx-text",
+  "s": "Best home / under",
+  "ctx": "<th scope=\"col\" className=\"odds-ev\" title=\"Best bettable price on the home side (moneyline, spread) or the under (total)\">Best home / under</th>"
+ },
+ {
+  "f": "app/ev/games/game-prices-client.tsx",
+  "l": 175,
+  "kind": "title",
+  "s": "De-vigged fair probability from the reference books, away / over above home / under",
+  "ctx": "<th scope=\"col\" className=\"odds-ev\" title=\"De-vigged fair probability from the reference books, away / over above home / under\">Fair %</th>"
+ },
+ {
+  "f": "app/ev/games/game-prices-client.tsx",
+  "l": 175,
+  "kind": "jsx-text",
+  "s": "Fair %",
+  "ctx": "<th scope=\"col\" className=\"odds-ev\" title=\"De-vigged fair probability from the reference books, away / over above home / under\">Fair %</th>"
+ },
+ {
+  "f": "app/ev/games/game-prices-client.tsx",
+  "l": 176,
+  "kind": "title",
+  "s": "EV of each side at its best bettable price against the fair value",
+  "ctx": "<th scope=\"col\" className=\"odds-ev\" title=\"EV of each side at its best bettable price against the fair value\">EV</th>"
+ },
+ {
+  "f": "app/ev/games/game-prices-client.tsx",
+  "l": 177,
+  "kind": "title",
+  "s": "1/4 Kelly stake on the best +EV side",
+  "ctx": "<th scope=\"col\" title=\"1/4 Kelly stake on the best +EV side\">1/4 KELLY</th>"
+ },
+ {
+  "f": "app/ev/games/game-prices-parts.tsx",
+  "l": 218,
+  "kind": "title",
+  "s": "Fewer than 3 reference books priced this line both ways; a fair value needs 3",
+  "ctx": "<div className=\"mono odds-sub\" title=\"Fewer than 3 reference books priced this line both ways; a fair value needs 3\">{Math.max(r.a.nRef, r.b.nRef)} of 3 bk</div"
+ },
+ {
+  "f": "app/ev/games/game-prices-parts.tsx",
+  "l": 296,
+  "kind": "jsx-text",
+  "s": "All books",
+  "ctx": "<summary style={{ fontSize: '12px', color: 'var(--link)', cursor: 'pointer' }}>All books</summary>"
+ },
+ {
+  "f": "app/ev/games/games-nav.tsx",
+  "l": 45,
+  "kind": "aria-label",
+  "s": "Game lines view",
+  "ctx": "<nav aria-label=\"Game lines view\" className=\"inline-flex gap-0.5 p-[3px] bg-background-secondary-default border border-separator-border rounded-control\">"
+ },
+ {
+  "f": "app/ev/games/games-nav.tsx",
+  "l": 62,
+  "kind": "aria-label",
+  "s": "Game lines sport",
+  "ctx": "{view === 'table' && <nav aria-label=\"Game lines sport\" className=\"flex gap-3.5 text-[13px]\">"
+ },
+ {
+  "f": "app/ev/games/ladder-chart.tsx",
+  "l": 91,
+  "kind": "jsx-text",
+  "s": "Our model is above the best price (unvalidated)",
+  "ctx": "{r.modelGap && <rect x={X(i) + 9} y={Y(r.modelGap.to)} width={bw} height={Math.max(1, Y(r.modelGap.from) - Y(r.modelGap.to))} fill={SKY} fillOpacity={0.28} data"
+ },
+ {
+  "f": "app/ev/games/ladder-chart.tsx",
+  "l": 92,
+  "kind": "jsx-text",
+  "s": "Best price is below the market fair value",
+  "ctx": "{r.marketGap && <rect x={X(i) - 9 - bw} y={Y(r.marketGap.to)} width={bw} height={Math.max(1, Y(r.marketGap.from) - Y(r.marketGap.to))} fill={GREEN} fillOpacity="
+ },
+ {
+  "f": "app/ev/games/model-pane.tsx",
+  "l": 53,
+  "kind": "jsx-text",
+  "s": "There is no model projection for this game yet. Prices and movement are on the other tabs.",
+  "ctx": "return <p className=\"m-0 text-compact text-text-secondary\" data-testid=\"model-empty\">There is no model projection for this game yet. Prices and movement are on "
+ },
+ {
+  "f": "app/ev/games/model-pane.tsx",
+  "l": 86,
+  "kind": "jsx-text",
+  "s": "Main line",
+  "ctx": "<th scope=\"col\" className=\"font-normal py-1 pr-2\">Main line</th>"
+ },
+ {
+  "f": "app/ev/games/model-pane.tsx",
+  "l": 87,
+  "kind": "jsx-text",
+  "s": "Model side",
+  "ctx": "<th scope=\"col\" className=\"font-normal py-1 pr-2\">Model side</th>"
+ },
+ {
+  "f": "app/ev/games/model-pane.tsx",
+  "l": 126,
+  "kind": "jsx-text",
+  "s": "Grey is the market fair price, dashed blue is our projection, and a",
+  "ctx": "<p className=\"m-0 text-[12px] text-text-tertiary\">Grey is the market fair price, dashed blue is our projection, and a <span style={{ color: GREEN }}>green</span"
+ },
+ {
+  "f": "app/ev/games/model-pane.tsx",
+  "l": 126,
+  "kind": "jsx-text",
+  "s": "dot is the best price. Model output is unvalidated.",
+  "ctx": "<p className=\"m-0 text-[12px] text-text-tertiary\">Grey is the market fair price, dashed blue is our projection, and a <span style={{ color: GREEN }}>green</span"
+ },
+ {
+  "f": "app/ev/games/page.tsx",
+  "l": 73,
+  "kind": "jsx-text",
+  "s": "Game Lines",
+  "ctx": "<h1 className=\"text-[20px] font-semibold text-text-primary m-0\">Game Lines</h1>"
+ },
+ {
+  "f": "app/ev/games/soccer-games-client.tsx",
+  "l": 64,
+  "kind": "jsx-text",
+  "s": "DRAW (TIE)",
+  "ctx": "<th scope=\"col\" className=\"py-1 pr-3 font-semibold\">DRAW (TIE)</th>"
+ },
+ {
+  "f": "app/ev/games/soccer-games-client.tsx",
+  "l": 66,
+  "kind": "jsx-text",
+  "s": "FAIR H / D / A (POWER DE-VIG)",
+  "ctx": "<th scope=\"col\" className=\"py-1 font-semibold\">FAIR H / D / A (POWER DE-VIG)</th>"
+ },
+ {
+  "f": "app/ev/games/soccer-games-client.tsx",
+  "l": 86,
+  "kind": "jsx-text",
+  "s": "BEST PRICE (EV VS CONSENSUS)",
+  "ctx": "<td className=\"mono py-[5px] pr-3 text-compact font-bold\" style={{ color: GREEN }}>BEST PRICE (EV VS CONSENSUS)</td>"
+ },
+ {
+  "f": "app/ev/games/soccer-games-client.tsx",
+  "l": 101,
+  "kind": "jsx-text",
+  "s": "MODEL (DIXON-COLES)",
+  "ctx": "<td className=\"mono py-[5px] pr-3 text-compact font-bold text-text-primary\">MODEL (DIXON-COLES)</td>"
+ },
+ {
+  "f": "app/ev/games/soccer-games-client.tsx",
+  "l": 150,
+  "kind": "jsx-text",
+  "s": "MODEL OVER",
+  "ctx": "<th scope=\"col\" className=\"py-1 pr-3 font-semibold\">MODEL OVER</th>"
+ },
+ {
+  "f": "app/ev/games/soccer-games-client.tsx",
+  "l": 151,
+  "kind": "jsx-text",
+  "s": "MODEL UNDER",
+  "ctx": "<th scope=\"col\" className=\"py-1 pr-3 font-semibold\">MODEL UNDER</th>"
+ },
+ {
+  "f": "app/ev/games/soccer-games-client.tsx",
+  "l": 153,
+  "kind": "jsx-text",
+  "s": "BEST OVER",
+  "ctx": "<th scope=\"col\" className=\"py-1 pr-3 font-semibold\">BEST OVER</th>"
+ },
+ {
+  "f": "app/ev/games/soccer-games-client.tsx",
+  "l": 154,
+  "kind": "jsx-text",
+  "s": "BEST UNDER",
+  "ctx": "<th scope=\"col\" className=\"py-1 font-semibold\">BEST UNDER</th>"
+ },
+ {
+  "f": "app/ev/games/soccer-games-client.tsx",
+  "l": 232,
+  "kind": "jsx-text",
+  "s": "BOOKS FAIR (H / D / A)",
+  "ctx": "<th scope=\"col\" className=\"odds-ev\">BOOKS FAIR (H / D / A)</th>"
+ },
+ {
+  "f": "app/ev/games/soccer-games-client.tsx",
+  "l": 233,
+  "kind": "jsx-text",
+  "s": "BEST HOME",
+  "ctx": "<th scope=\"col\" className=\"odds-ev\">BEST HOME</th>"
+ },
+ {
+  "f": "app/ev/games/soccer-games-client.tsx",
+  "l": 234,
+  "kind": "jsx-text",
+  "s": "BEST DRAW (TIE)",
+  "ctx": "<th scope=\"col\" className=\"odds-ev\">BEST DRAW (TIE)</th>"
+ },
+ {
+  "f": "app/ev/games/soccer-games-client.tsx",
+  "l": 235,
+  "kind": "jsx-text",
+  "s": "BEST AWAY",
+  "ctx": "<th scope=\"col\" className=\"odds-ev\">BEST AWAY</th>"
+ },
+ {
+  "f": "app/ev/games/soccer-games-client.tsx",
+  "l": 293,
+  "kind": "jsx-text",
+  "s": "SOCCER (EPL / UCL)",
+  "ctx": "<span className=\"mono font-bold text-text-primary\">SOCCER (EPL / UCL)</span>"
+ },
+ {
+  "f": "app/ev/games/soccer-games-client.tsx",
+  "l": 312,
+  "kind": "jsx-text",
+  "s": "MODEL 1X2 (H / D / A)",
+  "ctx": "<th scope=\"col\" className=\"odds-ev\">MODEL 1X2 (H / D / A)</th>"
+ },
+ {
+  "f": "app/ev/games/soccer-games-client.tsx",
+  "l": 313,
+  "kind": "jsx-text",
+  "s": "BOOKS FAIR (H / D / A)",
+  "ctx": "<th scope=\"col\" className=\"odds-ev\">BOOKS FAIR (H / D / A)</th>"
+ },
+ {
+  "f": "app/ev/games/soccer-games-client.tsx",
+  "l": 314,
+  "kind": "jsx-text",
+  "s": "MODEL BTTS YES",
+  "ctx": "<th scope=\"col\" className=\"odds-ev\">MODEL BTTS YES</th>"
+ },
+ {
+  "f": "app/ev/games/soccer-games-client.tsx",
+  "l": 315,
+  "kind": "jsx-text",
+  "s": "MODEL O2.5",
+  "ctx": "<th scope=\"col\" className=\"odds-ev\">MODEL O2.5</th>"
+ },
+ {
+  "f": "app/ev/ledger-strip.tsx",
+  "l": 26,
+  "kind": "aria-label",
+  "s": "Paper track record",
+  "ctx": "<section aria-label=\"Paper track record\" style={{ ...SURFACE_CARD, overflow: 'hidden', marginBottom: '10px' }}>"
+ },
+ {
+  "f": "app/ev/ledger-strip.tsx",
+  "l": 28,
+  "kind": "label",
+  "s": "+EV RECORD (MLB)",
+  "ctx": "<Metric label=\"+EV RECORD (MLB)\" value={`${h.wins.toLocaleString()}-${h.losses.toLocaleString()}${h.pushes ? `-${h.pushes}` : ''}`}"
+ },
+ {
+  "f": "app/ev/ledger-strip.tsx",
+  "l": 30,
+  "kind": "label",
+  "s": "Flat stakes",
+  "ctx": "<Metric label=\"Flat stakes\" value={fmtMoney(h.flat_pnl_dollars, true)} tone={tone(h.flat_roi_pct)} sub={`${roi(h.flat_roi_pct)} ROI`} />"
+ },
+ {
+  "f": "app/ev/ledger-strip.tsx",
+  "l": 31,
+  "kind": "label",
+  "s": "1/4 KELLY",
+  "ctx": "<Metric label=\"1/4 KELLY\" value={fmtMoney(h.kelly_ending_bankroll)} tone={tone(h.kelly_roi_pct)} sub={`from ${fmtMoney(h.bankroll)} \\u00b7 ${roi(h.kelly_roi_pct"
+ },
+ {
+  "f": "app/ev/ledger-strip.tsx",
+  "l": 33,
+  "kind": "jsx-text",
+  "s": "Methodology &amp; audit notes",
+  "ctx": "<summary style={{ fontSize: '12px', color: 'var(--color-neutral-300)', cursor: 'pointer', textAlign: 'right' }}>Methodology &amp; audit notes</summary>"
+ },
+ {
+  "f": "app/ev/ledger-strip.tsx",
+  "l": 39,
+  "kind": "jsx-text",
+  "s": "analytics page",
+  "ctx": "<Link className=\"text-link\" href=\"/analytics?tab=bankroll\">analytics page</Link>."
+ },
+ {
+  "f": "app/ev/loading.tsx",
+  "l": 6,
+  "kind": "aria-label",
+  "s": "Loading odds terminal",
+  "ctx": "<div className=\"max-w-[1600px] mx-auto p-4\" aria-busy=\"true\" aria-label=\"Loading odds terminal\">"
+ },
+ {
+  "f": "app/ev/odds-cards.tsx",
+  "l": 466,
+  "kind": "jsx-text",
+  "s": "Outlier price",
+  "ctx": "<div className=\"mono text-micro text-text-secondary mt-[3px]\">Outlier price</div>"
+ },
+ {
+  "f": "app/ev/odds-cards.tsx",
+  "l": 476,
+  "kind": "jsx-text",
+  "s": "Book hidden (Pro)",
+  "ctx": "<span className=\"text-compact font-semibold text-neutral-400\">Book hidden (Pro)</span>"
+ },
+ {
+  "f": "app/ev/odds-cards.tsx",
+  "l": 490,
+  "kind": "jsx-text",
+  "s": "Best price",
+  "ctx": "<span className=\"mono\" style={{ fontSize: '11px', color: GREEN, fontWeight: 600 }}>Best price</span>"
+ },
+ {
+  "f": "app/ev/odds-client.tsx",
+  "l": 27,
+  "kind": "jsx-text",
+  "s": "Odds Terminal",
+  "ctx": "<h1 className=\"text-title-2-bold text-text-primary\">Odds Terminal</h1>"
+ },
+ {
+  "f": "app/ev/odds-client.tsx",
+  "l": 39,
+  "kind": "jsx-text",
+  "s": "Pre-launch preview",
+  "ctx": "<span className=\"ui-heading shrink-0 whitespace-nowrap rounded-chip bg-[var(--brand-dim)] px-2 py-[3px] text-signal\">Pre-launch preview</span>"
+ },
+ {
+  "f": "app/ev/odds-client.tsx",
+  "l": 40,
+  "kind": "jsx-text",
+  "s": "The full Odds Terminal is unlocked for early visitors (included in All-Access Pro at launch).",
+  "ctx": "<span className=\"text-body-2-regular text-text-secondary\">The full Odds Terminal is unlocked for early visitors (included in All-Access Pro at launch).</span>"
+ },
+ {
+  "f": "app/ev/odds-client.tsx",
+  "l": 42,
+  "kind": "jsx-text",
+  "s": "Lock pre-launch pricing &rarr;",
+  "ctx": "<Link href=\"/pricing\" className=\"text-caption-1-semibold text-signal no-underline hover:underline\">Lock pre-launch pricing &rarr;</Link>"
+ },
+ {
+  "f": "app/ev/odds-compare-sheet.tsx",
+  "l": 50,
+  "kind": "jsx-text",
+  "s": "Consensus Fair",
+  "ctx": "<div className=\"mono text-micro text-text-secondary\">Consensus Fair</div>"
+ },
+ {
+  "f": "app/ev/odds-filter-sheet.tsx",
+  "l": 15,
+  "kind": "title",
+  "s": "Terminal Filters",
+  "ctx": "title=\"Terminal Filters\""
+ },
+ {
+  "f": "app/ev/odds-filter-sheet.tsx",
+  "l": 69,
+  "kind": "jsx-text",
+  "s": "Main Lines",
+  "ctx": "<Pill active={lines === 'main'} onClick={() => setLines('main')}>Main Lines</Pill>"
+ },
+ {
+  "f": "app/ev/odds-filter-sheet.tsx",
+  "l": 70,
+  "kind": "jsx-text",
+  "s": "Main + Alt Ladders",
+  "ctx": "<Pill active={lines === 'all'} onClick={() => setLines('all')}>Main + Alt Ladders</Pill>"
+ },
+ {
+  "f": "app/ev/odds-filter-sheet.tsx",
+  "l": 80,
+  "kind": "jsx-text",
+  "s": "Min EV",
+  "ctx": "<div className=\"ui-heading mb-1.5 text-micro text-text-secondary\">Min EV</div>"
+ },
+ {
+  "f": "app/ev/odds-filter-sheet.tsx",
+  "l": 95,
+  "kind": "jsx-text",
+  "s": "Min gap",
+  "ctx": "<div className=\"ui-heading mb-1.5 text-micro text-text-secondary\">Min gap</div>"
+ },
+ {
+  "f": "app/ev/odds-filter-sheet.tsx",
+  "l": 103,
+  "kind": "jsx-text",
+  "s": "Require +EV",
+  "ctx": "<div className=\"ui-heading mb-1.5 text-micro text-text-secondary\">Require +EV</div>"
+ },
+ {
+  "f": "app/ev/odds-filter-sheet.tsx",
+  "l": 105,
+  "kind": "jsx-text",
+  "s": "All Outliers",
+  "ctx": "<Pill active={!outlierReqEv} onClick={() => { setOutlierReqEv(false); setLimit(PAGE) }}>All Outliers</Pill>"
+ },
+ {
+  "f": "app/ev/odds-filter-sheet.tsx",
+  "l": 106,
+  "kind": "jsx-text",
+  "s": "Verified +EV Only",
+  "ctx": "<Pill active={outlierReqEv} onClick={() => { setOutlierReqEv(true); setLimit(PAGE) }}>Verified +EV Only</Pill>"
+ },
+ {
+  "f": "app/ev/odds-filter-sheet.tsx",
+  "l": 110,
+  "kind": "jsx-text",
+  "s": "Odds band",
+  "ctx": "<div className=\"ui-heading mb-1.5 text-micro text-text-secondary\">Odds band</div>"
+ },
+ {
+  "f": "app/ev/odds-filter-sheet.tsx",
+  "l": 118,
+  "kind": "jsx-text",
+  "s": "Min books",
+  "ctx": "<div className=\"ui-heading mb-1.5 text-micro text-text-secondary\">Min books</div>"
+ },
+ {
+  "f": "app/ev/odds-filter-sheet.tsx",
+  "l": 128,
+  "kind": "jsx-text",
+  "s": "Visual Cards",
+  "ctx": "<Pill active={outlierView === 'cards'} onClick={() => setOutlierView('cards')}>Visual Cards</Pill>"
+ },
+ {
+  "f": "app/ev/odds-filter-sheet.tsx",
+  "l": 129,
+  "kind": "jsx-text",
+  "s": "Compact Table",
+  "ctx": "<Pill active={outlierView === 'table'} onClick={() => setOutlierView('table')}>Compact Table</Pill>"
+ },
+ {
+  "f": "app/ev/odds-filter-sheet.tsx",
+  "l": 140,
+  "kind": "jsx-text",
+  "s": "LIVE ARBS (&gt; 0%)",
+  "ctx": "<Pill active={arbView === 'live'} onClick={() => { setArbView('live'); setLimit(PAGE) }}>LIVE ARBS (&gt; 0%)</Pill>"
+ },
+ {
+  "f": "app/ev/odds-filter-sheet.tsx",
+  "l": 141,
+  "kind": "jsx-text",
+  "s": "NEAR ARBS (&gt; -1.5%)",
+  "ctx": "<Pill active={arbView === 'near'} onClick={() => { setArbView('near'); setLimit(PAGE) }}>NEAR ARBS (&gt; -1.5%)</Pill>"
+ },
+ {
+  "f": "app/ev/odds-filter-sheet.tsx",
+  "l": 147,
+  "kind": "jsx-text",
+  "s": "Include Kalshi / Novig",
+  "ctx": "<Pill active={exchanges} onClick={() => setExchanges(v => !v)}>Include Kalshi / Novig</Pill>"
+ },
+ {
+  "f": "app/ev/odds-filter-sheet.tsx",
+  "l": 151,
+  "kind": "jsx-text",
+  "s": "OUTLAY ($)",
+  "ctx": "<div className=\"ui-heading mb-1.5 text-micro text-text-secondary\">OUTLAY ($)</div>"
+ },
+ {
+  "f": "app/ev/odds-filter-sheet.tsx",
+  "l": 165,
+  "kind": "jsx-text",
+  "s": "Max cost",
+  "ctx": "<div className=\"ui-heading mb-1.5 text-micro text-text-secondary\">Max cost</div>"
+ },
+ {
+  "f": "app/ev/odds-filter-sheet.tsx",
+  "l": 185,
+  "kind": "jsx-text",
+  "s": "Include Kalshi / Novig",
+  "ctx": "<Pill active={exchanges} onClick={() => setExchanges(v => !v)}>Include Kalshi / Novig</Pill>"
+ },
+ {
+  "f": "app/ev/odds-filter-sheet.tsx",
+  "l": 189,
+  "kind": "jsx-text",
+  "s": "OUTLAY ($)",
+  "ctx": "<div className=\"ui-heading mb-1.5 text-micro text-text-secondary\">OUTLAY ($)</div>"
+ },
+ {
+  "f": "app/ev/odds-filter-sheet.tsx",
+  "l": 206,
+  "kind": "jsx-text",
+  "s": "Buy Over",
+  "ctx": "<Pill active={longSub === 'plus_ev_over'} onClick={() => { setLongSub('plus_ev_over'); setLimit(PAGE) }}>Buy Over</Pill>"
+ },
+ {
+  "f": "app/ev/odds-filter-sheet.tsx",
+  "l": 207,
+  "kind": "jsx-text",
+  "s": "Fade Under",
+  "ctx": "<Pill active={longSub === 'fade_under'} onClick={() => { setLongSub('fade_under'); setLimit(PAGE) }}>Fade Under</Pill>"
+ },
+ {
+  "f": "app/ev/odds-filter-sheet.tsx",
+  "l": 211,
+  "kind": "jsx-text",
+  "s": "Min payout",
+  "ctx": "<div className=\"ui-heading mb-1.5 text-micro text-text-secondary\">Min payout</div>"
+ },
+ {
+  "f": "app/ev/odds-filter-sheet.tsx",
+  "l": 217,
+  "kind": "jsx-text",
+  "s": "Min EV",
+  "ctx": "<div className=\"ui-heading mb-1.5 text-micro text-text-secondary\">Min EV</div>"
+ },
+ {
+  "f": "app/ev/odds-filter-sheet.tsx",
+  "l": 223,
+  "kind": "jsx-text",
+  "s": "Fair source",
+  "ctx": "<div className=\"ui-heading mb-1.5 text-micro text-text-secondary\">Fair source</div>"
+ },
+ {
+  "f": "app/ev/odds-filter-sheet.tsx",
+  "l": 225,
+  "kind": "jsx-text",
+  "s": "Multi-Book + Curve",
+  "ctx": "<Pill active={useCurve} onClick={() => setUseCurve(true)}>Multi-Book + Curve</Pill>"
+ },
+ {
+  "f": "app/ev/odds-filter-sheet.tsx",
+  "l": 226,
+  "kind": "jsx-text",
+  "s": "Exact Books Only",
+  "ctx": "<Pill active={!useCurve} onClick={() => setUseCurve(false)}>Exact Books Only</Pill>"
+ },
+ {
+  "f": "app/ev/odds-filter-sheet.tsx",
+  "l": 243,
+  "kind": "jsx-text",
+  "s": "Min EV",
+  "ctx": "<div className=\"ui-heading mb-1.5 text-micro text-text-secondary\">Min EV</div>"
+ },
+ {
+  "f": "app/ev/odds-filter-sheet.tsx",
+  "l": 263,
+  "kind": "jsx-text",
+  "s": "Fair source",
+  "ctx": "<div className=\"ui-heading mb-1.5 text-micro text-text-secondary\">Fair source</div>"
+ },
+ {
+  "f": "app/ev/odds-filter-sheet.tsx",
+  "l": 265,
+  "kind": "jsx-text",
+  "s": "Multi-Book + Curve",
+  "ctx": "<Pill active={useCurve} onClick={() => setUseCurve(true)}>Multi-Book + Curve</Pill>"
+ },
+ {
+  "f": "app/ev/odds-filter-sheet.tsx",
+  "l": 266,
+  "kind": "jsx-text",
+  "s": "Exact Books Only",
+  "ctx": "<Pill active={!useCurve} onClick={() => setUseCurve(false)}>Exact Books Only</Pill>"
+ },
+ {
+  "f": "app/ev/odds-filter-sheet.tsx",
+  "l": 273,
+  "kind": "jsx-text",
+  "s": "Prop market",
+  "ctx": "<div className=\"ui-heading mb-1.5 text-micro text-text-secondary\">Prop market</div>"
+ },
+ {
+  "f": "app/ev/odds-filter-sheet.tsx",
+  "l": 290,
+  "kind": "jsx-text",
+  "s": "All props",
+  "ctx": "<option value=\"all\">All props</option>"
+ },
+ {
+  "f": "app/ev/odds-filter-sheet.tsx",
+  "l": 313,
+  "kind": "jsx-text",
+  "s": "All games",
+  "ctx": "<option value=\"all\">All games</option>"
+ },
+ {
+  "f": "app/ev/odds-filter-sheet.tsx",
+  "l": 319,
+  "kind": "title",
+  "s": "Sportsbooks",
+  "ctx": "title=\"Sportsbooks\""
+ },
+ {
+  "f": "app/ev/odds-filter-sheet.tsx",
+  "l": 320,
+  "kind": "subtitle",
+  "s": "Columns shown and books you can bet at. Offshore books show price but never count as best.",
+  "ctx": "subtitle=\"Columns shown and books you can bet at. Offshore books show price but never count as best.\""
+ },
+ {
+  "f": "app/ev/odds-filter-sheet.tsx",
+  "l": 333,
+  "kind": "title",
+  "s": "Reference books",
+  "ctx": "title=\"Reference books\""
+ },
+ {
+  "f": "app/ev/odds-filter-sheet.tsx",
+  "l": 345,
+  "kind": "jsx-text",
+  "s": "Devig method",
+  "ctx": "<span className=\"ui-heading text-micro text-text-secondary\">Devig method</span>"
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 13,
+  "kind": "aria-label",
+  "s": "Filters",
+  "ctx": "<section className=\"mb-2.5 rounded-xl border border-separator-border bg-background-primary-default shadow-card\" aria-label=\"Filters\">"
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 31,
+  "kind": "aria-label",
+  "s": "Search player or team",
+  "ctx": "aria-label=\"Search player or team\""
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 32,
+  "kind": "placeholder",
+  "s": "Search player / team",
+  "ctx": "placeholder=\"Search player / team\""
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 90,
+  "kind": "aria-label",
+  "s": "Filters",
+  "ctx": "<section className=\"mb-2.5 rounded-xl border border-separator-border bg-background-primary-default shadow-card\" aria-label=\"Filters\">"
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 117,
+  "kind": "aria-label",
+  "s": "Search player or team",
+  "ctx": "aria-label=\"Search player or team\" placeholder=\"Search player / team\" value={q} onChange={e => { setQ(e.target.value); setLimit(PAGE) }}"
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 117,
+  "kind": "placeholder",
+  "s": "Search player / team",
+  "ctx": "aria-label=\"Search player or team\" placeholder=\"Search player / team\" value={q} onChange={e => { setQ(e.target.value); setLimit(PAGE) }}"
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 145,
+  "kind": "title",
+  "s": "Remove the vig in proportion to each side's implied probability",
+  "ctx": "<Pill active={method === 'proportional'} onClick={() => setMethod('proportional')} title=\"Remove the vig in proportion to each side's implied probability\">Propo"
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 146,
+  "kind": "title",
+  "s": "Raise both implied probabilities to the power that sums them to 1 (shifts less to the favourite)",
+  "ctx": "<Pill active={method === 'power'} onClick={() => setMethod('power')} title=\"Raise both implied probabilities to the power that sums them to 1 (shifts less to th"
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 159,
+  "kind": "title",
+  "s": "Standard over/under line quoted by most sportsbooks",
+  "ctx": "<Pill active={lines === 'main'} onClick={() => setLines('main')} title=\"Standard over/under line quoted by most sportsbooks\">Main Lines</Pill>"
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 159,
+  "kind": "jsx-text",
+  "s": "Main Lines",
+  "ctx": "<Pill active={lines === 'main'} onClick={() => setLines('main')} title=\"Standard over/under line quoted by most sportsbooks\">Main Lines</Pill>"
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 160,
+  "kind": "title",
+  "s": "Includes alternate milestone rungs and shifted lines",
+  "ctx": "<Pill active={lines === 'all'} onClick={() => setLines('all')} title=\"Includes alternate milestone rungs and shifted lines\">Main + Alt Ladders</Pill>"
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 160,
+  "kind": "jsx-text",
+  "s": "Main + Alt Ladders",
+  "ctx": "<Pill active={lines === 'all'} onClick={() => setLines('all')} title=\"Includes alternate milestone rungs and shifted lines\">Main + Alt Ladders</Pill>"
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 168,
+  "kind": "label",
+  "s": "Min EV",
+  "ctx": "<Field label=\"Min EV\">"
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 180,
+  "kind": "label",
+  "s": "Min gap",
+  "ctx": "<Field label=\"Min gap\">"
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 189,
+  "kind": "label",
+  "s": "Require +EV",
+  "ctx": "<Field label=\"Require +EV\">"
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 191,
+  "kind": "jsx-text",
+  "s": "All Outliers",
+  "ctx": "<Pill active={!outlierReqEv} onClick={() => { setOutlierReqEv(false); setLimit(PAGE) }}>All Outliers</Pill>"
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 192,
+  "kind": "title",
+  "s": "Require verified positive EV against reference books or player curve",
+  "ctx": "<Pill active={outlierReqEv} onClick={() => { setOutlierReqEv(true); setLimit(PAGE) }} title=\"Require verified positive EV against reference books or player curv"
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 192,
+  "kind": "jsx-text",
+  "s": "Verified +EV Only",
+  "ctx": "<Pill active={outlierReqEv} onClick={() => { setOutlierReqEv(true); setLimit(PAGE) }} title=\"Require verified positive EV against reference books or player curv"
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 195,
+  "kind": "label",
+  "s": "Odds band",
+  "ctx": "<Field label=\"Odds band\">"
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 204,
+  "kind": "label",
+  "s": "Min books",
+  "ctx": "<Field label=\"Min books\">"
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 215,
+  "kind": "jsx-text",
+  "s": "Visual Cards",
+  "ctx": "<Pill active={outlierView === 'cards'} onClick={() => setOutlierView('cards')}>Visual Cards</Pill>"
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 216,
+  "kind": "jsx-text",
+  "s": "Compact Table",
+  "ctx": "<Pill active={outlierView === 'table'} onClick={() => setOutlierView('table')}>Compact Table</Pill>"
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 225,
+  "kind": "jsx-text",
+  "s": "LIVE ARBS (&gt; 0%)",
+  "ctx": "<Pill active={arbView === 'live'} onClick={() => { setArbView('live'); setLimit(PAGE) }}>LIVE ARBS (&gt; 0%)</Pill>"
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 226,
+  "kind": "title",
+  "s": "Within 1.5% of break-even: bonus-bet conversion and near zero-hold line shopping",
+  "ctx": "<Pill active={arbView === 'near'} onClick={() => { setArbView('near'); setLimit(PAGE) }} title=\"Within 1.5% of break-even: bonus-bet conversion and near zero-ho"
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 226,
+  "kind": "jsx-text",
+  "s": "NEAR ARBS (&gt; -1.5%)",
+  "ctx": "<Pill active={arbView === 'near'} onClick={() => { setArbView('near'); setLimit(PAGE) }} title=\"Within 1.5% of break-even: bonus-bet conversion and near zero-ho"
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 231,
+  "kind": "title",
+  "s": "Kalshi, Novig and ProphetX quotes. Kalshi's taker fee is taken off its leg; Novig charges none before the game.",
+  "ctx": "<Pill active={exchanges} onClick={() => setExchanges(v => !v)} title=\"Kalshi, Novig and ProphetX quotes. Kalshi's taker fee is taken off its leg; Novig charges "
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 231,
+  "kind": "jsx-text",
+  "s": "INCLUDE KALSHI / NOVIG (FEE-ADJUSTED)",
+  "ctx": "<Pill active={exchanges} onClick={() => setExchanges(v => !v)} title=\"Kalshi, Novig and ProphetX quotes. Kalshi's taker fee is taken off its leg; Novig charges "
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 247,
+  "kind": "label",
+  "s": "Max cost",
+  "ctx": "<Field label=\"Max cost\">"
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 249,
+  "kind": "title",
+  "s": "The most a miss may cost, as a share of the outlay",
+  "ctx": "{MID_COST.map(c => <Pill key={c} active={midCost === c} onClick={() => { setMidCost(c); setLimit(PAGE) }} title=\"The most a miss may cost, as a share of the out"
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 254,
+  "kind": "title",
+  "s": "Only middles whose window chance, estimated from the reference books' fair price at each line, beats the break-even chance",
+  "ctx": "<Pill active={midPosEv} onClick={() => { setMidPosEv(v => !v); setLimit(PAGE) }} title=\"Only middles whose window chance, estimated from the reference books' fa"
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 259,
+  "kind": "title",
+  "s": "Narrowest gap between the two lines, in points",
+  "ctx": "{MID_GAP.map(g => <Pill key={g.v} active={midGap === g.v} onClick={() => { setMidGap(g.v); setLimit(PAGE) }} title=\"Narrowest gap between the two lines, in poin"
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 264,
+  "kind": "title",
+  "s": "Kalshi, Novig and ProphetX quotes. Kalshi's taker fee is taken off its leg; Novig charges none before the game.",
+  "ctx": "<Pill active={exchanges} onClick={() => setExchanges(v => !v)} title=\"Kalshi, Novig and ProphetX quotes. Kalshi's taker fee is taken off its leg; Novig charges "
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 264,
+  "kind": "jsx-text",
+  "s": "INCLUDE KALSHI / NOVIG (FEE-ADJUSTED)",
+  "ctx": "<Pill active={exchanges} onClick={() => setExchanges(v => !v)} title=\"Kalshi, Novig and ProphetX quotes. Kalshi's taker fee is taken off its leg; Novig charges "
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 282,
+  "kind": "title",
+  "s": "Every alt line and every over paying +200 or more, with both angles priced",
+  "ctx": "<Pill active={longSub === 'all'} onClick={() => { setLongSub('all'); setLimit(PAGE) }} title=\"Every alt line and every over paying +200 or more, with both angle"
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 282,
+  "kind": "jsx-text",
+  "s": "All Tail Lines",
+  "ctx": "<Pill active={longSub === 'all'} onClick={() => { setLongSub('all'); setLimit(PAGE) }} title=\"Every alt line and every over paying +200 or more, with both angle"
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 283,
+  "kind": "title",
+  "s": "Longshot Over/Yes price pays more than its true fair probability",
+  "ctx": "<Pill active={longSub === 'plus_ev_over'} onClick={() => { setLongSub('plus_ev_over'); setLimit(PAGE) }} title=\"Longshot Over/Yes price pays more than its true "
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 283,
+  "kind": "jsx-text",
+  "s": "Buy Over (+EV Milestone)",
+  "ctx": "<Pill active={longSub === 'plus_ev_over'} onClick={() => { setLongSub('plus_ev_over'); setLimit(PAGE) }} title=\"Longshot Over/Yes price pays more than its true "
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 284,
+  "kind": "title",
+  "s": "House-side play: fade an overpriced retail milestone by buying Under or Exchange NO",
+  "ctx": "<Pill active={longSub === 'fade_under'} onClick={() => { setLongSub('fade_under'); setLimit(PAGE) }} title=\"House-side play: fade an overpriced retail milestone"
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 284,
+  "kind": "jsx-text",
+  "s": "Lay the Longshot (Buy Under / NO)",
+  "ctx": "<Pill active={longSub === 'fade_under'} onClick={() => { setLongSub('fade_under'); setLimit(PAGE) }} title=\"House-side play: fade an overpriced retail milestone"
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 287,
+  "kind": "label",
+  "s": "Min payout",
+  "ctx": "<Field label=\"Min payout\">"
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 292,
+  "kind": "label",
+  "s": "Min EV",
+  "ctx": "<Field label=\"Min EV\">"
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 297,
+  "kind": "label",
+  "s": "Fair source",
+  "ctx": "<Field label=\"Fair source\">"
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 299,
+  "kind": "title",
+  "s": "Uses exact multi-book de-vigged fair odds when available, or interpolates from the player's main-line curve when fewer than 2 books price an alt rung",
+  "ctx": "<Pill active={useCurve} onClick={() => setUseCurve(true)} title=\"Uses exact multi-book de-vigged fair odds when available, or interpolates from the player's mai"
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 299,
+  "kind": "jsx-text",
+  "s": "Multi-Book + Player Curve",
+  "ctx": "<Pill active={useCurve} onClick={() => setUseCurve(true)} title=\"Uses exact multi-book de-vigged fair odds when available, or interpolates from the player's mai"
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 300,
+  "kind": "title",
+  "s": "Requires at least 2 reference books quoting this exact alternate line",
+  "ctx": "<Pill active={!useCurve} onClick={() => setUseCurve(false)} title=\"Requires at least 2 reference books quoting this exact alternate line\">Exact Books Only</Pill"
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 300,
+  "kind": "jsx-text",
+  "s": "Exact Books Only",
+  "ctx": "<Pill active={!useCurve} onClick={() => setUseCurve(false)} title=\"Requires at least 2 reference books quoting this exact alternate line\">Exact Books Only</Pill"
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 316,
+  "kind": "label",
+  "s": "Min EV",
+  "ctx": "<Field label=\"Min EV\">"
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 336,
+  "kind": "label",
+  "s": "Fair source",
+  "ctx": "<Field label=\"Fair source\">"
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 338,
+  "kind": "title",
+  "s": "Uses multi-book de-vigged fair probabilities with monotone curve fallback",
+  "ctx": "<Pill active={useCurve} onClick={() => setUseCurve(true)} title=\"Uses multi-book de-vigged fair probabilities with monotone curve fallback\">Multi-Book + Curve</"
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 338,
+  "kind": "jsx-text",
+  "s": "Multi-Book + Curve",
+  "ctx": "<Pill active={useCurve} onClick={() => setUseCurve(true)} title=\"Uses multi-book de-vigged fair probabilities with monotone curve fallback\">Multi-Book + Curve</"
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 339,
+  "kind": "title",
+  "s": "Requires at least 2 reference books quoting each leg",
+  "ctx": "<Pill active={!useCurve} onClick={() => setUseCurve(false)} title=\"Requires at least 2 reference books quoting each leg\">Exact Books Only</Pill>"
+ },
+ {
+  "f": "app/ev/odds-filters.tsx",
+  "l": 339,
+  "kind": "jsx-text",
+  "s": "Exact Books Only",
+  "ctx": "<Pill active={!useCurve} onClick={() => setUseCurve(false)} title=\"Requires at least 2 reference books quoting each leg\">Exact Books Only</Pill>"
+ },
+ {
+  "f": "app/ev/odds-footnote.tsx",
+  "l": 27,
+  "kind": "jsx-text",
+  "s": "Responsible gambling",
+  "ctx": "<Link href=\"/legal/responsible-gambling\" style={{ color: 'var(--link)' }}>Responsible gambling</Link>"
+ },
+ {
+  "f": "app/ev/odds-results.tsx",
+  "l": 180,
+  "kind": "jsx-text",
+  "s": "PLAYER &amp; MATCHUP",
+  "ctx": "<th scope=\"col\" className=\"text-left min-w-[220px] py-2.5 px-3.5\">PLAYER &amp; MATCHUP</th>"
+ },
+ {
+  "f": "app/ev/odds-results.tsx",
+  "l": 181,
+  "kind": "jsx-text",
+  "s": "SGP LEGS (SAME BOOK)",
+  "ctx": "<th scope=\"col\" className=\"text-left min-w-[280px] py-2.5 px-3.5\">SGP LEGS (SAME BOOK)</th>"
+ },
+ {
+  "f": "app/ev/odds-results.tsx",
+  "l": 182,
+  "kind": "jsx-text",
+  "s": "Assumed-correlation fair",
+  "ctx": "<th scope=\"col\" className=\"text-left min-w-[150px] py-2.5 px-3.5\">Assumed-correlation fair</th>"
+ },
+ {
+  "f": "app/ev/odds-results.tsx",
+  "l": 183,
+  "kind": "jsx-text",
+  "s": "MODELLED SGP PRICE (NOT QUOTED)",
+  "ctx": "<th scope=\"col\" className=\"text-left min-w-[220px] py-2.5 px-3.5\">MODELLED SGP PRICE (NOT QUOTED)</th>"
+ },
+ {
+  "f": "app/ev/odds-results.tsx",
+  "l": 184,
+  "kind": "jsx-text",
+  "s": "MODEL EV &amp; ACTION",
+  "ctx": "<th scope=\"col\" className=\"text-right min-w-[170px] py-2.5 px-3.5\">MODEL EV &amp; ACTION</th>"
+ },
+ {
+  "f": "app/ev/odds-results.tsx",
+  "l": 211,
+  "kind": "title",
+  "s": "Fair price of this side from the reference books",
+  "ctx": "<th scope=\"col\" className=\"odds-ev\" title=\"Fair price of this side from the reference books\">Fair odds</th>"
+ },
+ {
+  "f": "app/ev/odds-results.tsx",
+  "l": 211,
+  "kind": "jsx-text",
+  "s": "Fair odds",
+  "ctx": "<th scope=\"col\" className=\"odds-ev\" title=\"Fair price of this side from the reference books\">Fair odds</th>"
+ },
+ {
+  "f": "app/ev/odds-results.tsx",
+  "l": 212,
+  "kind": "title",
+  "s": "EV of the best bettable price against the fair value",
+  "ctx": "<th scope=\"col\" className=\"odds-ev\" title=\"EV of the best bettable price against the fair value\">Best edge</th>"
+ },
+ {
+  "f": "app/ev/odds-results.tsx",
+  "l": 212,
+  "kind": "jsx-text",
+  "s": "Best edge",
+  "ctx": "<th scope=\"col\" className=\"odds-ev\" title=\"EV of the best bettable price against the fair value\">Best edge</th>"
+ },
+ {
+  "f": "app/ev/odds-results.tsx",
+  "l": 213,
+  "kind": "title",
+  "s": "Quarter Kelly at your bankroll, edge shrunk the way the +EV Terminal sizes",
+  "ctx": "<th scope=\"col\" title=\"Quarter Kelly at your bankroll, edge shrunk the way the +EV Terminal sizes\" className=\"text-right\">Kelly / line</th>"
+ },
+ {
+  "f": "app/ev/odds-results.tsx",
+  "l": 213,
+  "kind": "jsx-text",
+  "s": "Kelly / line",
+  "ctx": "<th scope=\"col\" title=\"Quarter Kelly at your bankroll, edge shrunk the way the +EV Terminal sizes\" className=\"text-right\">Kelly / line</th>"
+ },
+ {
+  "f": "app/ev/odds-results.tsx",
+  "l": 218,
+  "kind": "title",
+  "s": "Average price across all peer books quoting this side",
+  "ctx": "<th scope=\"col\" className=\"odds-ev\" title=\"Average price across all peer books quoting this side\">Market avg</th>"
+ },
+ {
+  "f": "app/ev/odds-results.tsx",
+  "l": 218,
+  "kind": "jsx-text",
+  "s": "Market avg",
+  "ctx": "<th scope=\"col\" className=\"odds-ev\" title=\"Average price across all peer books quoting this side\">Market avg</th>"
+ },
+ {
+  "f": "app/ev/odds-results.tsx",
+  "l": 219,
+  "kind": "title",
+  "s": "The single book hanging a number off the market",
+  "ctx": "<th scope=\"col\" className=\"odds-ev\" title=\"The single book hanging a number off the market\">Outlier book</th>"
+ },
+ {
+  "f": "app/ev/odds-results.tsx",
+  "l": 219,
+  "kind": "jsx-text",
+  "s": "Outlier book",
+  "ctx": "<th scope=\"col\" className=\"odds-ev\" title=\"The single book hanging a number off the market\">Outlier book</th>"
+ },
+ {
+  "f": "app/ev/odds-results.tsx",
+  "l": 220,
+  "kind": "title",
+  "s": "Payout premium above peer average, and de-vigged EV",
+  "ctx": "<th scope=\"col\" title=\"Payout premium above peer average, and de-vigged EV\" className=\"text-right\">Dislocation</th>"
+ },
+ {
+  "f": "app/ev/odds-results.tsx",
+  "l": 225,
+  "kind": "title",
+  "s": "Width of the window between the two lines, and what a miss and a hit pay",
+  "ctx": "<th scope=\"col\" className=\"odds-ev\" title=\"Width of the window between the two lines, and what a miss and a hit pay\">Middle</th>"
+ },
+ {
+  "f": "app/ev/odds-results.tsx",
+  "l": 232,
+  "kind": "title",
+  "s": "Margin on the outlay with the best over and under at two different books, net of Kalshi's fee",
+  "ctx": "<th scope=\"col\" className=\"odds-ev\" title=\"Margin on the outlay with the best over and under at two different books, net of Kalshi's fee\">Arb / hold</th>"
+ },
+ {
+  "f": "app/ev/odds-results.tsx",
+  "l": 232,
+  "kind": "jsx-text",
+  "s": "Arb / hold",
+  "ctx": "<th scope=\"col\" className=\"odds-ev\" title=\"Margin on the outlay with the best over and under at two different books, net of Kalshi's fee\">Arb / hold</th>"
+ },
+ {
+  "f": "app/ev/odds-results.tsx",
+  "l": 233,
+  "kind": "jsx-text",
+  "s": "Hedge legs",
+  "ctx": "<th scope=\"col\" className=\"odds-ev\">Hedge legs</th>"
+ },
+ {
+  "f": "app/ev/odds-results.tsx",
+  "l": 239,
+  "kind": "title",
+  "s": "Fair over / under price: the reference books' consensus, or the player's curve when they are too few",
+  "ctx": "<th scope=\"col\" className=\"odds-ev\" title=\"Fair over / under price: the reference books' consensus, or the player's curve when they are too few\">Fair anchor</th"
+ },
+ {
+  "f": "app/ev/odds-results.tsx",
+  "l": 239,
+  "kind": "jsx-text",
+  "s": "Fair anchor",
+  "ctx": "<th scope=\"col\" className=\"odds-ev\" title=\"Fair over / under price: the reference books' consensus, or the player's curve when they are too few\">Fair anchor</th"
+ },
+ {
+  "f": "app/ev/odds-results.tsx",
+  "l": 240,
+  "kind": "title",
+  "s": "The side with the higher EV",
+  "ctx": "<th scope=\"col\" className=\"odds-ev\" title=\"The side with the higher EV\">Best action</th>"
+ },
+ {
+  "f": "app/ev/odds-results.tsx",
+  "l": 240,
+  "kind": "jsx-text",
+  "s": "Best action",
+  "ctx": "<th scope=\"col\" className=\"odds-ev\" title=\"The side with the higher EV\">Best action</th>"
+ },
+ {
+  "f": "app/ev/odds-results.tsx",
+  "l": 241,
+  "kind": "title",
+  "s": "Implied probability of the best price against the fair probability, for the best action's side",
+  "ctx": "<th scope=\"col\" title=\"Implied probability of the best price against the fair probability, for the best action's side\" className=\"text-right\">Implied / true</th"
+ },
+ {
+  "f": "app/ev/odds-results.tsx",
+  "l": 241,
+  "kind": "jsx-text",
+  "s": "Implied / true",
+  "ctx": "<th scope=\"col\" title=\"Implied probability of the best price against the fair probability, for the best action's side\" className=\"text-right\">Implied / true</th"
+ },
+ {
+  "f": "app/ev/odds-results.tsx",
+  "l": 286,
+  "kind": "title",
+  "s": "Odds board not published yet",
+  "ctx": "<Empty title=\"Odds board not published yet\" body=\"The price feed behind this screen is not available right now. It is rewritten every 30 minutes while games are"
+ },
+ {
+  "f": "app/ev/odds-results.tsx",
+  "l": 290,
+  "kind": "title",
+  "s": "No prop prices posted",
+  "ctx": "<Empty title=\"No prop prices posted\" body=\"No book has posted player props for the games on the board yet.\" />"
+ },
+ {
+  "f": "app/ev/odds-rows.tsx",
+  "l": 120,
+  "kind": "title",
+  "s": "Profit on the outlay if one leg wins (a miss) and if both win (inside the window)",
+  "ctx": "<div className=\"mono odds-sub\" title=\"Profit on the outlay if one leg wins (a miss) and if both win (inside the window)\">"
+ },
+ {
+  "f": "app/ev/odds-rows.tsx",
+  "l": 137,
+  "kind": "title",
+  "s": "The chance the window must hit for the middle to break even; the estimate comes from the reference books' fair price at each line",
+  "ctx": "<span className=\"mono odds-sub\" title=\"The chance the window must hit for the middle to break even; the estimate comes from the reference books' fair price at e"
+ },
+ {
+  "f": "app/ev/odds-rows.tsx",
+  "l": 173,
+  "kind": "title",
+  "s": "Fewer than two reference books price this exact line and no curve covers it",
+  "ctx": "<div className=\"mono odds-sub\" title=\"Fewer than two reference books price this exact line and no curve covers it\">No fair value</div>"
+ },
+ {
+  "f": "app/ev/odds-rows.tsx",
+  "l": 173,
+  "kind": "jsx-text",
+  "s": "No fair value",
+  "ctx": "<div className=\"mono odds-sub\" title=\"Fewer than two reference books price this exact line and no curve covers it\">No fair value</div>"
+ },
+ {
+  "f": "app/ev/odds-rows.tsx",
+  "l": 181,
+  "kind": "jsx-text",
+  "s": "Est. fair",
+  "ctx": "style={{ fontSize: '10px', fontWeight: 600, padding: '0 5px', borderRadius: '4px', border: `1px solid ${VIOLET}66`, color: VIOLET }}>Est. fair</span>"
+ },
+ {
+  "f": "app/ev/odds-rows.tsx",
+  "l": 253,
+  "kind": "jsx-text",
+  "s": "See Pro",
+  "ctx": "<button onClick={onReveal} className=\"btn btn-ghost\" style={{ padding: '2px 8px', fontSize: '11px', color: GREEN }}>See Pro</button>"
+ },
+ {
+  "f": "app/ev/projections/page.tsx",
+  "l": 65,
+  "kind": "aria-label",
+  "s": "Projection type",
+  "ctx": "<nav aria-label=\"Projection type\" className={GROUP_CLASS}>"
+ },
+ {
+  "f": "app/ev/projections/page.tsx",
+  "l": 66,
+  "kind": "jsx-text",
+  "s": "Player props",
+  "ctx": "<Link className={PILL_CLASS} href={`/ev/projections?league=${league}`} aria-current={view === 'props' ? 'page' : undefined} style={pill(view === 'props')}>Playe"
+ },
+ {
+  "f": "app/ev/projections/page.tsx",
+  "l": 67,
+  "kind": "jsx-text",
+  "s": "Game lines",
+  "ctx": "<Link className={PILL_CLASS} href=\"/ev/projections?view=games\" aria-current={view === 'games' ? 'page' : undefined} style={pill(view === 'games')}>Game lines</L"
+ },
+ {
+  "f": "app/ev/projections/page.tsx",
+  "l": 70,
+  "kind": "aria-label",
+  "s": "League",
+  "ctx": "<nav aria-label=\"League\" className={GROUP_CLASS}>"
+ },
+ {
+  "f": "app/ev/projections/page.tsx",
+  "l": 76,
+  "kind": "aria-label",
+  "s": "Game line sport",
+  "ctx": "<nav aria-label=\"Game line sport\" className={GROUP_CLASS}>"
+ },
+ {
+  "f": "app/ev/projections/page.tsx",
+  "l": 106,
+  "kind": "jsx-text",
+  "s": "Game Lines",
+  "ctx": "<Link className=\"text-link\" href=\"/ev/games\">Game Lines</Link>."
+ },
+ {
+  "f": "app/ev/projections/page.tsx",
+  "l": 140,
+  "kind": "jsx-text",
+  "s": "Daily Card",
+  "ctx": ": `${pillar.shortName} projections are unvalidated`}. The plays that clear the official gate are on the <Link className=\"text-link\" href=\"/cheat-sheet\">Daily Ca"
+ }
+]

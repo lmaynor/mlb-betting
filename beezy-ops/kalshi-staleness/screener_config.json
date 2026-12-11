@@ -1,0 +1,1 @@
+{"depth_max_age_s":{"live":180.0,"pregame":3600.0},"fee_buffer_c":1.0,"kill_date":"","min_panel_books":3,"move_min_c":3.0,"persist_s":{"nba_live":2.5,"nba_pregame":60.0,"nfl_pregame":60.0,"nhl_pregame":60.0},"surfaces":{"nba_live":true,"nba_pregame":true,"nfl_pregame":true,"nhl_pregame":true}}

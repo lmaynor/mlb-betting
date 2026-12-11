@@ -4,7 +4,8 @@
 
 import { useState, useMemo } from 'react'
 import { useMounted } from '@/lib/use-mounted'
-import { useSearchParams } from 'next/navigation'
+import { useSearchParams, useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { SystemBadge, ResultPill, PnL } from '@/components/ui/primitives'
 import { formatOdds } from '@/lib/odds'
 import { cx } from '@/utils/cx'
@@ -12,6 +13,7 @@ import { SYSTEM_COLOR, SYSTEM_LABEL as _SYS_LABEL, pickLabel, bookText } from '@
 import { Matchup } from '@/components/ui/matchup'
 import { formatDateKey, siteDateKey } from '@/lib/dates'
 import type { Bet, SystemStats, BankrollPoint } from '@/lib/types'
+import type { LedgerSummary } from '@/lib/ledger-summary'
 import { collapseBooks } from '@/lib/dedupe'
 import {
   LineChart, Line, XAxis, YAxis, Tooltip, ReferenceLine,
@@ -20,7 +22,7 @@ import {
 
 const CARD = 'rounded-xl border border-separator-border bg-background-primary-default shadow-card'
 const LBL = 'mono text-micro text-text-secondary'
-const PILLBTN = 'button-press-motion cursor-pointer rounded-full border px-3 py-1.5 text-mini '
+const PILLBTN = 'button-press-motion inline-flex min-h-9 cursor-pointer items-center justify-center rounded-full border px-3 py-1.5 text-mini '
 const COL = '80px 65px 180px 1fr 80px 70px 60px 80px 70px 70px'
 const PILL = SYSTEM_COLOR
 
@@ -204,19 +206,20 @@ function exportCSV(bets: Bet[]) {
   URL.revokeObjectURL(url)
 }
 
-function ResultBetCard({ bet }: { bet: Bet }) {
+function ResultBetCard({ bet, daily }: { bet: Bet; daily?: boolean }) {
   return (
     <div className={cx('card-hover flex flex-col gap-[11px] px-3.5 py-[13px]', CARD)}>
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           <SystemBadge system={bet.system} />
           <span className="mono whitespace-nowrap text-mini text-text-secondary">{fmtDisplayDate(bet.game_date)}</span>
+          {daily && <span className="ui-heading text-micro text-link">Daily Card</span>}
         </div>
         <ResultPill result={bet.result} />
       </div>
 
       <div>
-        <div className="mb-[5px]"><Matchup away={bet.away_team} home={bet.home_team} size={18} fontSize="12px" /></div>
+        <div className="mb-[5px]"><Matchup sport={bet.sport} away={bet.away_team} home={bet.home_team} size={18} fontSize="12px" /></div>
         <div className="text-headline-bold text-text-primary">{pickLabel(bet)}</div>
       </div>
 
@@ -244,16 +247,26 @@ export function ResultsClient({
   initialPicks,
   initialStats,
   curve = [],
+  dailyPicks = [],
   asOf,
+  summary = null,
 }: {
   initialPicks: Bet[]
   initialStats: SystemStats[]
   curve?: BankrollPoint[]
+  dailyPicks?: Bet[]
   /** Central-time date the totals were read, rendered next to them so every figure carries its own date. */
   asOf?: string
+  summary?: LedgerSummary | null
 }) {
+  const router = useRouter()
   const sp = useSearchParams()
   const dateFilter = sp.get('date') ?? null
+  // The canonical record now opens on All Time (AEO-02), with the Daily Card one click away; explicit ?population=daily and ?population=ev still win.
+  const [population, setPopulation] = useState<'daily' | 'all' | 'ev'>(() => {
+    const p = sp.get('population')
+    return p === 'daily' ? 'daily' : p === 'ev' ? 'ev' : 'all'
+  })
 
   const [system,  setSystem]  = useState('ALL')
   const [result,  setResult]  = useState('ALL')
@@ -263,12 +276,19 @@ export function ResultsClient({
   const [page,    setPage]    = useState(0)
   const [onePerProp, setOnePerProp] = useState(true)
   const mounted = useMounted()
+  const dailyIds = useMemo(() => new Set(dailyPicks.map(b => b.id)), [dailyPicks])
+  const evPicks = useMemo(() => initialPicks.filter(b => b.system === 'EV'), [initialPicks])
+  const allCount = useMemo(() => collapseBooks(initialPicks).length, [initialPicks])
+  const evCount = useMemo(() => collapseBooks(evPicks).length, [evPicks])
 
   const PAGE_SIZE = 30
 
   // The ledger can list one prop several times (once per book that flagged it). Default to one row per prop;
   // the P&L chart and the per-system table above keep every row, since each book's price was a separate paper bet.
-  const ledger = useMemo(() => (onePerProp ? collapseBooks(initialPicks) : initialPicks), [initialPicks, onePerProp])
+  // Under the Daily Card population the source is the card plays instead of the whole ledger; under +EV
+  // Alerts it is the sweep's alert pool (system EV) out of the same ledger.
+  const source = population === 'daily' ? dailyPicks : population === 'ev' ? evPicks : initialPicks
+  const ledger = useMemo(() => (onePerProp ? collapseBooks(source) : source), [source, onePerProp])
 
   const countsBySystem = useMemo(() =>
     Object.fromEntries(
@@ -297,6 +317,18 @@ export function ResultsClient({
     () => buildPnLChart(initialPicks, system), [initialPicks, system]
   )
   const edgeRows = useMemo(() => buildEdgeChart(filtered), [filtered])
+
+  const activeFilterLabel = useMemo(() => {
+    const parts: string[] = []
+    if (population === 'daily') parts.push('Official Daily Card')
+    if (population === 'ev') parts.push('+EV Alerts')
+    if (system !== 'ALL') parts.push(SYSTEM_LABEL[system] ?? system)
+    if (result !== 'ALL') parts.push(result)
+    if (dateFilter) parts.push(dateFilter)
+    return parts.length > 0 ? parts.join(', ') : 'current'
+  }, [population, system, result, dateFilter])
+
+  const totalGradedCount = summary?.totalGraded ?? initialPicks.length
   const pageCount = Math.ceil(filtered.length / PAGE_SIZE)
   const pageIndex = Math.min(page, Math.max(0, pageCount - 1))
   const pageStart = pageIndex * PAGE_SIZE
@@ -332,20 +364,31 @@ export function ResultsClient({
   )
 
   return (
-    <div className="mx-auto max-w-page px-6 py-10">
+    <div className="mx-auto max-w-page px-6 pb-6">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-3">
         <h1 className="text-title-2-bold text-text-primary">Results</h1>
         <span className="mono text-caption-1-regular text-text-secondary">{filtered.length} bets shown &middot; {asOf ? `as of ${asOf} \u00b7 ` : ''}Central Time &middot; paper</span>
       </div>
 
+      <p className="mb-4 max-w-[90ch] text-body-2-regular text-text-secondary">
+        {population === 'daily'
+          ? 'Only the plays that made each day\'s Daily Card, at the prices on the card. The same plays by day are in Past Cards.'
+          : population === 'ev'
+            ? '+EV alerts only: every settled alert from the odds sweep, graded at a flat $100. Market-scan candidates, not official plays.'
+            : 'Every settled paper bet. Filter to Official Daily Card to see only the plays that made each day\'s Daily Card.'}
+        {' '}Plans and results are paper-tracked and hypothetical; no real money is wagered through beezy.fyi.
+      </p>
+
       {/* One inline metric strip: models and +EV alerts are summarised separately. */}
-      <div className={cx('mono mb-5 flex min-h-[38px] flex-wrap items-center gap-x-5.5 gap-y-1.5 px-3.5 py-2 text-xs text-text-secondary', CARD)}>
-        <span><span className="text-text-tertiary">Models</span> {models.bets.toLocaleString()} bets &middot; {models.winRate}% win &middot; <span style={{ color: models.pnl >= 0 ? 'var(--signal)' : 'var(--loss)' }}>{money(models.pnl)}</span> at paper stakes</span>
-        <span><span className="text-text-tertiary">+EV alerts</span> {ev.bets.toLocaleString()} graded &middot; {ev.winRate}% win &middot; <span style={{ color: ev.pnl >= 0 ? 'var(--signal)' : 'var(--loss)' }}>{money(ev.pnl)}</span> flat $100</span>
-      </div>
+      {population === 'all' && (
+        <div className={cx('mono mb-5 flex min-h-[38px] flex-wrap items-center gap-x-5.5 gap-y-1.5 px-3.5 py-2 text-xs text-text-secondary', CARD)}>
+          <span><span className="text-text-tertiary">Models</span> {models.bets.toLocaleString()} bets &middot; {models.winRate}% win &middot; <span style={{ color: models.pnl >= 0 ? 'var(--signal)' : 'var(--loss)' }}>{money(models.pnl)}</span> at paper stakes</span>
+          <span><span className="text-text-tertiary">+EV alerts</span> {ev.bets.toLocaleString()} graded &middot; {ev.winRate}% win &middot; <span style={{ color: ev.pnl >= 0 ? 'var(--signal)' : 'var(--loss)' }}>{money(ev.pnl)}</span> flat $100</span>
+        </div>
+      )}
 
       {/* Season curve: cumulative P&L of the models (paper stakes) vs the +EV alerts (flat $100), from the first graded bet. */}
-      {system === 'ALL' && curve.length > 2 && (
+      {population === 'all' && system === 'ALL' && curve.length > 2 && (
         <div className={cx('mb-5 pb-2 pl-2 pr-4 pt-3.5', CARD)}>
           <div className="flex flex-wrap items-center justify-between gap-3 px-2 pb-2.5">
             <span className={LBL}>Cumulative P&L, full season ($)</span>
@@ -370,7 +413,7 @@ export function ResultsClient({
       )}
 
       {/* P&L Chart: per system, over the recent rows loaded here */}
-      {system !== 'ALL' && pnlRows.length > 2 && (
+      {population === 'all' && system !== 'ALL' && pnlRows.length > 2 && (
         <div className={cx('mb-6 pb-3 pl-2 pr-4 pt-5', CARD)}>
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 pb-4">
             <span className={LBL}>
@@ -448,7 +491,7 @@ export function ResultsClient({
       )}
 
       {/* Per-system stats table -- groups by type with subtle dividers */}
-      {initialStats.length > 0 && (
+      {population === 'all' && initialStats.length > 0 && (
         <>
           <div className={cx('results-model-desktop mb-6 overflow-x-auto', CARD)}>
             <div className="grid min-w-[500px] grid-cols-6 border-b border-separator-border bg-background-secondary-default">
@@ -535,10 +578,16 @@ export function ResultsClient({
       {/* System filter chips -- grouped with labels. On a phone they sit behind one Filters row so the ledger starts on the first screen. */}
       <button type="button" aria-expanded={filtersOpen} aria-controls="results-filters" onClick={() => setFiltersOpen(o => !o)}
         className="mono button-press-motion mb-3 flex min-h-[44px] w-full cursor-pointer items-center justify-between rounded-lg border border-separator-border bg-background-primary-default px-3 text-compact text-text-primary md:hidden" data-testid="results-filters-toggle">
-        <span>Filters{system !== 'ALL' || result !== 'ALL' ? ` \u00b7 ${[system !== 'ALL' ? (SYSTEM_LABEL[system] ?? system) : null, result !== 'ALL' ? result : null].filter(Boolean).join(', ')}` : ''}</span>
+        <span>Filters{population !== 'all' || system !== 'ALL' || result !== 'ALL' ? ` \u00b7 ${[population === 'daily' ? 'Official Daily Card' : population === 'ev' ? '+EV Alerts' : null, system !== 'ALL' ? (SYSTEM_LABEL[system] ?? system) : null, result !== 'ALL' ? result : null].filter(Boolean).join(', ')}` : ''}</span>
         <span aria-hidden>{filtersOpen ? '\u2212' : '+'}</span>
       </button>
       <div id="results-filters" className={cx('mb-4 md:block', filtersOpen ? 'block' : 'hidden')}>
+        <div className="mb-2.5 flex flex-wrap items-center gap-1.5">
+          <span className={cx(LBL, 'mr-1')}>Population</span>
+          <Chip label={`Official Daily Card (${dailyPicks.length})`} active={population === 'daily'} onClick={() => { setPopulation('daily'); setPage(0) }} />
+          <Chip label={`All Tracked Paper (${allCount})`} active={population === 'all'} onClick={() => { setPopulation('all'); setPage(0) }} />
+          <Chip label={`+EV Alerts (${evCount})`} active={population === 'ev'} onClick={() => { setPopulation('ev'); setPage(0) }} />
+        </div>
         <div className="mb-2.5 flex flex-wrap items-center gap-5">
 
           {/* ALL chip */}
@@ -571,7 +620,7 @@ export function ResultsClient({
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             <span className={cx(LBL, 'mr-1')}>Sort</span>
-            {(['date', 'edge', 'odds', 'pnl'] as const).map(s => (
+            {([['date', 'Date'], ['edge', 'Edge'], ['odds', 'Odds'], ['pnl', 'P&L']] as const).map(([s, label]) => (
               <button key={s}
                 onClick={() => {
                   if (sortBy === s) setSortDir(d => d === 'desc' ? 'asc' : 'desc')
@@ -580,12 +629,12 @@ export function ResultsClient({
                 className={cx('mono', PILLBTN, sortBy === s
                   ? 'border-border-button-hover bg-background-tertiary-default text-text-primary'
                   : 'border-separator-border bg-background-primary-default text-text-secondary hover:bg-background-primary-hover')}>
-                {s}{sortBy === s ? (sortDir === 'desc' ? ' v' : ' ^') : ''}
+                {label}{sortBy === s ? (sortDir === 'desc' ? ' ↓' : ' ↑') : ''}
               </button>
             ))}
           </div>
           <div className="ml-auto flex items-center gap-3">
-            <label className="mono flex cursor-pointer items-center gap-1.5 text-micro text-text-secondary" title="The same prop flagged at several books shows as one row">
+            <label className="mono flex cursor-pointer items-center gap-1.5 text-micro text-text-secondary">
               <input type="checkbox" checked={onePerProp} onChange={e => { setOnePerProp(e.target.checked); setPage(0) }} /> One row per prop
             </label>
             <span className="mono text-micro text-text-secondary">{filtered.length} bets</span>
@@ -599,10 +648,23 @@ export function ResultsClient({
       {/* Bets table */}
       {filtered.length === 0 ? (
         <div className={cx('px-5 py-16 text-center', CARD)}>
-          <p className="mono mb-2 text-xs text-text-secondary">No bets match these filters.</p>
-          <p className="times mb-3.5 text-caption-1-regular text-text-secondary">Try a different system, result, or date range.</p>
-          <button className="mono button-press-motion cursor-pointer rounded-2lg border border-border-button-default bg-transparent px-3.5 py-1.5 text-mini text-text-secondary hover:bg-background-primary-hover" onClick={() => { setSystem('ALL'); setResult('ALL'); setPage(0) }}>
-            Reset filters
+          <p className="mb-3.5 text-body-semibold text-text-primary">
+            No graded plays match the active filter ({activeFilterLabel}). Showing 0 filtered rows out of {totalGradedCount.toLocaleString()} total graded plays.
+          </p>
+          <button
+            type="button"
+            className="mono button-press-motion cursor-pointer rounded-2lg border border-border-button-default bg-transparent px-3.5 py-1.5 text-mini text-text-secondary hover:bg-background-primary-hover"
+            onClick={() => {
+              setPopulation('all')
+              setSystem('ALL')
+              setResult('ALL')
+              setPage(0)
+              if (sp.toString()) {
+                router.replace('/results')
+              }
+            }}
+          >
+            Reset filters to All Time
           </button>
         </div>
       ) : (
@@ -637,9 +699,10 @@ export function ResultsClient({
               <div key={bet.id ?? i} className="grid min-w-[860px] items-center border-b border-border-table transition-colors hover:bg-background-primary-hover" style={{ gridTemplateColumns: COL }}>
                 <div className="mono px-3 py-2 text-mini text-text-secondary">
                   {fmtDisplayDate(bet.game_date)}
+                  {dailyIds.has(bet.id) && <Link href="/picks/history" className="block text-link">Daily Card</Link>}
                 </div>
                 <div className="px-3 py-2"><SystemBadge system={bet.system} /></div>
-                <div className="min-w-0 px-3 py-2"><Matchup away={bet.away_team} home={bet.home_team} size={16} fontSize="11px" /></div>
+                <div className="min-w-0 px-3 py-2"><Matchup sport={bet.sport} away={bet.away_team} home={bet.home_team} size={16} fontSize="11px" /></div>
                 <div className="mono truncate px-3 py-2 text-mini text-text-primary">{pickLabel(bet)}</div>
                 <div className="mono px-3 py-2 text-mini text-text-primary">{formatOdds(bet.odds)}</div>
                 <div className="mono px-3 py-2 text-mini text-signal">
@@ -662,7 +725,7 @@ export function ResultsClient({
         <div className="results-mobile">
           <div className="flex flex-col gap-2.5">
             {filtered.slice(pageStart, pageStart + PAGE_SIZE).map((bet, i) => (
-              <ResultBetCard key={bet.id ?? i} bet={bet} />
+              <ResultBetCard key={bet.id ?? i} bet={bet} daily={dailyIds.has(bet.id)} />
             ))}
           </div>
           {filtered.length > PAGE_SIZE && renderPager("mt-3 px-0.5 py-3")}

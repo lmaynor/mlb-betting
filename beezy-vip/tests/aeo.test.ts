@@ -1,5 +1,6 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
+import nextConfig from '../next.config'
 import { ARTICLES } from '../lib/articles-static'
 import { articleLd, asOfLabel, jsonLdString, ORGANIZATION_LD } from '../lib/seo'
 import { buildSitemapXml, sitemapEntries } from '../lib/sitemap'
@@ -33,27 +34,41 @@ const robots = parseRobots(readFileSync(join(__dirname, '../public/robots.txt'),
 const groupFor = (ua: string) => robots.find(g => g.agents.includes(ua.toLowerCase()))
 
 describe('robots.txt', () => {
-  const AI_BOTS = ['meta-webindexer', 'Meta-ExternalAgent', 'OAI-SearchBot', 'ChatGPT-User', 'PerplexityBot', 'Claude-SearchBot', 'Claude-User', 'ClaudeBot']
+  // RUL-20261115-crawler-policy: training and bulk crawlers are disallowed site-wide; search and retrieval
+  // crawlers get canonical pages only, with every query-string URL disallowed (the parameterized
+  // /ev/projections space is closed). Unnamed search / user-fetch agents fall under the * group.
+  // Amended Nov 17, 2026 (Luc): Google-Extended sits with the retrieval crawlers — canonical pages only,
+  // parameterized space still closed to it — so the Gemini app can read and cite canonical pages.
+  const TRAINING_BOTS = ['GPTBot', 'Applebot-Extended', 'CCBot', 'Bytespider', 'ClaudeBot', 'Meta-ExternalAgent', 'Amazonbot']
+  const CANONICAL_DISALLOW = ['/*?*', '/api/', '/dashboard', '/login', '/signup', '/admin', '/blocked']
 
-  it.each(AI_BOTS)('%s has a group that allows the site', ua => {
+  it.each(TRAINING_BOTS)('%s is disallowed site-wide', ua => {
+    const g = groupFor(ua)
+    expect(g).toBeDefined()
+    expect(g!.disallow).toContain('/')
+    expect(g!.allow).not.toContain('/')
+  })
+
+  it.each(['OAI-SearchBot', 'Applebot', 'Google-Extended', '*'])('%s gets canonical pages only', ua => {
     const g = groupFor(ua)
     expect(g).toBeDefined()
     expect(g!.allow).toContain('/')
+    expect([...g!.disallow].sort()).toEqual([...CANONICAL_DISALLOW].sort())
   })
 
-  it.each(AI_BOTS)('%s keeps every private path disallowed', ua => {
-    const g = groupFor(ua)!
-    const star = groupFor('*')!
-    expect(g.disallow.length).toBeGreaterThan(0)
-    expect([...g.disallow].sort()).toEqual([...star.disallow].sort())
-    for (const p of ['/api', '/dashboard', '/login', '/signup', '/tools/slate', '/tools/clv-tracker', '/tools/bet-tracker']) {
-      expect(g.disallow).toContain(p)
+  it('unnamed search and user-fetch agents fall under the * group', () => {
+    for (const ua of ['ChatGPT-User', 'PerplexityBot', 'Perplexity-User', 'Claude-SearchBot', 'Claude-User', 'meta-webindexer']) {
+      expect(groupFor(ua)).toBeUndefined()
     }
+    const star = groupFor('*')!
+    for (const p of CANONICAL_DISALLOW) expect(star.disallow).toContain(p)
   })
 
-  it('still serves the OG cards and points at the sitemap', () => {
+  it('still serves the OG cards, sets a crawl delay, and points at the sitemap', () => {
+    const txt = readFileSync(join(__dirname, '../public/robots.txt'), 'utf8')
     expect(groupFor('*')!.allow).toContain('/api/og')
-    expect(readFileSync(join(__dirname, '../public/robots.txt'), 'utf8')).toContain('Sitemap: https://beezy.fyi/sitemap.xml')
+    expect(txt).toContain('Crawl-delay: 10')
+    expect(txt).toContain('Sitemap: https://beezy.fyi/sitemap.xml')
   })
 })
 
@@ -62,6 +77,7 @@ describe('sitemap', () => {
     const entries = sitemapEntries()
     for (const a of ARTICLES) expect(entries.find(e => e.path === `/learn/${a.slug}`)?.lastmod).toBe(a.dateModified)
     expect(entries.find(e => e.path === '/ev')?.lastmod).toBeUndefined()
+    expect(entries.find(e => e.path === '/picks/games')?.lastmod).toBeUndefined()
     const today = new Date().toISOString().slice(0, 10)
     expect(entries.filter(e => e.lastmod === today && !ARTICLES.some(a => a.dateModified === today))).toEqual([])
   })
@@ -132,5 +148,25 @@ describe('pricing JSON-LD and entity pages', () => {
     const py = readFileSync(join(__dirname, '../../scripts/submit_indexnow.py'), 'utf8')
     const key = /^KEY = "([0-9a-f]{32})"/m.exec(py)![1]
     expect(readFileSync(join(__dirname, `../public/${key}.txt`), 'utf8')).toBe(key)
+  })
+
+  it('ensures compare page source contains no bracketed slots and has verified competitor details', () => {
+    const compareSrc = readFileSync(join(__dirname, '../app/compare/oddsjam-alternative/page.tsx'), 'utf8')
+    expect(compareSrc.match(/\[[A-Z_]+\]/g)).toBeNull()
+    expect(compareSrc).not.toContain('(pre-launch)')
+    expect(compareSrc).toContain('November 23, 2026')
+    expect(compareSrc).toContain('beezy vs. OddsJam & BettingPros: Pricing, Projections & Public Ledger ($0–$39/mo)')
+  })
+})
+
+describe('redirects (AEO-02 Item 4)', () => {
+  it('permanently redirects /tools to /ev', async () => {
+    expect(nextConfig.redirects).toBeDefined()
+    const redirects = await nextConfig.redirects!()
+    expect(redirects).toContainEqual({
+      source: '/tools',
+      destination: '/ev',
+      permanent: true,
+    })
   })
 })
