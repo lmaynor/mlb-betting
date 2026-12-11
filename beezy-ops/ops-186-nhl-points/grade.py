@@ -72,6 +72,8 @@ def grade_holdout(df):
     out["slope"] = slope(df["p_model"].to_numpy(), y)
     out["w_star"], out["w_star_ll"] = blend_weight(
         df["p_model"].to_numpy(), df["p_mkt"].to_numpy(), y, clusters)
+    if any(c in df.columns for c in config.SHARD_DIMS):
+        out["shards"] = shard_grade(df)  # shard-directive: no average-only grade
     out["n"] = int(len(df))
     out["bars"] = {
         "naive": out["gain_vs_naive"]["gain"] >= config.BAR_NAIVE_GAIN and out["gain_vs_naive"]["ub95"] > 0 and out["gain_vs_naive"]["lb95"] > 0,
@@ -81,3 +83,52 @@ def grade_holdout(df):
         "bias": abs(out["bias_pp"]) <= config.BAR_BIAS_PP,
     }
     return out
+
+
+# --- Shard-directive output (Dec 10, 2026 amendment) -----------------------
+def _band_labels(values, bands):
+    out = np.full(len(values), None, dtype=object)
+    for lo, hi in bands:
+        m = (values >= lo) & (values < hi)
+        out[m] = f"{lo:g}-{hi:g}"
+    return out
+
+
+def shard_grade(df, p_model_col="p_model", p_mkt_col="p_mkt", y_col="y",
+                cluster_col="game_id"):
+    """Sharded grade: every stored shard_* dimension plus the grade-time
+    model-probability and edge-size bands. A shard is a CLAIM only at
+    n >= config.SHARD_MIN_N_CLAIM with its paired-gain (market minus model
+    log-loss) clustered 95% CI entirely above zero; smaller or wider shards
+    are leads (claim=False). Average-only output is not acceptable."""
+    y = df[y_col].to_numpy(dtype=float)
+    pm = df[p_model_col].to_numpy(dtype=float)
+    pk = df[p_mkt_col].to_numpy(dtype=float)
+    clusters = (df[cluster_col].to_numpy() if cluster_col in df.columns
+                else np.arange(len(df)))
+    gain = logloss(pk, y) - logloss(pm, y)  # > 0 means model beats market
+    work = df.copy()
+    work["_model_prob_band"] = _band_labels(pm, config.MODEL_PROB_BANDS)
+    work["_edge_band"] = _band_labels(np.abs(pm - pk), config.EDGE_BANDS)
+    dims = [d for d in config.SHARD_DIMS if d in work.columns] + ["_model_prob_band", "_edge_band"]
+    shards = {}
+    for dim in dims:
+        rows = {}
+        for key, pos in work.groupby(dim, dropna=True).indices.items():
+            pos = np.asarray(pos)
+            if len(pos) == 0:
+                continue
+            g = gain[pos]
+            if len(pos) >= 20 and len(np.unique(clusters[pos])) >= 5:
+                _, lo, hi = clustered_paired_ci(g, clusters[pos], reps=200)
+            else:
+                lo = hi = float("nan")
+            rows[str(key)] = {
+                "n": int(len(pos)),
+                "logloss_model": float(logloss(pm[pos], y[pos]).mean()),
+                "bias_pp": float(100 * (pm[pos].mean() - y[pos].mean())),
+                "gain_vs_market": float(g.mean()), "gain_lb95": float(lo), "gain_ub95": float(hi),
+                "claim": bool(len(pos) >= config.SHARD_MIN_N_CLAIM and lo > 0),
+            }
+        shards[dim] = rows
+    return shards

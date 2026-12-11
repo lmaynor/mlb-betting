@@ -41,3 +41,12 @@ RUNGS = (0.5, 1.5, 2.5, 3.5)
 
 # Memory gate for the deferred grade
 MIN_MEM_AVAILABLE_MB = 1536
+
+# Shard plan (Dec 10, 2026 shard directive amendment to PREREG.md; grade-time
+# bands frozen here, situation dims are stored panel columns shard_*)
+SHARD_MIN_N_CLAIM = 100
+MODEL_PROB_BANDS = ((0.0, 0.35), (0.35, 0.45), (0.45, 0.55), (0.55, 0.65), (0.65, 1.01))
+EDGE_BANDS = ((0.0, 0.03), (0.03, 0.07), (0.07, 0.12), (0.12, 9.9))
+SHARD_DIMS = ("shard_price_band", "shard_line", "shard_home_away", "shard_position",
+              "shard_usage_tier", "shard_opp_strength", "shard_rest_band",
+              "shard_game_total_band")
