@@ -38,6 +38,7 @@ import numpy as np
 import pandas as pd
 
 import config
+from devig import power_devig_pair
 
 REGISTRY_DIR = os.path.expanduser("~/workspace/beezy/player-registry")
 REGISTRY_PATH = os.path.join(REGISTRY_DIR, "registry_v1.parquet")
@@ -220,8 +221,14 @@ def build_panel(tape_dir=None, skater=None, games=None, team=None,
         _, L, o, u = chosen
         po, pu = _imp(o["american"]), _imp(u["american"])
         tot = po + pu
+        # ITEM 3 (Dec 11, 2026): power de-vig alongside the legacy
+        # proportional pair. The tiered grader's witness is the power
+        # de-vig (see devig.py); proportional columns are kept only so
+        # old panels remain comparable.
+        po_pow, pu_pow, _k = power_devig_pair(po, pu)
         rows.append({"player_id": pid, "game_id": gid, "book": book,
                      "line": L, "p_over_devig": po / tot, "p_under_devig": pu / tot,
+                     "p_over_pow": po_pow, "p_under_pow": pu_pow,
                      "am_over": o["american"], "am_under": u["american"],
                      "lead_h": float(o["lead_h"]), "date": o["date"],
                      "team_id": o["team_id"], "is_home": o["is_home"],
@@ -261,6 +268,8 @@ def build_panel(tape_dir=None, skater=None, games=None, team=None,
             "book_coverage_tier": "multi_book" if n_books >= 2 else "single_book_only",
             "p_mkt_over": float(g["p_over_devig"].median()),
             "p_mkt_under": float(g["p_under_devig"].median()),
+            "p_mkt_over_pow": float(g["p_over_pow"].median()),
+            "p_mkt_under_pow": float(g["p_under_pow"].median()),
             "home_away": "home" if first["is_home"] else "away",
             "position_group": "D" if first["position"] == "D" else "F",
             "rest_days": (0 if rest == 0 else 1 if rest == 1 else 2) if not np.isnan(rest) else 2,
@@ -274,13 +283,15 @@ def build_panel(tape_dir=None, skater=None, games=None, team=None,
             "game_total_env_band": (frow["game_total_env_band"] if frow is not None
                                     and "game_total_env_band" in frow else "mid"),
         }
-        for side, am_col, p_col in (("over", "am_over", "p_mkt_over"),
-                                    ("under", "am_under", "p_mkt_under")):
+        for side, am_col, p_col, p_pow_col in (
+                ("over", "am_over", "p_mkt_over", "p_mkt_over_pow"),
+                ("under", "am_under", "p_mkt_under", "p_mkt_under_pow")):
             am_best = float(g[am_col].max()) if side == "over" else float(g[am_col].max())
             r2 = dict(base)
             r2["side"] = side
             r2["american"] = am_best
             r2["p_mkt"] = base[p_col]
+            r2["p_mkt_pow"] = base[p_pow_col]
             r2["price_band"] = _price_band(am_best)
             r2["y"] = int(first["actual_ppp"] > modal_line) if side == "over" else int(
                 first["actual_ppp"] < modal_line)

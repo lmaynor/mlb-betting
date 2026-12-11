@@ -25,6 +25,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import config  # noqa: E402
 import features  # noqa: E402
 import grade as grade_mod  # noqa: E402
+import grading_protocol  # noqa: E402
 import model  # noqa: E402
 import panel as panel_mod  # noqa: E402
 
@@ -110,6 +111,20 @@ def main():
         print(f"REFUSED: forward accrual below Gate 1 ({n_games} settled lined "
               f"player-games < {config.GATE1_SETTLED_N}). Lead only; no grade claimed.")
         return 3
+    # ITEM 3 (Dec 11, 2026): the claim grade requires Gate 2 accrual
+    # (>= 500 settled lined player-games). Between Gate 1 and Gate 2 the
+    # grade stays locked in this lane; no --force was passed.
+    if n_games < config.GATE2_SETTLED_N and "--force" not in sys.argv:
+        blocked = {"grade_status": "LOCKED — accrual below Gate 2",
+                   "settled_player_games": int(n_games),
+                   "gate2_settled_n": config.GATE2_SETTLED_N,
+                   "mem_available_mb": mem_available_mb(),
+                   "mem_gate_mb": config.MIN_MEM_AVAILABLE_MB}
+        with open(os.path.join(outdir, "grade.json"), "w") as fh:
+            json.dump(blocked, fh, indent=2, default=str)
+        print(f"REFUSED: forward accrual below Gate 2 ({n_games} settled lined "
+              f"player-games < {config.GATE2_SETTLED_N}). Grade stays locked.")
+        return 3
 
     # fit on the frozen fit window (population), PP-active mask for alpha
     pop = feat[(feat["date"] >= str(config.FIT_START))
@@ -118,6 +133,28 @@ def main():
     beta, _a_all, _a_act = model.fit_nb(model.design_matrix(pop),
                                         pop["actual_ppp"].to_numpy(dtype=float),
                                         pp_active)
+    # --- Shared protocol gate (ITEM 4): dev-OOF calibration BEFORE any
+    # holdout unseal. Dev predictions use ONLY the fit-window parameters
+    # (beta / _a_act above) scored on the dev window; slope in
+    # [0.85, 1.15], ECE <= 0.02, CDF unit tests green, or the holdout
+    # stays sealed and the dev numbers are recorded instead.
+    dev = feat[(feat["date"] >= str(config.DEV_START))
+               & (feat["date"] <= str(config.DEV_END)) & feat["played"]]
+    pmf_dev, _mu_dev = model.predict_pmf(model.design_matrix(dev), beta, _a_act)
+    p_dev = 1.0 - pmf_dev[:, 0]
+    y_dev = (dev["actual_ppp"].to_numpy(dtype=float) > 0.5).astype(float)
+    gate = grading_protocol.dev_calibration_gate(p_dev, y_dev, pmf_dev)
+    if not gate.passed:
+        sealed = {"grade_status": "HOLDOUT SEALED — dev-OOF calibration gate failed",
+                  "dev_calibration_gate": gate.as_dict(),
+                  "settled_player_games": int(n_games),
+                  "mem_available_mb": mem_available_mb()}
+        with open(os.path.join(outdir, "grade.json"), "w") as fh:
+            json.dump(sealed, fh, indent=2, default=str)
+        print("SEALED: " + json.dumps(sealed, indent=2, default=str))
+        return 4
+    print(f"DEV-OOF GATE PASSED: slope={gate.slope:.3f} ece={gate.ece:.4f} "
+          f"cdf_ok={gate.cdf_ok} n_dev={gate.n_dev}")
     # causal production refit through DEV_END (2026-11-29), frozen for forward
     pop2 = feat[(feat["date"] <= str(config.DEV_END)) & feat["played"]]
     pp_active2 = (pop2["ppp_share_ewm25"].fillna(0) > 0.02).to_numpy()
@@ -127,6 +164,8 @@ def main():
     _ = beta  # fit-window params retained for the dev report; forward uses beta2
     d = predict_all(feat, panel, beta2, alpha_act2)
     result = grade_mod.grade_forward(d)
+    result["dev_calibration_gate"] = gate.as_dict()
+    result["mem_available_mb_at_run"] = mem_available_mb()
     graded = result.pop("graded_panel", None)
     if graded is not None:
         graded.to_parquet(os.path.join(outdir, "graded_panel.parquet"), index=False)
