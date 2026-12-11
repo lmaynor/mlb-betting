@@ -105,3 +105,71 @@ def test_leakage_features_ignore_own_game():
     b = features.build_features(pd.DataFrame([base, corrupt]))
     cols = ["min_mean", "pa3_per_min", "make_ewm", "career_att"]
     assert np.allclose(a.iloc[1][cols].astype(float), b.iloc[1][cols].astype(float))
+
+# --- MOD-43 opponent-feature repair (Dec 11, 2026 amendment) ---
+# Regression tests for the defect that left opp_pa3_conc / opp_pa3_share /
+# opp_pct_allowed NaN on all 182,065 assembled rows: build_features read
+# them from per-athlete state that was never written, and assemble_features
+# never passed team_id / opponent_team_id through.
+
+def _team_game_rows(game_id, date, team, opp, athletes, allowed_3pa, allowed_fga,
+                    allowed_3pm, allowed_fta=20, allowed_oreb=10, allowed_tov=12):
+    """Player rows for `team` facing `opp`; opp_* carry the OPPONENT's
+    offensive totals, i.e. what `team` allowed (assemble_features semantics)."""
+    rows = []
+    for a in athletes:
+        rows.append(dict(game_id=game_id, game_date=pd.Timestamp(date), athlete_id=a,
+                         team_id=team, opponent_team_id=opp, minutes=30.0,
+                         fg3a=8, fg3=3, fga=15, fta=4, tov=2, starter=True,
+                         did_not_play=False, team_fga=88, team_fta=20, team_oreb=10,
+                         team_tov=12, opp_fg3a=allowed_3pa, opp_fga=allowed_fga,
+                         opp_fg3=allowed_3pm, opp_fta=allowed_fta,
+                         opp_oreb=allowed_oreb, opp_tov=allowed_tov))
+    return rows
+
+def _two_team_box(n_games=4):
+    rows = []
+    for g in range(1, n_games + 1):
+        d = f"2026-01-{2*g-1:02d}"
+        # team 1 allows a LOT of threes; team 2 allows very few
+        rows += _team_game_rows(g, d, 1, 2, [11, 12], allowed_3pa=50, allowed_fga=90, allowed_3pm=20)
+        rows += _team_game_rows(g, d, 2, 1, [21, 22], allowed_3pa=10, allowed_fga=90, allowed_3pm=2)
+    return pd.DataFrame(rows)
+
+def test_opponent_features_populated_and_directional():
+    f = features.build_features(_two_team_box())
+    opp_cols = ["opp_pa3_conc", "opp_pa3_share", "opp_pct_allowed"]
+    assert f[opp_cols].notna().all().all(), "opponent columns must be populated on every row"
+    # players facing team 1 (athletes 21/22) must see HIGHER concession than
+    # players facing team 2, once prior games exist (game 2 onward)
+    later = f[f["game_id"] >= 2]
+    vs1 = later[later["athlete_id"].isin([21, 22])]["opp_pa3_conc"].mean()
+    vs2 = later[later["athlete_id"].isin([11, 12])]["opp_pa3_conc"].mean()
+    assert vs1 > vs2
+    pct1 = later[later["athlete_id"].isin([21, 22])]["opp_pct_allowed"].mean()
+    pct2 = later[later["athlete_id"].isin([11, 12])]["opp_pct_allowed"].mean()
+    assert pct1 > pct2
+
+def test_opponent_features_causal_own_game():
+    box = _two_team_box()
+    a = features.build_features(box)
+    corrupt = box.copy()
+    m = corrupt["game_id"] == 3
+    corrupt.loc[m, ["opp_fg3a", "opp_fg3"]] = 999  # game 3's own allowed totals
+    b = features.build_features(corrupt)
+    g3 = a["game_id"] == 3
+    cols = ["opp_pa3_conc", "opp_pa3_share", "opp_pct_allowed"]
+    assert np.allclose(a.loc[g3, cols].astype(float), b.loc[g3, cols].astype(float)), \
+        "a game's opponent features must not depend on that game's own box score"
+
+def test_opponent_features_populated_on_real_assembled_data():
+    # The test that would have caught the Dec 11 defect: the assembled
+    # features parquet on disk must carry populated opponent columns.
+    import pytest
+    path = Path(__file__).parent.parent / "outputs" / "features.parquet"
+    if not path.exists():
+        pytest.skip("assembled features.parquet not present in this checkout")
+    f = pd.read_parquet(path, columns=["opp_pa3_conc", "opp_pa3_share", "opp_pct_allowed"])
+    for c in f.columns:
+        share = float(f[c].notna().mean())
+        assert share > 0.99, f"{c} populated on only {share:.3%} of assembled rows"

@@ -55,19 +55,23 @@ def main():
     box = box.merge(team, on=["game_id", "team_id"], how="left")
     opp = team.rename(columns={"team_id": "opponent_team_id",
                                "opp_fg3a": "_ofg3a", "opp_fga": "_ofga",
-                               "opp_fg3": "_ofg3"})[
-        ["game_id", "opponent_team_id", "_ofg3a", "_ofga", "_ofg3"]]
+                               "opp_fg3": "_ofg3", "team_fta": "_ofta",
+                               "team_oreb": "_ooreb", "team_tov": "_otov"})[
+        ["game_id", "opponent_team_id", "_ofg3a", "_ofga", "_ofg3",
+         "_ofta", "_ooreb", "_otov"]]
     box = box.merge(opp, on=["game_id", "opponent_team_id"], how="left")
     box = box.rename(columns={
         "three_point_field_goals_attempted": "fg3a",
         "three_point_field_goals_made": "fg3",
         "field_goals_attempted": "fga", "free_throws_attempted": "fta",
         "turnovers": "tov", "_ofg3a": "opp_fg3a", "_ofga": "opp_fga",
-        "_ofg3": "opp_fg3"})
-    keep = ["game_id", "game_date", "athlete_id", "minutes", "fg3a", "fg3",
+        "_ofg3": "opp_fg3", "_ofta": "opp_fta", "_ooreb": "opp_oreb",
+        "_otov": "opp_tov"})
+    keep = ["game_id", "game_date", "athlete_id", "team_id",
+            "opponent_team_id", "minutes", "fg3a", "fg3",
             "fga", "fta", "tov", "starter", "did_not_play", "team_fga",
             "team_fta", "team_oreb", "team_tov", "opp_fg3a", "opp_fga",
-            "opp_fg3"]
+            "opp_fg3", "opp_fta", "opp_oreb", "opp_tov"]
     feats = features.build_features(box[keep])
     OUT.mkdir(exist_ok=True)
     feats.to_parquet(OUT / "features.parquet", index=False)
