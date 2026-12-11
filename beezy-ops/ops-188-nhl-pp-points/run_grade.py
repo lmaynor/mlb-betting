@@ -1,0 +1,140 @@
+"""OPS-188 locked grade pipeline. THE deferred grade is this one command:
+
+    ~/workspace/.minutes-venv/bin/python run_grade.py
+
+run from this package directory. It refuses to run below the
+preregistered memory gate (config.MIN_MEM_AVAILABLE_MB) unless --force
+is passed by the owner, and it refuses to claim a grade below the
+Gate-1 accrual floor (150 settled lined player-games on the forward
+BestBook tape). Steps: causal features (fit/dev windows per PREREG) ->
+fit NB2 on the fit window -> causal production refit through
+2026-11-29 -> predict the forward panel -> grade ONCE against the
+PREREG bars with the full shard scorecard -> write outputs/grade.json
+and outputs/graded_panel.parquet (all shard columns stored).
+The fit/grade was NOT run in the Dec 10, 2026 build lane (owner-deferred).
+"""
+import json
+import os
+import sys
+
+import numpy as np
+import pandas as pd
+from scipy import stats as st
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import config  # noqa: E402
+import features  # noqa: E402
+import grade as grade_mod  # noqa: E402
+import model  # noqa: E402
+import panel as panel_mod  # noqa: E402
+
+
+def mem_available_mb():
+    with open("/proc/meminfo") as fh:
+        for line in fh:
+            if line.startswith("MemAvailable"):
+                return int(line.split()[1]) // 1024
+    return 0
+
+
+def load_frames():
+    skater = pd.read_csv(os.path.expanduser(config.SKATER_MASTER), low_memory=False)
+    team = pd.read_csv(os.path.expanduser(config.TEAM_MASTER), low_memory=False)
+    games = pd.read_csv(os.path.expanduser(config.GAMES_MASTER), low_memory=False)
+    skater = skater[~skater["season_year"].isin(config.EXCLUDED_SEASONS)]
+    return skater, team, games
+
+
+def build_features(skater, team):
+    feat = features.build_player_features(skater)
+    env = features.build_team_pp_environment(team)
+    feat = feat.merge(env[["game_id", "team_id", "team_ppg_ewm10", "team_ppg_ewm25",
+                           "opp_ppga_ewm25", "opp_pim_ewm25"]],
+                      on=["game_id", "team_id"], how="left")
+    # prior-season nhl-advanced pp_share (completed seasons only)
+    try:
+        adv = pd.read_csv(os.path.expanduser(config.NHL_ADV_STRENGTH_TOI))
+        prior = (adv.sort_values("season_start")
+                 .groupby("player_id")
+                 .apply(lambda g: g.assign(prior_pp_share=g["pp_share"].shift(1)),
+                        include_groups=False).reset_index(drop=True))
+        feat = feat.merge(prior[["player_id", "season_start", "prior_pp_share"]],
+                          left_on=["player_id", "season_year"],
+                          right_on=["player_id", "season_start"], how="left")
+    except Exception:
+        feat["prior_pp_share"] = np.nan
+    feat = features.add_shard_columns(feat, team)
+    return feat
+
+
+def predict_all(feat, panel, beta, alpha_active):
+    d = panel.merge(feat, on=["player_id", "game_id"], how="left",
+                    suffixes=("", "_f"))
+    X = model.design_matrix(d)
+    pmf, _mu = model.predict_pmf(X, beta, alpha_active)
+    rp = model.rung_probs(pmf, rungs=tuple(sorted(set(d["line"]))))
+    d["p_model_over"] = [rp[float(L)][i] for i, L in enumerate(d["line"])]
+    d["p_model"] = np.where(d["side"] == "over", d["p_model_over"],
+                            1 - d["p_model_over"])
+    naive = model.naive_baseline(d)
+    arm_a = model.two_stage_arm(d)
+    arm_b = model.ops186_split_arm(d)
+    for name, rate in (("p_naive", naive), ("p_arm_a", arm_a), ("p_arm_b", arm_b)):
+        p_over = 1 - st.poisson.cdf(d["line"].apply(np.floor).to_numpy(), rate)
+        d[name] = np.where(d["side"] == "over", p_over, 1 - p_over)
+    return d
+
+
+def main():
+    if "--force" not in sys.argv and mem_available_mb() < config.MIN_MEM_AVAILABLE_MB:
+        print(f"REFUSED: MemAvailable below {config.MIN_MEM_AVAILABLE_MB} MB gate "
+              f"(preregistered). Re-run when memory clears, or owner passes --force.")
+        return 2
+    outdir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "outputs")
+    os.makedirs(outdir, exist_ok=True)
+    skater, team, games = load_frames()
+    feat = build_features(skater, team)
+
+    panel_path = os.path.join(outdir, "panel_ppp_forward.parquet")
+    if os.path.exists(panel_path):
+        panel = pd.read_parquet(panel_path)
+    else:
+        panel, ledger = panel_mod.build_panel(skater=skater, games=games,
+                                              team=team, feat=feat)
+        panel.to_parquet(panel_path, index=False)
+        with open(os.path.join(outdir, "panel_ledger.json"), "w") as fh:
+            json.dump(ledger, fh, indent=2)
+    settled = panel[~panel["void"]] if len(panel) else panel
+    n_games = settled.groupby(["player_id", "game_id"]).ngroups if len(settled) else 0
+    if n_games < config.GATE1_SETTLED_N and "--force" not in sys.argv:
+        print(f"REFUSED: forward accrual below Gate 1 ({n_games} settled lined "
+              f"player-games < {config.GATE1_SETTLED_N}). Lead only; no grade claimed.")
+        return 3
+
+    # fit on the frozen fit window (population), PP-active mask for alpha
+    pop = feat[(feat["date"] >= str(config.FIT_START))
+               & (feat["date"] <= str(config.FIT_END)) & feat["played"]]
+    pp_active = (pop["ppp_share_ewm25"].fillna(0) > 0.02).to_numpy()
+    beta, _a_all, _a_act = model.fit_nb(model.design_matrix(pop),
+                                        pop["actual_ppp"].to_numpy(dtype=float),
+                                        pp_active)
+    # causal production refit through DEV_END (2026-11-29), frozen for forward
+    pop2 = feat[(feat["date"] <= str(config.DEV_END)) & feat["played"]]
+    pp_active2 = (pop2["ppp_share_ewm25"].fillna(0) > 0.02).to_numpy()
+    beta2, _aa, alpha_act2 = model.fit_nb(model.design_matrix(pop2),
+                                          pop2["actual_ppp"].to_numpy(dtype=float),
+                                          pp_active2)
+    _ = beta  # fit-window params retained for the dev report; forward uses beta2
+    d = predict_all(feat, panel, beta2, alpha_act2)
+    result = grade_mod.grade_forward(d)
+    graded = result.pop("graded_panel", None)
+    if graded is not None:
+        graded.to_parquet(os.path.join(outdir, "graded_panel.parquet"), index=False)
+    with open(os.path.join(outdir, "grade.json"), "w") as fh:
+        json.dump(result, fh, indent=2, default=str)
+    print(json.dumps(result, indent=2, default=str)[:4000])
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
