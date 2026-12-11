@@ -126,11 +126,60 @@ def minutes_quantile_grid(min_mean: np.ndarray, min_sd: np.ndarray) -> tuple[np.
 
 
 def interp_cdf_matrix(unshifted_cdfs: np.ndarray, targets: np.ndarray) -> np.ndarray:
-    """Linearly interpolate unshifted discrete CDFs (N, 81) at targets (N, ...) or (M,).
+    """Evaluate the EXACT discrete CDF of an integer count at real targets.
 
-    Uses continuity-corrected half-integer knots (-0.5, 0.5, ..., 80.5) so that
-    at shift == 0 and half-integer strikes (e.g. 19.5), the interpolated CDF equals
-    the exact discrete P(X <= 19).
+    For integer-valued X, F(t) = P(X <= t) = P(X <= floor(t)): a step
+    function, constant between integers and jumping by P(X = k) at each
+    integer k. Hence P(X > L) = 1 - F(floor(L)) for ANY real line L --
+    half-integer (24.5 -> 1 - F(24)) or integer (25 -> 1 - F(25), the
+    push mass P(X = 25) excluded from the over).
+
+    ITEM 6 boundary fix (Dec 11, 2026): the previous implementation
+    linearly interpolated the CDF between half-integer continuity knots.
+    That agreed with the exact CDF only at half-integer targets; at an
+    integer target k it returned F(k) - 0.5 * P(X = k), overstating
+    P(X > k) by half the push mass, and at quarter targets it was off by
+    0.25 * P(X = k). Under the retired +0.50 shift every half-integer
+    strike mapped to an integer target, so every served/rung probability
+    carried the +0.5 * P(X = line - 0.5) overstatement. Do not
+    reintroduce interpolation here; regression tests in
+    tests/test_ops184.py pin the exact values against a hand-computed
+    reference distribution.
+    """
+    cdfs = np.asarray(unshifted_cdfs, dtype=np.float64)
+    n = cdfs.shape[0]
+    t = np.asarray(targets, dtype=np.float64)
+
+    def _exact(tt: np.ndarray, rows: np.ndarray) -> np.ndarray:
+        tt_b, rows_b = np.broadcast_arrays(
+            np.asarray(tt, dtype=np.float64), np.asarray(rows, dtype=np.int64)
+        )
+        k = np.floor(tt_b).astype(np.int64)
+        out = np.where(tt_b < 0.0, 0.0, np.where(tt_b >= MAX_POINTS, 1.0, 0.0))
+        mid = (tt_b >= 0.0) & (tt_b < MAX_POINTS)
+        if np.any(mid):
+            out = np.array(out, dtype=np.float64)
+            out[mid] = cdfs[rows_b[mid], k[mid]]
+        return out
+
+    if t.ndim == 1 and t.shape[0] == n and cdfs.shape[0] == n and t.shape != (0,):
+        # Per-row targets, shape (N,). (Also matches (M,) when M == N by
+        # design of the callers: prob_over passes one line per row.)
+        return _exact(t, np.arange(n))
+
+    # Broadcast targets of shape (M,), (1, M) or (N, M) across all N rows.
+    t_2d = np.broadcast_to(t, (n, t.shape[-1])) if t.ndim == 1 else t
+    return _exact(t_2d, np.arange(n)[:, None])
+
+
+def _interp_cdf_matrix_smooth(unshifted_cdfs: np.ndarray, targets: np.ndarray) -> np.ndarray:
+    """Continuity-corrected linear interpolation of discrete CDFs.
+
+    Used ONLY by pmf_batch to reconstruct a binned PMF of the shifted
+    variable on the integer grid (a binning operation, where smoothing
+    across bin edges is the point). Never use this for P(X > L) or any
+    other probability evaluation: at non-half-integer targets it does
+    not equal the discrete CDF (see interp_cdf_matrix).
     """
     n = unshifted_cdfs.shape[0]
     padded = np.concatenate([np.zeros((n, 1), dtype=np.float64), unshifted_cdfs], axis=1)
@@ -152,7 +201,6 @@ def interp_cdf_matrix(unshifted_cdfs: np.ndarray, targets: np.ndarray) -> np.nda
             out[mid] = (1.0 - frac) * padded[rows, idx] + frac * padded[rows, idx + 1]
         return out
 
-    # Broadcast targets of shape (M,) or (N, M) across all N rows.
     t_2d = np.broadcast_to(t, (n, t.shape[-1])) if t.ndim == 1 else t
     u = t_2d + 0.5
     idx = np.clip(np.floor(u).astype(np.int64), 0, MAX_POINTS)
@@ -376,8 +424,11 @@ class _BasePointsModel:
 
         cdfs = np.cumsum(unshifted, axis=1)
         # Evaluate shifted CDF at half-integer bin edges 0.5, 1.5, ..., 79.5.
+        # Binned-PMF reconstruction only: the smooth (continuity-corrected)
+        # interpolation is intentional here and is NOT a probability
+        # evaluation (prob_over / cdf_grid use the exact discrete CDF).
         edges = np.arange(0.5, MAX_POINTS, 1.0, dtype=np.float64) - self.shift
-        cdf_edges = interp_cdf_matrix(cdfs, edges)
+        cdf_edges = _interp_cdf_matrix_smooth(cdfs, edges)
         left = np.concatenate([np.zeros((len(df), 1), dtype=np.float64), cdf_edges], axis=1)
         right = np.concatenate([cdf_edges, np.ones((len(df), 1), dtype=np.float64)], axis=1)
         pmf = np.maximum(right - left, 0.0)

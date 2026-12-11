@@ -24,7 +24,7 @@ from grade import (  # noqa: E402
     log_loss,
     rung_bias_table,
 )
-from model import ComponentModel, PointsModel, compute_p_dnp  # noqa: E402
+from model import MAX_POINTS, ComponentModel, PointsModel, compute_p_dnp, interp_cdf_matrix  # noqa: E402
 from run import _grade_window, _load_locked_model, get_paired_grading_df  # noqa: E402
 
 
@@ -362,3 +362,87 @@ def test_close_witness_metrics_and_unshifted_rung_grading() -> None:
     assert report["close_witness"]["n_rows"] == 8
     assert np.isfinite(report["close_witness"]["model_at_close"]["log_loss"])
     assert np.isfinite(report["close_witness"]["market_close_devig"]["log_loss"])
+
+
+# ---------------------------------------------------------------------------
+# ITEM 6 regression tests (Dec 11, 2026): discrete CDF boundary audit.
+# Hand-computed reference distribution:
+#   P(Y=0)=0.05, P(Y=10)=0.10, P(Y=24)=0.20, P(Y=25)=0.30, P(Y=26)=0.25,
+#   P(Y=40)=0.10  (sums to 1)
+# Exact discrete rule: P(Y + s > L) = 1 - F(floor(L - s)).
+# The pre-fix interpolated CDF overstated P(Y > k) at integer k by
+# 0.5 * P(Y = k) and, under the retired +0.50 shift, overstated every
+# half-integer strike by 0.5 * P(Y = strike - 0.5).
+# ---------------------------------------------------------------------------
+
+_REF_PMF = np.zeros(MAX_POINTS + 1)
+_REF_PMF[0] = 0.05
+_REF_PMF[10] = 0.10
+_REF_PMF[24] = 0.20
+_REF_PMF[25] = 0.30
+_REF_PMF[26] = 0.25
+_REF_PMF[40] = 0.10
+
+
+class _RefStubModel(PointsModel):
+    """PointsModel whose unshifted PMF is the hand-computed reference."""
+
+    def _unshifted_pmf_batch(self, df: pd.DataFrame) -> np.ndarray:
+        return np.tile(_REF_PMF, (len(df), 1))
+
+
+_REF_ROW = {"min_mean": 20.0}
+
+
+@pytest.mark.parametrize(
+    "shift,line,expected",
+    [
+        # shift 0: half-integer lines exact; integer lines exclude the push mass.
+        (0.0, 0.0, 0.95),
+        (0.0, 0.5, 0.95),
+        (0.0, 10.0, 0.85),
+        (0.0, 10.5, 0.85),
+        (0.0, 24.0, 0.65),
+        (0.0, 24.5, 0.65),
+        (0.0, 25.0, 0.35),  # NOT 0.50: P(Y=25)=0.30 is a push, not an over.
+        (0.0, 25.5, 0.35),
+        (0.0, 26.0, 0.10),
+        (0.0, 40.0, 0.0),
+        (0.0, 40.5, 0.0),
+        # +0.50 shift (retired in production; the boundary rule must still
+        # be exact if a shift is ever passed): half-integer strikes map to
+        # integer targets and must NOT gain 0.5 * P(Y = line - 0.5).
+        (0.5, 0.5, 0.95),
+        (0.5, 10.5, 0.85),
+        (0.5, 24.5, 0.65),  # pre-fix defect returned 0.75
+        (0.5, 25.5, 0.35),  # pre-fix defect returned 0.50
+        (0.5, 40.5, 0.0),
+        # Quarter shifts: no fractional-mass leakage either way.
+        (0.25, 24.5, 0.65),
+        (0.25, 25.0, 0.65),
+        (-0.5, 24.5, 0.35),
+        (-0.5, 25.5, 0.10),
+    ],
+)
+def test_prob_over_exact_discrete_boundary(shift: float, line: float, expected: float) -> None:
+    """prob_over equals 1 - F(floor(line - shift)) on the reference distribution."""
+    mdl = _RefStubModel(shift=shift)
+    assert mdl.prob_over(_REF_ROW, line) == pytest.approx(expected, abs=1e-12)
+
+
+def test_cdf_grid_exact_at_integer_and_half_integer_strikes() -> None:
+    """cdf_grid at strike 25 is F(25)=0.65 (push mass included in the CDF)."""
+    mdl = _RefStubModel(shift=0.0)
+    got = mdl.cdf_grid(_REF_ROW, [24.5, 25.0, 25.5, 40.0])
+    np.testing.assert_allclose(got, [0.35, 0.65, 0.65, 1.0], atol=1e-12)
+
+
+def test_interp_cdf_matrix_is_step_function_not_interpolated() -> None:
+    """Direct unit check: F(t) is constant between integers, jumps at integers."""
+    cdfs = np.cumsum(_REF_PMF)[None, :]
+    targets = np.array([[24.0, 24.25, 24.5, 24.99, 25.0, 25.5, 25.99, 26.0]])
+    got = interp_cdf_matrix(cdfs, targets)
+    np.testing.assert_allclose(got[0], [0.35, 0.35, 0.35, 0.35, 0.65, 0.65, 0.65, 0.90], atol=1e-12)
+    # Per-row (N,) form agrees.
+    got_rows = interp_cdf_matrix(np.tile(cdfs, (3, 1)), np.array([25.0, 24.5, 26.0]))
+    np.testing.assert_allclose(got_rows, [0.65, 0.35, 0.90], atol=1e-12)

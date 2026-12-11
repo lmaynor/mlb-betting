@@ -198,7 +198,13 @@ def stage_fit(lane_dir: Path) -> Path:
             f"Diagnostic output not found at {diag_path}. Run --stage diagnostic first."
         )
     diag = _read_json(diag_path)
-    frozen_shift = float(diag["chosen_shift"])
+    # ITEM 6 (MOD-42..47 Neon fix program, Dec 11, 2026): the +0.50
+    # dev-locked shift is REMOVED entirely. The CDF boundary audit found
+    # the shift's measured rung-bias removal was partly an artifact of
+    # the interpolated-CDF defect (every shifted half-integer strike was
+    # overstated by 0.5 * P(Y = line - 0.5)); the diagnostic's chosen
+    # shift is recorded in the config for provenance but never applied.
+    frozen_shift = 0.0
 
     joined = pd.read_parquet(_joined_path(lane_dir))
     fit_df = get_fit_df(joined)
@@ -219,6 +225,7 @@ def stage_fit(lane_dir: Path) -> Path:
     config = {
         "chosen_arm": chosen_arm,
         "frozen_shift": frozen_shift,
+        "diagnostic_chosen_shift_not_applied": float(diag["chosen_shift"]),
         "n_fit_rows": int(len(fit_df)),
         "dev_fork_settlement": {
             "n_total": n_dev_total,
