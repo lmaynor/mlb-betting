@@ -17,8 +17,15 @@ even two-sided line per player-game-book; two-side normalization de-vig
 per book; modal panel line; relaxed multi-book rule — single_book_only
 rows admitted and TIERED, never silently treated as consensus. Priced
 players with toi_sec == 0 are VOID, flagged, excluded from settled n.
-Name join: normalized name -> player_id via the skater master, homonyms
-disambiguated by team/date; unmatched rate is ledgered.
+Name join (v2, Dec 11 2026, MOD-42..47 Neon fix program ITEM 1): every tape
+name is resolved through the canonical player registry
+(~/workspace/beezy/player-registry/, registry v1) — a static player-level
+map built from pre-freeze masters. NO match is guessed: names the registry
+cannot resolve (no entry, or same-name ambiguous with no DOB supplied) are
+dropped and ledgered by reason; dictionary-handled matches are ledgered as
+dictionary matches. If the registry artifact is missing, the resolver is
+built in-memory from the passed skater master (same names, no aliases) so
+synthetic tests still run — production builds use the artifact.
 """
 import gzip
 import json
@@ -31,6 +38,32 @@ import numpy as np
 import pandas as pd
 
 import config
+
+REGISTRY_DIR = os.path.expanduser("~/workspace/beezy/player-registry")
+REGISTRY_PATH = os.path.join(REGISTRY_DIR, "registry_v1.parquet")
+
+
+def _load_registry(skater):
+    """Registry resolver for the tape name join. Falls back to an in-memory
+    registry built from the skater master when the artifact is absent."""
+    import sys
+    if REGISTRY_DIR not in sys.path:
+        sys.path.insert(0, REGISTRY_DIR)
+    from registry import Registry
+    if os.path.exists(REGISTRY_PATH):
+        return Registry.load(REGISTRY_PATH), "artifact"
+    import pandas as pd
+    df = (skater.drop_duplicates("player_id")
+          [["player_id", "name", "position", "team_abbr"]]
+          .rename(columns={"name": "canonical_name", "team_abbr": "team"}))
+    df["league"] = "NHL"
+    df["source_system"] = "nhl_master"
+    df["source_id"] = df["player_id"].astype(str)
+    df["registry_id"] = "NHL:nhl_master:" + df["source_id"]
+    df["dob"] = None
+    from registry import name_key as _nk
+    df["name_key"] = df["canonical_name"].map(_nk)
+    return Registry(df), "in_memory_skater_fallback"
 
 
 def _norm_name(s: str) -> str:
@@ -84,11 +117,7 @@ def build_panel(tape_dir=None, skater=None, games=None, team=None,
     for the causal shard columns; rows before the tape window are fine.
     """
     tape_dir = os.path.expanduser(tape_dir or config.BESTBOOK_TAPE_DIR)
-    # name -> candidate player_ids (from skater master)
-    name_map = defaultdict(set)
-    player_team_date = {}
-    for pid, nm in zip(skater["player_id"], skater["name"]):
-        name_map[_norm_name(nm)].add(int(pid))
+    registry, registry_source = _load_registry(skater)
     sk = skater.set_index(["player_id", "game_id"])
     games_idx = games.set_index("game_id")
     # team rest days from the games schedule
@@ -102,17 +131,22 @@ def build_panel(tape_dir=None, skater=None, games=None, team=None,
     raw = []
     unmatched = 0
     total_ppp_rows = 0
+    ledger_detail = Counter()
     for r in iter_tape_rows(tape_dir):
         total_ppp_rows += 1
-        cands = name_map.get(_norm_name(r.get("player", "")), set())
-        if len(cands) != 1:
+        row, method, reason = registry.resolve("NHL", r.get("player", ""))
+        if row is None:
             unmatched += 1
+            ledger_detail[reason] += 1
             continue
-        pid = next(iter(cands))
-        raw.append((pid, r))
+        if method == "dictionary":
+            ledger_detail["dictionary_matched_rows"] += 1
+        raw.append((int(row.source_id), r))
     ledger = {"tape_ppp_rows": total_ppp_rows,
               "unmatched_or_ambiguous_rows": unmatched,
-              "unmatched_rate": (unmatched / total_ppp_rows) if total_ppp_rows else 0.0}
+              "unmatched_rate": (unmatched / total_ppp_rows) if total_ppp_rows else 0.0,
+              "registry_source": registry_source,
+              "join_detail": dict(ledger_detail)}
 
     # resolve game: the player's game whose start_utc is the first puck
     # drop after the snapshot ts (within 36h); snapshot must be pre-drop.
