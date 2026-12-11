@@ -39,3 +39,45 @@ def w_star(p_model, p_mkt, y, clusters):
     grid = np.linspace(0, 1, 101)
     lls = [logloss((1 - w) * p_mkt + w * p_model, y).mean() for w in grid]
     return float(grid[int(np.argmin(lls))])
+
+
+# --- Shard-directive output (Dec 10, 2026 amendment) -----------------------
+def _band_labels(values, bands):
+    import numpy as _np
+    out = _np.full(len(values), None, dtype=object)
+    for lo, hi in bands:
+        m = (values >= lo) & (values < hi)
+        out[m] = f"{lo:g}-{hi:g}"
+    return out
+
+
+def shard_grade(df, p_model, p_mkt, y, clusters):
+    """Sharded grade: every stored shard_* dimension plus the grade-time
+    model-probability and edge-size bands. A shard is a CLAIM only at
+    n >= 100 with its paired-gain (market minus model log-loss) clustered
+    LB95 above zero; smaller or wider shards are leads (claim=False).
+    Average-only output is not acceptable."""
+    import config as _config
+    gain = logloss(p_mkt, y) - logloss(p_model, y)  # > 0: model beats market
+    work = df.copy()
+    work["_model_prob_band"] = _band_labels(p_model, _config.MODEL_PROB_BANDS)
+    work["_edge_band"] = _band_labels(abs(p_model - p_mkt), _config.EDGE_BANDS)
+    dims = [d for d in _config.SHARD_DIMS if d in work.columns] + ["_model_prob_band", "_edge_band"]
+    shards = {}
+    for dim in dims:
+        rows = {}
+        for key, pos in work.groupby(dim, dropna=True).indices.items():
+            pos = np.asarray(pos)
+            if len(pos) == 0:
+                continue
+            g = gain[pos]
+            lb = clustered_lb95(g, clusters[pos]) if len(pos) >= 20 else float("nan")
+            rows[str(key)] = {
+                "n": int(len(pos)),
+                "logloss_model": float(logloss(p_model[pos], y[pos]).mean()),
+                "bias_pp": float(100 * (p_model[pos].mean() - y[pos].mean())),
+                "gain_vs_market": float(g.mean()), "gain_lb95": float(lb),
+                "claim": bool(len(pos) >= _config.SHARD_MIN_N_CLAIM and lb > 0),
+            }
+        shards[dim] = rows
+    return shards

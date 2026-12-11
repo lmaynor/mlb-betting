@@ -29,3 +29,12 @@ CACHE = "~/workspace/beezy/modeling-build1-cache"
 BP_THREES = CACHE + "/bp_nba_props_threes.parquet"
 JOINED_THREES = CACHE + "/joined_imp_nba_props_threes.parquet"
 BOX_DIR = CACHE + "/NBA/hoopr/player_boxscores"
+
+# Shard plan (Dec 10, 2026 shard directive amendment to PREREG.md; grade-time
+# bands frozen here, situation dims are stored panel columns shard_*)
+SHARD_MIN_N_CLAIM = 100
+MODEL_PROB_BANDS = ((0.0, 0.35), (0.35, 0.45), (0.45, 0.55), (0.55, 0.65), (0.65, 1.01))
+EDGE_BANDS = ((0.0, 0.03), (0.03, 0.07), (0.07, 0.12), (0.12, 9.9))
+SHARD_DIMS = ("shard_price_band", "shard_line", "shard_home_away", "shard_position",
+              "shard_usage_tier", "shard_opp_strength", "shard_rest_band",
+              "shard_game_total_band")

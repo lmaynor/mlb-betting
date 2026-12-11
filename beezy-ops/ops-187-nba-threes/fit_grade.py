@@ -63,6 +63,8 @@ def main(stage="grade"):
            "B3_low_bias_pp_unshifted": float(100 * (p_thick0[low].mean() - y[low].mean())),
            "w_star_open": G.w_star(p_thick, hold["p_open"].to_numpy(float), y, cl),
            "incumbent_label": "[reconstructed incumbent]"}
+    if any(c in hold.columns for c in config.SHARD_DIMS):
+        res["shards"] = G.shard_grade(hold, p_thick, hold["p_open"].to_numpy(float), y, cl)  # shard-directive: no average-only grade
     OUT.mkdir(exist_ok=True)
     (OUT / "grade.json").write_text(json.dumps(res, indent=2))
     print(json.dumps(res, indent=2))
