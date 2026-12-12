@@ -91,24 +91,46 @@ def prophetx_fees(
     fill_price: float,
     contracts: float,
     settlement_price: float | None,
+    side: str = "maker",
+    monthly_volume_usd: float = 0.0,
+    apply_tier_rebate: bool = False,
 ) -> FeeBreakdown:
-    """Compute ProphetX per-fill simulated 2%-of-net-gains fee (UNVERIFIED secondhand rule)."""
-    if settlement_price is None:
-        return FeeBreakdown(
-            fee_usd=0.0,
-            credit_usd=0.0,
-            source="SIMULATED",
-            model="prophetx_net_gains",
-            note="unsettled; fee not assessable (UNVERIFIED 2% net-gains model)",
-        )
-    gain_per_contract = settlement_price - fill_price
-    fee = 0.02 * max(0.0, gain_per_contract) * contracts
+    """Compute the ProphetX per-trade fee (PUBLISHED form, Dec 11, 2026).
+
+    fee = coef * C * P * (1 - P), maker coef 0.01 / taker coef 0.025, charged on
+    EVERY fill, win or lose (ProphetX CEO tweet, supplied by Luc Dec 11, 2026;
+    canonical implementation in mlb.execution.prophetx.fees). This replaces the
+    retired UNVERIFIED 2%-of-net-gains model, which charged only winning fills
+    and nothing on unsettled rows.
+
+    The fee is a fill-time quantity, so it is assessed whether or not the fill
+    has settled; `settlement_price` is retained for signature compatibility and
+    only distinguishes the capture note. `side` defaults to "maker" (this module
+    serves the maker program); taker-side capture passes side="taker". Tiers
+    rebates are NOT netted unless apply_tier_rebate=True (reporting only;
+    standing Dec 9, 2026 rule: no rebate assumed in live math), so credit_usd
+    stays 0.0 here and the fee is gross.
+    """
+    from mlb.execution.prophetx.fees import fee_coefficient, fee_usd
+
+    fee = fee_usd(
+        fill_price,
+        contracts,
+        side,
+        monthly_volume_usd=monthly_volume_usd,
+        apply_tier_rebate=apply_tier_rebate,
+    )
+    state = "settled" if settlement_price is not None else "unsettled; fill-time fee assessed"
+    rebate_note = "tiers rebate applied (ASSUMED fractions, reporting)" if apply_tier_rebate else "no tiers rebate (standing rule)"
     return FeeBreakdown(
         fee_usd=fee,
         credit_usd=0.0,
         source="SIMULATED",
-        model="prophetx_net_gains",
-        note="UNVERIFIED secondhand 2%-of-net-gains per-fill approximation",
+        model="prophetx_maker_taker_v2",
+        note=(
+            f"PUBLISHED per-trade fee coef={fee_coefficient(side)} ({side}); "
+            f"{state}; {rebate_note}"
+        ),
     )
 
 
@@ -119,6 +141,7 @@ def venue_fees(
     window_type: str = "PREGAME",
     is_combo: bool = False,
     settlement_price: float | None = None,
+    fee_side: str = "maker",
 ) -> FeeBreakdown:
     """Dispatch fee/credit calculation by venue name."""
     v = str(venue or "").lower()
@@ -127,7 +150,7 @@ def venue_fees(
     if v == "kalshi":
         return kalshi_fees(fill_price, contracts, is_combo=is_combo)
     if v == "prophetx":
-        return prophetx_fees(fill_price, contracts, settlement_price)
+        return prophetx_fees(fill_price, contracts, settlement_price, side=fee_side)
     raise ValueError(f"Unsupported venue: {venue!r}")
 
 
