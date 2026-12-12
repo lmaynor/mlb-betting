@@ -1,0 +1,95 @@
+{
+  "lane": "MOD-45 WR/TE program ITEM 1: RB revert to market baseline",
+  "date": "2026-12-11",
+  "ruling": "argon-rulings/MOD-45-WRTE-AISTUDIO-RULING-2026-12-11.md section 6",
+  "evidence_rb_shard_2025": {
+    "gain": -0.004761919037881182,
+    "ci": [
+      -0.00855621917755151,
+      -0.001170223377462633
+    ],
+    "n": 1876,
+    "n_games": 272,
+    "source": "grade_outputs/exploratory_shards_2025.json"
+  },
+  "method": "frozen band recalibration + blend weight fit on 2024 OOF only, provenance-checked; untouched 2025; game-clustered paired intervals vs market alone (grading_protocol, reps=1000, seed=42); identical to hillclimb_validation.py step 2",
+  "interpretation_caveat": "The RB shard that motivated the revert was measured on this same 2025 fold (exploratory), so the after-revert 2025 gain is NOT an untouched-holdout claim for the reverted configuration; it is the mechanical consequence of removing a significantly negative shard, to be forward-graded on new slates.",
+  "blend_weight_fit_on_2024_bandwise": 0.32,
+  "n_2025_holdout": 7024,
+  "n_games_2025": 272,
+  "n_rb_rows_2025": 1876,
+  "reproduction_check": {
+    "recorded_headline_gain": 0.0007340043907811616,
+    "recorded_headline_ci": [
+      -0.0008624418623512032,
+      0.0022749996395599347
+    ],
+    "reproduced": true,
+    "max_abs_diff_vs_recorded": 0.0
+  },
+  "before_rb_revert": {
+    "blend_logloss": 0.3706438298574663,
+    "market_logloss": 0.3713778342482474,
+    "paired_gain_vs_market": {
+      "mean": 0.0007340043907811616,
+      "lo": -0.0008624418623512032,
+      "hi": 0.0022749996395599347,
+      "se_clustered": 0.0007768187473623072,
+      "p_value": 0.352,
+      "n": 7024,
+      "n_clusters": 272
+    }
+  },
+  "after_rb_revert": {
+    "blend_logloss": 0.36937199612810045,
+    "market_logloss": 0.3713778342482474,
+    "paired_gain_vs_market": {
+      "mean": 0.0020058381201469213,
+      "lo": 0.0007358646690343246,
+      "hi": 0.003230967286570214,
+      "se_clustered": 0.0006436105856767726,
+      "p_value": 0.004,
+      "n": 7024,
+      "n_clusters": 272
+    }
+  },
+  "shards_after_revert": {
+    "position_RB": {
+      "n": 1876,
+      "paired_gain_vs_market": {
+        "mean": 0.0,
+        "lo": 0.0,
+        "hi": 0.0,
+        "se_clustered": 0.0,
+        "p_value": 1.0,
+        "n": 1876,
+        "n_clusters": 272
+      },
+      "note": "exactly 0 by construction: RB rows serve the market probability"
+    },
+    "position_non_RB": {
+      "n": 5148,
+      "paired_gain_vs_market": {
+        "mean": 0.0027367923379782396,
+        "lo": 0.0010053816341261297,
+        "hi": 0.004417028174134388,
+        "se_clustered": 0.0008783763652701728,
+        "p_value": 0.004,
+        "n": 5148,
+        "n_clusters": 272
+      }
+    }
+  },
+  "shard_rb_before_revert_check": {
+    "paired_gain_vs_market": {
+      "mean": -0.004761919037881182,
+      "lo": -0.00855621917755151,
+      "hi": -0.001170223377462633,
+      "se_clustered": 0.0018506291031688271,
+      "p_value": 0.01,
+      "n": 1876,
+      "n_clusters": 272
+    },
+    "note": "recomputed here on the frozen blend; compare the exploratory shard in exploratory_shards_2025.json"
+  }
+}

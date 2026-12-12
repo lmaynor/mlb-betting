@@ -33,6 +33,19 @@ def test_blend_uses_frozen_weight():
     assert abs(oc.blend_prob(0.30, 0.40, bt) - expected) < 1e-12
 
 
+def test_blend_prob_rb_reverts_to_market_median():
+    # RB revert (AI Studio ruling section 6): an RB row's served blend is
+    # the cross-book median exactly, whatever the model says; non-RB rows
+    # keep the frozen blend.
+    bt = oc.load_frozen_band_table()
+    assert oc.blend_prob(0.30, 0.40, bt, position="RB") == 0.40
+    assert oc.blend_prob(0.90, 0.40, bt, position="RB") == 0.40
+    assert oc.blend_prob(0.30, 0.40, bt, position="WR") == \
+        oc.blend_prob(0.30, 0.40, bt)
+    assert oc.blend_prob(0.30, 0.40, bt, position="TE") == \
+        oc.blend_prob(0.30, 0.40, bt)
+
+
 def test_qualification_boundary_is_exact_claim_definition():
     # best <= median - 0.05 qualifies; 0.0499 gap does not
     assert (0.50 - 0.45) >= oc.CLAIM_GAP - 1e-12

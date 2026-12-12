@@ -3,7 +3,10 @@
 Runs the FROZEN ATTD v2 walk-forward one step forward: fold parameters fit
 on train seasons <= 2025 exactly as in fold B, then the 2026 season is
 predicted causally week by week and the target week's predictions are
-written as a parquet (game_id, player_id, p_anytime) for outlier_card.py.
+written as a parquet (game_id, player_id, position, p_anytime) for
+outlier_card.py. The position column carries the model's own row position
+so the card's RB revert (frozen_blend.py; AI Studio ruling section 6) can
+be applied from the prediction rows themselves as well as the registry.
 Nothing is refit beyond the model's own causal fold procedure; the card's
 band recalibration and blend weight stay frozen in outlier_card.py.
 
@@ -127,7 +130,7 @@ def main() -> None:
         tables, train_seasons=[2021, 2022, 2023, 2024, 2025],
         grade_season=args.season)
     wk = preds[preds["week"] == args.week]
-    out = wk[["game_id", "player_id", "p_anytime"]].copy()
+    out = wk[["game_id", "player_id", "position", "p_anytime"]].copy()
     args.out.parent.mkdir(parents=True, exist_ok=True)
     out.to_parquet(args.out, index=False)
     print(f"wrote {len(out)} predictions for {args.season} week {args.week} "

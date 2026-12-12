@@ -20,6 +20,16 @@ Frozen configuration (do not refit; provenance in hillclimb_results.json):
   - blend weight w = 0.32 fit on 2024 band-recalibrated rows only,
     blend_p = w * recalibrated_model_p + (1 - w) * cross_book_median_p.
 
+RB REVERT (Dec 11, 2026, AI Studio ruling section 6; see frozen_blend.py):
+  served blend_probability for RB rows equals the cross-book median exactly
+  (the frozen blend's RB shard on 2025 was -0.00476 [-0.00856, -0.00117],
+  n=1,876). This changes only the VALUE of blend_probability on RB rows:
+  qualification (best <= median - 0.05, >= 2 books, injury screen) does not
+  involve the blend, so the qualifying set is unchanged, and the CLAIM
+  above stands as graded — it was measured on the pre-revert blend and is
+  NOT re-based here. Every card summary carries an "rb_revert" note so
+  the served-vs-graded difference on RB rows is never silent.
+
 Pipeline per slate date:
   1. INJURY SCREEN FIRST. Pregame statuses come from the injury poller's
      timestamped snapshots (~/workspace/beezy/nfl-injuries/upstream/snapshots/,
@@ -80,6 +90,8 @@ from typing import Dict, Optional
 import numpy as np
 import pandas as pd
 
+from frozen_blend import FROZEN_BLEND_W as _FBW, blend_one
+
 PKG = Path(__file__).resolve().parent
 CACHE = Path("/home/hatch/workspace/beezy/modeling-build1-cache")
 TAPE_DIR = Path("/home/hatch/workspace/beezy/live-odds-measurement")
@@ -88,7 +100,7 @@ CARDS_DIR = PKG / "cards"
 
 CLAIM_GAP = 0.05          # exact claim definition: best <= median - 0.05
 MIN_BOOKS = 2             # a cross-book median needs at least two books
-FROZEN_BLEND_W = 0.32     # fit on 2024 band-recalibrated rows only (frozen)
+FROZEN_BLEND_W = _FBW     # fit on 2024 band-recalibrated rows only (frozen)
 EXCLUDE_STATUSES = {"Out", "Doubtful"}
 TAPE_TEAM_MAP = {"LAR": "LA"}  # tape code -> nflverse schedule code
 
@@ -115,9 +127,12 @@ def band_recal_apply(p: np.ndarray, bt: dict) -> np.ndarray:
                    1e-6, 1 - 1e-6)
 
 
-def blend_prob(model_p: float, median_p: float, bt: dict) -> float:
+def blend_prob(model_p: float, median_p: float, bt: dict,
+               position: Optional[str] = None) -> float:
+    """Served blend for one row. RB rows revert to the market median
+    exactly (frozen_blend.blend_one; AI Studio ruling section 6)."""
     recal = float(band_recal_apply(np.array([model_p]), bt)[0])
-    return FROZEN_BLEND_W * recal + (1 - FROZEN_BLEND_W) * median_p
+    return blend_one(recal, median_p, position=position, w=FROZEN_BLEND_W)
 
 
 # --------------------------------------------------------------------------
@@ -151,6 +166,15 @@ def build_name_map() -> Dict[str, set]:
             if k:
                 name_map.setdefault(k, set()).add(str(row.gsis_id))
     return name_map
+
+
+def position_by_player() -> Dict[str, str]:
+    """gsis_id -> position_group (RB/WR/TE/QB/...) from the players
+    registry; drives the RB revert in the served blend."""
+    pl = pd.read_parquet(
+        CACHE / "NFL" / "nflverse" / "players" / "players.parquet",
+        columns=["gsis_id", "position_group"])
+    return dict(zip(pl["gsis_id"].astype(str), pl["position_group"]))
 
 
 def latest_team_by_player(season: int) -> Dict[str, str]:
@@ -341,6 +365,7 @@ def run_card(date_str: str, season: int, week: int,
     }
 
     model_status = "pending: no predictions parquet supplied"
+    prices["position"] = prices["player_id"].map(position_by_player())
     if predictions is not None and Path(predictions).exists():
         preds = pd.read_parquet(predictions)
         prices = prices.merge(
@@ -348,14 +373,26 @@ def run_card(date_str: str, season: int, week: int,
             on=["game_id", "player_id"], how="left")
         have = prices["p_anytime"].notna()
         prices.loc[have, "blend_probability"] = [
-            blend_prob(p, m, bt) for p, m in
-            zip(prices.loc[have, "p_anytime"], prices.loc[have, "median_implied"])]
+            blend_prob(p, m, bt, position=pos) for p, m, pos in
+            zip(prices.loc[have, "p_anytime"], prices.loc[have, "median_implied"],
+                prices.loc[have, "position"])]
         model_status = f"predictions merged from {predictions} " \
                        f"({int(have.sum())}/{len(prices)} priced rows)"
     else:
         prices["p_anytime"] = np.nan
         prices["blend_probability"] = np.nan
     summary["model_status"] = model_status
+    summary["rb_revert"] = {
+        "rule": "served blend_probability on RB rows equals the cross-book "
+                "median exactly (AI Studio ruling, MOD-45-WRTE, section 6; "
+                "frozen blend RB shard on 2025: -0.00476 [-0.00856, -0.00117], "
+                "n=1,876)",
+        "claim_basis": "UNCHANGED: the price-outlier claim above was graded on "
+                       "the pre-revert blend; qualification does not involve "
+                       "the blend, so the qualifying set is unchanged",
+        "priced_rows_rb_reverted": int(((prices["position"] == "RB")
+                                        & prices["blend_probability"].notna()).sum()),
+    }
 
     prices["excluded_injury"] = prices["player_id"].isin(excluded_ids)
     qual = prices[(prices["gap"] >= CLAIM_GAP) & (prices["n_books"] >= MIN_BOOKS)
