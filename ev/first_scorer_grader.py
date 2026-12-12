@@ -257,12 +257,24 @@ def extract_board(payload: dict, sport: str) -> dict[str, list[dict]]:
     return out
 
 
-def assemble_games(storage, sport: str) -> tuple[list[dict], dict]:
+SNAPSHOT_FALLBACKS = ("T-5", "T-120")  # nearest banked snapshots to the T-30 decision point
+
+
+def assemble_games(storage, sport: str, snapshot_fallback: bool = False) -> tuple[list[dict], dict]:
     """All banked events for `sport` with their T-30 board state. Returns (games, funnel).
 
     A game dict: event_id, commence_time, date_et, home_team, away_team, boards
     ({book: rows} at T-30 or None), priced_books, grading_book, listed (grading book's
-    rows), best_price ({player_key: (decimal, american, book)} across priced books)."""
+    rows), best_price ({player_key: (decimal, american, book)} across priced books).
+
+    snapshot_fallback (opt-in, used by the forward arm-banking path only; the
+    DEC-09 grading callers keep the default): when the T-30 board has no priced
+    book, the nearest other banked snapshot (T-5, then T-120) may supply the
+    board. The board only defines the projection support (prices are never
+    features), and every fallback game is flagged via game["snapshot_used"]
+    and funnel["priced_via_fallback"] so grading can shard or exclude it.
+    Unpriced games always carry board_sizes ({book: outcome count} at T-30,
+    or at the richest snapshot seen) so a zero-bank night explains itself."""
     keys = storage.list_keys(f"FirstScorer/{sport}/raw/")
     by_event: dict[str, dict[str, str]] = {}
     for k in keys:
@@ -270,27 +282,56 @@ def assemble_games(storage, sport: str) -> tuple[list[dict], dict]:
         event_id, _, snap = fname[:-5].rpartition("_") if fname.endswith(".json") else (fname, "", "")
         if event_id and snap:
             by_event.setdefault(event_id, {})[snap] = k
-    funnel = {"banked_events": len(by_event), "with_t30": 0, "priced": 0, "key_collision": 0}
+    funnel = {"banked_events": len(by_event), "with_t30": 0, "priced": 0, "key_collision": 0,
+              "priced_via_fallback": 0}
+    candidates = [SNAPSHOT] + ([s for s in SNAPSHOT_FALLBACKS if s != SNAPSHOT]
+                               if snapshot_fallback else [])
     games = []
     for event_id, snaps in sorted(by_event.items()):
-        if SNAPSHOT not in snaps:
+        if SNAPSHOT not in snaps and not snapshot_fallback:
             games.append({"event_id": event_id, "boards": None, "drop_reason": "no_t30_snapshot"})
             continue
-        funnel["with_t30"] += 1
-        payload = json.loads(storage.read_bytes(snaps[SNAPSHOT]))
-        boards = extract_board(payload, sport)
-        priced_books = {b: rows for b, rows in boards.items() if len(rows) >= MIN_OUTCOMES}
+        if SNAPSHOT in snaps:
+            funnel["with_t30"] += 1
+        chosen = None
+        diag_payload, diag_sizes = None, {}
+        for snap in candidates:
+            if snap not in snaps:
+                continue
+            payload = json.loads(storage.read_bytes(snaps[snap]))
+            boards = extract_board(payload, sport)
+            sizes = {b: len(rows) for b, rows in boards.items()}
+            if diag_payload is None or sum(sizes.values()) > sum(diag_sizes.values()):
+                diag_payload, diag_sizes = payload, sizes
+            priced_books = {b: rows for b, rows in boards.items() if len(rows) >= MIN_OUTCOMES}
+            if priced_books:
+                chosen = (snap, payload, boards, priced_books)
+                break
+        if chosen is None:
+            game = {"event_id": event_id, "boards": None,
+                    "drop_reason": "no_priced_book" if snaps else "no_snapshot",
+                    "board_sizes": diag_sizes}
+            if diag_payload is not None:
+                game.update({
+                    "commence_time": diag_payload.get("commence_time") or "",
+                    "date_et": et_date(diag_payload.get("commence_time") or ""),
+                    "home_team": diag_payload.get("home_team"),
+                    "away_team": diag_payload.get("away_team"),
+                })
+            games.append(game)
+            continue
+        snap_used, payload, boards, priced_books = chosen
         game = {
             "event_id": event_id,
             "commence_time": payload.get("commence_time") or "",
             "date_et": et_date(payload.get("commence_time") or ""),
             "home_team": payload.get("home_team"), "away_team": payload.get("away_team"),
             "boards": boards, "priced_books": sorted(priced_books),
+            "snapshot_used": snap_used,
+            "board_sizes": {b: len(rows) for b, rows in boards.items()},
         }
-        if not priced_books:
-            game["drop_reason"] = "no_priced_book"
-            games.append(game)
-            continue
+        if snap_used != SNAPSHOT:
+            funnel["priced_via_fallback"] += 1
         funnel["priced"] += 1
         # D1: grading book = largest listed set; tie-break book key ascending.
         grading = sorted(priced_books, key=lambda b: (-len(priced_books[b]), b))[0]

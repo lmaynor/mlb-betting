@@ -243,3 +243,20 @@ def test_guarded_runners_noop():
     spec.loader.exec_module(mod)
     os.environ.pop(mod.ENV_GATE, None)
     assert mod.main(["--execute"]) == 0  # env gate off -> plan mode, no writes
+
+
+def test_zero_bank_reason_is_self_explaining():
+    spec = importlib.util.spec_from_file_location(
+        "predict_slate", os.path.join(PKG, "predict_slate.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    # no games at all on the slate date
+    r = mod.zero_bank_reason("2026-12-11", [], [], 0, 0)
+    assert "no banked events" in r
+    # games exist but none priced: reason names the drop reason + board sizes
+    g = {"event_id": "ev1", "drop_reason": "no_priced_book", "board_sizes": {"bovada": 2}}
+    r = mod.zero_bank_reason("2026-12-11", [g], [], 0, 0)
+    assert "no_priced_book" in r and "bovada" in r
+    # priced games exist but all are already banked / tipped
+    r = mod.zero_bank_reason("2026-12-11", [g], [g], 1, 0)
+    assert "already banked" in r

@@ -207,3 +207,80 @@ class TestExtractBoard:
                 {"name": "Yes", "description": "Jamal Murray", "price": 400}]}]}]}
         boards = G.extract_board(payload, G.SPORT_NBA)
         assert boards["hardrock"][0]["player"] == "Jamal Murray"
+
+
+class _FakeStorage:
+    """In-memory storage stand-in for assemble_games (raw payload keys only)."""
+
+    def __init__(self, payloads):
+        self.payloads = payloads  # {key: dict}
+
+    def list_keys(self, prefix):
+        return sorted(k for k in self.payloads if k.startswith(prefix))
+
+    def read_bytes(self, key):
+        import json as _json
+        return _json.dumps(self.payloads[key]).encode()
+
+
+def _payload(commence, home, away, books):
+    """books: {book_key: [player names]} -> one ParlayAPI-style event payload."""
+    return {
+        "commence_time": commence, "home_team": home, "away_team": away,
+        "bookmakers": [
+            {"key": b, "markets": [{"key": "player_first_basket", "outcomes": [
+                {"name": "Yes", "description": p, "price": 500} for p in players]}]}
+            for b, players in books.items()],
+    }
+
+
+def _raw(event_id, snap, payload):
+    return (f"FirstScorer/basketball_nba/raw/2026-12-10/{event_id}_{snap}.json", payload)
+
+
+class TestAssembleGamesSnapshotFallback:
+    NAMES = [f"Player {chr(65 + i)}" for i in range(10)]
+
+    def _store(self):
+        thin = _payload("2026-12-11T01:00:00Z", "Milwaukee Bucks", "Toronto Raptors",
+                        {"bovada": self.NAMES[:2]})
+        rich_t5 = _payload("2026-12-11T01:00:00Z", "Milwaukee Bucks", "Toronto Raptors",
+                           {"bovada": self.NAMES})
+        rich_t30 = _payload("2026-12-11T02:00:00Z", "Los Angeles Lakers", "Utah Jazz",
+                            {"hardrock": self.NAMES})
+        return _FakeStorage(dict([
+            _raw("evthin", "T-30", thin), _raw("evthin", "T-5", rich_t5),
+            _raw("evrich", "T-30", rich_t30),
+        ]))
+
+    def test_default_keeps_t30_only(self):
+        games, funnel = G.assemble_games(self._store(), G.SPORT_NBA)
+        by_id = {g["event_id"]: g for g in games}
+        assert "listed" not in by_id["evthin"]
+        assert by_id["evthin"]["drop_reason"] == "no_priced_book"
+        assert by_id["evthin"]["board_sizes"] == {"bovada": 2}
+        assert "listed" in by_id["evrich"]
+        assert funnel["priced"] == 1 and funnel["priced_via_fallback"] == 0
+
+    def test_fallback_prices_from_t5_and_flags_it(self):
+        games, funnel = G.assemble_games(self._store(), G.SPORT_NBA, snapshot_fallback=True)
+        by_id = {g["event_id"]: g for g in games}
+        assert "listed" in by_id["evthin"]
+        assert by_id["evthin"]["snapshot_used"] == "T-5"
+        assert by_id["evrich"]["snapshot_used"] == "T-30"
+        assert funnel["priced"] == 2 and funnel["priced_via_fallback"] == 1
+
+    def test_fallback_still_fails_closed_when_no_snapshot_priced(self):
+        store = _FakeStorage(dict([
+            _raw("evthin", "T-30", _payload(
+                "2026-12-11T01:00:00Z", "Milwaukee Bucks", "Toronto Raptors",
+                {"bovada": self.NAMES[:3]})),
+            _raw("evthin", "T-120", _payload(
+                "2026-12-11T01:00:00Z", "Milwaukee Bucks", "Toronto Raptors",
+                {"bovada": self.NAMES[:4]})),
+        ]))
+        games, funnel = G.assemble_games(store, G.SPORT_NBA, snapshot_fallback=True)
+        assert "listed" not in games[0]
+        assert games[0]["drop_reason"] == "no_priced_book"
+        assert games[0]["board_sizes"] == {"bovada": 4}  # richest snapshot seen
+        assert funnel["priced"] == 0

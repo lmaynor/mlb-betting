@@ -179,29 +179,60 @@ def espn_confirmed_starters(date_iso, home_ab, away_ab):
     return None
 
 
+def zero_bank_reason(today, todays_all, todays, n_already_banked, n_tipped):
+    """One-line, self-explaining reason for a run that banks nothing.
+
+    Every zero-bank night must say WHY in the run log: no games on the slate,
+    no priced board (with each game's drop reason and board sizes), or every
+    priced game already banked / already tipped. A silent zero is a defect."""
+    if not todays_all:
+        return f"no banked events carry date_et={today} (upstream slate empty or not yet banked)"
+    if not todays:
+        parts = []
+        for g in todays_all:
+            parts.append("%s: %s board_sizes=%s" % (
+                g["event_id"], g.get("drop_reason", "?"), g.get("board_sizes", {})))
+        return ("0 priced games today; unpriced: " + "; ".join(parts))
+    return ("0 new games to bank: %d priced today, %d already banked, %d already tipped"
+            % (len(todays), n_already_banked, n_tipped))
+
+
 def run(execute=False):
     today = et_today()
-    games, funnel = G.assemble_games(storage, G.SPORT_NBA)
+    games, funnel = G.assemble_games(storage, G.SPORT_NBA, snapshot_fallback=True)
     todays = [g for g in games if g.get("date_et") == today and "listed" in g]
-    logger.info("funnel %s; %d priced games today", funnel, len(todays))
+    todays_all = [g for g in games if g.get("date_et") == today]
+    logger.info("funnel %s; %d priced games today (%d via snapshot fallback)",
+                funnel, len(todays),
+                sum(1 for g in todays if g.get("snapshot_used") != "T-30"))
+    for g in todays_all:
+        if "listed" not in g:
+            logger.info("unpriced today %s (%s @ %s): %s board_sizes=%s",
+                        g["event_id"], g.get("away_team"), g.get("home_team"),
+                        g.get("drop_reason", "?"), g.get("board_sizes", {}))
     banked_keys = set(storage.list_keys(f"{ARM_PREFIX}/{today}/"))
     now = datetime.now(timezone.utc)
     todo = []
+    n_already_banked = 0
+    n_tipped = 0
     for g in todays:
         if f"{ARM_PREFIX}/{today}/{g['event_id']}.json" in banked_keys:
+            n_already_banked += 1
             continue
         try:
             tip = datetime.fromisoformat(g["commence_time"].replace("Z", "+00:00"))
         except ValueError:
             continue
         if tip <= now:
+            n_tipped += 1
             logger.info("%s already tipped; skipped (arm banks pre-tip only)",
                         g["event_id"])
             continue
         todo.append(g)
     if not todo:
-        logger.info("nothing to bank")
-        return {"banked": 0}
+        reason = zero_bank_reason(today, todays_all, todays, n_already_banked, n_tipped)
+        logger.info("nothing to bank: %s", reason)
+        return {"banked": 0, "zero_reason": reason}
     if not execute:
         logger.warning("PLAN mode: %d games would be banked", len(todo))
         return {"banked": 0, "planned": len(todo)}
@@ -296,6 +327,7 @@ def run(execute=False):
             "commence_time": g["commence_time"], "date_et": today,
             "home_team": g["home_team"], "away_team": g["away_team"],
             "grading_book": g.get("grading_book"),
+            "decision_snapshot": g.get("snapshot_used", "T-30"),
             "variants": acc,
             "diagnostics": {"jumpers": diag0["jumpers"],
                             "p_tip_home": diag0["p_tip_home"],
