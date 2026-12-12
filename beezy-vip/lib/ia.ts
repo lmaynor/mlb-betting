@@ -152,7 +152,8 @@ export const EV_MODES: EvMode[] = [
  * tests/ia.test.ts walks the app/ tree and fails on any page route missing from this list, or any entry here
  * with no page behind it. API routes (route.ts) are not pages and are out of scope by construction: that is
  * why /login, /signup, /signup/contest, /auth/entry, and /auth/handoff have no entries here since OPS-143
- * turned them into server route handlers that branch to Clerk's hosted Account Portal.
+ * turned them into server route handlers. /sign-in and /sign-up DO have entries: OPS-204 made them real
+ * pages again (the embedded Clerk components the route handlers redirect fully signed-out site users to).
  */
 export interface RouteEntry { path: string; stage: PipelineStage; strangerQuestion: string }
 
@@ -194,5 +195,7 @@ export const ROUTES: RouteEntry[] = [
   { path: '/picks/history', stage: 'record', strangerQuestion: 'How did past Daily Cards grade?' },
   { path: '/pricing', stage: 'guide', strangerQuestion: 'What does beezy cost, and what does each plan unlock?' },
   { path: '/results', stage: 'record', strangerQuestion: 'What is the settled, graded record of every tracked bet?' },
+  { path: '/sign-in', stage: 'utility', strangerQuestion: 'How do I sign in to my account? (The embedded Clerk form /login and /auth/entry send a fully signed-out site visitor to, on beezy.fyi itself, since OPS-204.)' },
+  { path: '/sign-up', stage: 'utility', strangerQuestion: 'How do I create a free account? (The embedded Clerk form /signup and /auth/entry send a fully signed-out site visitor to, on beezy.fyi itself, since OPS-204.)' },
   { path: '/sports/[sport]', stage: 'candidate', strangerQuestion: "What does the model say for this sport's props today? (Redirects to /picks/[sport].)" },
 ]

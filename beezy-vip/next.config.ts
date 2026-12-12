@@ -10,9 +10,9 @@ const nextConfig: NextConfig = {
       // the +EV Terminal was folded into the Odds Terminal; the screen now lives at /ev
       { source: '/ev/odds', has: [{ type: 'query', key: 'view', value: 'game_lines' }], destination: '/ev/games', permanent: true },
       { source: '/ev/odds', destination: '/ev', permanent: true },
-      // Obvious aliases, Clerk standard paths and legal shortcuts
-      { source: '/sign-in', destination: '/login', permanent: true },
-      { source: '/sign-up', destination: '/signup', permanent: true },
+      // Obvious aliases and legal shortcuts. /sign-in and /sign-up are real
+      // pages since OPS-204 (embedded Clerk components), not aliases of
+      // /login and /signup, so they are no longer redirected here.
       { source: '/terms', destination: '/legal/terms', permanent: true },
       { source: '/privacy', destination: '/legal/privacy', permanent: true },
       { source: '/refunds', destination: '/legal/refunds', permanent: true },
