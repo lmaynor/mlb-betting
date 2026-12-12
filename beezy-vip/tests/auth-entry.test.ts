@@ -111,7 +111,7 @@ describe('lib/auth/entry', () => {
     expect(intent?.invite).toBe('bakla')
   })
 
-  it('redirects genuinely signed-out users to accounts.beezy.fyi with redirect_url', async () => {
+  it('redirects genuinely signed-out site users to the on-site /sign-up page (OPS-204)', async () => {
     authMock.mockResolvedValue({ userId: null })
     const res = await entryResponse(makeReq('/signup'), {
       mode: 'signup',
@@ -119,8 +119,48 @@ describe('lib/auth/entry', () => {
     })
     expect(res.status).toBe(302)
     expect(res.headers.get('location')).toBe(
-      `https://accounts.beezy.fyi/sign-up?redirect_url=${encodeURIComponent('https://beezy.fyi/auth/handoff')}`,
+      `https://beezy.fyi/sign-up?return_to=${encodeURIComponent('/')}`,
     )
+    const intent = verifyIntent(res.cookies.get(INTENT_COOKIE_NAME)?.value)
+    expect(intent?.target).toBe('site')
+    expect(intent?.mode).toBe('signup')
+    expect(intent?.returnTo).toBe('/')
+  })
+
+  it('redirects genuinely signed-out site signin to /sign-in carrying the validated return_to (OPS-204)', async () => {
+    authMock.mockResolvedValue({ userId: null })
+    const res = await entryResponse(makeReq('/login?return_to=/picks'), {
+      mode: 'signin',
+      siteDefaultReturnTo: '/dashboard',
+    })
+    expect(res.status).toBe(302)
+    expect(res.headers.get('location')).toBe(
+      `https://beezy.fyi/sign-in?return_to=${encodeURIComponent('/picks')}`,
+    )
+
+    const defaultRes = await entryResponse(makeReq('/login'), {
+      mode: 'signin',
+      siteDefaultReturnTo: '/dashboard',
+    })
+    expect(defaultRes.status).toBe(302)
+    expect(defaultRes.headers.get('location')).toBe(
+      `https://beezy.fyi/sign-in?return_to=${encodeURIComponent('/dashboard')}`,
+    )
+  })
+
+  it('still redirects genuinely signed-out CONTEST intent to accounts.beezy.fyi with redirect_url (OPS-204)', async () => {
+    authMock.mockResolvedValue({ userId: null })
+    const res = await entryResponse(
+      makeReq('/auth/entry?intent=contest&mode=signin&state=nonce123&invite=bakla'),
+      { mode: 'signin', siteDefaultReturnTo: '/' },
+    )
+    expect(res.status).toBe(302)
+    expect(res.headers.get('location')).toBe(
+      `https://accounts.beezy.fyi/sign-in?redirect_url=${encodeURIComponent('https://beezy.fyi/auth/handoff')}`,
+    )
+    const intent = verifyIntent(res.cookies.get(INTENT_COOKIE_NAME)?.value)
+    expect(intent?.target).toBe('contest')
+    expect(intent?.state).toBe('nonce123')
   })
 
   it('redirects contest intent without state back to contest app root with invite', async () => {

@@ -11,6 +11,19 @@ const isProtectedRoute = createRouteMatcher([
   '/api/admin(.*)',
 ])
 
+// Auth routes branch in their own handlers and pages (entryResponse for
+// /login, /signup and /auth/entry; the embedded Clerk components for
+// /sign-in and /sign-up, OPS-204). The middleware never resolves a Clerk
+// session for them; only protected member routes do.
+const isAuthRoute = createRouteMatcher([
+  '/login(.*)',
+  '/signup(.*)',
+  '/sign-in(.*)',
+  '/sign-up(.*)',
+  '/auth/entry(.*)',
+  '/auth/handoff(.*)',
+])
+
 // Geo-blocking: read BLOCKED_STATES env var (comma-separated 2-letter US state codes, e.g. "NY,WA").
 // Reads the x-vercel-ip-country-region header injected by Vercel's edge network.
 // Default is empty string -- blocks nothing until you configure it post legal review.
@@ -210,8 +223,13 @@ export default AUTH_DISABLED
       const geo = geoRedirect(req)
       if (geo) return geo
 
-      // Auth route branching (/login, /signup, /auth/entry) is owned by the route handlers themselves.
+      // Auth route branching (/login, /signup, /auth/entry) is owned by the route handlers themselves,
+      // and /sign-in and /sign-up render the embedded Clerk components (OPS-204).
       // Only protected member routes resolve the Clerk session here.
+      if (isAuthRoute(req)) {
+        return withTerminalCdnCache(req, withGamesCdnCache(req, withProjectionsCdnCache(req, withBoardCdnCache(req, NextResponse.next()))))
+      }
+
       if (isProtectedRoute(req)) {
         const { userId } = await auth()
 

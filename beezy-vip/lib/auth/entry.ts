@@ -118,10 +118,21 @@ export async function entryResponse(
     return res
   }
 
-  const destination =
-    userId || clientUatPresent
-      ? new URL('/auth/handoff', origin)
-      : new URL(buildAccountPortalUrl(payload.mode, origin))
+  let destination: URL
+  if (userId || clientUatPresent) {
+    destination = new URL('/auth/handoff', origin)
+  } else if (payload.target === 'site') {
+    // OPS-204: a fully signed-out site user signs in on beezy.fyi itself via
+    // the embedded Clerk component on /sign-in and /sign-up, carrying the
+    // validated returnTo so the destination survives without the portal.
+    // The Account Portal round trip below is reserved for contest intent,
+    // whose cold return must land on /auth/handoff with the intent cookie set.
+    const path = payload.mode === 'signup' ? '/sign-up' : '/sign-in'
+    destination = new URL(path, origin)
+    destination.searchParams.set('return_to', payload.returnTo ?? opts.siteDefaultReturnTo)
+  } else {
+    destination = new URL(buildAccountPortalUrl(payload.mode, origin))
+  }
 
   const res = NextResponse.redirect(destination, 302)
   res.cookies.set(INTENT_COOKIE_NAME, signed, intentCookieAttrs)
