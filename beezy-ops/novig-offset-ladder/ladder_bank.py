@@ -13,6 +13,10 @@ Kinds:
                    loader keeps LAST occurrence per order_id (T+2h pass, then T+24h re-pass).
   * "control":     runner control rows (cooldowns, halts); loader keeps LAST per "key".
   * "run":         one heartbeat/summary record per poll cycle.
+  * "book_depth":  Novig book levels around a ladder quote (depth_bank.build_depth_row,
+                   OPS-191 Dec 11, 2026); loader keeps LAST per "depth_id" (order_id:book seq).
+  * "trade_print": one executed fill against our quote (depth_bank.build_print_rows,
+                   OPS-191); loader keeps LAST per "print_id".
 """
 
 from __future__ import annotations
@@ -173,6 +177,14 @@ def load_settlements(store) -> dict[str, dict]:
 
 def load_control(store) -> dict[str, dict]:
     return _load_kind(store, "control", "key")
+
+
+def load_book_depth(store) -> dict[str, dict]:
+    return _load_kind(store, "book_depth", "depth_id")
+
+
+def load_trade_prints(store) -> dict[str, dict]:
+    return _load_kind(store, "trade_print", "print_id")
 
 
 def load_run_summaries(store) -> list[dict]:
