@@ -173,14 +173,18 @@ def test_open_risk_cap():
     assert e.value.code == "OPEN_RISK"
 
 
-def test_closing_buffer_and_game_state():
-    soon = {1: GameInfo(NOW + timedelta(minutes=14), "scheduled")}
-    assert code(S(), games=soon) == "GAME_CLOSED"
-    edge = {1: GameInfo(NOW + timedelta(minutes=15), "scheduled")}
-    assert code(S(), games=edge) == "GAME_CLOSED"                # closes AT kickoff minus buffer
+def test_market_close_rule():
+    # Owner rule (2026-12-12): a pregame market never closes early on the clock. A scheduled game is
+    # open inside the old 15-minute buffer and right up to kickoff. At/past kickoff, a game whose ESPN
+    # state has not landed yet sits in the kickoff seam (closed, never priced off pregame quotes) until
+    # the state makes the leg live, when live_closed (2:00 left in the 4th) is the only close.
+    ok(S(), games={1: GameInfo(NOW + timedelta(minutes=14), "scheduled")})
+    ok(S(), games={1: GameInfo(NOW + timedelta(minutes=1), "scheduled")})
+    ok(S(), games={1: GameInfo(NOW + timedelta(seconds=1), "scheduled")})
+    assert code(S(), games={1: GameInfo(NOW, "scheduled")}) == "GAME_CLOSED"                    # the seam, at kickoff
+    assert code(S(), games={1: GameInfo(NOW - timedelta(minutes=10), "scheduled")}) == "GAME_CLOSED"   # the seam, after kickoff
     assert code(S(), games={1: GameInfo(KICK, "final")}) == "GAME_CLOSED"
     assert code(S(), games={}) == "NO_GAME"
-    ok(S(), games={1: GameInfo(NOW + timedelta(minutes=16), "scheduled")})
 
 
 def test_board_checks():
@@ -284,8 +288,10 @@ def test_round_robin_stake_limits_apply_to_the_total():
     assert rr_code(n=4, sizes=(2,), unit=10_000, balance=400_000, open_risk=100_000, rules=rules) == "OPEN_RISK"
 
 
-def test_round_robin_checks_every_pick_against_the_board_and_clock():
+def test_round_robin_checks_every_pick_against_the_board():
     assert rr_code(n=4, sizes=(2,), board={}) == "NO_QUOTE"
+    # at kickoff the games sit in the kickoff seam (started, no live state yet): closed, as before,
+    # but by the seam and not by the old 15-minute buffer (owner rule 2026-12-12)
     assert rr_code(n=4, sizes=(2,), now=KICK) == "GAME_CLOSED"
     pk = picks(4)
     stale = board_for(*pk)

@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Mapping, Sequence
 
 from contest.margin_model import fair_prob_at
@@ -86,7 +86,6 @@ def cashout_offer(kind: str, stake_cents: int, legs: Sequence[Leg], board: Mappi
         remaining.append(leg)
     if not remaining:
         raise CashoutRefused("GAME_CLOSED", "every leg has finished")
-    close_before = timedelta(minutes=rules.close_buffer_min)
     for leg in remaining:
         g = games.get(leg.game_id)
         if g is None or g.status != "scheduled":
@@ -102,7 +101,9 @@ def cashout_offer(kind: str, stake_cents: int, legs: Sequence[Leg], board: Mappi
                     if (now - q.fetched_at).total_seconds() > rules.live_quote_max_age_s:
                         raise CashoutRefused("QUOTE_STALE", "prices are too old to cash out against")
         else:
-            if now >= g.commence_time - close_before:
+            # Owner rule (2026-12-12): no pregame clock close for cash out either. At/past kickoff the
+            # kickoff seam closes it until the ESPN state lands and the live branch above takes over.
+            if now >= g.commence_time:
                 raise CashoutRefused("GAME_CLOSED", f"game {leg.game_id} is closed to cash out")
             for side in (leg.side, OPPOSITE[leg.side]):
                 q = board.get((leg.game_id, leg.market, side))

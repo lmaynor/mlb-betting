@@ -177,7 +177,11 @@ export function boostPills(remaining: number, total: number): boolean[] {
 }
 
 export interface Closed { closed: boolean; reason: string }
-/** Betting closes `closeBufferMin` before kickoff and never opens on a started game. `now` is the server render time, ticked on the client. */
+/** Owner rule (2026-12-12): a game's market closes ONLY at the live 4th-quarter 2:00 mark, carried on
+ * `state.closed` from the ESPN clock. Pregame never closes early: a scheduled game is open right up to
+ * kickoff. At/past kickoff, a game whose live state has not landed yet sits in the kickoff seam (shown
+ * closed, never priced off pregame quotes) until it flips to 'live' and the branch above governs. `now`
+ * is the server render time, ticked on the client. */
 export function gameClosed(g: BoardGame, now: number, rules: ContestRules): Closed {
   if (rules.halftimeEnabled && g.halftime?.open && g.status !== 'final' && g.status !== 'void') return { closed: false, reason: '' }       // the break: straights only (slipIssue)
   if (g.status === 'live') {
@@ -186,7 +190,7 @@ export function gameClosed(g: BoardGame, now: number, rules: ContestRules): Clos
     return { closed: true, reason: 'In play' }
   }
   if (g.status !== 'scheduled') return { closed: true, reason: g.status === 'void' ? 'Postponed' : 'Final' }
-  if (now >= Date.parse(g.commence) - rules.closeBufferMin * 60_000) return { closed: true, reason: 'Betting closed' }
+  if (now >= Date.parse(g.commence)) return { closed: true, reason: 'Betting closed' }   // the kickoff seam: started, live state not landed yet
   return { closed: false, reason: '' }
 }
 

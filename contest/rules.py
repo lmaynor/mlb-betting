@@ -44,7 +44,7 @@ class ContestRules:
     round_robin_max_picks: int = 11              # PLACEHOLDER: also the biggest "by k" size (a by-11 is one 11-leg parlay)
     round_robin_max_parlays: int = 500           # PLACEHOLDER: C(11,5) = 462 is the biggest single "by k" of 11 picks; the total-risk cap binds first
     round_robin_min_unit_cents: int = 500        # PLACEHOLDER: minimum stake PER PARLAY in a round robin ($5; 55 parlays at $25 would blow the cap)
-    close_buffer_min: int = 15                   # bets close this long before kickoff
+    close_buffer_min: int = 15                   # halftime-window lead time only; betting itself never closes pregame (owner rule 2026-12-12: the only close is live_closed, 2:00 left in the 4th)
     quote_max_age_s_override: int | None = None  # reject a quote older than this; None -> the sport's default (NCAAF 20-min cadence 1_800; NCAAB hourly 4_500)
     teaser_tables: dict = field(default_factory=dict)   # {points: {legs: american}}; empty -> the sport's placeholder table
     blackjack_enabled: bool = True               # the hidden lifeline (contest/lifeline.py)
