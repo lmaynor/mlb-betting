@@ -1,6 +1,6 @@
 """depth_bank -- Novig depth-at-price and trade-print banking for MAK-01.
 
-Added Dec 11, 2026 (OPS-191 data-gap closure, sub-lane 2). The Dec 10
+Added Dec 11, 2026 (OPS-192 data-gap closure, sub-lane 2). The Dec 10
 OPS-180 grade could only bracket the queue ahead of a ladder quote by
 scenario, because the bank recorded the Novig touch (best bid/ask prices)
 at post and nothing else: no displayed size at our price, no book levels,

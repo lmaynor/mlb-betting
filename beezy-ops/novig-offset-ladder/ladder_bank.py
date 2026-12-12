@@ -14,9 +14,9 @@ Kinds:
   * "control":     runner control rows (cooldowns, halts); loader keeps LAST per "key".
   * "run":         one heartbeat/summary record per poll cycle.
   * "book_depth":  Novig book levels around a ladder quote (depth_bank.build_depth_row,
-                   OPS-191 Dec 11, 2026); loader keeps LAST per "depth_id" (order_id:book seq).
+                   OPS-192 Dec 11, 2026); loader keeps LAST per "depth_id" (order_id:book seq).
   * "trade_print": one executed fill against our quote (depth_bank.build_print_rows,
-                   OPS-191); loader keeps LAST per "print_id".
+                   OPS-192); loader keeps LAST per "print_id".
 """
 
 from __future__ import annotations
