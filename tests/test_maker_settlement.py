@@ -158,23 +158,31 @@ def test_novig_fees():
 
 
 def test_prophetx_fees_and_venue_dispatch():
+    # Published per-trade fee (Dec 11, 2026): maker coef 0.01 * C * P * (1 - P),
+    # charged on every fill. At (0.40, 10): 0.01 * 10 * 0.24 = 0.024.
     win = prophetx_fees(0.40, 10, 1.0)
-    assert win.fee_usd == pytest.approx(0.12)
+    assert win.fee_usd == pytest.approx(0.024)
     assert win.credit_usd == 0.0
-    assert win.model == "prophetx_net_gains"
-    assert "UNVERIFIED" in win.note
+    assert win.model == "prophetx_maker_taker_v2"
+    assert "PUBLISHED" in win.note
 
+    # Losses pay the same per-trade fee (the retired net-gains model charged 0).
     loss = prophetx_fees(0.40, 10, 0.0)
-    assert loss.fee_usd == 0.0
-    assert "UNVERIFIED" in loss.note
+    assert loss.fee_usd == pytest.approx(0.024)
+    assert "PUBLISHED" in loss.note
 
+    # The fee is a fill-time quantity: unsettled rows carry it too.
     unsettled = prophetx_fees(0.40, 10, None)
-    assert unsettled.fee_usd == 0.0
-    assert "unsettled; fee not assessable" in unsettled.note
+    assert unsettled.fee_usd == pytest.approx(0.024)
+    assert "unsettled; fill-time fee assessed" in unsettled.note
+
+    # Taker side carries the published 0.025 coefficient.
+    assert prophetx_fees(0.40, 10, 1.0, side="taker").fee_usd == pytest.approx(0.06)
 
     assert venue_fees("Kalshi", 0.50, 100).fee_usd == 0.44
     assert venue_fees("novig", 0.535, 10, window_type="LIVE").credit_usd == pytest.approx(0.03731625)
-    assert venue_fees("ProphetX", 0.40, 10, settlement_price=1.0).fee_usd == pytest.approx(0.12)
+    assert venue_fees("ProphetX", 0.40, 10, settlement_price=1.0).fee_usd == pytest.approx(0.024)
+    assert venue_fees("ProphetX", 0.40, 10, settlement_price=1.0, fee_side="taker").fee_usd == pytest.approx(0.06)
     with pytest.raises(ValueError):
         venue_fees("unknown_book", 0.50, 10)
 
@@ -268,13 +276,16 @@ def test_settle_fill_end_to_end_zuccarello_and_schema(tmp_path: Path):
     under_rec = settle_fill(under_fill, resolver=resolver, venue="prophetx", fee_source_override="ACTUAL")
     assert under_rec["settlement_status"] == STATUS_WIN
     assert under_rec["fee_source"] == "ACTUAL"
-    assert under_rec["venue_fee_assessed_usd"] == pytest.approx(0.02 * 0.40 * 10.0)
+    # Published per-trade maker fee at fill 0.60 x 10 contracts (Dec 11, 2026):
+    # 0.01 * 10 * 0.60 * 0.40. (Retired net-gains model charged 0.02 * gain = 0.08.)
+    assert under_rec["venue_fee_assessed_usd"] == pytest.approx(0.01 * 10.0 * 0.60 * 0.40)
 
-    # Resolver=None -> PENDING
+    # Resolver=None -> PENDING. The per-trade fee is a fill-time quantity, so a
+    # pending ProphetX row carries it (the retired model assessed 0.0 here).
     pending_rec = settle_fill(fill, resolver=None, venue="prophetx")
     assert pending_rec["settlement_status"] == STATUS_PENDING
     assert pending_rec["settlement_price"] is None
-    assert pending_rec["venue_fee_assessed_usd"] == 0.0
+    assert pending_rec["venue_fee_assessed_usd"] == pytest.approx(0.01 * 4.44 * 0.375 * 0.625)
 
     # DictResolver
     dres = DictResolver({"ord-99": Outcome(0.0, STATUS_LOSS, "nba_box", "pts=12", 12.0)})
