@@ -1,0 +1,78 @@
+# OPS-102 bottom_up_v1 locked model spec.
+# Locked 2026-12-07 from pre-2026 walk-forward evidence only (dev window:
+# hoopR seasons 2022-2025). The frozen 2025-26 holdout was run ONCE after this
+# lock and never fed back into it. The judged live sample (2026-27) is never
+# tuned on and never a training row for this arm.
+model_version: bottom_up_v1
+locked_on: "2026-12-07"
+
+training_window:
+  start: "2021-10-19"   # dev window start (burn-in 2019-20/2020-21 = state seed only)
+  end: "2026-10-20"     # exclusive; the 2026-27 judged season is never trained on
+
+tip:
+  form: bradley_terry_logit
+  h2h_residual: true          # shrunk head-to-head residual, m=12, min 6 meetings
+  home_intercept: true
+  height_cold_start: false    # FORK VERDICT: excluded (see build report)
+  l2: 1.0
+  season_decay: 0.85
+
+stage2:
+  form: B                     # FORK VERDICT: mechanistic alternating-possession
+                              # closed form + 2-param Platt recalibration per variant
+  # form A (fitted logit anchored on the tip logit) lost the fork.
+
+stage3:
+  variant_form: stacked       # FORK VERDICT: stacked (dev LL 2.26623 vs separate
+                              # 2.26646, anchored 2.26653; pooled both variants)
+  features:                   # BASE + role family (ablation verdicts in build report)
+    - log_early_share
+    - log_first_share
+    - log_fg_pct
+    - log_ftr
+    - log_ft_pct
+    - log_fga36
+    - log_pts36
+    - is_top_ft
+    - log_tfb_fg              # variant-matched at use (log_tfb_pt for first_pt)
+    - is_jumper               # role family: ADMITTED (-0.00143 dev LL)
+    - is_spot                 # role family: ADMITTED
+    # stint_rate: NOT admitted (dev ablation +0.00030, no gain)
+    # log_conc, paint_x: NOT admitted (dev ablation +0.00023, no gain)
+  l2: 1.0
+  lam_shared: 50.0            # anchored form only (not used by the locked form)
+  lam_ft: 5.0                 # anchored form only (not used by the locked form)
+
+features:
+  season_decay_lambda: 0.8
+  shrink:
+    early: 75
+    first: 35
+    fg_pct: 180
+    ftr: 150
+    ft_pct: 100
+    volume_minutes: 300
+    team_first: 50
+    stint: 20
+    poss: 400
+    open: 35
+    concede: 70
+    paint: 150
+
+injury_play_rates:            # fitted on dev-window official injury reports
+  Available: 0.7776           # (last report at or before 17:00 ET; n=1151)
+  Probable: 0.9096            # n=752
+  Questionable: 0.5053        # n=2272
+  Doubtful: 0.0112            # n=269
+  Out: 0.0014                 # n=12647; treated as 0 in scenario construction
+
+projection:
+  floor: 0.0001               # zero-mass protection before renormalizing (DEC-09)
+  bench_split: equal          # listed non-starters split team bench_other mass
+
+not_built:                    # the consults' not-build list, held on its evidence
+  - possession-by-possession simulator (no measured need; stage-2 closed form carries it)
+  - exact five-man-unit shot pools (data too thin per unit)
+  - body-measurement jump-ball model (height fork measured no usable gain)
+  - referee term (OPS-95 measured the referee x height interaction null, p=0.29)

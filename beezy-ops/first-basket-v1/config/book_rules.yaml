@@ -1,0 +1,39 @@
+# OPS-102 book-to-variant map for NBA first-basket markets.
+# Established from each book's OWN published rules/help pages, checked 2026-12-07.
+# A book whose rule is not verified here: its games bank BOTH variants and grade
+# against NEITHER until verified. Do not upgrade a book from secondary sources.
+#
+# variant values: first_pt (first score incl. free throws) | first_fg (first field
+# goal only; free throws do not count) | unverified
+
+books:
+  fanduel:
+    variant: first_pt
+    status: verified
+    checked: "2026-12-07"
+    source: "FanDuel support (support.fanduel.com, 'NBA with FanDuel') and FanDuel house rules"
+    rule_text: "A First Basket bet picks the player who scores the first point of the game. The first score can be a field goal or a free throw. / First Basket Markets: Resulted on the first score of the game, inclusive of free throws, as per official NBA/NCAA box score."
+  draftkings:
+    variant: first_fg
+    status: verified
+    checked: "2026-12-07"
+    source: "DraftKings sportsbook house rules, basketball (sportsbook.draftkings.com/help/sport-rules/basketball)"
+    rule_text: "First Field Goal/Rebound/Assist/etc. markets - Settled on the first stated statistic recorded out of the players listed in the market. Bets on players who do not start the game are void. Free throws do not count as a field goal in first field goal wagers. / A successful free throw does not count as a field goal."
+  betmgm:
+    variant: first_fg
+    status: verified
+    checked: "2026-12-07"
+    source: "BetMGM help pages (help.dc.betmgm.com / help.va.betmgm.com)"
+    rule_text: "First Field Goal/Assist/Rebound/Block/etc. ... A successful free throw does not count as a field goal."
+  bovada:
+    variant: unverified
+    status: unverified
+    checked: "2026-12-07"
+    source: "Bovada Basketball Betting Rules (bovada.lv/help/common-faq/basketball-betting-rules), fetched in full 2026-12-07"
+    rule_text: "No first-basket grading rule is stated anywhere in Bovada's published basketball, live-betting, or general rules as of the check date. Bovada is the only book observed posting in DEC-08 ParlayAPI banking so far; its games bank both variants and grade against neither until its rule is verified."
+  hardrock:
+    variant: unverified
+    status: unverified
+    checked: "2026-12-07"
+    source: "Observed as the DEC-08 grading book on both games banked on the arm's first night (Dec 7, 2026); its published first-basket rule has not been checked yet."
+    rule_text: "Unverified. Its games bank both variants and grade against neither until its rule is verified from its own published rules."
