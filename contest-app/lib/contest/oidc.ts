@@ -6,6 +6,16 @@ import { createHash, createPublicKey, randomBytes, verify as cryptoVerify } from
 export const CLERK_ISSUER = 'https://clerk.beezy.fyi'
 export const OAUTH_SCOPES = 'openid profile email'
 export const OAUTH_FLOW_COOKIE = 'beezy_oauth_flow'
+/**
+ * Flow cookie lifetime (OPS-206, raised from 900s): a social sign-in on a phone (provider round trip, first-time
+ * consent, an app switch) can take far longer than fifteen minutes of wall time before Clerk returns the browser
+ * to /auth/callback, and every overrun used to dead-end at the retry banner.
+ */
+export const FLOW_COOKIE_TTL_SECONDS = 3600
+/** Cookie carrying the OPS-206 recovery nonce on the contest domain (name kept from the OPS-143 bridge flow). */
+export const BRIDGE_NONCE_COOKIE = 'beezy_bridge_nonce'
+/** Cookie carrying the invite code on the contest domain so it survives even when the flow cookie is dropped. */
+export const BRIDGE_INVITE_COOKIE = 'beezy_bridge_invite'
 
 export function oauthClientId(): string {
   return (process.env.CLERK_OAUTH_CLIENT_ID ?? '').trim()
@@ -27,6 +37,8 @@ export interface OAuthFlowState {
   state: string
   verifier: string
   invite: string
+  /** Issued-at, epoch seconds. Absent on cookies issued before OPS-206; those are never judged expired here. */
+  iat?: number
 }
 
 export function encodeFlowCookie(flow: OAuthFlowState): string {
@@ -46,10 +58,23 @@ export function decodeFlowCookie(raw: string): OAuthFlowState | null {
       state: obj.state,
       verifier: obj.verifier,
       invite: typeof obj.invite === 'string' ? obj.invite : '',
+      ...(typeof obj.iat === 'number' && Number.isFinite(obj.iat) && obj.iat > 0
+        ? { iat: Math.floor(obj.iat) }
+        : {}),
     }
   } catch {
     return null
   }
+}
+
+/**
+ * True when a presented flow cookie is older than the flow TTL. Browsers enforce the cookie's maxAge themselves,
+ * but in-app browsers and some cookie jars still present stale cookies; judging expiry on the embedded issued-at
+ * also gives the callback an honest "expired" failure class instead of a misleading state mismatch. Cookies issued
+ * before OPS-206 carry no issued-at and are never judged expired here (their 900s maxAge was browser-enforced).
+ */
+export function flowCookieExpired(flow: OAuthFlowState, nowSeconds: number): boolean {
+  return typeof flow.iat === 'number' && nowSeconds - flow.iat > FLOW_COOKIE_TTL_SECONDS
 }
 
 export function buildAuthorizeUrl(args: {

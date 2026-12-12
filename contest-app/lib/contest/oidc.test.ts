@@ -3,11 +3,13 @@ import * as assert from 'node:assert/strict'
 import { generateKeyPairSync, sign } from 'node:crypto'
 import {
   CLERK_ISSUER,
+  FLOW_COOKIE_TTL_SECONDS,
   OAUTH_SCOPES,
   buildAuthorizeUrl,
   decodeFlowCookie,
   encodeFlowCookie,
   exchangeAuthorizationCode,
+  flowCookieExpired,
   pkceChallengeS256,
   randomBase64Url,
   verifyIdToken,
@@ -69,6 +71,26 @@ describe('oidc helpers', () => {
       .toString('base64url')
       .replace(/=+$/, '')
     assert.equal(decodeFlowCookie(missingVerifier), null)
+  })
+
+  it('flow cookie issued-at round-trips and drives the OPS-206 expiry judgment', () => {
+    assert.equal(FLOW_COOKIE_TTL_SECONDS, 3600)
+
+    const withIat = { state: 'st_4', verifier: 'ver_4', invite: '', iat: 1_800_000_000 }
+    assert.deepEqual(decodeFlowCookie(encodeFlowCookie(withIat)), withIat)
+
+    // A malformed issued-at is ignored, never fatal: the cookie still decodes without one.
+    const badIat = Buffer.from(JSON.stringify({ state: 'st_5', verifier: 'ver_5', invite: '', iat: 'soon' }), 'utf8')
+      .toString('base64url')
+      .replace(/=+$/, '')
+    assert.deepEqual(decodeFlowCookie(badIat), { state: 'st_5', verifier: 'ver_5', invite: '' })
+
+    const now = 1_800_000_000
+    assert.equal(flowCookieExpired({ state: 's', verifier: 'v', invite: '', iat: now - 3599 }, now), false)
+    assert.equal(flowCookieExpired({ state: 's', verifier: 'v', invite: '', iat: now - 3601 }, now), true)
+    assert.equal(flowCookieExpired({ state: 's', verifier: 'v', invite: '', iat: now + 120 }, now), false)
+    // Pre-OPS-206 cookies carry no issued-at and are never judged expired here.
+    assert.equal(flowCookieExpired({ state: 's', verifier: 'v', invite: '' }, now), false)
   })
 
   describe('verifyIdToken', () => {
