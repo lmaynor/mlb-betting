@@ -101,10 +101,9 @@ def cashout_offer(kind: str, stake_cents: int, legs: Sequence[Leg], board: Mappi
                     if (now - q.fetched_at).total_seconds() > rules.live_quote_max_age_s:
                         raise CashoutRefused("QUOTE_STALE", "prices are too old to cash out against")
         else:
-            # Owner rule (2026-12-12): no pregame clock close for cash out either. At/past kickoff the
-            # kickoff seam closes it until the ESPN state lands and the live branch above takes over.
-            if now >= g.commence_time:
-                raise CashoutRefused("GAME_CLOSED", f"game {leg.game_id} is closed to cash out")
+            # Owner rule (2026-12-12, as amended): no pregame clock close for cash out either, not even
+            # past the listed kickoff. Until ESPN's stored state reports the game started, the leg is
+            # pregame and cashes out at pregame quotes; the stale-quote check below is the only clock guard.
             for side in (leg.side, OPPOSITE[leg.side]):
                 q = board.get((leg.game_id, leg.market, side))
                 if q is not None and (now - q.fetched_at).total_seconds() > rules.quote_max_age_s:

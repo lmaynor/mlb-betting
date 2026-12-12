@@ -162,11 +162,15 @@ def test_other_players_picks_are_hidden_until_kickoff_and_visible_after(w):
     assert service.feed(engine, SLUG, "u2", NOW)["pool"] == []                 # your own bets live in myBets, not the pool
 
 
-def test_a_game_that_started_shows_live_and_a_final_pays(w):
+def test_a_game_shows_live_only_once_espn_reports_it_and_a_final_pays(w):
     engine, cid = w
     joined(w)
     service.place(engine, SLUG, "u1", {"kind": "straight", "picks": [pick()], "stakeCents": 10_000, "key": "k"}, NOW)
-    assert service.feed(engine, SLUG, "u1", KICK + timedelta(minutes=5))["games"][0]["status"] == "live"
+    # The listed kickoff has passed but ESPN has not reported the game started: still scheduled, never
+    # shown as in play (owner rule 2026-12-12, as amended; status keys off the stored ESPN state).
+    assert service.feed(engine, SLUG, "u1", KICK + timedelta(minutes=5))["games"][0]["status"] == "scheduled"
+    sync_events(engine, cid, [espn_event("1", state="in", name="STATUS_IN_PROGRESS", scores=("7", "3"))], KICK + timedelta(minutes=6))
+    assert service.feed(engine, SLUG, "u1", KICK + timedelta(minutes=6))["games"][0]["status"] == "live"
     sync_events(engine, cid, [espn_event("1", state="post", name="STATUS_FINAL", completed=True, scores=("21", "20"))], KICK + timedelta(hours=4))
     f = service.feed(engine, SLUG, "u1", KICK + timedelta(hours=4))
     assert f["games"][0]["status"] == "final" and f["games"][0]["state"] == {"homeScore": 21, "awayScore": 20, "detail": "Final"}
@@ -231,6 +235,23 @@ def test_a_lost_bet_is_a_step_down_by_the_stake(w):
     assert [p["cents"] for p in h] == [500_000, 490_000]
     f = service.feed(engine, SLUG, "u1", KICK + timedelta(hours=4))
     assert f["balanceCents"] == h[-1]["cents"]                      # nothing at risk, so bankroll equals balance
+
+
+def test_games_json_keys_status_off_the_espn_state_not_the_clock(w):
+    engine, cid = w
+    # The listed kickoff (KICK) has passed and ESPN still reports the game scheduled: pre-game, and no
+    # state line is attached, so the board can never present it as in play (owner rule 2026-12-12, as amended).
+    rows = {r["id"]: r for r in service.games_json(engine, cid, KICK + timedelta(minutes=17))}
+    assert rows[1]["status"] == "scheduled" and "state" not in rows[1]
+    # ESPN reports the game in progress: live, carrying the stored state (score, period, clock, closed).
+    live = espn_event("1", state="in", name="STATUS_IN_PROGRESS", scores=("7", "3"))
+    live["state"]["period"] = 2
+    live["state"]["clock_s"] = 500.0
+    sync_events(engine, cid, [live], KICK + timedelta(minutes=18))
+    row = {r["id"]: r for r in service.games_json(engine, cid, KICK + timedelta(minutes=18))}[1]
+    assert row["status"] == "live"
+    assert row["state"]["homeScore"] == 7 and row["state"]["awayScore"] == 3
+    assert row["state"]["period"] == 2 and row["state"]["closed"] is False
 
 
 def test_games_json_passes_conference_and_full_and_handles_legacy_teams_json(tmp_path):

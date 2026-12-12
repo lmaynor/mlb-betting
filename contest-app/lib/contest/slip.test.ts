@@ -266,7 +266,7 @@ describe('slipIssue whole-dollar messages', () => {
   })
 })
 
-describe('gameClosed market close rule (owner rule 2026-12-12)', () => {
+describe('gameClosed market close rule (owner rule 2026-12-12, as amended)', () => {
   const KICK = Date.parse('2026-12-20T17:00:00Z')
   const liveRules = { ...SAMPLE_RULES, liveEnabled: true }
 
@@ -276,9 +276,10 @@ describe('gameClosed market close rule (owner rule 2026-12-12)', () => {
     assert.equal(gameClosed(mkGame(1), KICK - 1_000, SAMPLE_RULES).closed, false)
   })
 
-  it('shows a started game closed in the kickoff seam until its live state lands', () => {
-    assert.deepEqual(gameClosed(mkGame(1), KICK, SAMPLE_RULES), { closed: true, reason: 'Betting closed' })
-    assert.deepEqual(gameClosed(mkGame(1), KICK + 10 * 60_000, SAMPLE_RULES), { closed: true, reason: 'Betting closed' })
+  it('keeps a scheduled game open after its listed kickoff while ESPN still reports it scheduled', () => {
+    // state keys the close, not the clock: a listed kickoff that has passed with no live state is pregame
+    assert.deepEqual(gameClosed(mkGame(1), KICK, SAMPLE_RULES), { closed: false, reason: '' })
+    assert.deepEqual(gameClosed(mkGame(1), KICK + 17 * 60_000, SAMPLE_RULES), { closed: false, reason: '' })
   })
 
   it('opens a live game while the 4th-quarter 2:00 mark is not reached', () => {

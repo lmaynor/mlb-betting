@@ -207,12 +207,11 @@ def validate_slip(slip: Slip, rules: ContestRules, balance_cents: int, open_risk
                 raise SlipError("PRICE_CHANGED", "the price moved", {"game_id": leg.game_id, "market": leg.market, "side": leg.side,
                                                                       "line": q.line, "price": q.price})
             continue
-        elif now >= g.commence_time:
-            # The kickoff seam (owner rule 2026-12-12): pregame stays open right up to kickoff, and the
-            # only in-play close is live_closed (2:00 left in the 4th). A game at/past kickoff whose ESPN
-            # state has not landed yet is neither: it must not be priced off pregame quotes, so it closes
-            # here until the state arrives and the live branch above takes over.
-            raise SlipError("GAME_CLOSED", f"betting on game {leg.game_id} is closed")
+        # A scheduled game with no live state is PREGAME at any clock time (owner rule 2026-12-12, as
+        # amended): the market keys off ESPN's stored state, not the wall clock, so a game whose listed
+        # kickoff has passed but which ESPN still reports as scheduled stays open at pregame quotes
+        # until the state lands and the live branch above takes over. The pregame quote-age check below
+        # is the only clock guard on this branch.
         if board is None:
             continue
         q = board.get((leg.game_id, leg.market, leg.side))

@@ -140,7 +140,7 @@ function StateLine({ g, closed, reason, eliminated }: { g: BoardGame; closed: bo
   if (g.halftime?.open) return <div className="mono" style={{ ...base, color: 'var(--signal)' }}>Halftime &middot; Straight only</div>
   if (g.status === 'live') {
     const structured = st?.period != null && st?.clock != null
-    const head = structured ? `Q${st.period} ${st.clock}` : (st ? periodFirst(st.detail) : 'In play')
+    const head = structured ? `Q${st.period} ${st.clock}` : (st ? periodFirst(st.detail) : `${timeLabel(g.commence)} ET`)   // no state blob: never claim "In play" (owner rule 2026-12-12, as amended)
     return (
       <div className="mono" style={{ ...base, color: '#9ca3af' }}>
         <span style={{ color: '#facc15', fontWeight: 600 }}>{head}</span>

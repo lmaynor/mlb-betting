@@ -152,12 +152,15 @@ def hb(engine, cid):
     return store.load_board(engine, cid)
 
 
-def test_a_started_game_is_closed_until_the_window_opens_and_then_takes_straights_only(w):
+def test_a_game_is_pregame_until_the_window_opens_and_then_takes_straights_only(w):
     engine, cid = w
     now = HALF + timedelta(seconds=45)
+    # ESPN has not reported this game started (no state is ever synced in this fixture), so under the
+    # state-keyed rule (owner rule 2026-12-12, as amended) it is still a pregame game: the halftime-priced
+    # pick is refused as a pregame bet against the long-stale pregame board, not as a closed game.
     with pytest.raises(RequestError) as e:
         service.place(engine, SLUG, "u1", {"kind": "straight", "picks": [{"gameId": 1, "market": "ml", "side": "away", "line": None, "price": 150}], "stakeCents": 5_000, "key": "a"}, now)
-    assert e.value.code == "GAME_CLOSED"
+    assert e.value.code == "QUOTE_STALE"
     assert open_window(engine, cid) == "open"
     q = hb(engine, cid)[(1, "ml", "away")]
     pick = {"gameId": 1, "market": "ml", "side": "away", "line": None, "price": q.price}
@@ -174,7 +177,7 @@ def test_a_started_game_is_closed_until_the_window_opens_and_then_takes_straight
     assert e.value.code == "PRICE_CHANGED"
 
 
-def test_a_stale_halftime_quote_is_refused_and_the_window_flag_off_refuses_everything(w):
+def test_a_stale_halftime_quote_is_refused_and_the_window_flag_off_leaves_pregame_rules(w):
     engine, cid = w
     open_window(engine, cid)
     q = hb(engine, cid)[(1, "ml", "away")]
@@ -183,9 +186,11 @@ def test_a_stale_halftime_quote_is_refused_and_the_window_flag_off_refuses_every
         service.place(engine, SLUG, "u1", {"kind": "straight", "picks": [pick], "stakeCents": 5_000, "key": "a"}, HALF + timedelta(seconds=30 + 100))
     assert e.value.code == "QUOTE_STALE"
     store.set_rule_switches(engine, cid, {"halftime_enabled": False})
-    with pytest.raises(RequestError) as e:
-        service.place(engine, SLUG, "u1", {"kind": "straight", "picks": [pick], "stakeCents": 5_000, "key": "b"}, HALF + timedelta(seconds=50))
-    assert e.value.code == "GAME_CLOSED"
+    # With the window off, the game is governed by plain pregame rules (owner rule 2026-12-12, as
+    # amended): ESPN has not reported it started, so the flag no longer closes it by the clock and the
+    # same pick places as an ordinary pregame straight at the current board.
+    f = service.place(engine, SLUG, "u1", {"kind": "straight", "picks": [pick], "stakeCents": 5_000, "key": "b"}, HALF + timedelta(seconds=50))
+    assert f["balanceCents"] == 500_000 - 5_000 and f["myBets"][0]["kind"] == "straight"
 
 
 def test_halftime_bets_stay_hidden_from_others_until_the_window_closes(w):

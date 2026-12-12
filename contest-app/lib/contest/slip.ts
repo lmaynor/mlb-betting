@@ -190,7 +190,8 @@ export function gameClosed(g: BoardGame, now: number, rules: ContestRules): Clos
     return { closed: true, reason: 'In play' }
   }
   if (g.status !== 'scheduled') return { closed: true, reason: g.status === 'void' ? 'Postponed' : 'Final' }
-  if (now >= Date.parse(g.commence)) return { closed: true, reason: 'Betting closed' }   // the kickoff seam: started, live state not landed yet
+  // A scheduled game is pregame at any clock time (owner rule 2026-12-12, as amended): status keys off
+  // ESPN's stored state, so a listed kickoff that has passed with no live state reported is still open.
   return { closed: false, reason: '' }
 }
 
