@@ -112,7 +112,10 @@ def test_basketball_uses_its_own_sigmas():
 def test_refusals():
     assert refusal(kind="teaser", legs=[L(1), L(2)]) == "TEASER"
     assert refusal(rules=ContestRules(sport="ncaaf", cashout_enabled=False)) == "DISABLED"
-    assert refusal(now=KICK - timedelta(minutes=10)) == "GAME_CLOSED"                      # inside the 15-minute close
+    fresh = board(1, "spread", "home", -3.5, -110, -110, at=KICK - timedelta(minutes=10))
+    assert offer(now=KICK - timedelta(minutes=10), brd=fresh).cents > 0                     # no pregame clock close (owner rule 2026-12-12)
+    after = board(1, "spread", "home", -3.5, -110, -110, at=KICK + timedelta(minutes=17))
+    assert offer(now=KICK + timedelta(minutes=17), brd=after).cents > 0                     # listed kickoff passed, ESPN still scheduled: still pregame (owner rule 2026-12-12, as amended)
     assert refusal(games={1: GameInfo(KICK, "live")}) == "GAME_CLOSED"
     assert refusal(games={}) == "GAME_CLOSED"
     assert refusal(brd={(1, "spread", "home"): Quote(-3.5, -110, NOW)}) == "NO_QUOTE"       # the other side is missing: cannot de-vig

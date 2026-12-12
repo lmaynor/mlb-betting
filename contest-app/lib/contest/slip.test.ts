@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test'
 import * as assert from 'node:assert/strict'
 import { SAMPLE_RULES } from './fixture'
-import { applyPickToggle, boostEligible, boostPills, deriveKind, effectiveKind, hasSameGameLegs, sameSelection, slipIssue, slipPillSummary, type SlipState } from './slip'
+import { applyPickToggle, boostEligible, boostPills, deriveKind, effectiveKind, gameClosed, hasSameGameLegs, sameSelection, slipIssue, slipPillSummary, type SlipState } from './slip'
 import type { BoardGame, Pick } from './types'
 
 const p = (gameId: number, market: Pick['market'], side: Pick['side'], line: number | null = market === 'ml' ? null : market === 'total' ? 52.5 : -10.5): Pick => ({
@@ -263,5 +263,38 @@ describe('slipIssue whole-dollar messages', () => {
       assert.ok(msg, 'expected a validation message')
       assert.doesNotMatch(msg, /\$\d[\d,]*\.\d/)
     }
+  })
+})
+
+describe('gameClosed market close rule (owner rule 2026-12-12, as amended)', () => {
+  const KICK = Date.parse('2026-12-20T17:00:00Z')
+  const liveRules = { ...SAMPLE_RULES, liveEnabled: true }
+
+  it('keeps a scheduled game open inside the old 15-minute buffer, right up to kickoff', () => {
+    assert.equal(gameClosed(mkGame(1), KICK - 14 * 60_000, SAMPLE_RULES).closed, false)
+    assert.equal(gameClosed(mkGame(1), KICK - 60_000, SAMPLE_RULES).closed, false)
+    assert.equal(gameClosed(mkGame(1), KICK - 1_000, SAMPLE_RULES).closed, false)
+  })
+
+  it('keeps a scheduled game open after its listed kickoff while ESPN still reports it scheduled', () => {
+    // state keys the close, not the clock: a listed kickoff that has passed with no live state is pregame
+    assert.deepEqual(gameClosed(mkGame(1), KICK, SAMPLE_RULES), { closed: false, reason: '' })
+    assert.deepEqual(gameClosed(mkGame(1), KICK + 17 * 60_000, SAMPLE_RULES), { closed: false, reason: '' })
+  })
+
+  it('opens a live game while the 4th-quarter 2:00 mark is not reached', () => {
+    const g: BoardGame = { ...mkGame(1), status: 'live', state: { homeScore: 7, awayScore: 3, detail: '5:00 - 1st Quarter', closed: false } }
+    assert.deepEqual(gameClosed(g, KICK + 10 * 60_000, liveRules), { closed: false, reason: '' })
+  })
+
+  it('closes a live game at the 2:00 mark (state.closed) and keeps it closed', () => {
+    const g: BoardGame = { ...mkGame(1), status: 'live', state: { homeScore: 7, awayScore: 3, detail: '1:30 - 4th Quarter', closed: true } }
+    assert.deepEqual(gameClosed(g, KICK + 200 * 60_000, liveRules), { closed: true, reason: 'Closed late' })
+  })
+
+  it('keeps a live game closed when live betting is off, and a final game closed as Final', () => {
+    const g: BoardGame = { ...mkGame(1), status: 'live', state: { homeScore: 7, awayScore: 3, detail: '5:00 - 1st Quarter', closed: false } }
+    assert.deepEqual(gameClosed(g, KICK + 10 * 60_000, SAMPLE_RULES), { closed: true, reason: 'In play' })
+    assert.deepEqual(gameClosed({ ...mkGame(1), status: 'final' }, KICK + 300 * 60_000, liveRules), { closed: true, reason: 'Final' })
   })
 })

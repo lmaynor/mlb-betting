@@ -96,7 +96,7 @@ export function AccountSheet({
               <li>
                 Odds refresh every 20 minutes (BestBook primary, ParlayAPI seed, ESPN-DraftKings fallback). If a price moves before you place, the slip updates for your review.
               </li>
-              <li>Betting closes {rules.closeBufferMin} minutes before kickoff.</li>
+              <li>Betting stays open through kickoff and in play, and closes when 2:00 remains in the 4th quarter.</li>
               <li>Picks stay hidden from other players until kickoff.</li>
               <li>Use + and &minus; on a spread or total to move the line by half a point. Alt lines are priced from the main line.</li>
               <li>Same-game parlays pair a spread or moneyline with the total from one game, priced as a pair on main lines.</li>

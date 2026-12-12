@@ -150,11 +150,12 @@ def test_retry_with_same_key_moves_no_money(world):
 def test_rejections_write_nothing(world):
     engine, cid, g = world
     join(world)
+    store.set_game_meta(engine, g[3], state={"home_score": 7, "away_score": 3, "period": 2, "clock_s": 500.0, "detail": "In play"})   # game 4 is live per ESPN's stored state
     for bad in (
         lambda: place(world, "u1", "straight", [leg(g[0])], stake=1),                              # below minimum
         lambda: place(world, "u1", "straight", [leg(g[0])], stake=999_999),                        # over balance
         lambda: place(world, "u1", "parlay", [leg(g[0]), leg(g[0], market="total", side="over", line=40.5)]),   # same game twice
-        lambda: place(world, "u1", "straight", [leg(g[0])], now=KICK + timedelta(minutes=25)),    # game 1 kicks off at KICK+30m: inside the 15-minute closing buffer
+        lambda: place(world, "u1", "straight", [leg(g[3])]),                                        # a live game, and live betting is off in these rules
         lambda: store.place_bet(engine, cid, "u1", Slip("straight", (leg(g[0], price=-125),), 10_000, "pc"), NOW, board(leg(g[0]))),  # price moved
     ):
         with pytest.raises(SlipError):
@@ -452,8 +453,9 @@ def test_round_robin_retry_moves_no_money_and_failure_writes_nothing(world):
     a = place_rr(world, "u1", rr_picks(g), (2,))
     b = place_rr(world, "u1", rr_picks(g), (2,))
     assert [x["id"] for x in a] == [x["id"] for x in b] and balance(world) == 470_000
-    with pytest.raises(SlipError):                                                  # one pick is inside the closing buffer
-        place_rr(world, "u1", rr_picks(g), (2, 3), key="late", now=KICK + timedelta(minutes=25))
+    store.set_game_meta(engine, g[0], state={"home_score": 7, "away_score": 3, "period": 2, "clock_s": 500.0, "detail": "In play"})
+    with pytest.raises(SlipError):                                                  # one pick's game is live per ESPN's stored state and live betting is off in these rules: the whole robin is refused
+        place_rr(world, "u1", rr_picks(g), (2, 3), key="late", now=KICK + timedelta(minutes=30))
     assert balance(world) == 470_000
     with engine.connect() as c:
         assert c.execute(text("SELECT COUNT(*) FROM contest_bet WHERE group_id = 'late'")).scalar_one() == 0
@@ -576,14 +578,38 @@ def test_cannot_cash_out_twice_a_stranger_or_a_closed_game(world):
     with pytest.raises(store.ContestError) as e:
         store.cash_out(engine, cid, "u2", [bet["id"]], 9_068, now, brd)                 # someone else's bet
     assert e.value.code == "NO_BET"
-    late = KICK + timedelta(minutes=25)                                                 # game 0 kicks off at KICK+30m: inside the 15-minute close
-    with pytest.raises(CashoutRefused) as e2:
-        store.cash_out(engine, cid, "u1", [bet["id"]], 9_068, late, two_sided(g[0], -3.5, at=late))
+    bet2 = place_straight(world, game_idx=1, key="s2")
+    store.set_game_meta(engine, g[1], state={"home_score": 7, "away_score": 3, "period": 2, "clock_s": 500.0, "detail": "In play"})
+    with pytest.raises(CashoutRefused) as e2:                                            # game 2 is live per ESPN's stored state, and live betting is off in these rules
+        store.cash_out(engine, cid, "u1", [bet2["id"]], 9_068, now, two_sided(g[1], -3.5, at=now))
     assert e2.value.code == "GAME_CLOSED"
     store.cash_out(engine, cid, "u1", [bet["id"]], 9_068, now, brd)
     with pytest.raises(store.ContestError) as e3:
         store.cash_out(engine, cid, "u1", [bet["id"]], 9_068, now, brd)
     assert e3.value.code == "NOT_PENDING"
+    books_balance(world)
+
+
+def test_betting_stays_open_after_the_listed_kickoff_until_espn_reports(world):
+    # Owner rule (2026-12-12, as amended): state keys the market, not the clock. Game 1's listed kickoff
+    # is KICK+30m; with no ESPN state stored it is still pregame at KICK+47m (the Army-Navy case: listed
+    # 20:00Z, still STATUS_SCHEDULED at 20:17Z) and a bet places at pregame quotes.
+    engine, cid, g = world
+    join(world)
+    b = place(world, "u1", "straight", [leg(g[0])], now=KICK + timedelta(minutes=47))
+    assert b["status"] == "pending" and balance(world) == 490_000
+    books_balance(world)
+
+
+def test_cash_out_stays_open_after_the_listed_kickoff_until_espn_reports(world):
+    engine, cid, g = world
+    join(world)
+    bet = place_straight(world)
+    late = KICK + timedelta(minutes=47)                                                 # game 0's listed kickoff was 17 minutes ago; ESPN has not reported it started
+    brd = two_sided(g[0], -3.5, at=late)
+    value = store.cashout_quote(engine, cid, "u1", [bet["id"]], late, brd)
+    store.cash_out(engine, cid, "u1", [bet["id"]], value, late, brd)
+    assert balance(world) == 500_000 - 10_000 + value
     books_balance(world)
 
 

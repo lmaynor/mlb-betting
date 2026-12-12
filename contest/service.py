@@ -83,12 +83,26 @@ def rules_json(r: ContestRules) -> dict:
     }
 
 
+def _live_state(g: dict) -> dict | None:
+    """The stored ESPN state blob, when ESPN has reported the game started (a reported state carries the scores)."""
+    if not g.get("state_json"):
+        return None
+    try:
+        st = json.loads(g["state_json"])
+    except (TypeError, ValueError):
+        return None
+    return st if isinstance(st, dict) and "home_score" in st else None
+
+
 def _game_status(g: dict, now: datetime) -> str:
+    # Status keys off ESPN's stored state, never the wall clock (owner rule 2026-12-12, as amended):
+    # a game whose listed kickoff has passed but which ESPN still reports as scheduled stays pre-game
+    # here, and only a stored live state makes it live. `now` stays in the signature for the caller.
     if g["status"] == "final":
         return "final"
     if g["status"] == "void":
         return "void"
-    return "live" if store.parse_ts(g["commence_time"]) <= now else "scheduled"
+    return "live" if _live_state(g) is not None else "scheduled"
 
 
 def games_json(engine, contest_id: int, now: datetime) -> list[dict]:

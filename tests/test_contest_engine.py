@@ -173,14 +173,19 @@ def test_open_risk_cap():
     assert e.value.code == "OPEN_RISK"
 
 
-def test_closing_buffer_and_game_state():
-    soon = {1: GameInfo(NOW + timedelta(minutes=14), "scheduled")}
-    assert code(S(), games=soon) == "GAME_CLOSED"
-    edge = {1: GameInfo(NOW + timedelta(minutes=15), "scheduled")}
-    assert code(S(), games=edge) == "GAME_CLOSED"                # closes AT kickoff minus buffer
+def test_market_close_rule():
+    # Owner rule (2026-12-12, as amended): a pregame market never closes on the clock. A scheduled game
+    # is open inside the old 15-minute buffer, right up to kickoff, and STILL open after the listed
+    # kickoff while ESPN's stored state has not reported it started (the Army-Navy case: listed 20:00Z,
+    # still STATUS_SCHEDULED at 20:17Z). State keys the close, not the wall clock: the only closes are
+    # a finished game and, once the state makes a leg live, live_closed (2:00 left in the 4th).
+    ok(S(), games={1: GameInfo(NOW + timedelta(minutes=14), "scheduled")})
+    ok(S(), games={1: GameInfo(NOW + timedelta(minutes=1), "scheduled")})
+    ok(S(), games={1: GameInfo(NOW + timedelta(seconds=1), "scheduled")})
+    ok(S(), games={1: GameInfo(NOW, "scheduled")})                                   # at the listed kickoff, no state yet: pregame, open
+    ok(S(), games={1: GameInfo(NOW - timedelta(minutes=17), "scheduled")})            # listed kickoff passed, ESPN still scheduled: pregame, open
     assert code(S(), games={1: GameInfo(KICK, "final")}) == "GAME_CLOSED"
     assert code(S(), games={}) == "NO_GAME"
-    ok(S(), games={1: GameInfo(NOW + timedelta(minutes=16), "scheduled")})
 
 
 def test_board_checks():
@@ -284,10 +289,15 @@ def test_round_robin_stake_limits_apply_to_the_total():
     assert rr_code(n=4, sizes=(2,), unit=10_000, balance=400_000, open_risk=100_000, rules=rules) == "OPEN_RISK"
 
 
-def test_round_robin_checks_every_pick_against_the_board_and_clock():
+def test_round_robin_checks_every_pick_against_the_board():
     assert rr_code(n=4, sizes=(2,), board={}) == "NO_QUOTE"
-    assert rr_code(n=4, sizes=(2,), now=KICK) == "GAME_CLOSED"
     pk = picks(4)
+    # at the listed kickoff the games are still pregame (ESPN has not reported any of them started), so
+    # on a fresh board the round robin places: state keys the close, not the clock, and there is no
+    # kickoff seam (owner rule 2026-12-12, as amended; the old 15-minute buffer went with the first version)
+    fresh = {k: Quote(q.line, q.price, KICK - timedelta(seconds=30)) for k, q in board_for(*pk).items()}
+    assert len(rr(4, (2,), now=KICK, board=fresh)) == 6
+    assert rr_code(n=4, sizes=(2,), games={**G8, 1: GameInfo(KICK, "final")}) == "GAME_CLOSED"   # a finished pick refuses the whole robin
     stale = board_for(*pk)
     stale[(3, "spread", "home")] = Quote(-3.5, -125, NOW)
     assert rr_code(n=4, sizes=(2,), board=stale) == "PRICE_CHANGED"
