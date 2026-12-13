@@ -1,0 +1,10 @@
+# Tier 3 — Human-Approved Quarantine Promotion (manual_aliases.yaml)
+# Version: 1.0
+# Non-obvious aliases, nicknames, or collision resolutions require explicit PR approval.
+# Schema for each item in `entries`:
+#   - alias_norm: <str>     # norm_name() of the raw alias string
+#     sport: <str>          # nba | nhl | nfl | mlb
+#     canonical_id: <str>   # canonical_player_id, e.g. pl:nhl:<uuid5>
+#     evidence_ref: <str>   # boxscore URL / league ID / PR reference
+#     approved_by: <str>    # approver identifier and date
+entries: []

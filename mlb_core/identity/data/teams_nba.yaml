@@ -1,0 +1,173 @@
+# Version: 1.0
+# NBA team master crosswalk.
+# Seeded from ev/sports/nba.py::CODES, nba/teams.py::TEAMS, and bestbook-eval/bestbook_query.py ALIASES + DESK_ALIASES.
+sport: nba
+teams:
+  - canonical_code: ATL
+    canonical_team_id: tm:nba:atl
+    display_name: Atlanta Hawks
+    aliases: []
+  - canonical_code: BKN
+    canonical_team_id: tm:nba:bkn
+    display_name: Brooklyn Nets
+    aliases: []
+  - canonical_code: BOS
+    canonical_team_id: tm:nba:bos
+    display_name: Boston Celtics
+    aliases: []
+  - canonical_code: CHA
+    canonical_team_id: tm:nba:cha
+    display_name: Charlotte Hornets
+    aliases: []
+  - canonical_code: CHI
+    canonical_team_id: tm:nba:chi
+    display_name: Chicago Bulls
+    aliases: []
+  - canonical_code: CLE
+    canonical_team_id: tm:nba:cle
+    display_name: Cleveland Cavaliers
+    aliases: []
+  - canonical_code: DAL
+    canonical_team_id: tm:nba:dal
+    display_name: Dallas Mavericks
+    aliases: []
+  - canonical_code: DEN
+    canonical_team_id: tm:nba:den
+    display_name: Denver Nuggets
+    aliases: []
+  - canonical_code: DET
+    canonical_team_id: tm:nba:det
+    display_name: Detroit Pistons
+    aliases: []
+  - canonical_code: GSW
+    canonical_team_id: tm:nba:gsw
+    display_name: Golden State Warriors
+    aliases:
+      - source: bestbook
+        code: GS
+        valid_from: null
+        valid_to: null
+      - source: espn
+        code: GS
+        valid_from: null
+        valid_to: null
+  - canonical_code: HOU
+    canonical_team_id: tm:nba:hou
+    display_name: Houston Rockets
+    aliases: []
+  - canonical_code: IND
+    canonical_team_id: tm:nba:ind
+    display_name: Indiana Pacers
+    aliases: []
+  - canonical_code: LAC
+    canonical_team_id: tm:nba:lac
+    display_name: Los Angeles Clippers
+    aliases: []
+  - canonical_code: LAL
+    canonical_team_id: tm:nba:lal
+    display_name: Los Angeles Lakers
+    aliases: []
+  - canonical_code: MEM
+    canonical_team_id: tm:nba:mem
+    display_name: Memphis Grizzlies
+    aliases: []
+  - canonical_code: MIA
+    canonical_team_id: tm:nba:mia
+    display_name: Miami Heat
+    aliases: []
+  - canonical_code: MIL
+    canonical_team_id: tm:nba:mil
+    display_name: Milwaukee Bucks
+    aliases: []
+  - canonical_code: MIN
+    canonical_team_id: tm:nba:min
+    display_name: Minnesota Timberwolves
+    aliases: []
+  - canonical_code: NOP
+    canonical_team_id: tm:nba:nop
+    display_name: New Orleans Pelicans
+    aliases:
+      - source: bestbook
+        code: "NO"
+        valid_from: null
+        valid_to: null
+      - source: espn
+        code: "NO"
+        valid_from: null
+        valid_to: null
+  - canonical_code: NYK
+    canonical_team_id: tm:nba:nyk
+    display_name: New York Knicks
+    aliases:
+      - source: bestbook
+        code: NY
+        valid_from: null
+        valid_to: null
+      - source: espn
+        code: NY
+        valid_from: null
+        valid_to: null
+  - canonical_code: OKC
+    canonical_team_id: tm:nba:okc
+    display_name: Oklahoma City Thunder
+    aliases: []
+  - canonical_code: ORL
+    canonical_team_id: tm:nba:orl
+    display_name: Orlando Magic
+    aliases: []
+  - canonical_code: PHI
+    canonical_team_id: tm:nba:phi
+    display_name: Philadelphia 76ers
+    aliases: []
+  - canonical_code: PHX
+    canonical_team_id: tm:nba:phx
+    display_name: Phoenix Suns
+    aliases: []
+  - canonical_code: POR
+    canonical_team_id: tm:nba:por
+    display_name: Portland Trail Blazers
+    aliases: []
+  - canonical_code: SAC
+    canonical_team_id: tm:nba:sac
+    display_name: Sacramento Kings
+    aliases: []
+  - canonical_code: SAS
+    canonical_team_id: tm:nba:sas
+    display_name: San Antonio Spurs
+    aliases:
+      - source: bestbook
+        code: SA
+        valid_from: null
+        valid_to: null
+      - source: espn
+        code: SA
+        valid_from: null
+        valid_to: null
+  - canonical_code: TOR
+    canonical_team_id: tm:nba:tor
+    display_name: Toronto Raptors
+    aliases: []
+  - canonical_code: UTA
+    canonical_team_id: tm:nba:uta
+    display_name: Utah Jazz
+    aliases:
+      - source: bestbook
+        code: UTAH
+        valid_from: null
+        valid_to: null
+      - source: espn
+        code: UTAH
+        valid_from: null
+        valid_to: null
+  - canonical_code: WAS
+    canonical_team_id: tm:nba:was
+    display_name: Washington Wizards
+    aliases:
+      - source: bestbook
+        code: WSH
+        valid_from: null
+        valid_to: null
+      - source: espn
+        code: WSH
+        valid_from: null
+        valid_to: null

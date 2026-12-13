@@ -1,0 +1,158 @@
+# Version: 1.0
+# NFL team master crosswalk.
+# Seeded from ev/sports/nfl.py (CODES + TEAM_NAMES) and nfl-wind-study/code/build_dataset.py
+# BOOK_TO_NFLVERSE + NFLVERSE_ERA_ALIAS (era-coded pre-2020 aliases OAK/SD/STL date-bounded).
+sport: nfl
+teams:
+  - canonical_code: ARI
+    canonical_team_id: tm:nfl:ari
+    display_name: Arizona Cardinals
+    aliases: []
+  - canonical_code: ATL
+    canonical_team_id: tm:nfl:atl
+    display_name: Atlanta Falcons
+    aliases: []
+  - canonical_code: BAL
+    canonical_team_id: tm:nfl:bal
+    display_name: Baltimore Ravens
+    aliases: []
+  - canonical_code: BUF
+    canonical_team_id: tm:nfl:buf
+    display_name: Buffalo Bills
+    aliases: []
+  - canonical_code: CAR
+    canonical_team_id: tm:nfl:car
+    display_name: Carolina Panthers
+    aliases: []
+  - canonical_code: CHI
+    canonical_team_id: tm:nfl:chi
+    display_name: Chicago Bears
+    aliases: []
+  - canonical_code: CIN
+    canonical_team_id: tm:nfl:cin
+    display_name: Cincinnati Bengals
+    aliases: []
+  - canonical_code: CLE
+    canonical_team_id: tm:nfl:cle
+    display_name: Cleveland Browns
+    aliases: []
+  - canonical_code: DAL
+    canonical_team_id: tm:nfl:dal
+    display_name: Dallas Cowboys
+    aliases: []
+  - canonical_code: DEN
+    canonical_team_id: tm:nfl:den
+    display_name: Denver Broncos
+    aliases: []
+  - canonical_code: DET
+    canonical_team_id: tm:nfl:det
+    display_name: Detroit Lions
+    aliases: []
+  - canonical_code: GB
+    canonical_team_id: tm:nfl:gb
+    display_name: Green Bay Packers
+    aliases: []
+  - canonical_code: HOU
+    canonical_team_id: tm:nfl:hou
+    display_name: Houston Texans
+    aliases: []
+  - canonical_code: IND
+    canonical_team_id: tm:nfl:ind
+    display_name: Indianapolis Colts
+    aliases: []
+  - canonical_code: JAC
+    canonical_team_id: tm:nfl:jac
+    display_name: Jacksonville Jaguars
+    aliases:
+      - source: nflverse
+        code: JAX
+        valid_from: null
+        valid_to: null
+  - canonical_code: KC
+    canonical_team_id: tm:nfl:kc
+    display_name: Kansas City Chiefs
+    aliases: []
+  - canonical_code: LAC
+    canonical_team_id: tm:nfl:lac
+    display_name: Los Angeles Chargers
+    aliases:
+      - source: nflverse
+        code: SD
+        valid_from: null
+        valid_to: "2020-06-30"
+  - canonical_code: LAR
+    canonical_team_id: tm:nfl:lar
+    display_name: Los Angeles Rams
+    aliases:
+      - source: nflverse
+        code: LA
+        valid_from: null
+        valid_to: null
+      - source: nflverse
+        code: STL
+        valid_from: null
+        valid_to: "2020-06-30"
+  - canonical_code: LV
+    canonical_team_id: tm:nfl:lv
+    display_name: Las Vegas Raiders
+    aliases:
+      - source: nflverse
+        code: OAK
+        valid_from: null
+        valid_to: "2020-06-30"
+  - canonical_code: MIA
+    canonical_team_id: tm:nfl:mia
+    display_name: Miami Dolphins
+    aliases: []
+  - canonical_code: MIN
+    canonical_team_id: tm:nfl:min
+    display_name: Minnesota Vikings
+    aliases: []
+  - canonical_code: NE
+    canonical_team_id: tm:nfl:ne
+    display_name: New England Patriots
+    aliases: []
+  - canonical_code: "NO"
+    canonical_team_id: tm:nfl:no
+    display_name: New Orleans Saints
+    aliases: []
+  - canonical_code: NYG
+    canonical_team_id: tm:nfl:nyg
+    display_name: New York Giants
+    aliases: []
+  - canonical_code: NYJ
+    canonical_team_id: tm:nfl:nyj
+    display_name: New York Jets
+    aliases: []
+  - canonical_code: PHI
+    canonical_team_id: tm:nfl:phi
+    display_name: Philadelphia Eagles
+    aliases: []
+  - canonical_code: PIT
+    canonical_team_id: tm:nfl:pit
+    display_name: Pittsburgh Steelers
+    aliases: []
+  - canonical_code: SEA
+    canonical_team_id: tm:nfl:sea
+    display_name: Seattle Seahawks
+    aliases: []
+  - canonical_code: SF
+    canonical_team_id: tm:nfl:sf
+    display_name: San Francisco 49ers
+    aliases: []
+  - canonical_code: TB
+    canonical_team_id: tm:nfl:tb
+    display_name: Tampa Bay Buccaneers
+    aliases: []
+  - canonical_code: TEN
+    canonical_team_id: tm:nfl:ten
+    display_name: Tennessee Titans
+    aliases: []
+  - canonical_code: WAS
+    canonical_team_id: tm:nfl:was
+    display_name: Washington Commanders
+    aliases:
+      - source: nflverse
+        code: WSH
+        valid_from: null
+        valid_to: null

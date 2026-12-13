@@ -1,0 +1,170 @@
+# Version: 1.0
+# NHL team master crosswalk.
+# Seeded from NHL/teams_master.csv (abbrev + kalshi_code), ev/sports/__init__.py::_KALSHI_CROSSWALK,
+# and nhl/props/history.py::attach_outcomes/canon_team (ARI -> UTA >= 2024-07-01).
+sport: nhl
+teams:
+  - canonical_code: ANA
+    canonical_team_id: tm:nhl:ana
+    display_name: Anaheim Ducks
+    aliases: []
+  - canonical_code: BOS
+    canonical_team_id: tm:nhl:bos
+    display_name: Boston Bruins
+    aliases: []
+  - canonical_code: BUF
+    canonical_team_id: tm:nhl:buf
+    display_name: Buffalo Sabres
+    aliases: []
+  - canonical_code: CAR
+    canonical_team_id: tm:nhl:car
+    display_name: Carolina Hurricanes
+    aliases: []
+  - canonical_code: CBJ
+    canonical_team_id: tm:nhl:cbj
+    display_name: Columbus Blue Jackets
+    aliases: []
+  - canonical_code: CGY
+    canonical_team_id: tm:nhl:cgy
+    display_name: Calgary Flames
+    aliases: []
+  - canonical_code: CHI
+    canonical_team_id: tm:nhl:chi
+    display_name: Chicago Blackhawks
+    aliases: []
+  - canonical_code: COL
+    canonical_team_id: tm:nhl:col
+    display_name: Colorado Avalanche
+    aliases: []
+  - canonical_code: DAL
+    canonical_team_id: tm:nhl:dal
+    display_name: Dallas Stars
+    aliases: []
+  - canonical_code: DET
+    canonical_team_id: tm:nhl:det
+    display_name: Detroit Red Wings
+    aliases: []
+  - canonical_code: EDM
+    canonical_team_id: tm:nhl:edm
+    display_name: Edmonton Oilers
+    aliases: []
+  - canonical_code: FLA
+    canonical_team_id: tm:nhl:fla
+    display_name: Florida Panthers
+    aliases: []
+  - canonical_code: LAK
+    canonical_team_id: tm:nhl:lak
+    display_name: Los Angeles Kings
+    aliases:
+      - source: kalshi
+        code: LA
+        valid_from: null
+        valid_to: null
+      - source: bettingpros
+        code: LA
+        valid_from: null
+        valid_to: null
+  - canonical_code: MIN
+    canonical_team_id: tm:nhl:min
+    display_name: Minnesota Wild
+    aliases: []
+  - canonical_code: MTL
+    canonical_team_id: tm:nhl:mtl
+    display_name: Montreal Canadiens
+    aliases: []
+  - canonical_code: NJD
+    canonical_team_id: tm:nhl:njd
+    display_name: New Jersey Devils
+    aliases:
+      - source: kalshi
+        code: NJ
+        valid_from: null
+        valid_to: null
+      - source: bettingpros
+        code: NJ
+        valid_from: null
+        valid_to: null
+  - canonical_code: NSH
+    canonical_team_id: tm:nhl:nsh
+    display_name: Nashville Predators
+    aliases: []
+  - canonical_code: NYI
+    canonical_team_id: tm:nhl:nyi
+    display_name: New York Islanders
+    aliases: []
+  - canonical_code: NYR
+    canonical_team_id: tm:nhl:nyr
+    display_name: New York Rangers
+    aliases: []
+  - canonical_code: OTT
+    canonical_team_id: tm:nhl:ott
+    display_name: Ottawa Senators
+    aliases: []
+  - canonical_code: PHI
+    canonical_team_id: tm:nhl:phi
+    display_name: Philadelphia Flyers
+    aliases: []
+  - canonical_code: PIT
+    canonical_team_id: tm:nhl:pit
+    display_name: Pittsburgh Penguins
+    aliases: []
+  - canonical_code: SEA
+    canonical_team_id: tm:nhl:sea
+    display_name: Seattle Kraken
+    aliases: []
+  - canonical_code: SJS
+    canonical_team_id: tm:nhl:sjs
+    display_name: San Jose Sharks
+    aliases:
+      - source: kalshi
+        code: SJ
+        valid_from: null
+        valid_to: null
+      - source: bettingpros
+        code: SJ
+        valid_from: null
+        valid_to: null
+  - canonical_code: STL
+    canonical_team_id: tm:nhl:stl
+    display_name: St. Louis Blues
+    aliases: []
+  - canonical_code: TBL
+    canonical_team_id: tm:nhl:tbl
+    display_name: Tampa Bay Lightning
+    aliases:
+      - source: kalshi
+        code: TB
+        valid_from: null
+        valid_to: null
+      - source: bettingpros
+        code: TB
+        valid_from: null
+        valid_to: null
+  - canonical_code: TOR
+    canonical_team_id: tm:nhl:tor
+    display_name: Toronto Maple Leafs
+    aliases: []
+  - canonical_code: UTA
+    canonical_team_id: tm:nhl:uta
+    display_name: Utah Mammoth
+    aliases:
+      - source: nhl_api
+        code: ARI
+        valid_from: "2024-07-01"
+        valid_to: null
+  - canonical_code: VAN
+    canonical_team_id: tm:nhl:van
+    display_name: Vancouver Canucks
+    aliases: []
+  - canonical_code: VGK
+    canonical_team_id: tm:nhl:vgk
+    display_name: Vegas Golden Knights
+    aliases: []
+  - canonical_code: WPG
+    canonical_team_id: tm:nhl:wpg
+    display_name: Winnipeg Jets
+    aliases: []
+  - canonical_code: WSH
+    canonical_team_id: tm:nhl:wsh
+    display_name: Washington Capitals
+    aliases: []
