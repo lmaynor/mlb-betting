@@ -245,9 +245,16 @@ async def amain(args) -> int:
     max_unpriced = args.max_unpriced_legs if args.max_unpriced_legs is not None else int(
         os.environ.get("KALSHI_RFQ_MAX_UNPRICED_LEGS", "0"))
     allow_sgp = args.allow_same_game or os.environ.get("KALSHI_RFQ_ALLOW_SAME_GAME", "") == "1"
+    # OPS-134 ACTIVATED for shadow only (Luc, Dec 13, 2026): the market-implied SGP correlation blend runs in
+    # --mode shadow so the shadow grade prices with it. Record mode keeps the pre-OPS-134 pricer (the banked
+    # tape's would-be quotes stay on the config that made the history) and live mode keeps it off (no live
+    # reliance until a graded shadow pass returns to the owner). The PricerConfig default stays False.
+    blend_on = mode == "shadow"
     pricer = KalshiRFQPricer(book, PricerConfig(allow_same_game_combos=allow_sgp,
-                                                quote_single_leg=args.quote_single_leg, max_unpriced_legs=max_unpriced))
-    log.info("pricer: max_unpriced_legs=%d game_sports=%s", max_unpriced, list(game_sports))
+                                                quote_single_leg=args.quote_single_leg, max_unpriced_legs=max_unpriced,
+                                                sgp_market_blend_enabled=blend_on))
+    log.info("pricer: max_unpriced_legs=%d game_sports=%s sgp_market_blend_enabled=%s (mode=%s)",
+             max_unpriced, list(game_sports), blend_on, mode)
     loop = asyncio.get_running_loop()
     tape_dir = args.tape_dir or ("data/kalshi_rfq" if rfq_env == "demo" else "data/kalshi_rfq/production")
     tape_prefix = args.tape_gcs_prefix or os.environ.get("KALSHI_RFQ_TAPE_PREFIX") or None
