@@ -44,7 +44,11 @@ MEASURE_CFG = PricerConfig(allow_same_game_combos=True, max_unpriced_legs=10 ** 
                            max_staleness_sec=MAX_SNAPSHOT_AGE_SEC, max_legs=10 ** 6, sgp_mc_draws=20_000,
                            bounded_requires_sgp_anchor=False)   # measure pass grades every population, incl. bounded cross-game
 QUOTE_CFG = PricerConfig(allow_same_game_combos=True, max_unpriced_legs=16, max_staleness_sec=MAX_SNAPSHOT_AGE_SEC,
-                         sgp_mc_draws=20_000)
+                         sgp_mc_draws=20_000,
+                         # OPS-134 activated for shadow only (Luc, Dec 13, 2026): the quote pass mirrors the
+                         # daemon's shadow-mode config, which runs the market-implied SGP correlation blend.
+                         # MEASURE_CFG above is unchanged (the permissive measurement pass).
+                         sgp_market_blend_enabled=True)
 
 
 def epoch(x) -> float:
