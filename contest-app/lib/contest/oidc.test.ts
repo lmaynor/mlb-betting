@@ -9,6 +9,7 @@ import {
   decodeFlowCookie,
   encodeFlowCookie,
   exchangeAuthorizationCode,
+  exchangeAuthorizationCodeDetailed,
   flowCookieExpired,
   pkceChallengeS256,
   randomBase64Url,
@@ -204,6 +205,92 @@ describe('oidc helpers', () => {
         redirectUri: 'https://contest.beezy.fyi/auth/callback',
       })
       assert.equal(failed, null)
+    })
+  })
+
+  describe('exchangeAuthorizationCodeDetailed', () => {
+    it("surfaces Clerk's error body on a failed exchange", async () => {
+      process.env.CLERK_OAUTH_CLIENT_ID = 'client_id_1'
+      process.env.CLERK_OAUTH_CLIENT_SECRET = 'client_secret_1'
+      globalThis.fetch = (async () => {
+        return {
+          ok: false,
+          status: 401,
+          json: async () => ({ error: 'invalid_client', error_description: 'Client authentication failed' }),
+        } as Response
+      }) as typeof fetch
+
+      const result = await exchangeAuthorizationCodeDetailed({
+        code: 'auth_code_1',
+        verifier: 'verifier_1',
+        redirectUri: 'https://contest.beezy.fyi/auth/callback',
+      })
+      assert.equal(result.idToken, null)
+      assert.deepEqual(result.failure, {
+        status: 401,
+        error: 'invalid_client',
+        errorDescription: 'Client authentication failed',
+      })
+    })
+
+    it('reports client_not_configured when the env is missing, without attempting the call', async () => {
+      let called = false
+      globalThis.fetch = (async () => {
+        called = true
+        throw new Error('must not be called')
+      }) as typeof fetch
+
+      const result = await exchangeAuthorizationCodeDetailed({
+        code: 'auth_code_1',
+        verifier: 'verifier_1',
+        redirectUri: 'https://contest.beezy.fyi/auth/callback',
+      })
+      assert.equal(called, false)
+      assert.equal(result.idToken, null)
+      assert.equal(result.failure?.error, 'client_not_configured')
+      assert.equal(result.failure?.status, null)
+    })
+
+    it('reports fetch_failed when the token endpoint is unreachable', async () => {
+      process.env.CLERK_OAUTH_CLIENT_ID = 'client_id_1'
+      process.env.CLERK_OAUTH_CLIENT_SECRET = 'client_secret_1'
+      globalThis.fetch = (async () => {
+        throw new TypeError('fetch failed')
+      }) as typeof fetch
+
+      const result = await exchangeAuthorizationCodeDetailed({
+        code: 'auth_code_1',
+        verifier: 'verifier_1',
+        redirectUri: 'https://contest.beezy.fyi/auth/callback',
+      })
+      assert.equal(result.idToken, null)
+      assert.equal(result.failure?.error, 'fetch_failed')
+      assert.equal(result.failure?.status, null)
+    })
+
+    it('scrubs credential material out of Clerk error text', async () => {
+      process.env.CLERK_OAUTH_CLIENT_ID = 'client_id_1'
+      process.env.CLERK_OAUTH_CLIENT_SECRET = 'client_secret_1'
+      globalThis.fetch = (async () => {
+        return {
+          ok: false,
+          status: 400,
+          json: async () => ({
+            error: 'invalid_grant',
+            error_description: 'code auth_code_1 with verifier verifier_1 and secret client_secret_1 rejected',
+          }),
+        } as Response
+      }) as typeof fetch
+
+      const result = await exchangeAuthorizationCodeDetailed({
+        code: 'auth_code_1',
+        verifier: 'verifier_1',
+        redirectUri: 'https://contest.beezy.fyi/auth/callback',
+      })
+      assert.equal(result.failure?.error, 'invalid_grant')
+      assert.ok(!String(result.failure?.errorDescription).includes('auth_code_1'))
+      assert.ok(!String(result.failure?.errorDescription).includes('verifier_1'))
+      assert.ok(!String(result.failure?.errorDescription).includes('client_secret_1'))
     })
   })
 })

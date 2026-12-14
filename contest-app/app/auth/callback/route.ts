@@ -22,7 +22,7 @@ import {
   BRIDGE_NONCE_COOKIE,
   FLOW_COOKIE_TTL_SECONDS,
   OAUTH_FLOW_COOKIE,
-  exchangeAuthorizationCode,
+  exchangeAuthorizationCodeDetailed,
   oauthClientId,
   randomBase64Url,
   verifyIdToken,
@@ -41,7 +41,8 @@ const RECOVERY_COOKIE_OPTS = {
 }
 
 const deps: CallbackDeps = {
-  exchangeCode: ({ code, verifier, redirectUri }) => exchangeAuthorizationCode({ code, verifier, redirectUri }),
+  exchangeCode: ({ code, verifier, redirectUri }) =>
+    exchangeAuthorizationCodeDetailed({ code, verifier, redirectUri }),
   verifyIdToken: (idToken, clientId) => verifyIdToken(idToken, clientId),
   lookupRoles: async userId => {
     const lookup = await lookupContestRoles(() => clerkClient(), userId)

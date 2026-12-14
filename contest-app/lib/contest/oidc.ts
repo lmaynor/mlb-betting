@@ -94,14 +94,53 @@ export function buildAuthorizeUrl(args: {
   return url.toString()
 }
 
-export async function exchangeAuthorizationCode(args: {
+/**
+ * Why a code exchange failed, in Clerk's own words (OPS-206 follow-up, Dec 14, 2026). The original exchange
+ * swallowed the token endpoint's error body, so production telemetry could only say "code_exchange_failed"
+ * while the actual cause (e.g. invalid_client for a wrong client_secret vs invalid_grant for a bad code or
+ * verifier) stayed invisible. The failure detail carries ONLY the HTTP status and Clerk's error fields:
+ * never the authorization code, the PKCE verifier, or the client secret.
+ */
+export interface CodeExchangeFailure {
+  /** HTTP status from the token endpoint, or null when no response was received or the call was not attempted. */
+  status: number | null
+  /** Clerk's OAuth error code (invalid_client, invalid_grant, ...), or a local class for non-response failures. */
+  error: string
+  /** Clerk's error_description, truncated and scrubbed of any credential material. */
+  errorDescription: string
+}
+
+export type CodeExchangeResult =
+  | { idToken: string; failure: null }
+  | { idToken: null; failure: CodeExchangeFailure }
+
+function scrubExchangeText(value: unknown, secrets: string[]): string {
+  if (typeof value !== 'string') return ''
+  let out = value
+  for (const secret of secrets) {
+    if (secret) out = out.split(secret).join('[redacted]')
+  }
+  return out.slice(0, 200)
+}
+
+export async function exchangeAuthorizationCodeDetailed(args: {
   code: string
   verifier: string
   redirectUri: string
-}): Promise<string | null> {
+}): Promise<CodeExchangeResult> {
   const clientId = oauthClientId()
   const clientSecret = oauthClientSecret()
-  if (!clientId || !clientSecret) return null
+  if (!clientId || !clientSecret) {
+    return {
+      idToken: null,
+      failure: {
+        status: null,
+        error: 'client_not_configured',
+        errorDescription: 'CLERK_OAUTH_CLIENT_ID or CLERK_OAUTH_CLIENT_SECRET is not set in this deployment',
+      },
+    }
+  }
+  const secrets = [args.code, args.verifier, clientSecret]
   try {
     const body = new URLSearchParams({
       grant_type: 'authorization_code',
@@ -118,12 +157,51 @@ export async function exchangeAuthorizationCode(args: {
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body,
     })
-    if (res.status !== 200) return null
+    if (res.status !== 200) {
+      const data = (await res.json().catch(() => null)) as {
+        error?: unknown
+        error_description?: unknown
+      } | null
+      return {
+        idToken: null,
+        failure: {
+          status: res.status,
+          error: scrubExchangeText(data?.error, secrets) || `http_${res.status}`,
+          errorDescription: scrubExchangeText(data?.error_description, secrets),
+        },
+      }
+    }
     const data = (await res.json()) as { id_token?: unknown } | null
-    return data && typeof data.id_token === 'string' && data.id_token ? data.id_token : null
-  } catch {
-    return null
+    if (data && typeof data.id_token === 'string' && data.id_token) {
+      return { idToken: data.id_token, failure: null }
+    }
+    return {
+      idToken: null,
+      failure: {
+        status: res.status,
+        error: 'id_token_missing',
+        errorDescription: 'Token endpoint returned 200 without an id_token',
+      },
+    }
+  } catch (err) {
+    return {
+      idToken: null,
+      failure: {
+        status: null,
+        error: 'fetch_failed',
+        errorDescription: err instanceof Error ? err.name : 'unknown_error',
+      },
+    }
   }
+}
+
+export async function exchangeAuthorizationCode(args: {
+  code: string
+  verifier: string
+  redirectUri: string
+}): Promise<string | null> {
+  const result = await exchangeAuthorizationCodeDetailed(args)
+  return result.idToken
 }
 
 export interface ClerkIdentity {
