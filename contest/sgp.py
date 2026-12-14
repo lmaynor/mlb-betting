@@ -13,8 +13,9 @@ a game prices by rectangle integration under the bivariate normal CDF (`bvn_cdf`
 * Legs in a same-game group must sit on the MAIN lines only (no alt lines), with distinct markets and
   two-sided board quotes.
 * A ticket containing any same-game group is quoted by the server (`ticket_price`), stored with its
-  `group_model`, and is not cashed out. Pushed / voided legs drop out and survivors reprice from the
-  stored `group_model`.
+  `group_model`, and cashes out under the same latent: `group_conditions_held` refits the latent to the
+  current board and reads each threshold at the line the player holds. Pushed / voided legs drop out and
+  survivors reprice from the stored `group_model`.
 """
 from __future__ import annotations
 
@@ -158,6 +159,104 @@ def group_conditions(legs, board, rules: ContestRules) -> dict | None:
             if t_tot is None:
                 return None
             lo, hi = (float(t_tot), None) if leg.side == "over" else (None, float(t_tot))
+            axis = "total"
+        model_legs.append({"market": str(leg.market), "side": str(leg.side), "axis": axis, "lo": lo, "hi": hi})
+
+    return {"game_id": game_id, "rho": rho, "legs": model_legs}
+
+
+def group_conditions_held(legs, board, rules: ContestRules) -> dict | None:
+    """The group_conditions latent refit to the current board, with thresholds read at the lines the player HOLDS.
+
+    Placement conditions demand each leg sit on the board's current main line; a held leg was on the main line when
+    bought, but the board may have moved since. The latent anchors (t_cover, u0, t_tot) and rho come from the CURRENT
+    board exactly as group_conditions builds them; a held spread/total line then shifts its threshold by
+    (current - held) / sigma in latent units, the same move leg_probability makes for a single leg. A moneyline leg
+    has no line, so its threshold is u0 unchanged. Returns None on the same structural failures as group_conditions
+    (not 2-3 legs, more than one game, repeated or non-game markets, a missing two-sided quote)."""
+    legs = tuple(legs)
+    if not (2 <= len(legs) <= 3):
+        return None
+    game_ids = {leg.game_id for leg in legs}
+    if len(game_ids) != 1:
+        return None
+    game_id = int(next(iter(game_ids)))
+    markets = [leg.market for leg in legs]
+    if len(set(markets)) != len(markets) or any(m not in _GAME_MARKETS for m in markets):
+        return None
+
+    for leg in legs:
+        if leg.side not in OPPOSITE:
+            return None
+        q = board.get((game_id, leg.market, leg.side))
+        o = board.get((game_id, leg.market, OPPOSITE[leg.side]))
+        if q is None or o is None:
+            return None
+
+    q_sh = board.get((game_id, "spread", "home"))
+    q_sa = board.get((game_id, "spread", "away"))
+    q_mh = board.get((game_id, "ml", "home"))
+    q_ma = board.get((game_id, "ml", "away"))
+    q_ov = board.get((game_id, "total", "over"))
+    q_un = board.get((game_id, "total", "under"))
+
+    has_spread = q_sh is not None and q_sa is not None and q_sh.line is not None
+    has_ml = q_mh is not None and q_ma is not None
+    has_total = q_ov is not None and q_un is not None and q_ov.line is not None
+
+    p_home_ml = _clamp_prob(devig(q_mh.price, q_ma.price)) if has_ml else None
+    t_cover: float | None = None
+    u0: float | None = None
+    if has_spread:
+        sigma_m = rules.cashout_sigma("spread")
+        p_home_cover = _clamp_prob(devig(q_sh.price, q_sa.price))
+        t_cover = _N.inv_cdf(1.0 - p_home_cover)
+        Lh = float(q_sh.line)
+        u0 = t_cover + Lh / sigma_m
+    elif p_home_ml is not None:
+        u0 = _N.inv_cdf(1.0 - p_home_ml)
+
+    t_tot: float | None = None
+    if has_total:
+        p_over = _clamp_prob(devig(q_ov.price, q_un.price))
+        t_tot = _N.inv_cdf(1.0 - p_over)
+
+    if has_spread and has_total:
+        mag = rules.sgp_latent_rho(abs(float(q_sh.line)), float(q_ov.line))
+    else:
+        mag = rules.sgp_rho("spread")
+
+    if has_spread and float(q_sh.line) < 0:
+        sign = 1.0
+    elif has_spread and float(q_sh.line) > 0:
+        sign = -1.0
+    elif p_home_ml is not None:
+        sign = 1.0 if p_home_ml > 0.5 else -1.0
+    else:
+        sign = 1.0
+    rho = float(sign * mag)
+
+    sigma_m = rules.cashout_sigma("spread")
+    sigma_t = rules.cashout_sigma("total")
+    model_legs = []
+    for leg in legs:
+        if leg.market == "spread":
+            if t_cover is None or leg.line is None or not has_spread:
+                return None
+            held_home = float(leg.line) if leg.side == "home" else -float(leg.line)
+            thr = t_cover + (float(q_sh.line) - held_home) / sigma_m
+            lo, hi = (thr, None) if leg.side == "home" else (None, thr)
+            axis = "margin"
+        elif leg.market == "ml":
+            if u0 is None:
+                return None
+            lo, hi = (float(u0), None) if leg.side == "home" else (None, float(u0))
+            axis = "margin"
+        else:
+            if t_tot is None or leg.line is None or not has_total:
+                return None
+            thr = t_tot + (float(leg.line) - float(q_ov.line)) / sigma_t
+            lo, hi = (thr, None) if leg.side == "over" else (None, thr)
             axis = "total"
         model_legs.append({"market": str(leg.market), "side": str(leg.side), "axis": axis, "lo": lo, "hi": hi})
 

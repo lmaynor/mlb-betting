@@ -9,7 +9,11 @@
   moved IN YOUR FAVOR therefore lifts the value, and it can end above the stake (closing-line value). The same model prices alt
   lines, so buying an alt and cashing it out at once cannot beat the margin. Sigmas and key weights are placeholders fitted to one
   season of closing lines: UNVALIDATED.
-* A parlay with legs on different games multiplies its legs' probabilities; a ticket containing any same-game group cannot be cashed out.
+* A parlay with legs on different games multiplies its legs' probabilities. Legs grouped on ONE game are valued together
+  under the same bivariate-normal latent that priced them at placement (contest/sgp.py group_conditions_held: the latent is
+  refit to the current board and each threshold is read at the line the player holds), never as a product of independent
+  leg probabilities. A same-game group's full payout comes from the stored ticket price / group model, exactly as
+  settlement prices it (slips.win_decimal).
 * Offered only while every leg's game is unplayed and betting is open (the same 15-minute close as placing a bet) and every quote is
   fresh. In-game cash-out needs live prices we do not have except in the halftime window; teasers are priced from a fixed table and
   are not offered.
@@ -23,6 +27,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Mapping, Sequence
 
+from contest import sgp as sgp_model
 from contest.margin_model import fair_prob_at
 from contest.odds import OPPOSITE, american_to_decimal, devig, payout_cents
 from contest.rules import ContestRules
@@ -64,18 +69,41 @@ def leg_probability(leg: Leg, board: Mapping[tuple, Quote], sigma: float, rules:
     return fair_prob_at(leg.market, leg.side, p, q.line, leg.line, sigma, rules.key_weights() if leg.market == "spread" else None)
 
 
+def _win_probability(remaining: Sequence[Leg], board: Mapping[tuple, Quote], rules: ContestRules) -> tuple[float, tuple[float, ...]]:
+    """P(every remaining leg wins) on the current board, and the per-piece probabilities whose product it is.
+
+    Legs are grouped by game: a singleton contributes its own leg_probability; a same-game group of 2-3 contributes ONE
+    piece, the group's joint probability under the placement correlation model refit to the current board, so the
+    pieces still multiply to the win probability (a group's entry is the joint, not a per-leg marginal)."""
+    by_game: dict[int, list[Leg]] = {}
+    for leg in remaining:
+        by_game.setdefault(leg.game_id, []).append(leg)
+    pieces: list[float] = []
+    for g_legs in by_game.values():
+        if len(g_legs) == 1:
+            leg = g_legs[0]
+            pieces.append(leg_probability(leg, board, 1.0 if leg.market == "ml" else rules.cashout_sigma(leg.market), rules))
+        else:
+            conds = sgp_model.group_conditions_held(g_legs, board, rules)
+            if conds is None:
+                raise CashoutRefused("NO_QUOTE", f"no same-game price for game {g_legs[0].game_id}")
+            pieces.append(sgp_model.joint_prob(conds["legs"], conds["rho"]))
+    return math.prod(pieces), tuple(pieces)
+
+
 def cashout_offer(kind: str, stake_cents: int, legs: Sequence[Leg], board: Mapping[tuple, Quote], rules: ContestRules,
                   games: Mapping[int, GameInfo], now: datetime,
-                  leg_results: Sequence[str | None] | None = None) -> CashoutOffer:
-    """The current cash-out value of an open straight or parlay, or CashoutRefused."""
+                  leg_results: Sequence[str | None] | None = None,
+                  ticket_price: int | None = None, group_model=None) -> CashoutOffer:
+    """The current cash-out value of an open straight, parlay, or same-game parlay, or CashoutRefused.
+
+    `ticket_price` / `group_model` are the bet's stored placement figures (store passes them): a same-game parlay's
+    payout is its ticket price while its group lives, exactly as settlement prices it. Boosted bets cash out on the
+    base (unboosted) payout, as boosted parlays already do: the boost stays consumed (see store._restore_boost)."""
     if not rules.cashout_enabled:
         raise CashoutRefused("DISABLED", "cash out is off for this contest")
     if kind == "teaser":
         raise CashoutRefused("TEASER", "teasers cannot be cashed out")
-    if kind in ("sgp", "sgpx"):
-        raise CashoutRefused("SGP", "same-game parlays cannot be cashed out")
-    if len({leg.game_id for leg in legs}) < len(legs):
-        raise CashoutRefused("SGP", "same-game parlays cannot be cashed out")
     results = leg_results if leg_results is not None else (None,) * len(legs)
     remaining: list[Leg] = []
     for leg, res in zip(legs, results):
@@ -108,9 +136,9 @@ def cashout_offer(kind: str, stake_cents: int, legs: Sequence[Leg], board: Mappi
                 q = board.get((leg.game_id, leg.market, side))
                 if q is not None and (now - q.fetched_at).total_seconds() > rules.quote_max_age_s:
                     raise CashoutRefused("QUOTE_STALE", "prices are too old to cash out against")
-    # a moneyline has no line to move, so it needs no sigma
-    probs = tuple(leg_probability(leg, board, 1.0 if leg.market == "ml" else rules.cashout_sigma(leg.market), rules) for leg in remaining)
-    payout = payout_cents(stake_cents, win_decimal(kind, remaining, rules))
-    p = math.prod(probs)
+    p, pieces = _win_probability(remaining, board, rules)
+    if kind == "sgp" and len(remaining) >= 2 and ticket_price is None and group_model is None:
+        raise CashoutRefused("NO_QUOTE", "a same-game parlay needs its stored ticket price to cash out")
+    payout = payout_cents(stake_cents, win_decimal(kind, remaining, rules, ticket_price, group_model))
     value = int(math.floor(payout * p * (1 - rules.cashout_margin_bp / 10_000)))
-    return CashoutOffer(cents=max(0, min(value, payout)), payout_cents=payout, win_prob=p, leg_probs=probs)
+    return CashoutOffer(cents=max(0, min(value, payout)), payout_cents=payout, win_prob=p, leg_probs=pieces)

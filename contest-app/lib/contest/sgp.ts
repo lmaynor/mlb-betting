@@ -151,6 +151,55 @@ export function jointProb(conds: readonly GroupLegCondition[], rho: number): num
   return Math.max(0, Math.min(1, p))
 }
 
+/** The groupConditions latent refit to the current board, thresholds read at the lines the player HOLDS (mirror of
+ * contest/sgp.py group_conditions_held, for cash out): a held spread/total line shifts its threshold by
+ * (current - held) / sigma in latent units; a moneyline leg's threshold is unchanged. */
+export function groupConditionsHeld(game: BoardGame, legs: readonly Pick[], rules: ContestRules): GroupConditionResult | null {
+  if (legs.length < 2 || legs.length > 3) return null
+  const markets = legs.map(p => p.market)
+  if (new Set(markets).size !== markets.length || markets.some(m => !GAME_MARKETS.has(m))) return null
+  for (const p of legs) {
+    if (!hasTwoSidedQuote(game, p)) return null
+  }
+
+  let tCover: number | null = null
+  let u0: number | null = null
+  if (game.spread) {
+    const sigmaM = rules.cashoutSigma.spread
+    const pHomeCover = clampProb(devig(game.spread.home, game.spread.away))
+    tCover = normInv(1 - pHomeCover)
+    u0 = tCover + game.spread.line / sigmaM
+  } else if (game.ml) {
+    const pHomeMl = clampProb(devig(game.ml.home, game.ml.away))
+    u0 = normInv(1 - pHomeMl)
+  }
+
+  let tTot: number | null = null
+  if (game.total) {
+    const pOver = clampProb(devig(game.total.over, game.total.under))
+    tTot = normInv(1 - pOver)
+  }
+
+  const out: GroupLegCondition[] = []
+  for (const p of legs) {
+    if (p.market === 'spread') {
+      if (tCover == null || p.line == null || !game.spread) return null
+      const heldHome = p.side === 'home' ? p.line : -p.line
+      const thr = tCover + (game.spread.line - heldHome) / rules.cashoutSigma.spread
+      out.push({ market: p.market, side: p.side, axis: 'margin', lo: p.side === 'home' ? thr : null, hi: p.side === 'home' ? null : thr })
+    } else if (p.market === 'ml') {
+      if (u0 == null) return null
+      out.push({ market: p.market, side: p.side, axis: 'margin', lo: p.side === 'home' ? u0 : null, hi: p.side === 'home' ? null : u0 })
+    } else {
+      if (tTot == null || p.line == null || !game.total) return null
+      const thr = tTot + (p.line - game.total.line) / rules.cashoutSigma.total
+      out.push({ market: p.market, side: p.side, axis: 'total', lo: p.side === 'over' ? thr : null, hi: p.side === 'over' ? null : thr })
+    }
+  }
+
+  return { gameId: game.id, rho: latentRho(game, rules), legs: out }
+}
+
 /** American price of a whole slip mixing same-game groups and singletons (mirror of contest/sgp.py ticket_price). */
 export function ticketPrice(
   picks: readonly Pick[],
