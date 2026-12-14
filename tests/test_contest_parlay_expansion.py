@@ -1,4 +1,4 @@
-"""OPS-158 parlay expansion: generalized (margin, total) latent engine, 10-leg cap, grouped parlays, settlement, cashout refusal."""
+"""OPS-158 parlay expansion: generalized (margin, total) latent engine, 10-leg cap, grouped parlays, settlement, grouped-parlay cashout."""
 from __future__ import annotations
 
 import json
@@ -13,7 +13,7 @@ from tests._contest_engine import make_engine
 
 from contest import store
 from contest.altlines import prob_to_american
-from contest.cashout import CashoutRefused, cashout_offer
+from contest.cashout import cashout_offer
 from contest.odds import OPPOSITE, american_to_decimal, devig, payout_cents
 from contest.rules import ContestRules
 from contest.schema import ensure_schema
@@ -132,7 +132,7 @@ def _setup_world(tmp_path, n_games: int = 11):
     return engine, cid, gids, board
 
 
-def test_cap_ten_legs_and_grouped_parlay_placement_and_cashout_refusal(tmp_path):
+def test_cap_ten_legs_and_grouped_parlay_placement_and_cashout(tmp_path):
     engine, cid, gids, board = _setup_world(tmp_path, 11)
 
     ten_legs = tuple(Leg(gid, "spread", "home", -10.5, -110) for gid in gids[:10])
@@ -166,9 +166,14 @@ def test_cap_ten_legs_and_grouped_parlay_placement_and_cashout_refusal(tmp_path)
     assert len(stored_gm) == 1 and stored_gm[0]["game_id"] == gids[0]
 
     games = {gid: GameInfo(KICK, "scheduled") for gid in gids}
-    with pytest.raises(CashoutRefused) as e_co:
-        cashout_offer("parlay", 10_000, grouped_legs, board, R, games, NOW)
-    assert e_co.value.code == "SGP"
+    gm = json.loads(b_grp["group_model"])
+    offer = cashout_offer("parlay", 10_000, grouped_legs, board, R, games, NOW,
+                          ticket_price=tp, group_model=gm)
+    assert offer.cents > 0
+    assert offer.payout_cents == payout_cents(10_000, win_decimal("parlay", grouped_legs, R, tp, gm))
+
+    quote = store.cashout_quote(engine, cid, "u1", [b_grp["id"]], NOW, board)
+    assert quote == offer.cents          # the store prices it from the stored ticket price + group model
 
 
 def test_grouped_parlay_settlement_reprices_from_stored_group_model_on_push(tmp_path):
