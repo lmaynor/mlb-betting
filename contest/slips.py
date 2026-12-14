@@ -82,8 +82,18 @@ def live_closed(period: int | None, clock_s: float | None, rules: ContestRules) 
 
 
 # Quote sources a live leg may be priced from: the Kalshi live pass, the halftime window, and the BestBook live
-# pass (OPS-124). Anything else (a pregame quote) refuses as NO_QUOTE on a live leg.
-LIVE_QUOTE_SOURCES = ("kalshi-live", "kalshi-halftime", "bestbook-live")
+# pass (OPS-124), including its overround-floor-repaired quotes (contest.pricing). Anything else (a pregame
+# quote) refuses as NO_QUOTE on a live leg.
+LIVE_QUOTE_SOURCES = ("kalshi-live", "kalshi-halftime", "bestbook-live", "bestbook-live+floored")
+
+
+def market_line_key(leg: Leg) -> tuple:
+    """The (game, market, line) a leg exposes, in the board's own terms: a spread's two sides carry mirrored
+    handicaps (home -3.5 / away +3.5 are ONE line), a total's sides share the number, a moneyline has no line.
+    Two legs with the same key on opposite sides are the two sides of one market (see the hedge guard)."""
+    if leg.market == "spread" and leg.line is not None:
+        return (leg.game_id, leg.market, leg.line if leg.side == "home" else -leg.line)
+    return (leg.game_id, leg.market, leg.line)
 
 
 def adjusted_line(leg: Leg) -> float | None:
@@ -140,6 +150,17 @@ def validate_slip(slip: Slip, rules: ContestRules, balance_cents: int, open_risk
             if key in seen_legs:
                 raise SlipError("DUP_LEG", "duplicate leg on a slip")
             seen_legs.add(key)
+        # Hedge guard (OPS-110 arbitrage guards): one ticket may not hold both sides of the same market at the
+        # same line -- that is a locked hedge against the contest, not a bet. (The cross-bet half of the guard
+        # lives in store.place_bet, which can see the entry's open positions.)
+        seen_sides: dict[tuple, str] = {}
+        for leg in slip.legs:
+            if leg.market not in SIDES:
+                continue
+            key = market_line_key(leg)
+            if seen_sides.get(key) not in (None, leg.side):
+                raise SlipError("HEDGE_BOTH_SIDES", "a slip may not hold both sides of the same market")
+            seen_sides[key] = leg.side
     for leg in slip.legs:
         if leg.market not in SIDES or leg.side not in SIDES[leg.market]:
             raise SlipError("BAD_LEG", f"bad market/side {leg.market}/{leg.side}")

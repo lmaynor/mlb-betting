@@ -72,12 +72,15 @@ def test_the_seed_writes_modal_lines_at_the_best_price_with_its_source(w):
     assert [u["game_id"] for u in res["unmatched"]] == [store.games_of(engine, cid)[1]["id"]]
     q = _quotes(engine, gid)
     # Contest orientation (Kansas home) even though ParlayAPI listed BYU at home; full names matched by prefix.
-    assert q[("ml", "home")] == (None, 195, "parlayapi")       # Kansas, best across books
-    assert q[("ml", "away")] == (None, -225, "parlayapi")      # BYU, best across books
-    assert q[("spread", "home")] == (5.5, -110, "parlayapi")   # Kansas +5.5
-    assert q[("spread", "away")] == (-5.5, -105, "parlayapi")  # BYU -5.5, best price
-    assert q[("total", "over")] == (47.5, -105, "parlayapi")   # modal total is 47.5 (Book B's 48.5 under is off-line)
-    assert q[("total", "under")] == (47.5, -110, "parlayapi")
+    # Every composed best-across-books pair here sums under the overround floor, so the floor repairs all three
+    # (OPS-110 guards) and stamps them "+floored": the spread takes Book B's own pair, the total Book A's, and
+    # the moneyline -- no single book's pair clears the floor -- shades BYU from -225 to -241.
+    assert q[("ml", "home")] == (None, 195, "parlayapi+floored")       # Kansas, best across books
+    assert q[("ml", "away")] == (None, -241, "parlayapi+floored")      # BYU, shaded to the floor
+    assert q[("spread", "home")] == (5.5, -115, "parlayapi+floored")   # Kansas +5.5, Book B's pair
+    assert q[("spread", "away")] == (-5.5, -105, "parlayapi+floored")  # BYU -5.5, Book B's pair
+    assert q[("total", "over")] == (47.5, -110, "parlayapi+floored")   # modal total is 47.5 (Book B's 48.5 under is off-line)
+    assert q[("total", "under")] == (47.5, -110, "parlayapi+floored")
 
 
 def test_the_seed_never_overwrites_a_bestbook_market(w):
@@ -90,7 +93,7 @@ def test_the_seed_never_overwrites_a_bestbook_market(w):
     assert res["kept_bestbook"] == 2
     q = _quotes(engine, gid)
     assert q[("spread", "home")] == (5.5, -108, "bestbook")
-    assert q[("ml", "home")][2] == "parlayapi"                 # the other markets still seed
+    assert q[("ml", "home")][2] == "parlayapi+floored"         # the other markets still seed (this pair is floor-repaired)
 
 
 def test_fresh_seeds_do_not_refetch(w):

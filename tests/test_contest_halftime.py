@@ -152,8 +152,12 @@ def hb(engine, cid):
     return store.load_board(engine, cid)
 
 
-def test_a_game_is_pregame_until_the_window_opens_and_then_takes_straights_only(w):
+def test_a_game_is_pregame_until_the_window_opens_and_then_takes_straights_only(w, monkeypatch):
     engine, cid = w
+    # The freshness guard (OPS-110) would pull ESPN live at the first placement below; stub the pull to one
+    # that re-posts nothing, so the long-stale pregame board stays un-re-verified and refuses QUOTE_STALE.
+    from contest import freshness
+    monkeypatch.setattr(freshness, "_espn_pull", lambda engine, contest, game, now, http=None: None)
     now = HALF + timedelta(seconds=45)
     # ESPN has not reported this game started (no state is ever synced in this fixture), so under the
     # state-keyed rule (owner rule 2026-12-12, as amended) it is still a pregame game: the halftime-priced

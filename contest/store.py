@@ -19,7 +19,7 @@ from contest.grading import grade_leg, settle_bet
 from contest.names import NameInvalid, validate_display_name
 from contest.odds import boosted_payout_cents, payout_cents
 from contest.rules import ContestRules
-from contest.slips import GameInfo, Leg, Quote, Slip, SlipError, parse_ts, validate_round_robin, validate_slip, win_decimal
+from contest.slips import GameInfo, Leg, Quote, Slip, SlipError, market_line_key, parse_ts, validate_round_robin, validate_slip, win_decimal
 
 
 class ContestError(Exception):
@@ -330,6 +330,28 @@ def _open_risk(c, entry_id: int) -> int:
                          {"e": entry_id}).scalar_one())
 
 
+def _hedge_check(c, entry_id: int, legs) -> None:
+    """Hedge guard, cross-bet half (OPS-110 arbitrage guards): an entry may not HOLD both sides of the same
+    (game, market, line) across separate bets. Raises HEDGE_BOTH_SIDES when any of `legs` faces a leg of one of
+    the entry's PENDING bets on the opposite side of the same market line. Settled and cashed-out bets are not
+    open positions and never block; the within-slip half lives in validate_slip."""
+    if not legs:
+        return
+    rows = c.execute(text("""SELECT l.game_id, l.market, l.side, l.line FROM contest_leg l
+                             JOIN contest_bet b ON b.id = l.bet_id
+                             WHERE b.entry_id = :e AND b.status = 'pending'"""), {"e": entry_id}).all()
+    if not rows:
+        return
+    held = {}
+    for gid, market, side, line in rows:
+        held.setdefault(market_line_key(Leg(int(gid), market, side, None if line is None else float(line), -110)), set()).add(side)
+    for leg in legs:
+        others = held.get(market_line_key(leg), set())
+        if any(s != leg.side for s in others):
+            raise SlipError("HEDGE_BOTH_SIDES",
+                            f"this entry already holds the other side of game {leg.game_id} {leg.market} at that line")
+
+
 def _boost_figures(slip: Slip, rules: ContestRules) -> tuple[int, int | None]:
     """(boost_bp, quoted boosted all-win return) for a boosted slip; (0, None) when the slip is not boosted."""
     if not slip.boost:
@@ -372,6 +394,7 @@ def place_bet(engine, contest_id: int, user_id: str, slip: Slip, now: datetime,
             raise ContestError("ELIMINATED", "this entry is out of the contest")
         games = _games_for(c, contest_id, slip.legs)
         validate_slip(slip, rules, balance, _open_risk(c, entry_id), now, games, board)
+        _hedge_check(c, entry_id, slip.legs)
         if board is not None:
             model = sgp.build_group_model(slip.legs, board, rules)
             if model is not None:
@@ -401,6 +424,7 @@ def place_round_robin(engine, contest_id: int, user_id: str, picks: Sequence[Leg
         games = _games_for(c, contest_id, picks)
         slips = validate_round_robin(picks, sizes, unit_cents, rules, balance, _open_risk(c, entry_id), now,
                                      games, board)
+        _hedge_check(c, entry_id, picks)
         if phase == "pregame" and any(games[p.game_id].is_live for p in picks):
             phase = "live"
         if boost:

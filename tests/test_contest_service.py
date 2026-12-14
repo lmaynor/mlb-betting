@@ -57,7 +57,7 @@ def test_the_feed_before_joining_shows_the_board_and_no_money(w):
     assert g["status"] == "scheduled" and g["home"] == {
         "abbr": "KU", "name": "Kansas", "full": "Kansas", "conference": None, "conferenceShort": None, "espnId": 2305, "rank": None,
     } and g["away"]["rank"] == 10
-    assert g["spread"] == {"line": 5.5, "away": -108, "home": -112} and g["total"] == {"line": 47.5, "over": -108, "under": -112} and g["ml"] == {"away": -225, "home": 185}
+    assert g["spread"] == {"line": 5.5, "away": -108, "home": -112} and g["total"] == {"line": 47.5, "over": -108, "under": -112} and g["ml"] == {"away": -227, "home": 185}   # ML away is -227, not the feed's -225: the pair sums under the overround floor and is shaded at composition (OPS-110 guards)
     assert f["rules"]["teaser"]["6.0"]["2"] == -120 and f["rules"]["cashoutSigma"] == {"spread": 15.0, "total": 15.5} and f["rules"]["keyWeights"] == {"3": 2.5, "7": 1.9}
 
 

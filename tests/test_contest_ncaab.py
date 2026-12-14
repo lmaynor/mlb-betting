@@ -32,7 +32,7 @@ def test_an_override_wins_and_old_stored_rules_still_load():
     assert ContestRules.from_json(json.dumps(old)).quote_max_age_s == 1_200
 
 
-def test_a_tournament_game_carries_its_round_and_an_hour_old_board_still_takes_bets(tmp_path):
+def test_a_tournament_game_carries_its_round_and_an_hour_old_board_still_takes_bets(tmp_path, monkeypatch):
     engine = make_engine(tmp_path)
     ensure_schema(engine)
     cid = store.create_contest(engine, "mm", "March Madness", ContestRules(sport="ncaab"), NOW)
@@ -40,6 +40,12 @@ def test_a_tournament_game_carries_its_round_and_an_hour_old_board_still_takes_b
     ev = espn_event("7", kick=TIP)
     ev["round"] = "NCAA Tournament - First Round"
     sync_events(engine, cid, [ev], NOW)
+    # The freshness guard (OPS-110) re-verifies a quote older than 5 minutes against a fresh pull before the
+    # hour-old board may take a bet; stub the pull to ESPN serving the same event again, so the board
+    # re-verifies at the same prices and the bet lands exactly as the 75-minute allowance used to let it.
+    from contest import freshness
+    monkeypatch.setattr(freshness, "_espn_pull",
+                        lambda engine, contest, game, now, http=None: sync_events(engine, contest["id"], [ev], now))
     service.join(engine, "mm", "u1", {"inviteCode": "WELCOME", "displayName": "Alex"}, NOW)
     f = service.feed(engine, "mm", "u1", NOW)
     assert f["games"][0]["round"] == "NCAA Tournament - First Round"

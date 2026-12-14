@@ -38,6 +38,7 @@ from typing import Callable
 from sqlalchemy import text
 
 from contest import store
+from contest.pricing import compose_pair
 from contest.slips import Quote, parse_ts
 
 log = logging.getLogger("contest.parlayseed")
@@ -163,12 +164,17 @@ def _best_at_line(rows: list[tuple[float | None, int]]) -> tuple[float | None, i
     return modal, max(px for ln, px in rows if ln == modal)
 
 
-def quotes_from_event(game: dict, ev: dict, fetched_at: datetime) -> dict[tuple, Quote]:
-    """{(market, side): Quote} in the board's convention, from one ParlayAPI event's bookmakers."""
+def quotes_from_event_marked(game: dict, ev: dict, fetched_at: datetime) -> tuple[dict[tuple, Quote], set[tuple]]:
+    """{(market, side): Quote} in the board's convention, from one ParlayAPI event's bookmakers, plus the
+    (market, side) keys the overround floor repaired (contest.pricing: the seed composes best-per-side across
+    books like the BestBook pass, so it gets the same floor, the same single-book fallback, and the same
+    provenance stamp)."""
     per: dict[str, dict[str, list]] = {"h2h": {"home": [], "away": []},
                                        "spreads": {"home": [], "away": []},
                                        "totals": {"over": [], "under": []}}
-    for bk in ev.get("bookmakers") or []:
+    own: dict[str, dict[str, dict[str, tuple]]] = {}   # bookmaker -> market -> side -> (point, price): the floor's fallback pool
+    for bi, bk in enumerate(ev.get("bookmakers") or []):
+        bkey = str(bk.get("key") or bk.get("title") or bi)
         for mk in bk.get("markets") or []:
             key = mk.get("key")
             if key not in per:
@@ -181,24 +187,64 @@ def quotes_from_event(game: dict, ev: dict, fetched_at: datetime) -> dict[tuple,
                     side = {"Over": "over", "Under": "under"}.get(str(oc.get("name") or ""))
                     if side:
                         per[key][side].append((oc.get("point"), price))
+                        own.setdefault(bkey, {}).setdefault(key, {})[side] = (oc.get("point"), price)
                 else:
                     side = _side_of(game, str(oc.get("name") or ""))
                     if side:
                         per[key][side].append((oc.get("point"), price))
+                        own.setdefault(bkey, {}).setdefault(key, {})[side] = (oc.get("point"), price)
+
+    def pairs(market: str, side_a: str, side_b: str, line_a, line_b) -> list[tuple[int, int]]:
+        """One book's own two-sided pair at the chosen lines, per book that posts both sides there."""
+        out = []
+        for book in own.values():
+            sides = book.get(market) or {}
+            a, b = sides.get(side_a), sides.get(side_b)
+            if a is None or b is None:
+                continue
+            if market == "spreads":
+                if a[0] is None or b[0] is None or abs(a[0] + b[0]) >= 1e-9 or a[0] != line_a:
+                    continue
+            elif market == "totals":
+                if a[0] is None or a[0] != line_a or b[0] != line_b:
+                    continue
+            out.append((a[1], b[1]))
+        return out
+
     out: dict[tuple, Quote] = {}
+    adjusted: set[tuple] = set()
+
+    def put(market: str, side_a: str, quote_a: Quote, side_b: str, quote_b: Quote, cands: list[tuple[int, int]]) -> None:
+        a, b, adj = compose_pair(quote_a.price, quote_b.price, cands)
+        out[(market, side_a)] = Quote(quote_a.line, a, fetched_at)
+        out[(market, side_b)] = Quote(quote_b.line, b, fetched_at)
+        if adj:
+            adjusted.update({(market, side_a), (market, side_b)})
+
     ml_h, ml_a = _best_at_line(per["h2h"]["home"]), _best_at_line(per["h2h"]["away"])
     if ml_h and ml_a:
-        out[("ml", "home")] = Quote(None, ml_h[1], fetched_at)
-        out[("ml", "away")] = Quote(None, ml_a[1], fetched_at)
+        put("ml", "home", Quote(None, ml_h[1], fetched_at), "away", Quote(None, ml_a[1], fetched_at),
+            pairs("h2h", "home", "away", None, None))
     sp_h, sp_a = _best_at_line(per["spreads"]["home"]), _best_at_line(per["spreads"]["away"])
     if sp_h and sp_a and sp_h[0] is not None and sp_a[0] is not None and abs(sp_h[0] + sp_a[0]) < 1e-9:
-        out[("spread", "home")] = Quote(float(sp_h[0]), sp_h[1], fetched_at)
-        out[("spread", "away")] = Quote(float(sp_a[0]), sp_a[1], fetched_at)
+        put("spread", "home", Quote(float(sp_h[0]), sp_h[1], fetched_at), "away", Quote(float(sp_a[0]), sp_a[1], fetched_at),
+            pairs("spreads", "home", "away", sp_h[0], sp_a[0]))
     to, tu = _best_at_line(per["totals"]["over"]), _best_at_line(per["totals"]["under"])
     if to and tu and to[0] is not None and to[0] == tu[0]:
-        out[("total", "over")] = Quote(float(to[0]), to[1], fetched_at)
-        out[("total", "under")] = Quote(float(tu[0]), tu[1], fetched_at)
-    return out
+        put("total", "over", Quote(float(to[0]), to[1], fetched_at), "under", Quote(float(tu[0]), tu[1], fetched_at),
+            pairs("totals", "over", "under", to[0], tu[0]))
+    return out, adjusted
+
+
+def quotes_from_event(game: dict, ev: dict, fetched_at: datetime) -> dict[tuple, Quote]:
+    return quotes_from_event_marked(game, ev, fetched_at)[0]
+
+
+def _is_bestbook(source: str | None) -> bool:
+    """BestBook's own quotes, including its overround-floor-repaired ones ("bestbook+floored", contest.pricing):
+    the seed never overwrites either. ("bestbook-live" is a different, in-play quote and does not count here.)"""
+    s = source or ""
+    return s == "bestbook" or s.startswith("bestbook+")
 
 
 # ------------------------------------------------------------------------------------------------------------ coverage
@@ -213,7 +259,7 @@ def _coverage(engine, contest_id: int) -> tuple[dict[tuple, str], datetime | Non
     newest: datetime | None = None
     for gid, market, source, fetched in rows:
         cov[(gid, market)] = source or ""
-        if source == SOURCE:
+        if source == SOURCE or (source or "").startswith(f"{SOURCE}+"):   # the seed's own quotes, floored ones included
             t = parse_ts(fetched) if isinstance(fetched, str) else fetched
             if newest is None or t > newest:
                 newest = t
@@ -246,7 +292,7 @@ def parlay_seed_pass(engine, contest_id: int, now: datetime, http: Callable | No
     cov, newest_seed = _coverage(engine, contest_id)
     # The spend gate: fetch only when a write is possible (some market on some game is not already BestBook's) AND
     # the seed is absent or stale. Fresh seeds mean the last call already covered every game it could match.
-    writable = any(cov.get((g["id"], m)) != "bestbook" for g in games for m in ("spread", "total", "ml"))
+    writable = any(not _is_bestbook(cov.get((g["id"], m))) for g in games for m in ("spread", "total", "ml"))
     fresh = newest_seed is not None and (now - newest_seed) <= SEED_FRESH
     if not force and (not writable or fresh):
         res["skipped"] = "board is all BestBook" if not writable else "seeds fresh"
@@ -270,15 +316,21 @@ def parlay_seed_pass(engine, contest_id: int, now: datetime, http: Callable | No
             if ev is None:
                 res["unmatched"].append({"game_id": game["id"], "away": game.get("away_team"), "home": game.get("home_team")})
                 continue
-            q = quotes_from_event(game, ev, now)
+            q, adjusted = quotes_from_event_marked(game, ev, now)
             write = {}
             for (market, side), quote in q.items():
-                if cov.get((game["id"], market)) == "bestbook":
+                if _is_bestbook(cov.get((game["id"], market))):
                     res["kept_bestbook"] += 1
                     continue                             # BestBook supersedes the seed, always
                 write[(market, side)] = quote
             if write:
-                store.write_quotes(engine, game["id"], write, now, source=SOURCE)
+                plain = {k: v for k, v in write.items() if k not in adjusted}
+                floored = {k: v for k, v in write.items() if k in adjusted}
+                if plain:
+                    store.write_quotes(engine, game["id"], plain, now, source=SOURCE)
+                if floored:
+                    store.write_quotes(engine, game["id"], floored, now, source=f"{SOURCE}+floored")
+                    res["floored"] = res.get("floored", 0) + len(floored)
                 res["games"] += 1
                 res["quotes"] += len(write)
         except Exception as exc:                         # noqa: BLE001 - one bad game must not stop the pass

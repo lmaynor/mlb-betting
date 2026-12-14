@@ -54,11 +54,12 @@ def test_live_pass_writes_book_prices_unmargined_with_the_bestbook_live_source(t
     res = bestbook.bestbook_live_pass(eng, cid, [parse_event(_live_espn("401"))], LIVE_AT, http=_http)
     assert res["games"] == 1 and res["quotes"] == 4 and res["errors"] == []
     q = _quotes(eng, gid)
-    # the same best cross-book prices the pregame pass picks, at the RAW book price (no live margin stacked on)
-    assert q[("spread", "home")] == (5.5, -105, "bestbook-live")
-    assert q[("spread", "away")] == (-5.5, -110, "bestbook-live")
-    assert q[("total", "over")] == (47.5, -110, "bestbook-live")
-    assert q[("total", "under")] == (47.5, -105, "bestbook-live")
+    # the same composed prices the pregame pass picks, at the RAW book price (no live margin stacked on) --
+    # including the overround floor's repair of both sub-floor pairs, stamped "+floored" (OPS-110 guards)
+    assert q[("spread", "home")] == (5.5, -105, "bestbook-live+floored")
+    assert q[("spread", "away")] == (-5.5, -115, "bestbook-live+floored")
+    assert q[("total", "over")] == (47.5, -115, "bestbook-live+floored")
+    assert q[("total", "under")] == (47.5, -105, "bestbook-live+floored")
 
 
 def test_live_pass_overwrites_kalshi_live_only_where_bestbook_covers(tmp_path):
@@ -71,7 +72,7 @@ def test_live_pass_overwrites_kalshi_live_only_where_bestbook_covers(tmp_path):
     store.write_quotes(eng, gid, {(m, s): q for (g, m, s), q in kalshi.items()}, LIVE_AT, source="kalshi-live")
     bestbook.bestbook_live_pass(eng, cid, [parse_event(_live_espn("401"))], LIVE_AT, http=_http)
     q = _quotes(eng, gid)
-    assert q[("spread", "home")] == (5.5, -105, "bestbook-live")   # covered: BestBook wins
+    assert q[("spread", "home")] == (5.5, -105, "bestbook-live+floored")   # covered: BestBook wins (pair floor-repaired)
     assert q[("ml", "home")] == (None, 170, "kalshi-live")         # dark on BestBook: the Kalshi quote stands
     assert q[("ml", "away")] == (None, -200, "kalshi-live")
 
