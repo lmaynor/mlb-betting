@@ -15,7 +15,7 @@ import urllib.request
 from datetime import datetime, timedelta
 from typing import Callable
 
-from contest import store
+from contest import cadence, store
 from contest.espn import parse_event
 from contest.sync import sync_events
 
@@ -54,16 +54,26 @@ def fetch_events(sport: str, start: datetime, end: datetime, http: Callable = ht
     return list(out.values())
 
 
+def _skipped(decision: dict) -> dict:
+    """The pass result when the cadence gate holds this tick: no fetch, no sync, the decision reported in place of counts."""
+    return {"games": 0, "quotes": 0, "settled_bets": 0, "voided_games": 0, "finals": 0, "errors": [],
+            "fetched": 0, "skipped": True, "cadence": decision}
+
+
 def refresh(engine, slug: str, now: datetime, include: str | None = None, days_back: int = 2, days_ahead: int = 14, http: Callable = http_json) -> dict:
     """Fetch the window [now - days_back, now + days_ahead] and sync it. `include` is an optional regex on the round label
     (e.g. "Bowl|Playoff|Championship") that keeps the contest to the games that belong in it."""
     c = store.contest_by_slug(engine, slug)
     if c is None:
         raise ValueError(f"no contest {slug!r}")
+    decision = cadence.gate(engine, c, now, cadence.PASS_REFRESH)
+    if not decision["due"]:
+        return _skipped(decision)
     events = fetch_events(c["rules"].sport, now - timedelta(days=days_back), now + timedelta(days=days_ahead), http)
     rx = re.compile(include, re.I) if include else None
     res = sync_events(engine, c["id"], events, now, include=(lambda e: bool(rx.search(e["round"]))) if rx else (lambda e: True))
     res["fetched"] = len(events)
+    res["cadence"] = decision
     return res
 
 
@@ -76,12 +86,16 @@ def halftime_refresh(engine, slug: str, now: datetime, include: str | None = Non
     c = store.contest_by_slug(engine, slug)
     if c is None:
         raise ValueError(f"no contest {slug!r}")
+    decision = cadence.gate(engine, c, now, cadence.PASS_MINUTE)
+    if not decision["due"]:
+        return _skipped(decision)
     sport = c["rules"].sport
     events = fetch_events(sport, now - timedelta(days=1), now, http)
     rx = re.compile(include, re.I) if include else None
     events = [e for e in events if not rx or rx.search(e["round"])]
     res = sync_events(engine, c["id"], events, now)
     res["fetched"] = len(events)
+    res["cadence"] = decision
     on = (os.environ.get("CONTEST_HALFTIME_ENABLED") or "").strip().lower() not in ("", "0", "false", "off", "no")
     ht_on = on and c["rules"].halftime_enabled and sport in halftime.SERIES
     live_on = c["rules"].live_enabled and sport in halftime.SERIES
