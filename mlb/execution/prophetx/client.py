@@ -237,10 +237,40 @@ class ProphetXClient:
             return resp["data"]
         return resp
 
-    def get_order_history(self) -> list[dict]:
-        """GET /v4/mm/get_order_history -> list of historical/open order dicts."""
-        resp = self._get("/v4/mm/get_order_history")
+    def get_order_history(
+        self,
+        days: int = 59,
+        *,
+        from_ts: int | None = None,
+        to_ts: int | None = None,
+        limit: int = 1000,
+    ) -> list[dict]:
+        """GET /v4/mm/get_order_history -> list of historical/open order dicts.
+
+        The venue rejects a bare call with HTTP 400 `missing_date_range`:
+        `from` (epoch seconds) is required, and the from-to span may not
+        exceed 60 days (verified live Dec 13-14, 2026). The default window is
+        the trailing 59 days ending now; override with `days`, explicit
+        `from_ts`/`to_ts` (epoch seconds), and `limit`.
+        """
+        to = int(time.time()) if to_ts is None else int(to_ts)
+        frm = to - int(days) * 86400 if from_ts is None else int(from_ts)
+        if to - frm > 60 * 86400:
+            raise ValueError(
+                f"order history range {to - frm}s exceeds the venue's 60-day maximum"
+            )
+        if to < frm:
+            raise ValueError("order history `to` precedes `from`")
+        params = {"from": frm, "to": to, "limit": int(limit)}
+        resp = self._get("/v4/mm/get_order_history", params=params)
         return _extract(resp, "orders", "order_history")
+
+    def get_order(self, order_id: str) -> dict[str, Any]:
+        """GET /v4/mm/get_order/{order_id} -> unwrapped order dict."""
+        resp = self._get(f"/v4/mm/get_order/{order_id}")
+        if isinstance(resp, dict) and isinstance(resp.get("data"), dict):
+            return resp["data"]
+        return resp if isinstance(resp, dict) else {}
 
     def get_trades(self) -> list[dict]:
         """GET /v4/mm/get_trades -> list of trade/fill dicts."""
