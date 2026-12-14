@@ -18,7 +18,7 @@ from typing import Any
 
 import sqlalchemy.exc as sa_exc
 
-from contest import bridge as bridge_mod, chat, halftime, store
+from contest import bridge as bridge_mod, chat, halftime, snapshots, store
 from contest.cashout import CashoutRefused
 from contest.rules import ContestRules
 from contest.slips import Leg, Slip, SlipError, live_closed, win_decimal
@@ -382,7 +382,12 @@ def cash_out(engine, slug: str, user_id: str, body: dict, now: datetime) -> dict
 def _admin_state(engine, slug: str) -> dict:
     c = contest_or_404(engine, slug)
     cid = c["id"]
+    try:
+        snaps = snapshots.list_snapshots(slug)          # best-effort: an unreachable snapshot store never breaks the admin read
+    except Exception:                                   # noqa: BLE001
+        snaps = []
     return {"name": c["name"], "status": c["status"], "switches": {k: bool(getattr(c["rules"], k)) for k in store.RULE_SWITCHES}, "entries": store.entries_of(engine, cid), "invites": store.invites_of(engine, cid),
+            "snapshots": snaps,
             "games": [{"id": g["id"], "away": g["away_team"], "home": g["home_team"], "commence": g["commence_time"], "status": g["status"],
                        "homeScore": g["home_score"], "awayScore": g["away_score"]} for g in store.games_of(engine, cid)],
             "ledgerMismatches": store.reconcile(engine, cid), "log": store.admin_log(engine, cid, 50)}
@@ -393,9 +398,11 @@ def admin_state(engine, slug: str) -> dict:
 
 
 def admin_action(engine, slug: str, actor: str, op: str, body: dict, now: datetime) -> dict:
-    """An organiser action. `op`: rename | adjust | void-game | settle-game | invite | status | remove-entry. Each is logged with who did it."""
+    """An organiser action. `op`: rename | adjust | void-game | settle-game | invite | status | remove-entry |
+    snapshot | snapshot-restore. Each is logged with who did it."""
     c = contest_or_404(engine, slug)
     cid = c["id"]
+    extra: dict = {}
     try:
         if op == "rename":
             name = _wrap(store.admin_rename, engine, int(body["entryId"]), str(body["displayName"]))
@@ -425,6 +432,15 @@ def admin_action(engine, slug: str, actor: str, op: str, body: dict, now: dateti
         elif op == "remove-entry":
             res = _wrap(store.remove_entry, engine, cid, int(body["entryId"]), str(body.get("inviteCode") or ""), now)
             detail = {"entry": res["entry_id"], "user": res["user_id"], "name": res["display_name"], "invite_restored": res["invite_restored"]}
+        elif op == "snapshot":
+            snap = _wrap(snapshots.take_snapshot, engine, cid, str(body.get("label") or ""), now, actor)
+            detail = {"snapshot_id": snap["snapshot_id"], "label": snap["label"], "counts": snap["counts"]}
+            extra = {"snapshot": snap}
+        elif op == "snapshot-restore":
+            rep = _wrap(snapshots.restore_snapshot, engine, cid, str(body["snapshotId"]), now, actor)
+            detail = {"snapshot_id": rep["snapshot_id"], "pre_restore_snapshot_id": rep["pre_restore_snapshot_id"],
+                      "partial": rep["partial"], "not_restored": rep["not_restored"], "sections": rep["sections"]}
+            extra = {"restore": rep}
         else:
             raise RequestError(404, "NO_ROUTE", f"no organiser action {op!r}")
     except (KeyError, TypeError, ValueError) as e:
@@ -432,5 +448,5 @@ def admin_action(engine, slug: str, actor: str, op: str, body: dict, now: dateti
     except sa_exc.IntegrityError as e:
         raise RequestError(409, "DUPLICATE", "that already exists") from e
     store.log_admin(engine, cid, actor, op, detail, now)
-    return _admin_state(engine, slug)
+    return {**_admin_state(engine, slug), **extra}
 
