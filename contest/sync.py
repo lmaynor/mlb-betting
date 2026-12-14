@@ -16,11 +16,16 @@ from datetime import datetime
 from typing import Callable, Iterable
 
 from contest import store
+from contest.pricing import compose_pair
 from contest.slips import Quote
 
+_PAIRS = (("spread", "home", "away"), ("total", "over", "under"), ("ml", "home", "away"))
 
-def quotes_from_odds(odds: dict, fetched_at: datetime) -> dict[tuple, Quote]:
-    """{(market, side): Quote} in the board's convention: a spread quote carries the PICKED side's handicap, a total the total, a moneyline None."""
+
+def quotes_from_odds_marked(odds: dict, fetched_at: datetime) -> tuple[dict[tuple, Quote], set[tuple]]:
+    """{(market, side): Quote} in the board's convention: a spread quote carries the PICKED side's handicap, a total the total, a moneyline None.
+    Also returns the (market, side) keys whose price the overround floor repaired (contest.pricing): ESPN carries
+    one book's own pair, so the only possible repair is a shade, and the caller stamps those quotes' provenance."""
     out: dict[tuple, Quote] = {}
     sp, tot, ml = odds.get("spread"), odds.get("total"), odds.get("ml")
     if sp:
@@ -32,7 +37,21 @@ def quotes_from_odds(odds: dict, fetched_at: datetime) -> dict[tuple, Quote]:
     if ml:
         out[("ml", "home")] = Quote(None, int(ml["home"]), fetched_at)
         out[("ml", "away")] = Quote(None, int(ml["away"]), fetched_at)
-    return out
+    adjusted: set[tuple] = set()
+    for market, side_a, side_b in _PAIRS:
+        qa, qb = out.get((market, side_a)), out.get((market, side_b))
+        if qa is None or qb is None:
+            continue
+        a, b, adj = compose_pair(qa.price, qb.price, [(qa.price, qb.price)])
+        if adj:
+            out[(market, side_a)] = Quote(qa.line, a, fetched_at)
+            out[(market, side_b)] = Quote(qb.line, b, fetched_at)
+            adjusted.update({(market, side_a), (market, side_b)})
+    return out, adjusted
+
+
+def quotes_from_odds(odds: dict, fetched_at: datetime) -> dict[tuple, Quote]:
+    return quotes_from_odds_marked(odds, fetched_at)[0]
 
 
 def _state_json(ev: dict) -> dict | None:
@@ -54,9 +73,15 @@ def sync_events(engine, contest_id: int, events: Iterable[dict], now: datetime, 
             store.set_game_meta(engine, gid, teams={"home": ev["home"], "away": ev["away"]}, state=_state_json(ev))
             res["games"] += 1
             if ev["status"] == "scheduled" and ev.get("odds"):
-                q = quotes_from_odds(ev["odds"], now)
+                q, adjusted = quotes_from_odds_marked(ev["odds"], now)
                 if q:
-                    store.write_quotes(engine, gid, q, now, source=f"espn:{ev['odds'].get('provider') or 'unknown'}")
+                    base = f"espn:{ev['odds'].get('provider') or 'unknown'}"
+                    plain = {k: v for k, v in q.items() if k not in adjusted}
+                    floored = {k: v for k, v in q.items() if k in adjusted}
+                    if plain:
+                        store.write_quotes(engine, gid, plain, now, source=base)
+                    if floored:
+                        store.write_quotes(engine, gid, floored, now, source=f"{base}+floored")
                     res["quotes"] += len(q)
             elif ev["status"] == "final" and "home_score" in ev:
                 res["settled_bets"] += len(store.settle_game(engine, gid, ev["home_score"], ev["away_score"], now))

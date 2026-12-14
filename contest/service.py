@@ -18,7 +18,7 @@ from typing import Any
 
 import sqlalchemy.exc as sa_exc
 
-from contest import bridge as bridge_mod, chat, halftime, snapshots, store
+from contest import bridge as bridge_mod, chat, freshness, halftime, snapshots, store
 from contest.cashout import CashoutRefused
 from contest.rules import ContestRules
 from contest.slips import Leg, Slip, SlipError, live_closed, win_decimal
@@ -38,6 +38,7 @@ class RequestError(Exception):
 
 # engine error code -> HTTP status; anything unlisted is a 400
 _HTTP = {"NOT_ENTERED": 403, "ELIMINATED": 403, "CONTEST_CLOSED": 409, "PRICE_CHANGED": 409, "QUOTE_STALE": 409, "VALUE_CHANGED": 409, "GAME_CLOSED": 409,
+         "HEDGE_BOTH_SIDES": 409,
          "INVITE_INVALID": 403, "NAME_TAKEN": 409, "NO_BET": 404, "NOT_PENDING": 409, "NO_QUOTE": 409}
 
 
@@ -336,6 +337,10 @@ def place(engine, slug: str, user_id: str, body: dict, now: datetime) -> dict:
     except (KeyError, TypeError, ValueError) as e:
         raise RequestError(400, "BAD_REQUEST", "stakeCents is required") from e
     board = store.load_board(engine, c["id"])
+    # Freshness guard (OPS-110): a pregame leg priced off a quote older than 5 minutes is re-verified against a
+    # fresh pull of its game's pricing sources before anything is validated; the refreshed board is what the
+    # slip is then checked against, and a leg no pull could re-verify refuses QUOTE_STALE here.
+    board = _wrap(freshness.reverify, engine, c, legs, board, now)
     # a straight on a game whose halftime window is open is a halftime bet: it stays hidden from other players until the window closes
     phase = "halftime" if c["rules"].halftime_enabled and legs and kind == "straight" and all(l.game_id in halftime.open_games(engine, c["id"]) for l in legs) else "pregame"
     if kind == "round_robin":

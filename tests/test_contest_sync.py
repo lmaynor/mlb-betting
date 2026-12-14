@@ -78,7 +78,7 @@ def test_quotes_follow_the_board_convention():
     q = quotes_from_odds(parse_event(event())["odds"], NOW)
     assert q[("spread", "home")].line == 5.5 and q[("spread", "away")].line == -5.5
     assert q[("total", "over")].line == q[("total", "under")].line == 47.5
-    assert q[("ml", "home")].line is None and q[("ml", "away")].price == -225
+    assert q[("ml", "home")].line is None and q[("ml", "away")].price == -227   # +185 / -225 sums under the overround floor; the worse side is shaded (OPS-110 guards)
 
 
 @pytest.fixture

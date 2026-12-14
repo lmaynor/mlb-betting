@@ -73,19 +73,23 @@ def test_the_pass_writes_best_cross_book_prices_with_the_bestbook_source(w):
     assert before[("spread", "home")] == (5.5, -112, "espn:DraftKings")
 
     res = bestbook.bestbook_pass(engine, cid, NOW, http=_http)
-    assert res["games"] == 1 and res["quotes"] == 4 and res["errors"] == []
+    assert res["games"] == 1 and res["quotes"] == 4 and res["errors"] == [] and res["floored"] == 4
     assert [u["game_id"] for u in res["unmatched"]] == [store.games_of(engine, cid)[1]["id"]]
 
     after = _quotes(engine, gid)
-    # The main rung is BYU -5.5 (the de-vigged coin flip); prices are the best across books, on the CONTEST's sides:
-    # Kansas is the contest's home team even though BestBook listed Kansas as away.
-    assert after[("spread", "home")] == (5.5, -105, "bestbook")    # Kansas +5.5, best no-price across books
-    assert after[("spread", "away")] == (-5.5, -110, "bestbook")   # BYU -5.5, best yes-price across books
-    assert after[("total", "over")] == (47.5, -110, "bestbook")
-    assert after[("total", "under")] == (47.5, -105, "bestbook")
-    # BestBook posted no moneyline, so the ESPN moneyline quotes stand untouched.
-    assert after[("ml", "home")] == (None, 185, "espn:DraftKings")
-    assert after[("ml", "away")] == (None, -225, "espn:DraftKings")
+    # The main rung is BYU -5.5 (the de-vigged coin flip); prices start as the best across books, on the CONTEST's
+    # sides (Kansas is the contest's home team even though BestBook listed Kansas as away). Both composed pairs
+    # here sum under the overround floor (best no -105 with best yes -110 = 1.036), so the floor replaces each
+    # with the tightest single book's own pair at the rung and stamps the provenance "+floored" (OPS-110 guards):
+    # the spread takes the fan pair (-115 / -105), the total the dk pair (-115 / -105).
+    assert after[("spread", "home")] == (5.5, -105, "bestbook+floored")    # Kansas +5.5
+    assert after[("spread", "away")] == (-5.5, -115, "bestbook+floored")   # BYU -5.5
+    assert after[("total", "over")] == (47.5, -115, "bestbook+floored")
+    assert after[("total", "under")] == (47.5, -105, "bestbook+floored")
+    # BestBook posted no moneyline, so the ESPN moneyline quotes stand -- with ESPN's own floor repair on them:
+    # DraftKings' +185 / -225 sums to 1.043, under the floor, so the worse side is shaded to -227 at the base pass.
+    assert after[("ml", "home")] == (None, 185, "espn:DraftKings+floored")
+    assert after[("ml", "away")] == (None, -227, "espn:DraftKings+floored")
 
 
 def test_a_kicked_off_game_gets_nothing(w):

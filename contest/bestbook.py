@@ -40,6 +40,7 @@ from zoneinfo import ZoneInfo
 
 from contest import store
 from contest.odds import american_to_decimal
+from contest.pricing import compose_pair
 from contest.slips import Quote, parse_ts
 
 log = logging.getLogger("contest.bestbook")
@@ -190,14 +191,39 @@ def _main_rung(rows: list[dict]) -> dict | None:
     return best
 
 
-def quotes_from_lines(lines: list[dict], sides: dict[str, str], fetched_at: datetime) -> dict[tuple, Quote]:
+def _book_pairs(prices: list[dict]) -> list[tuple[int, int]]:
+    """Every book's own (yes, no) pair among `prices`: the overround floor's fallback pool (contest.pricing)."""
+    by_book: dict[object, dict[str, int]] = {}
+    for p in prices:
+        side, a = p.get("side"), p.get("american")
+        if side not in ("yes", "no") or a is None or abs(int(a)) < 100:
+            continue
+        by_book.setdefault(p.get("book"), {})[side] = int(a)
+    return [(v["yes"], v["no"]) for v in by_book.values() if "yes" in v and "no" in v]
+
+
+def quotes_from_lines_marked(lines: list[dict], sides: dict[str, str], fetched_at: datetime) -> tuple[dict[tuple, Quote], set[tuple]]:
     """{(market, side): Quote} in the board's convention (see contest.sync.quotes_from_odds), from BestBook full-game
-    lines for one event. `sides` maps each BestBook team id to its CONTEST side ("home" / "away"), so every price lands
-    on the side the contest means regardless of BestBook's own orientation. A market with no usable rung or a side
-    with no valid price is simply absent."""
+    lines for one event, plus the (market, side) keys the overround floor repaired (contest.pricing: the composed
+    best-of-both pair is replaced by a single book's pair or a shade whenever it sums under the floor, so the board
+    never posts a negative-overround pair). `sides` maps each BestBook team id to its CONTEST side ("home" / "away"),
+    so every price lands on the side the contest means regardless of BestBook's own orientation. A market with no
+    usable rung or a side with no valid price is simply absent."""
     out: dict[tuple, Quote] = {}
+    adjusted: set[tuple] = set()
     full = [l for l in lines if l.get("period") == "full"]
     other = {"home": "away", "away": "home"}
+
+    def put(market: str, side_a: str, quote_a: Quote, side_b: str, quote_b: Quote) -> None:
+        a, b, adj = compose_pair(quote_a.price, quote_b.price, _book_pairs_for(market))
+        out[(market, side_a)] = Quote(quote_a.line, a, fetched_at)
+        out[(market, side_b)] = Quote(quote_b.line, b, fetched_at)
+        if adj:
+            adjusted.update({(market, side_a), (market, side_b)})
+
+    pair_prices: dict[str, list[dict]] = {}
+    def _book_pairs_for(market: str) -> list[tuple[int, int]]:
+        return _book_pairs(pair_prices.get(market) or [])
 
     spreads = [l for l in full if l.get("type") == "spread" and l.get("team") in sides]
     rung = _main_rung(spreads)
@@ -205,10 +231,10 @@ def quotes_from_lines(lines: list[dict], sides: dict[str, str], fetched_at: date
         prices = rung.get("prices") or []
         yes, no = _best(prices, "yes"), _best(prices, "no")
         if yes is not None and no is not None:
+            pair_prices["spread"] = prices
             side = sides[rung["team"]]
             line = float(rung["line"])
-            out[("spread", side)] = Quote(line, yes, fetched_at)
-            out[("spread", other[side])] = Quote(-line, no, fetched_at)
+            put("spread", side, Quote(line, yes, fetched_at), other[side], Quote(-line, no, fetched_at))
 
     totals = [l for l in full if l.get("type") == "total"]
     rung = _main_rung(totals)
@@ -216,9 +242,9 @@ def quotes_from_lines(lines: list[dict], sides: dict[str, str], fetched_at: date
         prices = rung.get("prices") or []
         over, under = _best(prices, "yes"), _best(prices, "no")
         if over is not None and under is not None:
+            pair_prices["total"] = prices
             line = float(rung["line"])
-            out[("total", "over")] = Quote(line, over, fetched_at)
-            out[("total", "under")] = Quote(line, under, fetched_at)
+            put("total", "over", Quote(line, over, fetched_at), "under", Quote(line, under, fetched_at))
 
     for l in full:
         if l.get("type") != "moneyline":
@@ -228,10 +254,26 @@ def quotes_from_lines(lines: list[dict], sides: dict[str, str], fetched_at: date
         yes, no = _best(prices, "yes"), _best(prices, "no")
         if yes is None or no is None or yes_team not in sides:
             continue
+        pair_prices["ml"] = prices
         side = sides[yes_team]
-        out[("ml", side)] = Quote(None, yes, fetched_at)
-        out[("ml", other[side])] = Quote(None, no, fetched_at)
-    return out
+        put("ml", side, Quote(None, yes, fetched_at), other[side], Quote(None, no, fetched_at))
+    return out, adjusted
+
+
+def quotes_from_lines(lines: list[dict], sides: dict[str, str], fetched_at: datetime) -> dict[tuple, Quote]:
+    return quotes_from_lines_marked(lines, sides, fetched_at)[0]
+
+
+def _write_marked(engine, game_id: int, quotes: dict[tuple, Quote], adjusted: set[tuple], now: datetime, source: str) -> int:
+    """Write one game's composed quotes, stamping the floor-repaired ones "<source>+floored" (contest.pricing).
+    Returns how many quotes were repaired."""
+    plain = {k: v for k, v in quotes.items() if k not in adjusted}
+    floored = {k: v for k, v in quotes.items() if k in adjusted}
+    if plain:
+        store.write_quotes(engine, game_id, plain, now, source=source)
+    if floored:
+        store.write_quotes(engine, game_id, floored, now, source=f"{source}+floored")
+    return len(floored)
 
 
 # ------------------------------------------------------------------------------------------------------------ the pass
@@ -240,7 +282,7 @@ def bestbook_pass(engine, contest_id: int, now: datetime, http: Callable | None 
                   api_key: str | None = None) -> dict:
     """One BestBook price pass over a contest's scheduled games. Returns counts, unmatched games, and per-game errors;
     one broken game never stops the pass."""
-    res = {"games": 0, "quotes": 0, "unmatched": [], "errors": []}
+    res = {"games": 0, "quotes": 0, "floored": 0, "unmatched": [], "errors": []}
     contest = store.contest_by_slug_id(engine, contest_id)
     league = LEAGUES.get(contest["rules"].sport)
     if league is None:
@@ -276,9 +318,9 @@ def bestbook_pass(engine, contest_id: int, now: datetime, http: Callable | None 
                 res["errors"].append({"game_id": game["id"], "error": "matched event's teams do not orient to the contest game"})
                 continue
             lines = fetch_lines(str(ev["id"]), http)
-            q = quotes_from_lines(lines, sides, now)
+            q, adjusted = quotes_from_lines_marked(lines, sides, now)
             if q:
-                store.write_quotes(engine, game["id"], q, now, source="bestbook")
+                res["floored"] += _write_marked(engine, game["id"], q, adjusted, now, "bestbook")
                 res["games"] += 1
                 res["quotes"] += len(q)
         except Exception as exc:                                 # noqa: BLE001 - one bad game must not stop the pass
@@ -296,7 +338,7 @@ def bestbook_live_pass(engine, contest_id: int, events: list[dict], now: datetim
     Kalshi-mid fallback). The 2:00 close is NOT enforced here: it stays governed by the placement and cash-out
     checks, exactly as for the Kalshi pass. A missing key or a dead feed makes the pass a no-op with the reason in
     the result."""
-    res = {"games": 0, "quotes": 0, "unmatched": [], "errors": []}
+    res = {"games": 0, "quotes": 0, "floored": 0, "unmatched": [], "errors": []}
     contest = store.contest_by_slug_id(engine, contest_id)
     rules = contest["rules"]
     if not rules.live_enabled:
@@ -334,9 +376,9 @@ def bestbook_live_pass(engine, contest_id: int, events: list[dict], now: datetim
                 res["errors"].append({"game_id": game["id"], "error": "matched event's teams do not orient to the contest game"})
                 continue
             lines = fetch_lines(str(bb["id"]), http)
-            q = quotes_from_lines(lines, sides, now)
+            q, adjusted = quotes_from_lines_marked(lines, sides, now)
             if q:
-                store.write_quotes(engine, game["id"], q, now, source="bestbook-live")
+                res["floored"] += _write_marked(engine, game["id"], q, adjusted, now, "bestbook-live")
                 res["games"] += 1
                 res["quotes"] += len(q)
         except Exception as exc:                                 # noqa: BLE001 - one bad game must not stop the pass
