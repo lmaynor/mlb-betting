@@ -674,7 +674,7 @@ def admin_log(engine, contest_id: int, limit: int = 100) -> list[dict]:
     return [{"ts": r[0], "actor": r[1], "action": r[2], "detail": json.loads(r[3] or "{}")} for r in rows]
 
 
-RULE_SWITCHES = ("halftime_enabled", "live_enabled", "cashout_enabled", "alt_lines_enabled", "sgp_enabled", "blackjack_enabled")
+RULE_SWITCHES = ("halftime_enabled", "live_enabled", "cashout_enabled", "alt_lines_enabled", "sgp_enabled", "blackjack_enabled", "engine_armed")
 
 
 def set_rule_switches(engine, contest_id: int, changes: dict) -> ContestRules:
@@ -688,6 +688,34 @@ def set_rule_switches(engine, contest_id: int, changes: dict) -> ContestRules:
         new = dataclasses.replace(rules, **changes)
         c.execute(text("UPDATE contest SET rules_json = :r WHERE id = :c"), {"r": new.to_json(), "c": contest_id})
     return new
+
+
+def pass_state(engine, contest_id: int, pass_kind: str) -> dict | None:
+    """The cadence bookkeeping row for one scheduled pass (contest/cadence.py): when it last ran, and at which tier."""
+    with engine.connect() as c:
+        row = c.execute(text("SELECT last_run_at, tier FROM contest_pass_state WHERE contest_id = :c AND pass_kind = :k"),
+                        {"c": contest_id, "k": pass_kind}).first()
+    return None if row is None else {"last_run_at": row[0], "tier": row[1]}
+
+
+def record_pass(engine, contest_id: int, pass_kind: str, tier: str, now: datetime) -> None:
+    """Stamp a scheduled pass's run (upsert on the (contest, pass kind) key, the write_quotes pattern)."""
+    with engine.begin() as c:
+        c.execute(text("""INSERT INTO contest_pass_state (contest_id, pass_kind, last_run_at, tier, updated_at)
+                          VALUES (:c, :k, :t, :tier, :t)
+                          ON CONFLICT (contest_id, pass_kind)
+                          DO UPDATE SET last_run_at = excluded.last_run_at, tier = excluded.tier, updated_at = excluded.updated_at"""),
+                  {"c": contest_id, "k": pass_kind, "t": iso(now), "tier": tier})
+
+
+def has_pending_bets_on_final_games(engine, contest_id: int) -> bool:
+    """A game marked final whose bets are still pending: settlement was interrupted, and the cadence guard forces a pass."""
+    with engine.connect() as c:
+        row = c.execute(text("""SELECT 1 FROM contest_bet b JOIN contest_leg l ON l.bet_id = b.id
+                                JOIN contest_game g ON g.id = l.game_id
+                                WHERE g.contest_id = :c AND g.status = 'final' AND b.status = 'pending' LIMIT 1"""),
+                        {"c": contest_id}).first()
+    return row is not None
 
 
 def set_status(engine, contest_id: int, status: str) -> None:

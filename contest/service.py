@@ -75,7 +75,7 @@ def rules_json(r: ContestRules) -> dict:
         "cashoutEnabled": r.cashout_enabled, "cashoutMarginBp": r.cashout_margin_bp,
         "cashoutSigma": {"spread": r.cashout_sigma("spread"), "total": r.cashout_sigma("total")},
         "halftimeEnabled": r.halftime_enabled, "halftimeMaxStakeBp": r.halftime_max_stake_bp,
-        "liveEnabled": r.live_enabled, "liveCloseClockS": r.live_close_clock_s,
+        "liveEnabled": r.live_enabled, "liveCloseClockS": r.live_close_clock_s, "engineArmed": r.engine_armed,
         "altLinesEnabled": r.alt_lines_enabled, "altMarginBp": r.alt_margin_bp, "altMaxPoints": r.alt_max_points,
         "keyWeights": {str(k): v for k, v in r.key_weights().items()},
         "sgpEnabled": r.sgp_enabled, "sgpMarginBp": r.sgp_margin_bp, "sgpRhoBp": round(r.sgp_rho("spread") * 10_000), "sgpRhoMlBp": round(r.sgp_rho("ml") * 10_000), "sgpRhoCurve": (r.sport == "ncaaf" and r.sgp_rho_bp is None),

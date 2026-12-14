@@ -199,6 +199,14 @@ TABLES = [
         updated_at            TEXT NOT NULL,
         PRIMARY KEY (contest_id, user_id)
     )""",
+    """CREATE TABLE IF NOT EXISTS contest_pass_state (
+        contest_id    INTEGER NOT NULL,
+        pass_kind     TEXT NOT NULL,
+        last_run_at   TEXT,
+        tier          TEXT,
+        updated_at    TEXT NOT NULL,
+        PRIMARY KEY (contest_id, pass_kind)
+    )""",
 ]
 
 INDEXES = [

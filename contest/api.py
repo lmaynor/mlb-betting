@@ -363,8 +363,15 @@ def register_contest_api(app, get_engine, auth_required, scheduler_auth_required
                 # Price passes, in supersession order (OPS-110): BestBook first (its quotes replace unconditionally),
                 # then the ParlayAPI seed, which fills only markets BestBook does not carry. Each is guarded: a dead
                 # price feed never fails the slate refresh, and each reports into the response like the ESPN pass.
-                for name, mod, fn in (("bestbook", "contest.bestbook", "bestbook_refresh"),
-                                      ("parlay_seed", "contest.parlayseed", "parlay_seed_refresh")):
+                # A cadence-skipped refresh (OPS-216) skips the price passes with it: no odds pull on a held tick.
+                if res.get("skipped"):
+                    res["bestbook"] = {"skipped": "cadence"}
+                    res["parlay_seed"] = {"skipped": "cadence"}
+                    price_passes = ()
+                else:
+                    price_passes = (("bestbook", "contest.bestbook", "bestbook_refresh"),
+                                    ("parlay_seed", "contest.parlayseed", "parlay_seed_refresh"))
+                for name, mod, fn in price_passes:
                     try:
                         import importlib
                         res[name] = getattr(importlib.import_module(mod), fn)(engine(), slug, datetime.now(timezone.utc))
