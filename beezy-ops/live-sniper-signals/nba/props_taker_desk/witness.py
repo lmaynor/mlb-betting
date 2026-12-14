@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import re
 import sys
 from pathlib import Path
@@ -51,7 +52,39 @@ from modeling.build1 import rebounds_shadow as RS  # noqa: E402
 NBA_DIR = Path("/home/hatch/workspace/beezy/live-sniper-signals/nba")
 BESTBOOK_TAPE = NBA_DIR / "bestbook_books.jsonl"
 BESTBOOK_MAPPING = Path("/home/hatch/workspace/beezy/bestbook-eval/bestbook_mapping.json")
-TAIL_BYTES = 48 * 1024 * 1024
+# OPS-186 (Dec 11, 2026): raised 48 MB -> 256 MB. The byte window is
+# the panel's real lookback: the loader's own rules are time-based
+# (ROW_MAX_AGE_S 4h, QUOTE_MAX_AGE_S 900s), but the cursor only feeds
+# it the last TAIL_BYTES of tape. Tape velocity reached ~90-155 MB/min
+# on the Dec 10 slate (board ~143k lines, full multi-league board,
+# 13 NBA games), so 48 MB spanned ~30-75 s of tape and any game whose
+# books re-quote slower than the in-play firehose (pregame late games
+# above all) fell out of the window between quotes: INV-06
+# FIRE_NO_WITNESS hit 66.9% trailing-3h. 256 MB spans ~3-6 min at
+# those rates. This admits nothing the loader's own staleness,
+# simultaneity, and latest-per-key rules would reject; it only stops
+# the byte window from silently overruling them. A time-bounded
+# (latest-per-key) window is the structural cure and stays an owner
+# decision; see WITNESS-FEED-FIX-2026-12-10.md.
+TAIL_BYTES = 256 * 1024 * 1024
+
+# OPS-187 (Dec 10, 2026, owner-approved): the structural cure the
+# OPS-186 note pointed at. load_bestbook_panel now reads through the
+# time-bounded latest-per-key panel cursor in tape_cursor.py
+# (retention = ROW_MAX_AGE_S, the loader's own row-age bound), so
+# the panel holds the most recent quote per key inside the loader's
+# time rules regardless of tape byte velocity. TAIL_BYTES above no
+# longer windows the panel: it remains the window for
+# verification.build_panel_snapshots (whose as-of snapshots need
+# superseded rows a latest-per-key cursor cannot serve), for the
+# witness guard's default scan, and for this loader's own fallback
+# path (panel cursor disabled or failed -> byte cursor -> legacy
+# scan). The two figures below are the panel cursor's backstops,
+# never its window: PANEL_SEED_BYTES caps how much tape a fresh
+# process scans to rebuild its panel state at cold start, and
+# PANEL_MAX_KEYS hard-caps the keys held (oldest-first eviction).
+PANEL_SEED_BYTES = 4 * 1024 * 1024 * 1024
+PANEL_MAX_KEYS = 1_500_000
 
 # Staleness policy for the primary source. The normalized tape is
 # change-only, so a quiet book's last row can legitimately be old
@@ -66,6 +99,38 @@ FEED_DARK_S = 1800
 #   INV-05: quote simultaneity & pre-tip/live staleness cap;
 #   INV-11: upstream raw stream, mapping, and writer freshness.
 QUOTE_MAX_AGE_S = 900
+
+# OPS-214 (Dec 13, 2026, owner order "Fix it now"): held-pair
+# admission bounds for the INV-06 residual class. The normalized
+# tape is change-only, so a book's latest print per side IS its
+# standing price until it re-quotes; thin-quoted players' books
+# print a complete pair in a burst and then go quiet for 30-90
+# minutes, so the fresh-pair test (gap <= 300 s, side age <=
+# QUOTE_MAX_AGE_S) drops pairs that genuinely printed and still
+# stand. Dec 13, 2026: 96 of 907 trailing-3h fire-class
+# candidates refused FIRE_NO_WITNESS (10.6% by the drift guard's
+# own method) while the refused players' books held complete,
+# sane-sum pairs printed 25-90 minutes earlier (tape-verified:
+# Haliburton, George, Okoro instances in the OPS-214 report).
+# A pair that fails ONLY the gap or the age test is therefore
+# admitted as a HELD pair while it stays inside both bounds
+# below: the two prints within PAIR_HELD_GAP_S of each other,
+# and the pair's completion (the later of the two prints)
+# within PAIR_HELD_MAX_AGE_S of the evaluation. The prob-sum
+# sanity bound (0 < tot <= 1.25) is NOT relaxed: a bad-sum pair
+# is never held. Held admission is rescue-only: held pairs form
+# a panel entry ONLY for a player with no fresh pair at all, so
+# a held pair can never change the witness of a spot that
+# already has one. Every INV-05 counter (the judged population,
+# the bad / stale / time-separated counts and their shares) is
+# computed exactly as before; held admissions are counted
+# separately in meta['pairs_held'], per player in the panel
+# composition ('n_held_pairs'), and per book in the entry's
+# 'held_books'. A held pair can only add a witness whose two
+# sides genuinely printed as the book's latest quotes; it never
+# alters or removes a fresh witness.
+PAIR_HELD_GAP_S = 900
+PAIR_HELD_MAX_AGE_S = 3600
 RAW_STREAM_PATH = Path("/home/hatch/workspace/beezy/bestbook-eval/bestbook_stream.jsonl")
 WRITER_STATE_PATH = Path("/home/hatch/workspace/beezy/bestbook-eval/bestbook_witness_state.json")
 RAW_STREAM_MAX_AGE_S = 120
@@ -96,6 +161,45 @@ BOOK_WEIGHT_NAMES = {
     "pb": "PropBuilder", "rebet": "Rebet",
     "tsb": "theScore Bet", "brs": "BetRivers",
 }
+
+# OPS-189 (Dec 10, 2026): INV-05 book classes for the recalibrated
+# guard thresholds. The exchange class is the tape feeds whose two
+# sides are independent legs rather than one bookmaker's two-way
+# price — the venues that are exchanges by construction (Novig,
+# ProphetX, Kalshi, Polymarket, under every tape code each uses)
+# plus DraftKings' second feed code 'dkp', whose judged pairs fail
+# the simultaneity test at >15x the regular rate (pooled 0.172 vs
+# 0.010 over the Dec 9-10, 2026 slates; see
+# INV05-THRESHOLD-RECALIBRATION-2026-12-10.md). Membership was set
+# from measured per-code failure rates, not venue labels alone.
+# Every other code is the regular class. Used ONLY for the guard's
+# per-class pair counts in the panel meta; panel membership and
+# pricing never read it.
+EXCHANGE_BOOK_CODES = frozenset({
+    "novig", "novigp", "px", "proph", "kalshi", "polymarket", "dkp",
+})
+
+
+def _pair_book_class(book) -> str:
+    return "exchange" if book in EXCHANGE_BOOK_CODES else "regular"
+
+
+def _pair_held_ok(tot: float, gap: float, t_over: float, t_under: float,
+                  now: float) -> bool:
+    """OPS-214: held-pair eligibility for a pair the fresh test
+    rejected on the gap or the age test alone. True only when the
+    pair's prob sum is sane (0 < tot <= 1.25 — a bad-sum pair is
+    never held), the two prints are within PAIR_HELD_GAP_S of
+    each other, and the pair completed (its later print) within
+    PAIR_HELD_MAX_AGE_S of now. Both sides are the book's latest
+    prints by construction (the caller pairs latest-per-key
+    rows), so a held pair is the book's standing two-way price,
+    never a fabricated one."""
+    if tot <= 0 or tot > 1.25:
+        return False
+    if gap > PAIR_HELD_GAP_S:
+        return False
+    return now - max(t_over, t_under) <= PAIR_HELD_MAX_AGE_S
 
 
 def _reprice(p_at_line: float, line: float, strike: float, phi_table: dict) -> float | None:
@@ -198,6 +302,10 @@ except Exception:  # pragma: no cover - import guard
 # (BEEZY_TAPE_CURSOR=0), unimportable, or raises. The row sequence
 # either way is identical (proven by test_cursor_replay.py on the
 # live tape), and every per-call filter below is unchanged.
+# OPS-187 (Dec 10, 2026): _panel_rows remains the byte-window read;
+# it now serves verification.build_panel_snapshots and the panel
+# loader's fallback. load_bestbook_panel itself reads through
+# _panel_rows_live (the time-bounded panel cursor) below.
 try:
     import tape_cursor as _tape_cursor  # noqa: E402
 except Exception:  # pragma: no cover - import guard
@@ -230,6 +338,33 @@ def _panel_rows(market: str, tail_bytes: int) -> list[dict]:
         if isinstance(r, dict) and r.get("market") == market:
             rows.append(r)
     return rows
+
+
+def _panel_rows_live(market: str, tail_bytes: int,
+                     now: float) -> tuple[list[dict], str]:
+    """(rows, read_mode) for load_bestbook_panel — OPS-187.
+
+    Primary read: the time-bounded latest-per-key panel cursor
+    (retention ROW_MAX_AGE_S), which returns the latest row per raw
+    tape key inside the loader's own time bounds; the loader's
+    construction from those rows is identical to its construction
+    from a full window scan (see tape_cursor's OPS-187 note for the
+    superset argument). Fallback, on the OPS-64 discipline: when the
+    panel cursor is disabled (BEEZY_PANEL_CURSOR=0), unimportable,
+    or raises, the byte path above serves the call and read_mode
+    says so ('byte_window'), so a silent degrade is impossible to
+    mistake in the panel log."""
+    if _tape_cursor is not None:
+        try:
+            rows = _tape_cursor.get_panel_cursor(
+                BESTBOOK_TAPE, market, tail_bytes, (b'"bestbook"',),
+                retention_s=ROW_MAX_AGE_S,
+                seed_bytes=PANEL_SEED_BYTES,
+                max_keys=PANEL_MAX_KEYS).rows(now=now)
+            return rows, "panel_cursor"
+        except Exception:
+            pass
+    return _panel_rows(market, tail_bytes), "byte_window"
 
 
 def _canon_team(code: str | None) -> str | None:
@@ -324,6 +459,7 @@ def load_bestbook_panel(games: set[str], market: str = "player_rebounds",
     'rows_resolved': int, 'fallback_recovered_share': float,
     'healthy': bool, 'total_pairs_evaluated': int,
     'rejected_bad_pairs': int, 'rejected_stale_pairs': int,
+    'pairs_time_separated': int, 'pairs_stale': int,
     'pair_rejection_by_game': dict[str, dict],
     'raw_stream_age_s': float | None, 'mapping_age_s': float | None,
     'writer_bytes_behind': int | None,
@@ -354,20 +490,59 @@ def load_bestbook_panel(games: set[str], market: str = "player_rebounds",
         per side and reject any pair with over+under > 1.25 or
         abs(t_over - t_under) > 300 (rejected_bad_pairs), or either
         side older than age_cap (QUOTE_MAX_AGE_S by default, 300s once
-        within 1800s of first_tip_ts; rejected_stale_pairs).
+        within 1800s of first_tip_ts; rejected_stale_pairs). The
+        per-game rejection share the coverage guard judges is taken
+        only over pairs whose sides overlap in time and are both
+        inside age_cap (OPS-188); time-separated and stale pairs are
+        counted separately as coverage statistics
+        (pairs_time_separated / pairs_stale and the per-game fields),
+        because the panel cursor (OPS-187) forms pairs the old byte
+        window never showed the counter. The judged counts are also
+        split by book class (per-game 'by_class': regular vs
+        exchange, OPS-189) because the guard's recalibrated
+        thresholds judge the two classes separately; the split is
+        counting only and changes no panel membership.
+      - OPS-214 (Dec 13, 2026): held pairs. A pair failing ONLY
+        the gap or the age test is still admitted while its two
+        prints are within PAIR_HELD_GAP_S of each other and the
+        pair completed within PAIR_HELD_MAX_AGE_S (see the
+        constants block above for the diagnosis) — but only as a
+        rescue: held pairs form an entry solely for a player
+        with no fresh pair, so no existing witness changes. The
+        prob-sum bound is never relaxed, and every count above
+        is computed exactly as if held admission did not exist;
+        held pairs are counted separately in meta['pairs_held']
+        and marked in the panel composition ('n_held_pairs')
+        and in the entry's 'held_books'.
 
     All books on the tape enter the panel, exchanges included: the
     owner-adopted weights (adopted-2026-11-29) give Kalshi and Novig
     the largest weights and the study's cross-family rule is to
     include the exchanges when they quote. (The provisional-era
     sportsbooks-only filter, which also leaked ProphetX/Novig under
-    their tape codes 'px'/'novigp', was removed in the cutover.)"""
+    their tape codes 'px'/'novigp', was removed in the cutover.)
+
+    Read path (OPS-187, Dec 10, 2026): rows arrive via
+    _panel_rows_live — the time-bounded latest-per-key panel cursor
+    (meta['panel_read'] names the path that served the call). The
+    panel built is the same panel the byte window built whenever
+    the window covered the retention horizon; where the two differ,
+    the cursor is the one following this loader's own time rules.
+    One counting consequence: rows_resolved / rows_rekeyed (and so
+    fallback_recovered_share) now count the retained latest rows,
+    not every row in a byte window; rows_used, per_game_rows_used,
+    dark_games, and every pair count are computed from the same
+    latest-per-key set as before and are unaffected in meaning."""
     import time as _time
     from datetime import datetime, timezone
     now = _time.time() if now is None else now
     req_games = sorted(games) if games else []
     meta = {
         "source": "bestbook",
+        # OPS-187: which read path produced this call's rows
+        # ('panel_cursor' | 'byte_window'); None on the early
+        # return paths where the tape is never read.
+        "panel_read": None,
         "rows_used": 0,
         "rows_stale_dropped": 0,
         "rows_rekeyed": 0,
@@ -384,9 +559,22 @@ def load_bestbook_panel(games: set[str], market: str = "player_rebounds",
         "rejected_bad_pairs": 0,
         "rejected_stale_pairs": 0,
         "pair_rejection_by_game": {
-            g: {"evaluated": 0, "rejected": 0, "share": 0.0}
+            g: {"evaluated": 0, "rejected": 0, "share": 0.0,
+                "pairs_total": 0, "time_separated": 0, "stale": 0,
+                "by_class": {
+                    cls: {"evaluated": 0, "rejected": 0, "share": 0.0}
+                    for cls in ("regular", "exchange")}}
             for g in req_games
         },
+        # OPS-188 (Dec 10, 2026): slate-level coverage counts for
+        # the pairs the INV-05 share no longer judges (see the
+        # pairing block below).
+        "pairs_time_separated": 0,
+        "pairs_stale": 0,
+        # OPS-214: pairs admitted only under the held-pair rule
+        # (counted here and in the composition, never in the
+        # INV-05 judged population above).
+        "pairs_held": 0,
         "raw_stream_age_s": None,
         "mapping_age_s": None,
         "writer_bytes_behind": None,
@@ -469,7 +657,9 @@ def load_bestbook_panel(games: set[str], market: str = "player_rebounds",
         return {}, meta
     by_event, canonical = _mapping_game_codes()
     latest: dict[tuple, dict] = {}
-    for r in _panel_rows(market, tail_bytes):
+    rows_in, read_mode = _panel_rows_live(market, tail_bytes, now)
+    meta["panel_read"] = read_mode
+    for r in rows_in:
         if r.get("market") != market or r.get("period") not in ("full", None):
             continue
         game, path = resolve_row_game(r, games, by_event, canonical)
@@ -526,7 +716,38 @@ def load_bestbook_panel(games: set[str], market: str = "player_rebounds",
             float(r["prob"]), float(r.get("t") or 0))
     panel: dict[tuple, dict] = {}
     composition: dict[str, dict[str, dict]] = {}
-    pair_counts = {g: [0, 0] for g in req_games}
+    # Per-game pair counting: [judged_evaluated, judged_rejected,
+    # time_separated, stale]. OPS-188 (Dec 10, 2026): the judged
+    # population — the one pair_rejection_by_game's share is taken
+    # over, and the one the witness coverage guard's INV-05 0.10
+    # threshold was calibrated on — is only the pairs whose two
+    # sides overlap in time (within 300 s of each other) and are
+    # both inside the age cap, i.e. the pairs this loader's own
+    # time rules would let into the panel but for the prob-sum
+    # test. Under the OPS-187 panel cursor the panel also FORMS
+    # pairs from quotes far apart in time and from finished games;
+    # those pairs were always unusable, but the byte window never
+    # showed them to the counter, so counting them as rejections
+    # paged the guard on arithmetic it was never calibrated for
+    # (INV05-PAIR-REJECTION-DIAGNOSIS-2026-12-10.md). They are now
+    # counted separately as coverage statistics (time_separated /
+    # stale, per game and in the meta totals), never in the share.
+    # Panel membership is UNCHANGED: every pair rejected below —
+    # bad, stale, or time-separated — is still excluded from the
+    # panel exactly as before; only the guard-facing count moved.
+    pair_counts = {g: [0, 0, 0, 0] for g in req_games}
+    # OPS-189: the same judged population split by book class (see
+    # EXCHANGE_BOOK_CODES). Counting only — the guard judges the
+    # regular class per game and the exchange class pooled across
+    # the slate, because the two classes' structural failure rates
+    # differ by more than an order of magnitude and no single share
+    # threshold separates normal from broken for both.
+    pair_class_counts = {
+        g: {"regular": [0, 0], "exchange": [0, 0]} for g in req_games}
+    # OPS-214: held-pair candidates per (game, player), collected
+    # during the pair loop and admitted after it, rescue-only
+    # (see the rescue pass below the loop).
+    held_candidates: dict[tuple, list] = {}
     for (game, player, book, ln), sides in pairs.items():
         if "over" not in sides or "under" not in sides:
             continue
@@ -534,14 +755,40 @@ def load_bestbook_panel(games: set[str], market: str = "player_rebounds",
         p_under, t_under = sides["under"]
         tot = p_over + p_under
         meta["total_pairs_evaluated"] += 1
-        pair_counts[game][0] += 1
-        if tot > 1.25 or abs(t_over - t_under) > 300:
+        gap = abs(t_over - t_under)
+        stale = now - t_over > age_cap or now - t_under > age_cap
+        if gap > 300:
+            pair_counts[game][2] += 1
+            meta["pairs_time_separated"] += 1
+        elif stale:
+            pair_counts[game][3] += 1
+            meta["pairs_stale"] += 1
+        else:
+            pair_counts[game][0] += 1
+            cc = pair_class_counts[game][_pair_book_class(book)]
+            cc[0] += 1
+            if tot > 1.25:
+                pair_counts[game][1] += 1
+                cc[1] += 1
+        # OPS-214: the counters above and below keep their exact
+        # pre-OPS-214 meaning (a held-eligible pair still counts
+        # as a bad / stale rejection in rejected_* and in the
+        # per-game buckets); held eligibility is tested only after
+        # the rejection is counted, and only for pairs whose prob
+        # sum is sane. Eligible pairs are collected as candidates
+        # and admitted rescue-only after the loop. See
+        # _pair_held_ok and the constants block.
+        if tot > 1.25 or gap > 300:
             meta["rejected_bad_pairs"] += 1
-            pair_counts[game][1] += 1
+            if _pair_held_ok(tot, gap, t_over, t_under, now):
+                held_candidates.setdefault((game, player), []).append(
+                    (book, ln, p_over / tot, t_over, t_under))
             continue
-        if now - t_over > age_cap or now - t_under > age_cap:
+        if stale:
             meta["rejected_stale_pairs"] += 1
-            pair_counts[game][1] += 1
+            if _pair_held_ok(tot, gap, t_over, t_under, now):
+                held_candidates.setdefault((game, player), []).append(
+                    (book, ln, p_over / tot, t_over, t_under))
             continue
         if tot <= 0:
             continue
@@ -552,7 +799,7 @@ def load_bestbook_panel(games: set[str], market: str = "player_rebounds",
         # freshest side age is now - max(t_over, t_under) (when the
         # pair completed); its stalest side age is now - min(...).
         comp = composition.setdefault(game, {}).setdefault(player, {
-            "books": set(), "lines": set(), "n_pairs": 0,
+            "books": set(), "lines": set(), "n_pairs": 0, "n_held_pairs": 0,
             "freshest_pair_age_s": None, "stalest_pair_age_s": None})
         comp["books"].add(book)
         comp["lines"].add(ln)
@@ -565,9 +812,39 @@ def load_bestbook_panel(games: set[str], market: str = "player_rebounds",
         comp["stalest_pair_age_s"] = (stale if comp["stalest_pair_age_s"]
                                       is None else
                                       max(comp["stalest_pair_age_s"], stale))
+    # OPS-214 rescue pass: held candidates form a panel entry
+    # ONLY for a player the fresh pass left with no entry at all.
+    # A player with any fresh pair keeps exactly their pre-OPS-214
+    # entry; their held candidates are discarded uncounted.
+    for (game, player), cands in held_candidates.items():
+        if (game, player) in panel:
+            continue
+        entry = panel.setdefault((game, player),
+                                 {"by_line": {}, "books": {}})
+        comp = composition.setdefault(game, {}).setdefault(player, {
+            "books": set(), "lines": set(), "n_pairs": 0, "n_held_pairs": 0,
+            "freshest_pair_age_s": None, "stalest_pair_age_s": None})
+        for book, ln, p_fair, t_over, t_under in cands:
+            entry["by_line"].setdefault(ln, {})[book] = p_fair
+            entry["books"][book] = ln
+            entry.setdefault("held_books", set()).add(book)
+            meta["pairs_held"] += 1
+            comp["books"].add(book)
+            comp["lines"].add(ln)
+            comp["n_pairs"] += 1
+            comp["n_held_pairs"] += 1
+            fresh = now - max(t_over, t_under)
+            stale_age = now - min(t_over, t_under)
+            comp["freshest_pair_age_s"] = (
+                fresh if comp["freshest_pair_age_s"] is None else
+                min(comp["freshest_pair_age_s"], fresh))
+            comp["stalest_pair_age_s"] = (
+                stale_age if comp["stalest_pair_age_s"] is None else
+                max(comp["stalest_pair_age_s"], stale_age))
     meta["panel_composition"] = {
         g: {p: {"books": sorted(c["books"]), "n_books": len(c["books"]),
                 "lines": sorted(c["lines"]), "n_pairs": c["n_pairs"],
+                "n_held_pairs": c["n_held_pairs"],
                 "freshest_pair_age_s": (round(c["freshest_pair_age_s"], 1)
                                         if c["freshest_pair_age_s"] is not None
                                         else None),
@@ -582,10 +859,146 @@ def load_bestbook_panel(games: set[str], market: str = "player_rebounds",
             "evaluated": ev,
             "rejected": rej,
             "share": round(rej / ev, 6) if ev else 0.0,
+            "pairs_total": ev + sep + st,
+            "time_separated": sep,
+            "stale": st,
+            "by_class": {
+                cls: {
+                    "evaluated": cev,
+                    "rejected": crej,
+                    "share": round(crej / cev, 6) if cev else 0.0,
+                }
+                for cls, (cev, crej) in pair_class_counts[g].items()
+            },
         }
-        for g, (ev, rej) in pair_counts.items()
+        for g, (ev, rej, sep, st) in pair_counts.items()
     }
     return panel, meta
+
+
+# ------------------------------------------------------------------
+# OPS-213 (Dec 13, 2026): panel name resolution comes from the master
+# identity resolver (mlb_core.identity, lmaynor/mlb-betting) instead
+# of the OPS-201 local first-name fallback that used to live here
+# (_first_compatible_ext + the string-matching scan below it, both
+# deleted). The master package is appended to mlb_core.__path__: the
+# modeling checkout above owns the package's first path entry and has
+# no identity submodule. The resolver runs on a per-process COPY of
+# the committed identity.sqlite — resolve misses write quarantine
+# rows, and the committed DB is never written by a consumer. Loaded
+# lazily on first use so importing this module stays cheap.
+_IDENTITY_RESOLVER = None
+_IDENTITY_RESOLVE_CACHE: dict = {}
+
+
+def _identity_resolver():
+    global _IDENTITY_RESOLVER
+    if _IDENTITY_RESOLVER is not None:
+        return _IDENTITY_RESOLVER
+    import shutil
+    import tempfile
+
+    import mlb_core
+
+    root = None
+    candidates = []
+    env_root = os.environ.get("BEEZY_IDENTITY_REPO")
+    if env_root:
+        candidates.append(Path(env_root))
+    candidates += [Path("/home/hatch/workspace/mlb-betting-ops213"),
+                   Path("/home/hatch/workspace/mlb-betting-main")]
+    for cand in candidates:
+        if (cand / "mlb_core" / "identity" / "resolver.py").exists():
+            root = cand
+            break
+    if root is None:
+        raise ImportError(
+            "mlb_core.identity not found in any candidate repo root")
+    pkg_path = str(root / "mlb_core")
+    if pkg_path not in mlb_core.__path__:
+        mlb_core.__path__.append(pkg_path)
+    from mlb_core.identity import IdentityResolver, IdentityStore
+    from mlb_core.identity.store import DEFAULT_DB_PATH
+
+    tmp = Path(tempfile.mkdtemp(prefix="beezy-identity-"))
+    db_copy = tmp / "identity.sqlite"
+    shutil.copy2(DEFAULT_DB_PATH, db_copy)
+    _IDENTITY_RESOLVER = IdentityResolver(IdentityStore(db_copy))
+    return _IDENTITY_RESOLVER
+
+
+def _game_scope_team_ids(resolver, game: str):
+    """Split a desk game stamp (OKCBKN, UTAHPOR, MILMEM) into its two
+    canonical team ids: try every split and keep the one where both
+    sides resolve in the master (the OPS-213 parity method)."""
+    for cut in (3, 2, 4):
+        a, b = game[:cut], game[cut:]
+        if not a or not b:
+            continue
+        ra = resolver.resolve_team("bestbook", "nba", a)
+        rb = resolver.resolve_team("bestbook", "nba", b)
+        if ra.ok and rb.ok:
+            return (ra.canonical_id, rb.canonical_id)
+    return ()
+
+
+def _master_player_cid(resolver, raw_name: str, scope) -> str | None:
+    """Canonical id for a name via the master resolver, or None.
+    Cached per (name, scope): a panel's spellings are re-asked for
+    every candidate row in the game."""
+    key = (raw_name, scope)
+    if key not in _IDENTITY_RESOLVE_CACHE:
+        r = resolver.resolve_player("bestbook", "nba", raw_name=raw_name,
+                                    scope_team_ids=scope)
+        _IDENTITY_RESOLVE_CACHE[key] = r.canonical_id if r.ok else None
+    return _IDENTITY_RESOLVE_CACHE[key]
+
+
+def panel_entry_compat(panel: dict, game: str, player_norm: str):
+    """OPS-213: exact-miss fallback for panel lookups, resolved
+    through the master identity resolver (mlb_core.identity).
+
+    The panel is keyed by the tape's spelling of a player's name
+    (norm_name of the BestBook row); the desk asks with the spelling
+    on its candidate rows. When the two feeds use different
+    first-name forms of the same player ("zachary edey" on the tape
+    vs "zach edey" on the candidate), the exact lookup misses and
+    the candidate is judged FIRE_NO_WITNESS even though the tape
+    carries the player's prices, near-continuously, all night
+    (Dec 12, 2026: this one defect was ~3/4 of the trailing-3h
+    FIRE_NO_WITNESS share; the OPS-201 local fallback that first
+    fixed it was replaced by this master-backed version at the
+    OPS-213 cutover, after the shadow-parity gate passed with
+    0 regressions / 0 false merges).
+
+    Resolution is game-scoped and fail-closed: the entry is returned
+    only when EXACTLY ONE panel key in the same game resolves to the
+    same canonical player as the desk spelling; zero or ambiguous
+    matches return None, so the fallback can add a witness but never
+    guess between two players, and it never alters or removes an
+    existing entry.
+    """
+    parts = (player_norm or "").split()
+    if len(parts) < 2 or not panel:
+        return None
+    surname = parts[-1]
+    resolver = _identity_resolver()
+    scope = _game_scope_team_ids(resolver, game)
+    query_cid = _master_player_cid(resolver, player_norm, scope)
+    if query_cid is None:
+        return None
+    hit = None
+    for (g, p), entry in panel.items():
+        if g != game or p == player_norm:
+            continue
+        pp = (p or "").split()
+        if len(pp) < 2 or pp[-1] != surname:
+            continue
+        if _master_player_cid(resolver, p, scope) == query_cid:
+            if hit is not None:
+                return None  # ambiguous: fail closed
+            hit = entry
+    return hit
 
 
 def witness_at_strike(entry: dict | None, strike: float, phi_table: dict,
@@ -627,6 +1040,9 @@ def witness_at_strike(entry: dict | None, strike: float, phi_table: dict,
     wmean = psum / wsum if wsum > 0 else med
     summary = {
         "source": "bestbook",
+        # OPS-214: books whose pair entered this entry only under
+        # the held-pair rule (empty for a fully fresh witness).
+        "held_books": sorted(entry.get("held_books") or []),
         "n_books": n,
         "p_mkt_over": round(wmean, 6),
         "p_mkt_over_median": round(med, 6),
