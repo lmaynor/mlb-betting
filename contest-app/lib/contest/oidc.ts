@@ -39,6 +39,11 @@ export interface OAuthFlowState {
   invite: string
   /** Issued-at, epoch seconds. Absent on cookies issued before OPS-206; those are never judged expired here. */
   iat?: number
+  /**
+   * True when this flow was itself started by the stranded-crossing auto-retry (lib/contest/stranded.ts).
+   * Such a flow never triggers a second automatic retry; only a manual Sign In click starts an eligible flow.
+   */
+  autoRetry?: boolean
 }
 
 export function encodeFlowCookie(flow: OAuthFlowState): string {
@@ -61,6 +66,7 @@ export function decodeFlowCookie(raw: string): OAuthFlowState | null {
       ...(typeof obj.iat === 'number' && Number.isFinite(obj.iat) && obj.iat > 0
         ? { iat: Math.floor(obj.iat) }
         : {}),
+      ...(obj.autoRetry === true ? { autoRetry: true } : {}),
     }
   } catch {
     return null

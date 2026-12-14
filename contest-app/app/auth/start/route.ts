@@ -31,6 +31,10 @@ const CLEAR_COOKIE_OPTS = { httpOnly: true, secure: true, sameSite: 'lax' as con
 export async function GET(req: Request) {
   const url = new URL(req.url)
   const invite = (url.searchParams.get('invite') ?? '').trim()
+  // Set only by the stranded-crossing trigger (lib/contest/stranded.ts) when it restarts a sign-in whose
+  // browser authenticated at Clerk but never reached /auth/callback. The new flow cookie is marked so that
+  // flow can never trigger a second automatic restart.
+  const autoRetry = (url.searchParams.get('stranded') ?? '').trim() === '1'
 
   const host = req.headers.get('host')
   const origin = host ? 'https://' + host : url.origin
@@ -49,7 +53,13 @@ export async function GET(req: Request) {
   const res = NextResponse.redirect(buildAuthorizeUrl({ clientId, redirectUri, state, challenge }), 302)
   res.cookies.set(
     OAUTH_FLOW_COOKIE,
-    encodeFlowCookie({ state, verifier, invite, iat: Math.floor(Date.now() / 1000) }),
+    encodeFlowCookie({
+      state,
+      verifier,
+      invite,
+      iat: Math.floor(Date.now() / 1000),
+      ...(autoRetry ? { autoRetry: true } : {}),
+    }),
     FLOW_COOKIE_OPTS,
   )
   // OPS-206: a fresh start supersedes any recovery marker an abandoned recovery left behind, and the invite also
