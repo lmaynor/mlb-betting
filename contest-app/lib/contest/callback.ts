@@ -16,7 +16,7 @@
  *
  * All side effects are injected so the whole state machine is testable without Clerk, the backend, or Next.
  */
-import { decodeFlowCookie, flowCookieExpired, type OAuthFlowState } from './oidc'
+import { decodeFlowCookie, flowCookieExpired, type CodeExchangeResult, type OAuthFlowState } from './oidc'
 
 export type CallbackFailureReason =
   | 'provider_error'
@@ -38,7 +38,7 @@ export interface CallbackIdentity {
 }
 
 export interface CallbackDeps {
-  exchangeCode: (args: { code: string; verifier: string; redirectUri: string }) => Promise<string | null>
+  exchangeCode: (args: { code: string; verifier: string; redirectUri: string }) => Promise<CodeExchangeResult>
   verifyIdToken: (idToken: string, clientId: string) => Promise<CallbackIdentity | null>
   lookupRoles: (userId: string) => Promise<{ ok: boolean; roles: Record<string, string> }>
   mintBridgeCode: (
@@ -121,12 +121,16 @@ export async function runCallback(input: CallbackInput, deps: CallbackDeps): Pro
   else if (flowCookieExpired(flow, Math.floor(deps.nowMs() / 1000))) failure = 'flow_cookie_expired'
   else if (!input.stateParam || input.stateParam !== flow.state) failure = 'state_mismatch'
 
+  let exchangeFailure: CodeExchangeResult['failure'] = null
+
   if (!failure && flow) {
-    const idToken = await deps
+    const exchange = await deps
       .exchangeCode({ code: input.code, verifier: flow.verifier, redirectUri: `${input.origin}/auth/callback` })
       .catch(() => null)
+    const idToken = exchange?.idToken ?? null
     if (!idToken) {
       failure = 'code_exchange_failed'
+      exchangeFailure = exchange?.failure ?? null
     } else {
       const identity = await deps.verifyIdToken(idToken, deps.oauthClientId()).catch(() => null)
       if (!identity) {
@@ -184,6 +188,9 @@ export async function runCallback(input: CallbackInput, deps: CallbackDeps): Pro
       route: '/auth/callback',
       outcome: 'recovery',
       reason,
+      exchange_status: exchangeFailure?.status ?? null,
+      exchange_error: exchangeFailure?.error ?? null,
+      exchange_error_description: exchangeFailure?.errorDescription ?? null,
       roles_ok: rolesOk,
       bridge_exchange_status: bridgeExchangeStatus,
       elapsed_ms: elapsed(),
@@ -195,6 +202,9 @@ export async function runCallback(input: CallbackInput, deps: CallbackDeps): Pro
     route: '/auth/callback',
     outcome: 'retry',
     reason,
+    exchange_status: exchangeFailure?.status ?? null,
+    exchange_error: exchangeFailure?.error ?? null,
+    exchange_error_description: exchangeFailure?.errorDescription ?? null,
     roles_ok: rolesOk,
     bridge_exchange_status: bridgeExchangeStatus,
     elapsed_ms: elapsed(),

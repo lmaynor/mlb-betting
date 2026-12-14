@@ -9,7 +9,7 @@ const NOW_MS = NOW_S * 1000
 function makeDeps(overrides: Partial<CallbackDeps> = {}) {
   const logs: Record<string, unknown>[] = []
   const deps: CallbackDeps = {
-    exchangeCode: async () => 'id_token_value',
+    exchangeCode: async () => ({ idToken: 'id_token_value', failure: null }),
     verifyIdToken: async () => ({ userId: 'user_1', suggestedName: 'Pat', emailVerified: true }),
     lookupRoles: async () => ({ ok: true, roles: {} }),
     mintBridgeCode: async () => ({ status: 200, code: 'bridge_code_value' }),
@@ -227,7 +227,12 @@ describe('failure telemetry (OPS-206)', () => {
       name: 'code exchange failed',
       reason: 'code_exchange_failed',
       input: { code: 'auth_code', stateParam: 'state_1', flowCookieRaw: freshFlow() },
-      deps: { exchangeCode: async () => null },
+      deps: {
+        exchangeCode: async () => ({
+          idToken: null,
+          failure: { status: 401, error: 'invalid_client', errorDescription: 'Client authentication failed' },
+        }),
+      },
     },
     {
       name: 'id_token invalid',
@@ -266,4 +271,29 @@ describe('failure telemetry (OPS-206)', () => {
       }
     })
   }
+})
+
+describe('code exchange failure telemetry', () => {
+  it("carries Clerk's actual error into the log line, without credentials", async () => {
+    const { deps, logs } = makeDeps({
+      exchangeCode: async () => ({
+        idToken: null,
+        failure: { status: 401, error: 'invalid_client', errorDescription: 'Client authentication failed' },
+      }),
+    })
+    const out = await runCallback(
+      input({ code: 'auth_code', stateParam: 'state_1', flowCookieRaw: freshFlow() }),
+      deps,
+    )
+    assert.notEqual(out.kind, 'session')
+    const line = logs.find(l => l.reason === 'code_exchange_failed')
+    assert.ok(line, `expected a code_exchange_failed log line, got ${JSON.stringify(logs)}`)
+    assert.equal(line.exchange_status, 401)
+    assert.equal(line.exchange_error, 'invalid_client')
+    assert.equal(line.exchange_error_description, 'Client authentication failed')
+    const blob = JSON.stringify(logs)
+    for (const secret of ['auth_code', 'ver_1']) {
+      assert.ok(!blob.includes(secret), `log lines must not contain ${secret}`)
+    }
+  })
 })
