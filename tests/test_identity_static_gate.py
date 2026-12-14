@@ -130,6 +130,7 @@ CONSUMER_ALLOWLIST = {
 
 KNOWN_CONSUMERS = {
     "beezy-ops/sog-book-channel/code/run_card.py",
+    "beezy-ops/sog-book-channel/code/run_card_goalie.py",
     "beezy-ops/live-sniper-signals/nba/props_taker_desk/witness.py",
 }
 
