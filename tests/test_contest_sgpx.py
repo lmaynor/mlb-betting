@@ -15,7 +15,7 @@ from contest.odds import american_to_decimal, boosted_payout_cents, payout_cents
 from contest.rules import ContestRules
 from contest.schema import ensure_schema
 from contest.service import RequestError
-from contest.sgp import derive_kind, ticket_price
+from contest.sgp import build_group_model, derive_kind, ticket_price
 from contest.slips import GameInfo, Leg, Quote, Slip, SlipError, validate_slip, win_decimal
 
 NOW = datetime(2026, 12, 19, 12, 0, tzinfo=timezone.utc)
@@ -226,7 +226,7 @@ def test_sgpx_settlement_push_reprice_and_full_win(tmp_path):
     assert int(row_win[1]) == payout_cents(10_000, american_to_decimal(tp_win))
 
 
-def test_sgpx_cashout_refused(tmp_path):
+def test_sgpx_cashes_out_end_to_end(tmp_path):
     engine, cid, gids, board = _setup_world(tmp_path)
     legs = (
         _leg(gids[0], "spread", "home", -10.5, -110),
@@ -238,13 +238,14 @@ def test_sgpx_cashout_refused(tmp_path):
     bet = store.place_bet(engine, cid, "u1", Slip("sgpx", legs, 10_000, "sgpx-co", ticket_price=tp), NOW, board)
     games = {gid: GameInfo(KICK, "scheduled") for gid in gids}
 
-    with pytest.raises(CashoutRefused) as e_co:
-        cashout_offer("sgpx", 10_000, legs, board, R, games, NOW)
-    assert e_co.value.code == "SGP"
+    o = cashout_offer("sgpx", 10_000, legs, board, R, games, NOW, ticket_price=tp,
+                      group_model=build_group_model(legs, board, R))
+    assert o.cents > 0
 
-    with pytest.raises(RequestError) as e_svc:
-        service.cash_out(engine, "ops161", "u1", {"betIds": [bet["id"]], "expectedCents": 10_000}, NOW)
-    assert e_svc.value.code == "SGP"
+    quote = store.cashout_quote(engine, cid, "u1", [bet["id"]], NOW, board)
+    assert quote == o.cents                                # the store prices it from the stored ticket price + group model
+    out = store.cash_out(engine, cid, "u1", [bet["id"]], quote, NOW, board)
+    assert out[0]["status"] == "cashed_out" and out[0]["payout_cents"] == quote
 
 
 def test_sgpx_boost_placement_and_settlement(tmp_path):

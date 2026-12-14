@@ -5,11 +5,14 @@
  *
  * P(leg) is the de-vigged two-sided price on the CURRENT board, moved from the current line to the line the player holds with the
  * contest's margin model (lib/contest/margin.ts: placeholders, UNVALIDATED), so a line that moved in the player's favour can cash out above the stake.
- * The server re-prices and refuses if the number moved. Straights and parlays only; teasers and same-game parlays are not offered, and nothing is offered
- * once a game is closed to betting (in-game cash out waits for live prices).
+ * The server re-prices and refuses if the number moved. Teasers are not offered. Legs grouped on one game are valued
+ * together under the same bivariate-normal latent that priced them at placement (lib/contest/sgp.ts
+ * groupConditionsHeld, thresholds read at the held lines), never as a product of independent leg probabilities, and
+ * nothing is offered once a game is closed to betting (in-game cash out waits for live prices).
  */
 import { americanToDecimal, devig, parlayDecimal, payoutCents } from './odds'
 import { fairProbAt } from './margin'
+import { groupConditionsHeld, jointProb } from './sgp'
 import { gameClosed } from './slip'
 import type { BoardGame, ContestRules, PlacedBet } from './types'
 
@@ -52,8 +55,6 @@ export function cashoutOffer(bet: PlacedBet, games: ReadonlyMap<number, BoardGam
   if (bet.status !== 'pending') return { ok: false, reason: 'settled' }
   if (!rules.cashoutEnabled) return { ok: false, reason: 'disabled' }
   if (bet.kind === 'teaser') return { ok: false, reason: 'teaser' }
-  if (bet.kind === 'sgp' || bet.kind === 'sgpx') return { ok: false, reason: 'sgp' }
-  if (new Set(bet.legs.map(l => l.gameId)).size < bet.legs.length) return { ok: false, reason: 'sgp' }
   const remaining: Leg[] = []
   for (const leg of bet.legs) {
     if (leg.result === 'loss' || leg.result === 'lost') return { ok: false, reason: 'dead' }
@@ -61,13 +62,31 @@ export function cashoutOffer(bet: PlacedBet, games: ReadonlyMap<number, BoardGam
     remaining.push(leg)
   }
   if (remaining.length === 0) return { ok: false, reason: 'closed' }
-  const probs: number[] = []
   for (const leg of remaining) {
     const g = games.get(leg.gameId)
     if (!g || gameClosed(g, now, rules).closed) return { ok: false, reason: 'closed' }
-    const p = legProbability(leg, g, rules)
-    if (p == null) return { ok: false, reason: 'no_quote' }
-    probs.push(p)
+  }
+  // Value the pieces: a singleton leg at its own probability; a same-game group as ONE joint piece under the
+  // placement correlation model, so the pieces still multiply to the win probability.
+  const byGame = new Map<number, Leg[]>()
+  for (const leg of remaining) {
+    const arr = byGame.get(leg.gameId)
+    if (arr) arr.push(leg)
+    else byGame.set(leg.gameId, [leg])
+  }
+  const probs: number[] = []
+  for (const [gid, gLegs] of byGame) {
+    const g = games.get(gid)
+    if (!g) return { ok: false, reason: 'closed' }
+    if (gLegs.length === 1) {
+      const p = legProbability(gLegs[0], g, rules)
+      if (p == null) return { ok: false, reason: 'no_quote' }
+      probs.push(p)
+    } else {
+      const gc = groupConditionsHeld(g, gLegs, rules)
+      if (!gc) return { ok: false, reason: 'no_quote' }
+      probs.push(jointProb(gc.legs, gc.rho))
+    }
   }
   const dec =
     bet.kind === 'straight'

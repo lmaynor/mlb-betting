@@ -532,13 +532,15 @@ def adjust(engine, entry_id: int, amount_cents: int, note: str, now: datetime) -
 
 # ------------------------------------------------------------------------------------------------------------ cashing out
 
-def _open_bets_for_cashout(c, entry_id: int, bet_ids: list[int]) -> list[tuple[int, str, int, list[Leg], tuple[str | None, ...]]]:
-    """-> [(bet id, kind, stake, legs, results)] for the entry's PENDING bets among `bet_ids`; anything else refuses."""
+def _open_bets_for_cashout(c, entry_id: int, bet_ids: list[int]) -> list[tuple[int, str, int, list[Leg], tuple[str | None, ...], int | None, object]]:
+    """-> [(bet id, kind, stake, legs, results, ticket price, group model)] for the entry's PENDING bets among
+    `bet_ids`; anything else refuses. Ticket price and group model ride along because a same-game parlay's
+    cash-out payout is priced from its stored placement figures, exactly as settlement prices it."""
     if not bet_ids:
         return []
     # Bets and legs are fetched batched (two queries); the checks below still run in the caller's order, so
     # which refusal fires first is unchanged.
-    bet_stmt = text("SELECT id, kind, stake_cents, status, teaser_points FROM contest_bet WHERE id IN :ids AND entry_id = :e").bindparams(
+    bet_stmt = text("SELECT id, kind, stake_cents, status, teaser_points, ticket_price, group_model FROM contest_bet WHERE id IN :ids AND entry_id = :e").bindparams(
         sa.bindparam("ids", expanding=True))
     bets_by_id = {int(r[0]): r[1:] for r in c.execute(bet_stmt, {"ids": [int(b) for b in bet_ids], "e": entry_id}).all()}
     leg_stmt = text("SELECT bet_id, game_id, market, side, line, price, result FROM contest_leg WHERE bet_id IN :ids ORDER BY bet_id, id").bindparams(
@@ -556,14 +558,17 @@ def _open_bets_for_cashout(c, entry_id: int, bet_ids: list[int]) -> list[tuple[i
         rows = legs_by_id.get(int(bid), [])
         legs = [Leg(g, m, sd, ln, int(pr), float(b[3] or 0)) for g, m, sd, ln, pr, _ in rows]
         results = tuple(res for _, _, _, _, _, res in rows)
-        out.append((int(bid), b[0], int(b[1]), legs, results))
+        ticket = int(b[4]) if b[4] is not None else None
+        gm = json.loads(b[5]) if b[5] else None
+        out.append((int(bid), b[0], int(b[1]), legs, results, ticket, gm))
     return out
 
 
 def _offers(c, contest_id: int, rules: ContestRules, bets, now: datetime, board) -> list[tuple[int, CashoutOffer]]:
-    games = _games_for(c, contest_id, [leg for _, _, _, legs, _ in bets for leg in legs])
-    return [(bid, cashout_offer(kind, stake, legs, board, rules, games, now, leg_results=results))
-            for bid, kind, stake, legs, results in bets]
+    games = _games_for(c, contest_id, [leg for _, _, _, legs, *_ in bets for leg in legs])
+    return [(bid, cashout_offer(kind, stake, legs, board, rules, games, now, leg_results=results,
+                                ticket_price=ticket, group_model=gm))
+            for bid, kind, stake, legs, results, ticket, gm in bets]
 
 
 def cashout_quote(engine, contest_id: int, user_id: str, bet_ids: list[int], now: datetime, board: Mapping[tuple, Quote]) -> int:

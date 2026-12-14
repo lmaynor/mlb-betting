@@ -112,11 +112,14 @@ def test_a_ticket_with_no_price_is_refused_and_so_is_an_sgp_when_the_flag_is_off
     assert e.value.code == "SGP_OFF"
 
 
-def test_a_ticket_cannot_be_cashed_out():
+def test_a_ticket_cashes_out_at_its_ticket_price():
     lg = legs()
-    with pytest.raises(CashoutRefused) as e:
-        cashout_offer("sgp", 10_000, lg, full_board(), R, GAMES, NOW)
-    assert e.value.code == "SGP"
+    b = full_board()
+    o = cashout_offer("sgp", 10_000, lg, b, R, GAMES, NOW, ticket_price=sgp_price(lg, b, R))
+    assert o.cents > 0 and o.payout_cents == payout_cents(10_000, american_to_decimal(sgp_price(lg, b, R)))
+    with pytest.raises(CashoutRefused) as e:               # no stored ticket price: nothing honest to price the payout from
+        cashout_offer("sgp", 10_000, lg, b, R, GAMES, NOW)
+    assert e.value.code == "NO_QUOTE"
 
 
 # ------------------------------------------------------------------------------------------------ store: place and settle
