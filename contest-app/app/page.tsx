@@ -1,5 +1,7 @@
 export const dynamic = 'force-dynamic'
 
+import { cookies } from 'next/headers'
+import { redirect } from 'next/navigation'
 import { ContestClient } from '@/components/contest/contest-client'
 import { FeedErrorCard } from '@/components/contest/feed-error'
 import { getSessionToken } from '@/lib/auth'
@@ -8,6 +10,8 @@ import { contestSignInHref, contestSignUpHref, contestWaitlistHref } from '@/lib
 import { fetchFeed, fetchPublicBoard } from '@/lib/contest/backend'
 import { sampleFeed } from '@/lib/contest/fixture'
 import { contestUser, isContestAdmin } from '@/lib/contest/identity'
+import { OAUTH_FLOW_COOKIE } from '@/lib/contest/oidc'
+import { strandedRetryDecision } from '@/lib/contest/stranded'
 import type { ContestFeed } from '@/lib/contest/types'
 
 export default async function ContestPage({
@@ -23,8 +27,36 @@ export default async function ContestPage({
   if (slug) {
     const user = await contestUser()
     if (!user) {
+      const sessionToken = await getSessionToken()
+      if (!AUTH_DISABLED && !sessionToken) {
+        // Stranded-crossing trigger (lib/contest/stranded.ts): a live flow cookie on a signed-out board load
+        // means an earlier sign-in authenticated at Clerk (or was abandoned) without the browser ever reaching
+        // /auth/callback — the Dec 14, 2026 Google failure shape, which left no trace anywhere. Restart the
+        // crossing once: with a live Clerk session it completes as server-side redirects; without one the
+        // player simply lands on the sign-in page again. The trigger point is also the telemetry point, so
+        // the next stranded player is diagnosable from the function logs alone.
+        const flowRaw = (await cookies()).get(OAUTH_FLOW_COOKIE)?.value ?? ''
+        const decision = strandedRetryDecision({
+          flowCookieRaw: flowRaw,
+          sessionPresent: false,
+          nowSeconds: Math.floor(Date.now() / 1000),
+        })
+        if (decision.action === 'retry') {
+          const invite = decision.invite || initialCode
+          console.info(
+            '[auth-telemetry]',
+            JSON.stringify({
+              route: '/',
+              outcome: 'stranded_retry',
+              flow_age_s: decision.flowAgeSeconds,
+              invite_present: Boolean(invite),
+            }),
+          )
+          redirect(`/auth/start?mode=signin&stranded=1${invite ? `&invite=${encodeURIComponent(invite)}` : ''}`)
+        }
+      }
       // A session cookie that failed validation means the backend revoked or expired it; surface the recovery banner.
-      const sessionEnded = !AUTH_DISABLED && Boolean(await getSessionToken())
+      const sessionEnded = !AUTH_DISABLED && Boolean(sessionToken)
       const r = await fetchPublicBoard(slug)
       if (r.status === 404) {
         return <FeedErrorCard message="This contest is not open." />
