@@ -364,6 +364,57 @@ def build_identity_db(
                 }
             )
 
+        # 5d. Tier-3 manual source keys (manual_source_keys.yaml): human-approved
+        # source-id -> canonical links that no authoritative master carries
+        # (e.g. BettingPros player ids, NBA Stats person ids). The target is
+        # named by canonical_id and cross-checked against the canonical row's
+        # name; a missing or mismatched target is skipped and reported, never
+        # minted. Mirrors the manual_aliases.yaml governance (evidence_ref +
+        # approved_by are required fields of every entry).
+        msk_path = data_dir / "manual_source_keys.yaml"
+        if msk_path.exists():
+            msk_data = yaml.safe_load(msk_path.read_text(encoding="utf-8")) or {}
+            msk_entries = sorted(
+                msk_data.get("entries") or [],
+                key=lambda e: (
+                    str(e.get("source") or ""),
+                    str(e.get("sport") or ""),
+                    str(e.get("source_key") or ""),
+                ),
+            )
+            for entry in msk_entries:
+                src = str(entry.get("source") or "").strip().lower()
+                sp = str(entry.get("sport") or "").strip().lower()
+                etype = str(entry.get("entity_type") or "player").strip().lower()
+                skey = str(entry.get("source_key") or "").strip()
+                cid = str(entry.get("canonical_id") or "").strip()
+                cname = _clean_str(entry.get("canonical_name"))
+                prec = store.players.get(cid)
+                if (
+                    prec is None
+                    or prec.sport != sp
+                    or (cname is not None and norm_name(prec.canonical_name) != norm_name(cname))
+                ):
+                    skipped_aliases.append(
+                        {
+                            "source": "manual_source_keys",
+                            "alias": f"{src}:{skey}",
+                            "target": cid,
+                            "reason": "canonical_target_mismatch",
+                        }
+                    )
+                    continue
+                store.register_source_key(
+                    src,
+                    sp,
+                    etype,
+                    skey,
+                    cid,
+                    provenance="manual_source_keys.yaml",
+                    created_at_utc=FIXED_CREATED_AT_UTC,
+                    commit=False,
+                )
+
         store.commit()
         counts = {
             "players_master": store.conn.execute("SELECT COUNT(*) FROM players_master").fetchone()[0],

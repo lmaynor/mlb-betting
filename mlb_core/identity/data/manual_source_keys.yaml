@@ -1,0 +1,560 @@
+# Tier 3 — Human-Approved Manual Source Keys (manual_source_keys.yaml)
+# Version: 1.0
+# Source-id -> canonical links that no authoritative master carries, added
+# only with per-entry evidence and approval (the source-key sibling of
+# manual_aliases.yaml). Consumed by mlb_core.identity.seed step 5d.
+# Schema for each item in `entries`:
+#   - source: <str>         # e.g. bettingpros | nba_stats
+#     sport: <str>          # nba | nhl | nfl | mlb
+#     entity_type: player
+#     source_key: <str>     # the source's own player id, as a string
+#     canonical_id: <str>   # canonical_player_id, e.g. pl:nba:<uuid5>
+#     canonical_name: <str> # review aid; seed verifies it matches the canonical row
+#     evidence_ref: <str>   # where the identity was verified
+#     approved_by: <str>    # approver identifier and date
+entries:
+
+  - source: bettingpros
+    sport: nba
+    entity_type: player
+    source_key: "2227"
+    canonical_id: pl:nba:9c93d2bc-9496-55ca-b0bd-baa2dbe53f6e
+    canonical_name: Ish Smith
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 2227 carries no duck_person_id on any extraction row; NBA person 202397 is the unique person_map full-name match for 'Ish Smith'; appeared in 1 of 1 priced player-games in player_game_repaired (teams CHA, 0 team mismatches); BettingPros player id 2227 is the extraction's player_id for Ish Smith"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: nba_stats
+    sport: nba
+    entity_type: player
+    source_key: "202397"
+    canonical_id: pl:nba:9c93d2bc-9496-55ca-b0bd-baa2dbe53f6e
+    canonical_name: Ish Smith
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 2227 carries no duck_person_id on any extraction row; NBA person 202397 is the unique person_map full-name match for 'Ish Smith'; appeared in 1 of 1 priced player-games in player_game_repaired (teams CHA, 0 team mismatches); NBA Stats person_id 202397 is the box-score master (player_game_repaired) / person_map identity for Ish Smith"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: bettingpros
+    sport: nba
+    entity_type: player
+    source_key: "3024"
+    canonical_id: pl:nba:5acb9179-3356-507b-951d-82dec950d86b
+    canonical_name: Devin Booker
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 3024 carries no duck_person_id on any extraction row; NBA person 1626164 is the unique person_map full-name match for 'Devin Booker'; appeared in 278 of 287 priced player-games in player_game_repaired (teams PHX, 0 team mismatches); BettingPros player id 3024 is the extraction's player_id for Devin Booker"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: nba_stats
+    sport: nba
+    entity_type: player
+    source_key: "1626164"
+    canonical_id: pl:nba:5acb9179-3356-507b-951d-82dec950d86b
+    canonical_name: Devin Booker
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 3024 carries no duck_person_id on any extraction row; NBA person 1626164 is the unique person_map full-name match for 'Devin Booker'; appeared in 278 of 287 priced player-games in player_game_repaired (teams PHX, 0 team mismatches); NBA Stats person_id 1626164 is the box-score master (player_game_repaired) / person_map identity for Devin Booker"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: bettingpros
+    sport: nba
+    entity_type: player
+    source_key: "3261"
+    canonical_id: pl:nba:ec17e5ee-f37c-50d6-8046-dc8a942d5db5
+    canonical_name: Damion Lee
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 3261 carries no duck_person_id on any extraction row; NBA person 1627814 is the unique person_map full-name match for 'Damion Lee'; appeared in 2 of 2 priced player-games in player_game_repaired (teams PHX, 0 team mismatches); BettingPros player id 3261 is the extraction's player_id for Damion Lee"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: nba_stats
+    sport: nba
+    entity_type: player
+    source_key: "1627814"
+    canonical_id: pl:nba:ec17e5ee-f37c-50d6-8046-dc8a942d5db5
+    canonical_name: Damion Lee
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 3261 carries no duck_person_id on any extraction row; NBA person 1627814 is the unique person_map full-name match for 'Damion Lee'; appeared in 2 of 2 priced player-games in player_game_repaired (teams PHX, 0 team mismatches); NBA Stats person_id 1627814 is the box-score master (player_game_repaired) / person_map identity for Damion Lee"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: bettingpros
+    sport: nba
+    entity_type: player
+    source_key: "3322"
+    canonical_id: pl:nba:ba6b9810-e8b9-51f5-8d7d-0c5005f4f9d7
+    canonical_name: Lauri Markkanen
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 3322 carries no duck_person_id on any extraction row; NBA person 1628374 is the unique person_map full-name match for 'Lauri Markkanen'; appeared in 207 of 237 priced player-games in player_game_repaired (teams UTA, 0 team mismatches); BettingPros player id 3322 is the extraction's player_id for Lauri Markkanen"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: nba_stats
+    sport: nba
+    entity_type: player
+    source_key: "1628374"
+    canonical_id: pl:nba:ba6b9810-e8b9-51f5-8d7d-0c5005f4f9d7
+    canonical_name: Lauri Markkanen
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 3322 carries no duck_person_id on any extraction row; NBA person 1628374 is the unique person_map full-name match for 'Lauri Markkanen'; appeared in 207 of 237 priced player-games in player_game_repaired (teams UTA, 0 team mismatches); NBA Stats person_id 1628374 is the box-score master (player_game_repaired) / person_map identity for Lauri Markkanen"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: bettingpros
+    sport: nba
+    entity_type: player
+    source_key: "4468"
+    canonical_id: pl:nba:cd0d18d0-c53e-55a4-ae2c-daad18b268c3
+    canonical_name: Zion Williamson
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 4468 carries no duck_person_id on any extraction row; NBA person 1629627 is the unique person_map full-name match for 'Zion Williamson'; appeared in 182 of 215 priced player-games in player_game_repaired (teams NOP, 0 team mismatches); BettingPros player id 4468 is the extraction's player_id for Zion Williamson"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: nba_stats
+    sport: nba
+    entity_type: player
+    source_key: "1629627"
+    canonical_id: pl:nba:cd0d18d0-c53e-55a4-ae2c-daad18b268c3
+    canonical_name: Zion Williamson
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 4468 carries no duck_person_id on any extraction row; NBA person 1629627 is the unique person_map full-name match for 'Zion Williamson'; appeared in 182 of 215 priced player-games in player_game_repaired (teams NOP, 0 team mismatches); NBA Stats person_id 1629627 is the box-score master (player_game_repaired) / person_map identity for Zion Williamson"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: bettingpros
+    sport: nba
+    entity_type: player
+    source_key: "4501"
+    canonical_id: pl:nba:a3909a4c-7a2e-5170-9c1c-9cc45cbce78e
+    canonical_name: Luka Samanic
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 4501 carries no duck_person_id on any extraction row; NBA person 1629677 is the unique person_map full-name match for 'Luka Samanic'; appeared in 4 of 4 priced player-games in player_game_repaired (teams UTA, 0 team mismatches); BettingPros player id 4501 is the extraction's player_id for Luka Samanic"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: nba_stats
+    sport: nba
+    entity_type: player
+    source_key: "1629677"
+    canonical_id: pl:nba:a3909a4c-7a2e-5170-9c1c-9cc45cbce78e
+    canonical_name: Luka Samanic
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 4501 carries no duck_person_id on any extraction row; NBA person 1629677 is the unique person_map full-name match for 'Luka Samanic'; appeared in 4 of 4 priced player-games in player_game_repaired (teams UTA, 0 team mismatches); NBA Stats person_id 1629677 is the box-score master (player_game_repaired) / person_map identity for Luka Samanic"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: bettingpros
+    sport: nba
+    entity_type: player
+    source_key: "4542"
+    canonical_id: pl:nba:1130ad4b-9626-5662-b33d-c18caa70f65d
+    canonical_name: Talen Horton-Tucker
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 4542 carries no duck_person_id on any extraction row; NBA person 1629659 is the unique person_map full-name match for 'Talen Horton-Tucker'; appeared in 29 of 30 priced player-games in player_game_repaired (teams UTA, 0 team mismatches); BettingPros player id 4542 is the extraction's player_id for Talen Horton-Tucker"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: nba_stats
+    sport: nba
+    entity_type: player
+    source_key: "1629659"
+    canonical_id: pl:nba:1130ad4b-9626-5662-b33d-c18caa70f65d
+    canonical_name: Talen Horton-Tucker
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 4542 carries no duck_person_id on any extraction row; NBA person 1629659 is the unique person_map full-name match for 'Talen Horton-Tucker'; appeared in 29 of 30 priced player-games in player_game_repaired (teams UTA, 0 team mismatches); NBA Stats person_id 1629659 is the box-score master (player_game_repaired) / person_map identity for Talen Horton-Tucker"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: bettingpros
+    sport: nba
+    entity_type: player
+    source_key: "5092"
+    canonical_id: pl:nba:a9429e12-c6e9-574a-8ff0-c88d86be3175
+    canonical_name: Udoka Azubuike
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 5092 carries no duck_person_id on any extraction row; NBA person 1628962 is the unique person_map full-name match for 'Udoka Azubuike'; appeared in 2 of 2 priced player-games in player_game_repaired (teams UTA, 0 team mismatches); BettingPros player id 5092 is the extraction's player_id for Udoka Azubuike"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: nba_stats
+    sport: nba
+    entity_type: player
+    source_key: "1628962"
+    canonical_id: pl:nba:a9429e12-c6e9-574a-8ff0-c88d86be3175
+    canonical_name: Udoka Azubuike
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 5092 carries no duck_person_id on any extraction row; NBA person 1628962 is the unique person_map full-name match for 'Udoka Azubuike'; appeared in 2 of 2 priced player-games in player_game_repaired (teams UTA, 0 team mismatches); NBA Stats person_id 1628962 is the box-score master (player_game_repaired) / person_map identity for Udoka Azubuike"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: bettingpros
+    sport: nba
+    entity_type: player
+    source_key: "5120"
+    canonical_id: pl:nba:e8b4030f-c6b0-529a-ad34-f97f310a82e0
+    canonical_name: Omer Yurtseven
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 5120 carries no duck_person_id on any extraction row; NBA person 1630209 is the unique person_map full-name match for 'Omer Yurtseven'; appeared in 10 of 10 priced player-games in player_game_repaired (teams UTA, 0 team mismatches); BettingPros player id 5120 is the extraction's player_id for Omer Yurtseven"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: nba_stats
+    sport: nba
+    entity_type: player
+    source_key: "1630209"
+    canonical_id: pl:nba:e8b4030f-c6b0-529a-ad34-f97f310a82e0
+    canonical_name: Omer Yurtseven
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 5120 carries no duck_person_id on any extraction row; NBA person 1630209 is the unique person_map full-name match for 'Omer Yurtseven'; appeared in 10 of 10 priced player-games in player_game_repaired (teams UTA, 0 team mismatches); NBA Stats person_id 1630209 is the box-score master (player_game_repaired) / person_map identity for Omer Yurtseven"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: bettingpros
+    sport: nba
+    entity_type: player
+    source_key: "5200"
+    canonical_id: pl:nba:85aa3f67-4643-5488-ab37-af3291ecfb78
+    canonical_name: Oscar Tshiebwe
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 5200 carries no duck_person_id on any extraction row; NBA person 1631131 is the unique person_map full-name match for 'Oscar Tshiebwe'; appeared in 2 of 2 priced player-games in player_game_repaired (teams UTA, 0 team mismatches); BettingPros player id 5200 is the extraction's player_id for Oscar Tshiebwe"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: nba_stats
+    sport: nba
+    entity_type: player
+    source_key: "1631131"
+    canonical_id: pl:nba:85aa3f67-4643-5488-ab37-af3291ecfb78
+    canonical_name: Oscar Tshiebwe
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 5200 carries no duck_person_id on any extraction row; NBA person 1631131 is the unique person_map full-name match for 'Oscar Tshiebwe'; appeared in 2 of 2 priced player-games in player_game_repaired (teams UTA, 0 team mismatches); NBA Stats person_id 1631131 is the box-score master (player_game_repaired) / person_map identity for Oscar Tshiebwe"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: bettingpros
+    sport: nba
+    entity_type: player
+    source_key: "5348"
+    canonical_id: pl:nba:f311e31a-7fab-57ed-89eb-facf9269f599
+    canonical_name: Johnny Juzang
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 5348 carries no duck_person_id on any extraction row; NBA person 1630548 is the unique person_map full-name match for 'Johnny Juzang'; appeared in 1 of 1 priced player-games in player_game_repaired (teams UTA, 0 team mismatches); BettingPros player id 5348 is the extraction's player_id for Johnny Juzang"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: nba_stats
+    sport: nba
+    entity_type: player
+    source_key: "1630548"
+    canonical_id: pl:nba:f311e31a-7fab-57ed-89eb-facf9269f599
+    canonical_name: Johnny Juzang
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 5348 carries no duck_person_id on any extraction row; NBA person 1630548 is the unique person_map full-name match for 'Johnny Juzang'; appeared in 1 of 1 priced player-games in player_game_repaired (teams UTA, 0 team mismatches); NBA Stats person_id 1630548 is the box-score master (player_game_repaired) / person_map identity for Johnny Juzang"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: bettingpros
+    sport: nba
+    entity_type: player
+    source_key: "5357"
+    canonical_id: pl:nba:c1624283-4df5-57af-b960-8c5c7d5ff48e
+    canonical_name: Jaden Springer
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 5357 carries no duck_person_id on any extraction row; NBA person 1630531 is the unique person_map full-name match for 'Jaden Springer'; appeared in 1 of 1 priced player-games in player_game_repaired (teams UTA, 0 team mismatches); BettingPros player id 5357 is the extraction's player_id for Jaden Springer"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: nba_stats
+    sport: nba
+    entity_type: player
+    source_key: "1630531"
+    canonical_id: pl:nba:c1624283-4df5-57af-b960-8c5c7d5ff48e
+    canonical_name: Jaden Springer
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 5357 carries no duck_person_id on any extraction row; NBA person 1630531 is the unique person_map full-name match for 'Jaden Springer'; appeared in 1 of 1 priced player-games in player_game_repaired (teams UTA, 0 team mismatches); NBA Stats person_id 1630531 is the box-score master (player_game_repaired) / person_map identity for Jaden Springer"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: bettingpros
+    sport: nba
+    entity_type: player
+    source_key: "5372"
+    canonical_id: pl:nba:8c9c7e28-ea41-577f-b262-215915448ea9
+    canonical_name: Trey Murphy III
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 5372 carries no duck_person_id on any extraction row; NBA person 1630530 is the unique person_map full-name match for 'Trey Murphy III'; appeared in 144 of 156 priced player-games in player_game_repaired (teams NOP, 0 team mismatches); BettingPros player id 5372 is the extraction's player_id for Trey Murphy III"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: nba_stats
+    sport: nba
+    entity_type: player
+    source_key: "1630530"
+    canonical_id: pl:nba:8c9c7e28-ea41-577f-b262-215915448ea9
+    canonical_name: Trey Murphy III
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 5372 carries no duck_person_id on any extraction row; NBA person 1630530 is the unique person_map full-name match for 'Trey Murphy III'; appeared in 144 of 156 priced player-games in player_game_repaired (teams NOP, 0 team mismatches); NBA Stats person_id 1630530 is the box-score master (player_game_repaired) / person_map identity for Trey Murphy III"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: bettingpros
+    sport: nba
+    entity_type: player
+    source_key: "5388"
+    canonical_id: pl:nba:dfe616a7-b885-5904-b342-59d284d91bf7
+    canonical_name: Duane Washington Jr.
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 5388 carries no duck_person_id on any extraction row; NBA person 1630613 is the unique person_map full-name match for 'Duane Washington Jr.'; appeared in 1 of 1 priced player-games in player_game_repaired (teams PHX, 0 team mismatches); BettingPros player id 5388 is the extraction's player_id for Duane Washington Jr."
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: nba_stats
+    sport: nba
+    entity_type: player
+    source_key: "1630613"
+    canonical_id: pl:nba:dfe616a7-b885-5904-b342-59d284d91bf7
+    canonical_name: Duane Washington Jr.
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 5388 carries no duck_person_id on any extraction row; NBA person 1630613 is the unique person_map full-name match for 'Duane Washington Jr.'; appeared in 1 of 1 priced player-games in player_game_repaired (teams PHX, 0 team mismatches); NBA Stats person_id 1630613 is the box-score master (player_game_repaired) / person_map identity for Duane Washington Jr."
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: bettingpros
+    sport: nba
+    entity_type: player
+    source_key: "5466"
+    canonical_id: pl:nba:a2e0f6c8-e42d-529b-904a-444304e3ce49
+    canonical_name: Collin Gillespie
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 5466 carries no duck_person_id on any extraction row; NBA person 1631221 is the unique person_map full-name match for 'Collin Gillespie'; appeared in 79 of 81 priced player-games in player_game_repaired (teams PHX, 0 team mismatches); BettingPros player id 5466 is the extraction's player_id for Collin Gillespie"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: nba_stats
+    sport: nba
+    entity_type: player
+    source_key: "1631221"
+    canonical_id: pl:nba:a2e0f6c8-e42d-529b-904a-444304e3ce49
+    canonical_name: Collin Gillespie
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 5466 carries no duck_person_id on any extraction row; NBA person 1631221 is the unique person_map full-name match for 'Collin Gillespie'; appeared in 79 of 81 priced player-games in player_game_repaired (teams PHX, 0 team mismatches); NBA Stats person_id 1631221 is the box-score master (player_game_repaired) / person_map identity for Collin Gillespie"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: bettingpros
+    sport: nba
+    entity_type: player
+    source_key: "5489"
+    canonical_id: pl:nba:a36eaf63-3650-5d85-ae73-90f4b8e899e9
+    canonical_name: Jamaree Bouyea
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 5489 carries no duck_person_id on any extraction row; NBA person 1631123 is the unique person_map full-name match for 'Jamaree Bouyea'; appeared in 1 of 1 priced player-games in player_game_repaired (teams PHX, 0 team mismatches); BettingPros player id 5489 is the extraction's player_id for Jamaree Bouyea"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: nba_stats
+    sport: nba
+    entity_type: player
+    source_key: "1631123"
+    canonical_id: pl:nba:a36eaf63-3650-5d85-ae73-90f4b8e899e9
+    canonical_name: Jamaree Bouyea
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 5489 carries no duck_person_id on any extraction row; NBA person 1631123 is the unique person_map full-name match for 'Jamaree Bouyea'; appeared in 1 of 1 priced player-games in player_game_repaired (teams PHX, 0 team mismatches); NBA Stats person_id 1631123 is the box-score master (player_game_repaired) / person_map identity for Jamaree Bouyea"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: bettingpros
+    sport: nba
+    entity_type: player
+    source_key: "5501"
+    canonical_id: pl:nba:755c9614-9914-5a6e-9521-6239a4a51b0b
+    canonical_name: Karlo Matkovic
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 5501 carries no duck_person_id on any extraction row; NBA person 1631255 is the unique person_map full-name match for 'Karlo Matkovic'; appeared in 26 of 27 priced player-games in player_game_repaired (teams NOP, 0 team mismatches); BettingPros player id 5501 is the extraction's player_id for Karlo Matkovic"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: nba_stats
+    sport: nba
+    entity_type: player
+    source_key: "1631255"
+    canonical_id: pl:nba:755c9614-9914-5a6e-9521-6239a4a51b0b
+    canonical_name: Karlo Matkovic
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 5501 carries no duck_person_id on any extraction row; NBA person 1631255 is the unique person_map full-name match for 'Karlo Matkovic'; appeared in 26 of 27 priced player-games in player_game_repaired (teams NOP, 0 team mismatches); NBA Stats person_id 1631255 is the box-score master (player_game_repaired) / person_map identity for Karlo Matkovic"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: bettingpros
+    sport: nba
+    entity_type: player
+    source_key: "5504"
+    canonical_id: pl:nba:41cffe51-997e-55b4-9dfd-31e6babafb38
+    canonical_name: Kennedy Chandler
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 5504 carries no duck_person_id on any extraction row; NBA person 1631113 is the unique person_map full-name match for 'Kennedy Chandler'; appeared in 1 of 2 priced player-games in player_game_repaired (teams UTA, 0 team mismatches); BettingPros player id 5504 is the extraction's player_id for Kennedy Chandler"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: nba_stats
+    sport: nba
+    entity_type: player
+    source_key: "1631113"
+    canonical_id: pl:nba:41cffe51-997e-55b4-9dfd-31e6babafb38
+    canonical_name: Kennedy Chandler
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 5504 carries no duck_person_id on any extraction row; NBA person 1631113 is the unique person_map full-name match for 'Kennedy Chandler'; appeared in 1 of 2 priced player-games in player_game_repaired (teams UTA, 0 team mismatches); NBA Stats person_id 1631113 is the box-score master (player_game_repaired) / person_map identity for Kennedy Chandler"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: bettingpros
+    sport: nba
+    entity_type: player
+    source_key: "5537"
+    canonical_id: pl:nba:01abb178-425a-576f-8e1b-2d5403ce6ffa
+    canonical_name: Walker Kessler
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 5537 carries no duck_person_id on any extraction row; NBA person 1631117 is the unique person_map full-name match for 'Walker Kessler'; appeared in 153 of 165 priced player-games in player_game_repaired (teams UTA, 0 team mismatches); BettingPros player id 5537 is the extraction's player_id for Walker Kessler"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: nba_stats
+    sport: nba
+    entity_type: player
+    source_key: "1631117"
+    canonical_id: pl:nba:01abb178-425a-576f-8e1b-2d5403ce6ffa
+    canonical_name: Walker Kessler
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 5537 carries no duck_person_id on any extraction row; NBA person 1631117 is the unique person_map full-name match for 'Walker Kessler'; appeared in 153 of 165 priced player-games in player_game_repaired (teams UTA, 0 team mismatches); NBA Stats person_id 1631117 is the box-score master (player_game_repaired) / person_map identity for Walker Kessler"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: bettingpros
+    sport: nba
+    entity_type: player
+    source_key: "5974"
+    canonical_id: pl:nba:d0618c45-5aea-5193-a6d8-78a836aa9c52
+    canonical_name: Brice Sensabaugh
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 5974 carries no duck_person_id on any extraction row; NBA person 1641729 is the unique person_map full-name match for 'Brice Sensabaugh'; appeared in 42 of 44 priced player-games in player_game_repaired (teams UTA, 0 team mismatches); BettingPros player id 5974 is the extraction's player_id for Brice Sensabaugh"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: nba_stats
+    sport: nba
+    entity_type: player
+    source_key: "1641729"
+    canonical_id: pl:nba:d0618c45-5aea-5193-a6d8-78a836aa9c52
+    canonical_name: Brice Sensabaugh
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 5974 carries no duck_person_id on any extraction row; NBA person 1641729 is the unique person_map full-name match for 'Brice Sensabaugh'; appeared in 42 of 44 priced player-games in player_game_repaired (teams UTA, 0 team mismatches); NBA Stats person_id 1641729 is the box-score master (player_game_repaired) / person_map identity for Brice Sensabaugh"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: bettingpros
+    sport: nba
+    entity_type: player
+    source_key: "5978"
+    canonical_id: pl:nba:566cbe59-aee9-561a-a041-3dd3b9367c48
+    canonical_name: Jordan Hawkins
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 5978 carries no duck_person_id on any extraction row; NBA person 1641722 is the unique person_map full-name match for 'Jordan Hawkins'; appeared in 2 of 2 priced player-games in player_game_repaired (teams NOP, 0 team mismatches); BettingPros player id 5978 is the extraction's player_id for Jordan Hawkins"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: nba_stats
+    sport: nba
+    entity_type: player
+    source_key: "1641722"
+    canonical_id: pl:nba:566cbe59-aee9-561a-a041-3dd3b9367c48
+    canonical_name: Jordan Hawkins
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 5978 carries no duck_person_id on any extraction row; NBA person 1641722 is the unique person_map full-name match for 'Jordan Hawkins'; appeared in 2 of 2 priced player-games in player_game_repaired (teams NOP, 0 team mismatches); NBA Stats person_id 1641722 is the box-score master (player_game_repaired) / person_map identity for Jordan Hawkins"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: bettingpros
+    sport: nba
+    entity_type: player
+    source_key: "6135"
+    canonical_id: pl:nba:d3cd7aad-3162-5886-9aaf-a4f2c4ae5372
+    canonical_name: Maozinha Pereira
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 6135 carries no duck_person_id on any extraction row; NBA person 1641970 is the unique person_map full-name match for 'Maozinha Pereira'; appeared in 0 of 1 priced player-games in player_game_repaired (teams none, 0 team mismatches); BettingPros player id 6135 is the extraction's player_id for Maozinha Pereira"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: nba_stats
+    sport: nba
+    entity_type: player
+    source_key: "1641970"
+    canonical_id: pl:nba:d3cd7aad-3162-5886-9aaf-a4f2c4ae5372
+    canonical_name: Maozinha Pereira
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 6135 carries no duck_person_id on any extraction row; NBA person 1641970 is the unique person_map full-name match for 'Maozinha Pereira'; appeared in 0 of 1 priced player-games in player_game_repaired (teams none, 0 team mismatches); NBA Stats person_id 1641970 is the box-score master (player_game_repaired) / person_map identity for Maozinha Pereira"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: bettingpros
+    sport: nba
+    entity_type: player
+    source_key: "6145"
+    canonical_id: pl:nba:70b65f70-f88e-599c-8361-a1968ea7e98f
+    canonical_name: Isaiah Collier
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 6145 carries no duck_person_id on any extraction row; NBA person 1642268 is the unique person_map full-name match for 'Isaiah Collier'; appeared in 101 of 105 priced player-games in player_game_repaired (teams UTA, 0 team mismatches); BettingPros player id 6145 is the extraction's player_id for Isaiah Collier"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: nba_stats
+    sport: nba
+    entity_type: player
+    source_key: "1642268"
+    canonical_id: pl:nba:70b65f70-f88e-599c-8361-a1968ea7e98f
+    canonical_name: Isaiah Collier
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 6145 carries no duck_person_id on any extraction row; NBA person 1642268 is the unique person_map full-name match for 'Isaiah Collier'; appeared in 101 of 105 priced player-games in player_game_repaired (teams UTA, 0 team mismatches); NBA Stats person_id 1642268 is the box-score master (player_game_repaired) / person_map identity for Isaiah Collier"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: bettingpros
+    sport: nba
+    entity_type: player
+    source_key: "6153"
+    canonical_id: pl:nba:fe9bec60-709f-5260-9d92-53ea4f47f211
+    canonical_name: Yves Missi
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 6153 carries no duck_person_id on any extraction row; NBA person 1642274 is the unique person_map full-name match for 'Yves Missi'; appeared in 117 of 131 priced player-games in player_game_repaired (teams NOP, 0 team mismatches); BettingPros player id 6153 is the extraction's player_id for Yves Missi"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: nba_stats
+    sport: nba
+    entity_type: player
+    source_key: "1642274"
+    canonical_id: pl:nba:fe9bec60-709f-5260-9d92-53ea4f47f211
+    canonical_name: Yves Missi
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 6153 carries no duck_person_id on any extraction row; NBA person 1642274 is the unique person_map full-name match for 'Yves Missi'; appeared in 117 of 131 priced player-games in player_game_repaired (teams NOP, 0 team mismatches); NBA Stats person_id 1642274 is the box-score master (player_game_repaired) / person_map identity for Yves Missi"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: bettingpros
+    sport: nba
+    entity_type: player
+    source_key: "6183"
+    canonical_id: pl:nba:f4d6962d-d51f-56a0-9adf-774b33717ac7
+    canonical_name: Oso Ighodaro
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 6183 carries no duck_person_id on any extraction row; NBA person 1642345 is the unique person_map full-name match for 'Oso Ighodaro'; appeared in 88 of 89 priced player-games in player_game_repaired (teams PHX, 0 team mismatches); BettingPros player id 6183 is the extraction's player_id for Oso Ighodaro"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: nba_stats
+    sport: nba
+    entity_type: player
+    source_key: "1642345"
+    canonical_id: pl:nba:f4d6962d-d51f-56a0-9adf-774b33717ac7
+    canonical_name: Oso Ighodaro
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 6183 carries no duck_person_id on any extraction row; NBA person 1642345 is the unique person_map full-name match for 'Oso Ighodaro'; appeared in 88 of 89 priced player-games in player_game_repaired (teams PHX, 0 team mismatches); NBA Stats person_id 1642345 is the box-score master (player_game_repaired) / person_map identity for Oso Ighodaro"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: bettingpros
+    sport: nba
+    entity_type: player
+    source_key: "6185"
+    canonical_id: pl:nba:a8d412d6-a900-5d96-ace2-a87e5d8927d4
+    canonical_name: Kyle Filipowski
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 6185 carries no duck_person_id on any extraction row; NBA person 1642271 is the unique person_map full-name match for 'Kyle Filipowski'; appeared in 115 of 115 priced player-games in player_game_repaired (teams UTA, 0 team mismatches); BettingPros player id 6185 is the extraction's player_id for Kyle Filipowski"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: nba_stats
+    sport: nba
+    entity_type: player
+    source_key: "1642271"
+    canonical_id: pl:nba:a8d412d6-a900-5d96-ace2-a87e5d8927d4
+    canonical_name: Kyle Filipowski
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 6185 carries no duck_person_id on any extraction row; NBA person 1642271 is the unique person_map full-name match for 'Kyle Filipowski'; appeared in 115 of 115 priced player-games in player_game_repaired (teams UTA, 0 team mismatches); NBA Stats person_id 1642271 is the box-score master (player_game_repaired) / person_map identity for Kyle Filipowski"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: bettingpros
+    sport: nba
+    entity_type: player
+    source_key: "6309"
+    canonical_id: pl:nba:671ea8f8-f418-509e-a6ae-ead58b8c02e1
+    canonical_name: Ace Bailey
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 6309 carries no duck_person_id on any extraction row; NBA person 1642846 is the unique person_map full-name match for 'Ace Bailey'; appeared in 68 of 71 priced player-games in player_game_repaired (teams UTA, 0 team mismatches); BettingPros player id 6309 is the extraction's player_id for Ace Bailey"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: nba_stats
+    sport: nba
+    entity_type: player
+    source_key: "1642846"
+    canonical_id: pl:nba:671ea8f8-f418-509e-a6ae-ead58b8c02e1
+    canonical_name: Ace Bailey
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 6309 carries no duck_person_id on any extraction row; NBA person 1642846 is the unique person_map full-name match for 'Ace Bailey'; appeared in 68 of 71 priced player-games in player_game_repaired (teams UTA, 0 team mismatches); NBA Stats person_id 1642846 is the box-score master (player_game_repaired) / person_map identity for Ace Bailey"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: bettingpros
+    sport: nba
+    entity_type: player
+    source_key: "6313"
+    canonical_id: pl:nba:4d8de2a8-f4e4-5c6e-8b5d-1d4c64f11dd6
+    canonical_name: Jeremiah Fears
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 6313 carries no duck_person_id on any extraction row; NBA person 1642847 is the unique person_map full-name match for 'Jeremiah Fears'; appeared in 50 of 50 priced player-games in player_game_repaired (teams NOP, 0 team mismatches); BettingPros player id 6313 is the extraction's player_id for Jeremiah Fears"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: nba_stats
+    sport: nba
+    entity_type: player
+    source_key: "1642847"
+    canonical_id: pl:nba:4d8de2a8-f4e4-5c6e-8b5d-1d4c64f11dd6
+    canonical_name: Jeremiah Fears
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 6313 carries no duck_person_id on any extraction row; NBA person 1642847 is the unique person_map full-name match for 'Jeremiah Fears'; appeared in 50 of 50 priced player-games in player_game_repaired (teams NOP, 0 team mismatches); NBA Stats person_id 1642847 is the box-score master (player_game_repaired) / person_map identity for Jeremiah Fears"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: bettingpros
+    sport: nba
+    entity_type: player
+    source_key: "6323"
+    canonical_id: pl:nba:c9d3f057-4a94-58aa-982c-5d673067a724
+    canonical_name: Derik Queen
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 6323 carries no duck_person_id on any extraction row; NBA person 1642852 is the unique person_map full-name match for 'Derik Queen'; appeared in 78 of 79 priced player-games in player_game_repaired (teams NOP, 0 team mismatches); BettingPros player id 6323 is the extraction's player_id for Derik Queen"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: nba_stats
+    sport: nba
+    entity_type: player
+    source_key: "1642852"
+    canonical_id: pl:nba:c9d3f057-4a94-58aa-982c-5d673067a724
+    canonical_name: Derik Queen
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 6323 carries no duck_person_id on any extraction row; NBA person 1642852 is the unique person_map full-name match for 'Derik Queen'; appeared in 78 of 79 priced player-games in player_game_repaired (teams NOP, 0 team mismatches); NBA Stats person_id 1642852 is the box-score master (player_game_repaired) / person_map identity for Derik Queen"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: bettingpros
+    sport: nba
+    entity_type: player
+    source_key: "6328"
+    canonical_id: pl:nba:48bf489d-201d-5c5e-a080-667e30ae15ef
+    canonical_name: Khaman Maluach
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 6328 carries no duck_person_id on any extraction row; NBA person 1642863 is the unique person_map full-name match for 'Khaman Maluach'; appeared in 7 of 7 priced player-games in player_game_repaired (teams PHX, 0 team mismatches); BettingPros player id 6328 is the extraction's player_id for Khaman Maluach"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: nba_stats
+    sport: nba
+    entity_type: player
+    source_key: "1642863"
+    canonical_id: pl:nba:48bf489d-201d-5c5e-a080-667e30ae15ef
+    canonical_name: Khaman Maluach
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 6328 carries no duck_person_id on any extraction row; NBA person 1642863 is the unique person_map full-name match for 'Khaman Maluach'; appeared in 7 of 7 priced player-games in player_game_repaired (teams PHX, 0 team mismatches); NBA Stats person_id 1642863 is the box-score master (player_game_repaired) / person_map identity for Khaman Maluach"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: bettingpros
+    sport: nba
+    entity_type: player
+    source_key: "6347"
+    canonical_id: pl:nba:c5ba80a7-cc4f-5747-a6d0-70876195107b
+    canonical_name: Rasheer Fleming
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 6347 carries no duck_person_id on any extraction row; NBA person 1642853 is the unique person_map full-name match for 'Rasheer Fleming'; appeared in 6 of 6 priced player-games in player_game_repaired (teams PHX, 0 team mismatches); BettingPros player id 6347 is the extraction's player_id for Rasheer Fleming"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: nba_stats
+    sport: nba
+    entity_type: player
+    source_key: "1642853"
+    canonical_id: pl:nba:c5ba80a7-cc4f-5747-a6d0-70876195107b
+    canonical_name: Rasheer Fleming
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 6347 carries no duck_person_id on any extraction row; NBA person 1642853 is the unique person_map full-name match for 'Rasheer Fleming'; appeared in 6 of 6 priced player-games in player_game_repaired (teams PHX, 0 team mismatches); NBA Stats person_id 1642853 is the box-score master (player_game_repaired) / person_map identity for Rasheer Fleming"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: bettingpros
+    sport: nba
+    entity_type: player
+    source_key: "6384"
+    canonical_id: pl:nba:89cda64b-95fc-5741-ba26-bacba4c10fd2
+    canonical_name: Micah Peavy
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 6384 carries no duck_person_id on any extraction row; NBA person 1642877 is the unique person_map full-name match for 'Micah Peavy'; appeared in 4 of 4 priced player-games in player_game_repaired (teams NOP, 0 team mismatches); BettingPros player id 6384 is the extraction's player_id for Micah Peavy"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: nba_stats
+    sport: nba
+    entity_type: player
+    source_key: "1642877"
+    canonical_id: pl:nba:89cda64b-95fc-5741-ba26-bacba4c10fd2
+    canonical_name: Micah Peavy
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 6384 carries no duck_person_id on any extraction row; NBA person 1642877 is the unique person_map full-name match for 'Micah Peavy'; appeared in 4 of 4 priced player-games in player_game_repaired (teams NOP, 0 team mismatches); NBA Stats person_id 1642877 is the box-score master (player_game_repaired) / person_map identity for Micah Peavy"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: bettingpros
+    sport: nba
+    entity_type: player
+    source_key: "6498"
+    canonical_id: pl:nba:4d22a158-884e-54b1-8b3e-fa745f75be9b
+    canonical_name: Andersson Garcia
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 6498 carries no duck_person_id on any extraction row; NBA person 1643158 is the unique person_map full-name match for 'Andersson Garcia'; appeared in 1 of 1 priced player-games in player_game_repaired (teams UTA, 0 team mismatches); BettingPros player id 6498 is the extraction's player_id for Andersson Garcia"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: nba_stats
+    sport: nba
+    entity_type: player
+    source_key: "1643158"
+    canonical_id: pl:nba:4d22a158-884e-54b1-8b3e-fa745f75be9b
+    canonical_name: Andersson Garcia
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 6498 carries no duck_person_id on any extraction row; NBA person 1643158 is the unique person_map full-name match for 'Andersson Garcia'; appeared in 1 of 1 priced player-games in player_game_repaired (teams UTA, 0 team mismatches); NBA Stats person_id 1643158 is the box-score master (player_game_repaired) / person_map identity for Andersson Garcia"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: bettingpros
+    sport: nba
+    entity_type: player
+    source_key: "6499"
+    canonical_id: pl:nba:0c520100-5635-52b8-89a5-67e31d3ab784
+    canonical_name: Bez Mbeng
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 6499 carries no duck_person_id on any extraction row; NBA person 1643016 is the unique person_map full-name match for 'Bez Mbeng'; appeared in 2 of 2 priced player-games in player_game_repaired (teams UTA, 0 team mismatches); BettingPros player id 6499 is the extraction's player_id for Bez Mbeng"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"
+  - source: nba_stats
+    sport: nba
+    entity_type: player
+    source_key: "1643016"
+    canonical_id: pl:nba:0c520100-5635-52b8-89a5-67e31d3ab784
+    canonical_name: Bez Mbeng
+    evidence_ref: "MOD-48-IDENTITY-REPAIR-2026-12-15.md: BP player 6499 carries no duck_person_id on any extraction row; NBA person 1643016 is the unique person_map full-name match for 'Bez Mbeng'; appeared in 2 of 2 priced player-games in player_game_repaired (teams UTA, 0 team mismatches); NBA Stats person_id 1643016 is the box-score master (player_game_repaired) / person_map identity for Bez Mbeng"
+    approved_by: "OPS-213 lane (MOD-48 identity repair), Dec 15, 2026"

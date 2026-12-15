@@ -221,3 +221,30 @@ def test_spaced_apostrophe_surname_converges(seeded_resolver):
     spaced = seeded_resolver.resolve_player("bestbook", "nhl", raw_name="Charle Edouard D Astous")
     assert dropped.ok and spaced.ok
     assert spaced.canonical_id == dropped.canonical_id
+
+
+def test_manual_source_keys_bettingpros_nba_stats(seeded_resolver: IdentityResolver):
+    """OPS-213 / MOD-48 identity repair (Dec 15, 2026): the 34 BettingPros
+    NBA players whose extraction rows carry no duck_person_id resolve by
+    BettingPros player id and by NBA Stats person id to the same canonical
+    player, via Tier-3 manual_source_keys.yaml entries baked into the seed.
+    Evidence per player: MOD-48-IDENTITY-REPAIR-2026-12-15.md."""
+    # Devin Booker: BettingPros 3024, NBA Stats 1626164, ESPN 3136193
+    booker = make_canonical_player_id("nba", "espn", "3136193")
+    r_bp = seeded_resolver.resolve_player("bettingpros", "nba", source_player_id="3024")
+    assert r_bp == ResolutionResult(ok=True, canonical_id=booker, reason="OK", tier="REGISTRY_ID")
+    r_ns = seeded_resolver.resolve_player("nba_stats", "nba", source_player_id="1626164")
+    assert r_ns == ResolutionResult(ok=True, canonical_id=booker, reason="OK", tier="REGISTRY_ID")
+
+    # Spot-check the tail of the repaired set across both sources.
+    for bp_id, person_id, espn_id in (
+        ("4468", "1629627", "4395628"),   # Zion Williamson
+        ("5537", "1631117", "4433136"),   # Walker Kessler
+        ("5372", "1630530", "4397688"),   # Trey Murphy III
+        ("6499", "1643016", "4898237"),   # Bez Mbeng
+    ):
+        r1 = seeded_resolver.resolve_player("bettingpros", "nba", source_player_id=bp_id)
+        r2 = seeded_resolver.resolve_player("nba_stats", "nba", source_player_id=person_id)
+        assert r1.ok and r2.ok, (bp_id, r1, r2)
+        assert r1.canonical_id == r2.canonical_id
+        assert r1.canonical_id == make_canonical_player_id("nba", "espn", espn_id)
