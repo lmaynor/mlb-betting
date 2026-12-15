@@ -90,7 +90,7 @@ export function AnalyticsClient({ initial, stats }: { initial: AnalyticsDeepDive
 function Panel({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
   return (
     <section className={cx(CARD, 'mb-4 px-5 py-4.5')}>
-      <h2 className="ui-heading text-text-secondary">{title}</h2>
+      <h2 className="ui-display text-[17px] text-text-primary">{title}</h2>
       {sub && <p className="times mb-3.5 mt-1.5 max-w-[90ch] text-body-2-regular text-text-secondary">{sub}</p>}
       {children}
     </section>
