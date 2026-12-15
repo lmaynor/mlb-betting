@@ -1,0 +1,648 @@
+{
+ "seq": 118171,
+ "live": true,
+ "event": {
+  "away": {
+   "id": "BOS",
+   "name": "Boston Celtics"
+  },
+  "date": "2026-11-30",
+  "home": {
+   "id": "DAL",
+   "name": "Dallas Mavericks"
+  },
+  "id": "nba:2026-11-30-BOS-DAL",
+  "league": "nba",
+  "lines": 3566,
+  "start": "2026-12-01T01:10:00Z"
+ },
+ "lines": [
+  {
+   "event": "nba:2026-11-30-BOS-DAL",
+   "id": "nba:2026-11-30-BOS-DAL/moneyline/full/-/-",
+   "line": null,
+   "outcomes": [
+    {
+     "name": "BOS",
+     "side": "yes"
+    },
+    {
+     "name": "DAL",
+     "side": "no"
+    }
+   ],
+   "period": "full",
+   "player": null,
+   "prices": [
+    {
+     "american": -150,
+     "book": "s888",
+     "book_ts": null,
+     "decimal": 1.6667,
+     "fee": null,
+     "line": "nba:2026-11-30-BOS-DAL/moneyline/full/-/-",
+     "prob": 0.6,
+     "side": "yes",
+     "since": 1796026194948,
+     "size": null
+    },
+    {
+     "american": 120,
+     "book": "s888",
+     "book_ts": null,
+     "decimal": 2.2,
+     "fee": null,
+     "line": "nba:2026-11-30-BOS-DAL/moneyline/full/-/-",
+     "prob": 0.4545,
+     "side": "no",
+     "since": 1796026194948,
+     "size": null
+    },
+    {
+     "american": -145,
+     "book": "pb",
+     "book_ts": null,
+     "decimal": 1.6897,
+     "fee": null,
+     "line": "nba:2026-11-30-BOS-DAL/moneyline/full/-/-",
+     "prob": 0.5918,
+     "side": "yes",
+     "since": 1796046152231,
+     "size": null
+    },
+    {
+     "american": 120,
+     "book": "pb",
+     "book_ts": null,
+     "decimal": 2.2,
+     "fee": null,
+     "line": "nba:2026-11-30-BOS-DAL/moneyline/full/-/-",
+     "prob": 0.4545,
+     "side": "no",
+     "since": 1796046152231,
+     "size": null
+    },
+    {
+     "american": -154,
+     "book": "fd",
+     "book_ts": null,
+     "decimal": 1.6494,
+     "fee": null,
+     "line": "nba:2026-11-30-BOS-DAL/moneyline/full/-/-",
+     "prob": 0.6063,
+     "side": "yes",
+     "since": 1796046224957,
+     "size": null
+    },
+    {
+     "american": 130,
+     "book": "fd",
+     "book_ts": null,
+     "decimal": 2.3,
+     "fee": null,
+     "line": "nba:2026-11-30-BOS-DAL/moneyline/full/-/-",
+     "prob": 0.4348,
+     "side": "no",
+     "since": 1796046224957,
+     "size": null
+    }
+   ],
+   "team": null,
+   "type": "moneyline"
+  },
+  {
+   "event": "nba:2026-11-30-BOS-DAL",
+   "id": "nba:2026-11-30-BOS-DAL/spread/full/BOS/-0.5",
+   "line": -0.5,
+   "outcomes": [
+    {
+     "name": "BOS -0.5",
+     "side": "yes"
+    },
+    {
+     "name": "DAL +0.5",
+     "side": "no"
+    }
+   ],
+   "period": "full",
+   "player": null,
+   "prices": [
+    {
+     "american": -165,
+     "book": "bally",
+     "book_ts": null,
+     "decimal": 1.6061,
+     "fee": null,
+     "line": "nba:2026-11-30-BOS-DAL/spread/full/BOS/-0.5",
+     "prob": 0.6226,
+     "side": "yes",
+     "since": 1796046524467,
+     "size": null
+    },
+    {
+     "american": 123,
+     "book": "bally",
+     "book_ts": null,
+     "decimal": 2.23,
+     "fee": null,
+     "line": "nba:2026-11-30-BOS-DAL/spread/full/BOS/-0.5",
+     "prob": 0.4484,
+     "side": "no",
+     "since": 1796046524467,
+     "size": null
+    },
+    {
+     "american": -165,
+     "book": "parx",
+     "book_ts": null,
+     "decimal": 1.6061,
+     "fee": null,
+     "line": "nba:2026-11-30-BOS-DAL/spread/full/BOS/-0.5",
+     "prob": 0.6226,
+     "side": "yes",
+     "since": 1796046527961,
+     "size": null
+    },
+    {
+     "american": 123,
+     "book": "parx",
+     "book_ts": null,
+     "decimal": 2.23,
+     "fee": null,
+     "line": "nba:2026-11-30-BOS-DAL/spread/full/BOS/-0.5",
+     "prob": 0.4484,
+     "side": "no",
+     "since": 1796046527961,
+     "size": null
+    },
+    {
+     "american": -165,
+     "book": "brs",
+     "book_ts": null,
+     "decimal": 1.6061,
+     "fee": null,
+     "line": "nba:2026-11-30-BOS-DAL/spread/full/BOS/-0.5",
+     "prob": 0.6226,
+     "side": "yes",
+     "since": 1796046527960,
+     "size": null
+    },
+    {
+     "american": 123,
+     "book": "brs",
+     "book_ts": null,
+     "decimal": 2.23,
+     "fee": null,
+     "line": "nba:2026-11-30-BOS-DAL/spread/full/BOS/-0.5",
+     "prob": 0.4484,
+     "side": "no",
+     "since": 1796046527960,
+     "size": null
+    }
+   ],
+   "team": "BOS",
+   "type": "spread"
+  },
+  {
+   "event": "nba:2026-11-30-BOS-DAL",
+   "id": "nba:2026-11-30-BOS-DAL/spread/full/BOS/-1",
+   "line": -1.0,
+   "outcomes": [
+    {
+     "name": "BOS -1",
+     "side": "yes"
+    },
+    {
+     "name": "DAL +1",
+     "side": "no"
+    }
+   ],
+   "period": "full",
+   "player": null,
+   "prices": [
+    {
+     "american": -134,
+     "book": "px",
+     "book_ts": 1796046527522,
+     "decimal": 1.7452,
+     "fee": 0.0085,
+     "line": "nba:2026-11-30-BOS-DAL/spread/full/BOS/-1",
+     "prob": 0.573,
+     "side": "yes",
+     "since": 1796046527522,
+     "size": 74.06
+    },
+    {
+     "american": 115,
+     "book": "px",
+     "book_ts": 1796046527522,
+     "decimal": 2.1501,
+     "fee": 0.0107,
+     "line": "nba:2026-11-30-BOS-DAL/spread/full/BOS/-1",
+     "prob": 0.4651,
+     "side": "no",
+     "since": 1796046527522,
+     "size": 75.77
+    },
+    {
+     "american": -135,
+     "book": "pin",
+     "book_ts": null,
+     "decimal": 1.7407,
+     "fee": null,
+     "line": "nba:2026-11-30-BOS-DAL/spread/full/BOS/-1",
+     "prob": 0.5745,
+     "side": "yes",
+     "since": 1796046385800,
+     "size": null
+    },
+    {
+     "american": 117,
+     "book": "pin",
+     "book_ts": null,
+     "decimal": 2.17,
+     "fee": null,
+     "line": "nba:2026-11-30-BOS-DAL/spread/full/BOS/-1",
+     "prob": 0.4608,
+     "side": "no",
+     "since": 1796046385800,
+     "size": null
+    },
+    {
+     "american": -149,
+     "book": "rebet",
+     "book_ts": null,
+     "decimal": 1.6711,
+     "fee": null,
+     "line": "nba:2026-11-30-BOS-DAL/spread/full/BOS/-1",
+     "prob": 0.5984,
+     "side": "yes",
+     "since": 1796042372429,
+     "size": null
+    },
+    {
+     "american": 111,
+     "book": "rebet",
+     "book_ts": null,
+     "decimal": 2.11,
+     "fee": null,
+     "line": "nba:2026-11-30-BOS-DAL/spread/full/BOS/-1",
+     "prob": 0.4739,
+     "side": "no",
+     "since": 1796042372429,
+     "size": null
+    }
+   ],
+   "team": "BOS",
+   "type": "spread"
+  },
+  {
+   "event": "nba:2026-11-30-BOS-DAL",
+   "id": "nba:2026-11-30-BOS-DAL/total/full/-/216.5",
+   "line": 216.5,
+   "outcomes": [
+    {
+     "name": "Over 216.5",
+     "side": "yes"
+    },
+    {
+     "name": "Under 216.5",
+     "side": "no"
+    }
+   ],
+   "period": "full",
+   "player": null,
+   "prices": [
+    {
+     "american": -130,
+     "book": "pb",
+     "book_ts": null,
+     "decimal": 1.7692,
+     "fee": null,
+     "line": "nba:2026-11-30-BOS-DAL/total/full/-/216.5",
+     "prob": 0.5652,
+     "side": "yes",
+     "since": 1796045456252,
+     "size": null
+    },
+    {
+     "american": -110,
+     "book": "pb",
+     "book_ts": null,
+     "decimal": 1.9091,
+     "fee": null,
+     "line": "nba:2026-11-30-BOS-DAL/total/full/-/216.5",
+     "prob": 0.5238,
+     "side": "no",
+     "since": 1796045456252,
+     "size": null
+    },
+    {
+     "american": -122,
+     "book": "kalshi",
+     "book_ts": 1796046546565,
+     "decimal": 1.8182,
+     "fee": 0.0173,
+     "line": "nba:2026-11-30-BOS-DAL/total/full/-/216.5",
+     "prob": 0.55,
+     "side": "yes",
+     "since": 1796045200110,
+     "size": 8.0
+    },
+    {
+     "american": 104,
+     "book": "kalshi",
+     "book_ts": 1796046546565,
+     "decimal": 2.0408,
+     "fee": 0.0175,
+     "line": "nba:2026-11-30-BOS-DAL/total/full/-/216.5",
+     "prob": 0.49,
+     "side": "no",
+     "since": 1796045085030,
+     "size": 71.04
+    },
+    {
+     "american": -120,
+     "book": "bwy",
+     "book_ts": null,
+     "decimal": 1.8333,
+     "fee": null,
+     "line": "nba:2026-11-30-BOS-DAL/total/full/-/216.5",
+     "prob": 0.5455,
+     "side": "yes",
+     "since": 1796045544719,
+     "size": null
+    },
+    {
+     "american": 100,
+     "book": "bwy",
+     "book_ts": null,
+     "decimal": 2.0,
+     "fee": null,
+     "line": "nba:2026-11-30-BOS-DAL/total/full/-/216.5",
+     "prob": 0.5,
+     "side": "no",
+     "since": 1796045544719,
+     "size": null
+    }
+   ],
+   "team": null,
+   "type": "total"
+  },
+  {
+   "event": "nba:2026-11-30-BOS-DAL",
+   "id": "nba:2026-11-30-BOS-DAL/player_points/full/payton pritchard/14.5",
+   "line": 14.5,
+   "outcomes": [
+    {
+     "name": "Over 14.5",
+     "side": "yes"
+    },
+    {
+     "name": "Under 14.5",
+     "side": "no"
+    }
+   ],
+   "period": "full",
+   "player": {
+    "id": "payton pritchard",
+    "name": "Payton Pritchard",
+    "team": "BOS"
+   },
+   "prices": [
+    {
+     "american": -102,
+     "book": "fd",
+     "book_ts": null,
+     "decimal": 1.9804,
+     "fee": null,
+     "line": "nba:2026-11-30-BOS-DAL/player_points/full/payton pritchard/14.5",
+     "prob": 0.505,
+     "side": "yes",
+     "since": 1796046224533,
+     "size": null
+    },
+    {
+     "american": -128,
+     "book": "fd",
+     "book_ts": null,
+     "decimal": 1.7813,
+     "fee": null,
+     "line": "nba:2026-11-30-BOS-DAL/player_points/full/payton pritchard/14.5",
+     "prob": 0.5614,
+     "side": "no",
+     "since": 1796046224527,
+     "size": null
+    },
+    {
+     "american": -102,
+     "book": "onyx",
+     "book_ts": null,
+     "decimal": 1.9804,
+     "fee": null,
+     "line": "nba:2026-11-30-BOS-DAL/player_points/full/payton pritchard/14.5",
+     "prob": 0.505,
+     "side": "yes",
+     "since": 1796046231522,
+     "size": null
+    },
+    {
+     "american": -128,
+     "book": "onyx",
+     "book_ts": null,
+     "decimal": 1.7813,
+     "fee": null,
+     "line": "nba:2026-11-30-BOS-DAL/player_points/full/payton pritchard/14.5",
+     "prob": 0.5614,
+     "side": "no",
+     "since": 1796046231522,
+     "size": null
+    },
+    {
+     "american": 104,
+     "book": "novig",
+     "book_ts": 1796046402214,
+     "decimal": 2.0408,
+     "fee": null,
+     "line": "nba:2026-11-30-BOS-DAL/player_points/full/payton pritchard/14.5",
+     "prob": 0.49,
+     "side": "yes",
+     "since": 1796046402214,
+     "size": 294.6
+    },
+    {
+     "american": -108,
+     "book": "novig",
+     "book_ts": 1796046402214,
+     "decimal": 1.9231,
+     "fee": null,
+     "line": "nba:2026-11-30-BOS-DAL/player_points/full/payton pritchard/14.5",
+     "prob": 0.52,
+     "side": "no",
+     "since": 1796046338019,
+     "size": 823.95
+    }
+   ],
+   "team": null,
+   "type": "player_points"
+  },
+  {
+   "event": "nba:2026-11-30-BOS-DAL",
+   "id": "nba:2026-11-30-BOS-DAL/player_points/full/pj washington/11.5",
+   "line": 11.5,
+   "outcomes": [
+    {
+     "name": "Over 11.5",
+     "side": "yes"
+    },
+    {
+     "name": "Under 11.5",
+     "side": "no"
+    }
+   ],
+   "period": "full",
+   "player": {
+    "id": "pj washington",
+    "name": "P.J. Washington Jr.",
+    "team": "DAL"
+   },
+   "prices": [
+    {
+     "american": -132,
+     "book": "fd",
+     "book_ts": null,
+     "decimal": 1.7576,
+     "fee": null,
+     "line": "nba:2026-11-30-BOS-DAL/player_points/full/pj washington/11.5",
+     "prob": 0.569,
+     "side": "yes",
+     "since": 1796046218034,
+     "size": null
+    },
+    {
+     "american": 100,
+     "book": "fd",
+     "book_ts": null,
+     "decimal": 2.0,
+     "fee": null,
+     "line": "nba:2026-11-30-BOS-DAL/player_points/full/pj washington/11.5",
+     "prob": 0.5,
+     "side": "no",
+     "since": 1796046218034,
+     "size": null
+    },
+    {
+     "american": -115,
+     "book": "onyx",
+     "book_ts": null,
+     "decimal": 1.8696,
+     "fee": null,
+     "line": "nba:2026-11-30-BOS-DAL/player_points/full/pj washington/11.5",
+     "prob": 0.5349,
+     "side": "yes",
+     "since": 1796046448840,
+     "size": null
+    },
+    {
+     "american": -115,
+     "book": "onyx",
+     "book_ts": null,
+     "decimal": 1.8696,
+     "fee": null,
+     "line": "nba:2026-11-30-BOS-DAL/player_points/full/pj washington/11.5",
+     "prob": 0.5349,
+     "side": "no",
+     "since": 1796046459001,
+     "size": null
+    },
+    {
+     "american": -138,
+     "book": "novig",
+     "book_ts": 1796046583726,
+     "decimal": 1.7241,
+     "fee": null,
+     "line": "nba:2026-11-30-BOS-DAL/player_points/full/pj washington/11.5",
+     "prob": 0.58,
+     "side": "yes",
+     "since": 1796046583726,
+     "size": 42.0
+    },
+    {
+     "american": 122,
+     "book": "novig",
+     "book_ts": 1796046583726,
+     "decimal": 2.2222,
+     "fee": null,
+     "line": "nba:2026-11-30-BOS-DAL/player_points/full/pj washington/11.5",
+     "prob": 0.45,
+     "side": "no",
+     "since": 1796046574703,
+     "size": 245.45
+    }
+   ],
+   "team": null,
+   "type": "player_points"
+  },
+  {
+   "event": "nba:2026-11-30-BOS-DAL",
+   "id": "nba:2026-11-30-BOS-DAL/player_points/1q/cooper flagg/9.5",
+   "line": 9.5,
+   "outcomes": [
+    {
+     "name": "Over 9.5",
+     "side": "yes"
+    },
+    {
+     "name": "Under 9.5",
+     "side": "no"
+    }
+   ],
+   "period": "1q",
+   "player": {
+    "id": "cooper flagg",
+    "name": "Cooper Flagg",
+    "team": "DAL"
+   },
+   "prices": [
+    {
+     "american": 520,
+     "book": "fd",
+     "book_ts": null,
+     "decimal": 6.2,
+     "fee": null,
+     "line": "nba:2026-11-30-BOS-DAL/player_points/1q/cooper flagg/9.5",
+     "prob": 0.1613,
+     "side": "yes",
+     "since": 1796044835032,
+     "size": null
+    },
+    {
+     "american": 465,
+     "book": "onyx",
+     "book_ts": null,
+     "decimal": 5.65,
+     "fee": null,
+     "line": "nba:2026-11-30-BOS-DAL/player_points/1q/cooper flagg/9.5",
+     "prob": 0.177,
+     "side": "yes",
+     "since": 1796046187983,
+     "size": null
+    },
+    {
+     "american": 475,
+     "book": "fan",
+     "book_ts": null,
+     "decimal": 5.75,
+     "fee": null,
+     "line": "nba:2026-11-30-BOS-DAL/player_points/1q/cooper flagg/9.5",
+     "prob": 0.1739,
+     "side": "yes",
+     "since": 1796023282445,
+     "size": null
+    }
+   ],
+   "team": null,
+   "type": "player_points"
+  }
+ ]
+}
