@@ -76,6 +76,15 @@ class TestKeys:
         assert G.season_of(G.SPORT_NFL, "2026-11-15") == 2026
         assert G.season_of(G.SPORT_NFL, "2027-01-10") == 2026
 
+    def test_nba_team_map_uses_the_outcomes_bank_convention(self):
+        # OPS-94 regression: the outcomes bank (hoopR) and ESPN both write Washington
+        # as WSH and Utah as UTAH (cf. nba/teams.py). The map carried "WAS" (the NFL
+        # convention), under which no Washington game could ever join an outcome.
+        assert G.NBA_TEAM_ABBREV["Washington Wizards"] == "WSH"
+        assert G.NBA_TEAM_ABBREV["Utah Jazz"] == "UTAH"
+        # the NFL map keeps its own (correct, nflverse) convention
+        assert G.NFL_TEAM_ABBREV["Washington Commanders"] == "WAS"
+
 
 class TestKeyCollisions:
     def test_brown_collision_detected(self):
