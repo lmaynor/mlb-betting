@@ -1,0 +1,247 @@
+{
+  "protocol": "grading-protocol-1.0 (2026-12-11)",
+  "lane": "MOD-45 Lane C hillclimb, Dec 11, 2026",
+  "n_2024_dev": 7033,
+  "n_2025_holdout": 7024,
+  "n_games_2025": 272,
+  "step1_band_recalibration": {
+    "fit_fold": "2024 OOF rows only, frozen, provenance-checked vs 2025 keys",
+    "band_table": {
+      "edges": [
+        0.0,
+        0.1,
+        0.25,
+        0.45,
+        1.0
+      ],
+      "n": [
+        2305,
+        3956,
+        742,
+        30
+      ],
+      "mean_pred": [
+        0.0708825160333364,
+        0.155887845529546,
+        0.32003912817067265,
+        0.47771503255297587
+      ],
+      "base_rate": [
+        0.0420824295010846,
+        0.17214357937310415,
+        0.4191374663072776,
+        0.6
+      ],
+      "shrunk_rate_prior_m50": [
+        0.04453080307183937,
+        0.17195957095211725,
+        0.40261368842699713,
+        0.3233755154272714
+      ],
+      "anchor_pred": [
+        0.0708825160333364,
+        0.155887845529546,
+        0.32003912817067265,
+        0.47771503255297587
+      ],
+      "anchor_cal_isotonic": [
+        0.04453080307183937,
+        0.17195957095211725,
+        0.3995344848130182,
+        0.3995344848130182
+      ],
+      "correction_at_anchor": [
+        -0.026351712961497027,
+        0.016071725422571265,
+        0.07949535664234553,
+        -0.0781805477399577
+      ]
+    },
+    "dev_logloss_2024": {
+      "raw": 0.3874418658514792,
+      "temperature_1.011": 0.3874206017145649,
+      "platt_ab": 0.38211125414903796,
+      "bandwise": 0.38187937245192
+    },
+    "platt_params_fit_on_2024": {
+      "intercept": 0.8342044314936502,
+      "slope": 1.4690136463469041
+    },
+    "dev_gate_after_bandwise_devside": {
+      "protocol": "grading-protocol-1.0 (2026-12-11)",
+      "gate_passed": false,
+      "dev_slope": 1.2363935775370383,
+      "dev_ece": 0.015200387954595735,
+      "cdf_ok": null,
+      "n_dev": 7033,
+      "thresholds": {
+        "slope": [
+          0.85,
+          1.15
+        ],
+        "ece_max": 0.02
+      },
+      "reasons": [
+        "dev calibration slope 1.236 outside [0.85, 1.15]"
+      ]
+    },
+    "dev_gate_note": "Gate evaluated on the same 2024 rows the band map was fit on (dev-side diagnostic, in-sample for the recalibration); the binding honest test is the untouched 2025 score in step 2.",
+    "slope_ece_2025_oos_bandwise": {
+      "slope": 1.1876497441765201,
+      "ece": 0.017924977082762937,
+      "logloss": 0.38481106704877865
+    }
+  },
+  "step2_honest_revalidation": {
+    "blend_weight_fit_on_2024_bandwise": 0.32,
+    "holdout_2025_logloss": {
+      "market_alone": 0.3713778342482474,
+      "model_alone_bandwise": 0.38481106704877865,
+      "blend_bandwise_w0.32_devfit": 0.3706438298574663,
+      "blend_bandwise_w0.28_frozen": 0.37049937226152685
+    },
+    "holdout_2025_paired_gain_vs_market": {
+      "model_alone_bandwise": {
+        "mean": -0.01343323280053117,
+        "lo": -0.018394891174669102,
+        "hi": -0.00849966459532696,
+        "se_clustered": 0.00259598388767594,
+        "p_value": 0.0,
+        "n": 7024,
+        "n_clusters": 272
+      },
+      "blend_bandwise_w0.32_devfit": {
+        "mean": 0.0007340043907811616,
+        "lo": -0.0008624418623512032,
+        "hi": 0.0022749996395599347,
+        "se_clustered": 0.0007768187473623072,
+        "p_value": 0.352,
+        "n": 7024,
+        "n_clusters": 272
+      },
+      "blend_bandwise_w0.28_frozen": {
+        "mean": 0.0008784619867206302,
+        "lo": -0.0005326707783544996,
+        "hi": 0.002225876741450957,
+        "se_clustered": 0.0006809752278514059,
+        "p_value": 0.2,
+        "n": 7024,
+        "n_clusters": 272
+      }
+    },
+    "headline": {
+      "arm": "blend_bandwise_w0.32_devfit",
+      "gain": 0.0007340043907811616,
+      "ci": [
+        -0.0008624418623512032,
+        0.0022749996395599347
+      ],
+      "p_value": 0.352,
+      "clears_zero": false
+    }
+  },
+  "step3_context_shards": {
+    "family": "3 confirmatory shards, Holm step-down across survivors",
+    "dispersion_join_coverage_2025": {
+      "matched_rows_with_book_dispersion": 7024,
+      "of_n": 7024
+    },
+    "shards": [
+      {
+        "name": "one_sided_price_outlier_best_yes_5pp_below_median",
+        "side": "yes",
+        "n": 792,
+        "n_games": 226,
+        "blend_logloss": 0.4649210955650061,
+        "market_logloss": 0.47254522151549333,
+        "interval": {
+          "mean": 0.0076241259504872755,
+          "lo": 0.0018474320685252586,
+          "hi": 0.013148948820864684,
+          "se_clustered": 0.0028371971024466892,
+          "p_value": 0.004,
+          "n": 792,
+          "n_clusters": 226
+        },
+        "confirmatory": true,
+        "verdict": "claim",
+        "holm_rejected": true,
+        "gain": 0.0076241259504872755,
+        "ci": [
+          0.0018474320685252586,
+          0.013148948820864684
+        ],
+        "p_value": 0.004
+      },
+      {
+        "name": "exchange_no_side_proxy_market_favourites_panel>=0.50",
+        "side": "no",
+        "n": 397,
+        "n_games": 231,
+        "blend_logloss": 0.6852853010226139,
+        "market_logloss": 0.6969075753267637,
+        "interval": {
+          "mean": 0.01162227430414988,
+          "lo": -0.0016732240159741305,
+          "hi": 0.0253377275159064,
+          "se_clustered": 0.006799585493630928,
+          "p_value": 0.09,
+          "n": 397,
+          "n_clusters": 231
+        },
+        "confirmatory": true,
+        "verdict": "lead",
+        "holm_rejected": false,
+        "gain": 0.01162227430414988,
+        "ci": [
+          -0.0016732240159741305,
+          0.0253377275159064
+        ],
+        "p_value": 0.09
+      },
+      {
+        "name": "sgp_leg_proxy_top2_model_prob_per_team_game",
+        "side": "yes",
+        "n": 1088,
+        "n_games": 272,
+        "blend_logloss": 0.6342385530258258,
+        "market_logloss": 0.6421180038129988,
+        "interval": {
+          "mean": 0.007879450787172934,
+          "lo": 0.002165426104877332,
+          "hi": 0.013614635743348012,
+          "se_clustered": 0.0028572130332037977,
+          "p_value": 0.008,
+          "n": 1088,
+          "n_clusters": 272
+        },
+        "confirmatory": true,
+        "verdict": "claim",
+        "holm_rejected": true,
+        "gain": 0.007879450787172934,
+        "ci": [
+          0.002165426104877332,
+          0.013614635743348012
+        ],
+        "p_value": 0.008
+      }
+    ]
+  },
+  "step4_joint_recal_blend_fit": {
+    "change": "recalibration strength and blend weight fit JOINTLY on 2024 (grid over strength {0,.25,.5,.75,1} x weight 0..0.60 by .02, minimising 2024 blend log loss); frozen; provenance-checked",
+    "fitted_strength": 1.0,
+    "fitted_weight": 0.32,
+    "dev_2024_blend_logloss": 0.3693425110706417,
+    "holdout_2025_logloss": 0.3706438298574663,
+    "holdout_2025_paired_gain_vs_market": {
+      "mean": 0.0007340043907811616,
+      "lo": -0.0008624418623512032,
+      "hi": 0.0022749996395599347,
+      "se_clustered": 0.0007768187473623072,
+      "p_value": 0.352,
+      "n": 7024,
+      "n_clusters": 272
+    },
+    "clears_zero": false
+  }
+}
