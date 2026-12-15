@@ -41,7 +41,7 @@ export function SystemsTable({ sport, kind, stats = [], today = {}, level = 'h2'
       <div className="flex items-baseline justify-between gap-y-2 gap-x-4 flex-wrap mb-2.5">
         <Heading id="systems-h" style={{ fontSize: level === 'h1' ? '20px' : '15px', fontWeight: 600, color: 'var(--color-text-primary)', margin: 0 }}>{heading}</Heading>
         <span className="mono text-compact text-text-secondary">
-          {rows.length} systems &middot; {tracked ? 'best available book \u00b7 paper mode' : 'unvalidated projections \u00b7 not in the public results'}
+          {rows.length} systems &middot; {tracked ? 'best available book \u00b7 paper-tracked' : 'unvalidated projections \u00b7 not in the public results'}
         </span>
       </div>
       <div className="overflow-x-auto border border-separator-border rounded-control bg-background-primary-default">
@@ -62,11 +62,11 @@ export function SystemsTable({ sport, kind, stats = [], today = {}, level = 'h2'
                 </>
               ) : (
                 <>
-                  <th style={{ ...TH, ...R }} title="Projections on the board right now, and how many of them have a posted line">TODAY (ROWS / PRICED)</th>
-                  <th style={{ ...TH, ...R }} title="Mean absolute error of the mean the live board uses on past games, against the trailing-5 average (lower is better).">LIVE MAE (ENGINE / L5)</th>
-                  <th style={{ ...TH, ...R }} title="Out-of-sample mean absolute error of the trained research model, and of the trailing-average baseline">RESEARCH MAE (MODEL / BASE)</th>
+                  <th style={{ ...TH, ...R }} title="Projections on the board right now, and how many of them have a posted line">Today (rows / priced)</th>
+                  <th style={{ ...TH, ...R }} title="Mean absolute error of the mean the live board uses on past games, against the trailing-5 average (lower is better).">Live MAE (engine / L5)</th>
+                  <th style={{ ...TH, ...R }} title="Out-of-sample mean absolute error of the trained research model, and of the trailing-average baseline">Research MAE (model / base)</th>
                   <th style={{ ...TH, ...R }} title="Brier score against proxy or real lines in the study">Brier</th>
-                  <th style={{ ...TH, ...R }} title="Blend coefficient c vs the market and its t-statistic: > 0 means the research model adds information">BLEND c (t)</th>
+                  <th style={{ ...TH, ...R }} title="Blend coefficient c vs the market and its t-statistic: > 0 means the research model adds information">Market blend (c / t)</th>
                 </>
               )}
               <th style={TH}></th>

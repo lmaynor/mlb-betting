@@ -212,7 +212,7 @@ describe('systems statistics', () => {
     const rec = within(screen.getByText('Receiving Yards').closest('tr')!)
     expect(rec.getByText('12')).toBeInTheDocument()
     expect(rec.getByText('25.9 / 27.1')).toBeInTheDocument()
-    expect(screen.getByText('LIVE MAE (ENGINE / L5)')).toBeInTheDocument()
+    expect(screen.getByText('Live MAE (engine / L5)')).toBeInTheDocument()
     // a system with no rows today and no replay still reads as a dash, not a made-up number
     const none = within(screen.getByText('Interceptions Thrown').closest('tr')!)
     expect(none.getAllByText('--').length).toBeGreaterThan(0)
