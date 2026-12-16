@@ -15,7 +15,7 @@ import { gameClosed, makePick } from '@/lib/contest/slip'
 import { boostedPricePair, LEG_DOT_COLOR, liveStripRows, ticketCardModel } from '@/lib/contest/tickets'
 import type { BetKind, BetStatus, BoardGame, ContestRules, PlacedBet, PoolBet } from '@/lib/contest/types'
 
-const TH_BETS: React.CSSProperties = { fontSize: 11, fontWeight: 600, color: '#7d8596', background: '#11131a', padding: '9px 10px', borderBottom: '1px solid #1e2230', position: 'sticky', top: 44, textAlign: 'left', whiteSpace: 'nowrap' }
+const TH_BETS: React.CSSProperties = { fontSize: 11, fontWeight: 600, color: '#7d8596', background: '#11131a', padding: '9px 10px', borderBottom: '1px solid #1e2230', position: 'sticky', top: 0, textAlign: 'left', whiteSpace: 'nowrap' }
 const TH_POOL: React.CSSProperties = { fontSize: 11, fontWeight: 600, color: '#7d8596', background: '#11131a', padding: '9px 10px', borderBottom: '1px solid #1e2230', position: 'sticky', top: 0, textAlign: 'left', whiteSpace: 'nowrap' }
 const TD: React.CSSProperties = { fontSize: 13, color: '#f3f4f6', padding: '9px 10px', borderBottom: '1px solid #1e2230', verticalAlign: 'top' }
 const WRAP: React.CSSProperties = { background: '#11131a', border: '1px solid #1e2230', borderRadius: 8, overflow: 'hidden' }
