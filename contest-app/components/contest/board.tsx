@@ -113,7 +113,7 @@ function Team({ g, side }: { g: BoardGame; side: 'away' | 'home' }) {
   const other = st ? (side === 'home' ? st.awayScore : st.homeScore) : null
   const trailingFinal = g.status === 'final' && score != null && other != null && score < other
   return (
-    <div className="flex items-center gap-1.5 min-w-0" style={{ height: 38 }}>
+    <div className="flex items-center gap-1.5 min-w-0" style={{ height: 44 }}>
       <ContestTeamLogo team={t} size={18} />
       <span className="min-w-0 truncate" style={{ fontSize: 13, fontWeight: 600, color: '#f3f4f6' }}>
         {t.rank ? <span className="mono" style={{ fontSize: 10, color: '#7d8596', marginRight: 4 }}>{t.rank}</span> : null}
@@ -141,12 +141,16 @@ function StateLine({ g, closed, reason, eliminated }: { g: BoardGame; closed: bo
   if (g.status === 'live') {
     const structured = st?.period != null && st?.clock != null
     const head = structured ? `Q${st.period} ${st.clock}` : (st ? periodFirst(st.detail) : `${timeLabel(g.commence)} ET`)   // no state blob: never claim "In play" (owner rule 2026-12-12, as amended)
+    const dd = st?.downDistance?.trim() || null
+    const fp = st?.fieldPos?.trim() || null
+    // Dedupe: when the down-and-distance text already ends "at <yard line>", the separate yard-line token repeats it.
+    const showFieldPos = !!fp && !(dd && dd.includes(`at ${fp}`))
+    const situation = dd ? (showFieldPos ? `${dd} \u00b7 ${fp}` : dd) : showFieldPos ? fp : null
     return (
       <div className="mono" style={{ ...base, color: '#9ca3af' }}>
         <span style={{ color: '#facc15', fontWeight: 600 }}>{head}</span>
-        {st?.downDistance ? ` \u00b7 ${st.downDistance}` : ''}
-        {st?.fieldPos ? ` \u00b7 ${st.fieldPos}` : ''}
         {st?.redZone ? ' \u00b7 Red zone' : ''}
+        {situation ? <div>{situation}</div> : null}
         {reason ? <div style={{ color: '#7d8596' }}>{reason}</div> : null}
       </div>
     )
@@ -184,7 +188,7 @@ function Cell({
   const sides: [Side, Side] = market === 'total' ? ['over', 'under'] : ['away', 'home']
   const q = market === 'spread' ? g.spread : market === 'total' ? g.total : g.ml
   return (
-    <td style={{ ...TD, opacity: closed ? 0.35 : 1 }}>
+    <td style={{ ...TD, verticalAlign: 'top', opacity: closed ? 0.35 : 1 }}>
       <div className="grid gap-1">
         {sides.map(side => {
           const pick = q ? makePick(g, market, side) : null
@@ -573,6 +577,21 @@ export function Board({
                     </div>
                   )}
                   <div className="grid gap-1.5">
+                    {activeMarket === 'spread' && (
+                      <div
+                        aria-hidden="true"
+                        style={{
+                          display: 'grid',
+                          gridTemplateColumns: '1fr auto 1fr',
+                          gap: 8,
+                          alignItems: 'center',
+                        }}
+                      >
+                        <div className="mono" style={{ textAlign: 'center', fontSize: 11, fontWeight: 600, color: '#7d8596' }}>{g.away.abbr}</div>
+                        <div style={{ minWidth: 44 }} />
+                        <div className="mono" style={{ textAlign: 'center', fontSize: 11, fontWeight: 600, color: '#7d8596' }}>{g.home.abbr}</div>
+                      </div>
+                    )}
                     {activeRows.map(row => (
                       <div
                         key={row.key}
@@ -586,7 +605,7 @@ export function Board({
                         {renderLadderRung(g, activeMarket, row.left)}
                         <div className="mono text-center" style={{ minWidth: 44 }}>
                           <div style={{ fontSize: 11, color: row.isMain ? '#f3f4f6' : '#7d8596', fontWeight: row.isMain ? 600 : 500 }}>
-                            {activeMarket === 'spread' ? fmtLineSigned(row.key) : String(row.key)}
+                            {activeMarket === 'spread' ? String(Math.abs(row.key)) : String(row.key)}
                           </div>
                           {row.isMain && (
                             <div style={{ fontSize: 10, color: '#7d8596', fontWeight: 600 }}>MAIN</div>
