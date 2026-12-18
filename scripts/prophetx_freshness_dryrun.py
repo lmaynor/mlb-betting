@@ -10,14 +10,25 @@ tape (ZERO venue contact; local files only):
           candidate markets. Cache writes are emulated at the board-
           cache writer's ruled cadence (at most every 900s, OPS-140 /
           BOARD_CACHE_SAVE_S in bestbook_witness.py).
-  Part 2  Age-bucketed pickoff & markout curve: candidate quotes
-          bucketed by fair age (0-30s, 30-60s, 60-120s, 120-240s,
-          240s+); per bucket: coverage, simulated pickoff breach rate
-          at +60s / +5m (fair moving against the quote by more than
-          the offset + maker-fee cushion), mean excess adverse move,
-          and net closing markout after the 0.01 maker fee. Pass bar
-          (ruling): tightest pregame cap keeping >= 75% coverage with
-          adverse drift <= +0.50pp and net markout >= +0.50c.
+  Part 2  Replacement bar on the post-fix production panel service
+          (svc.fair; poll-gated, pregame recency window 1800s / 900s
+          inside T-60m):
+            - Fair supply: valid-fair share across eligible pregame
+              evals (15-240m to start) >= 75%.
+            - Conditional retention: share of fair-available evals
+              with snapshot_age <= C_snap = max(240s, 1.5*cadence)
+              >= 80% (also reports retention_at_240s).
+            - Tick ceiling: among fair-available evals, 0% with
+              quorum_tick_age > 1800s and < 5% > 1200s.
+            - Drift & markout: across admitted quotes (snapshot_age
+              <= C_snap), 5m mean excess adverse move <= +0.50pp,
+              mean net closing markout (after 0.01 maker fee) >=
+              +0.50c, and every snapshot-age decay bucket (0-240s,
+              240-720s, 720-1350s, 1350s+) with >= 30 quotes keeps
+              mean net markout >= +0.50c.
+          Plus a non-gating distribution exhibit (p50/p90/p95/max of
+          snapshot_age_s and quorum_tick_age_s, pct_fair_available,
+          pct_snapshot_le_240s, pct_snapshot_gt_900s).
   Part 3  Delta-trigger churn vs protection audit: resting quotes
           replayed under 0.5c / 1.0c / 1.5c drift-pull thresholds;
           replaces per market-hour (checked against the 1.2s ProphetX
@@ -88,6 +99,12 @@ QUOTE_TTL_S = 3600.0           # quoter default quote_ttl_sec
 DISPERSION_MAX_C = 3.0         # panel service validity gate (kept)
 MIN_BOOKS = 3                  # panel service validity gate (kept)
 AGE_BUCKETS = [(0.0, 30.0), (30.0, 60.0), (60.0, 120.0), (120.0, 240.0), (240.0, math.inf)]
+SNAP_BUCKETS = [
+    (0.0, 240.0, "0-240s"),
+    (240.0, 720.0, "240-720s"),
+    (720.0, 1350.0, "720-1350s"),
+    (1350.0, math.inf, "1350s+"),
+]
 CAPS = [30.0, 60.0, 120.0, 180.0, 240.0]
 DRIFT_THRESHOLDS = [0.005, 0.010, 0.015]
 GAME_LINE_TYPES = ("moneyline", "spread", "total")
@@ -117,6 +134,18 @@ def summarize(values: list[float]) -> dict:
         "p95": pct(values, 0.95),
         "p99": pct(values, 0.99),
         "mean": statistics.fmean(values),
+    }
+
+
+def dist(values: list[float]) -> dict:
+    if not values:
+        return {"n": 0, "p50": None, "p90": None, "p95": None, "max": None}
+    return {
+        "n": len(values),
+        "p50": pct(values, 0.50),
+        "p90": pct(values, 0.90),
+        "p95": pct(values, 0.95),
+        "max": max(values),
     }
 
 
@@ -163,7 +192,7 @@ def _recv_t_of(raw: bytes) -> float | None:
     return float(m.group(1)) if m else None
 
 
-def iter_window_records(paths: list[Path], needles: list[bytes], t_lo: float, t_hi: float):
+def iter_window_records(paths: list[Path], needles: list[bytes], t_lo: float, t_hi: float, on_any=None):
     """Yield bank records in [t_lo, t_hi] whose raw bytes mention a needle."""
     ctrl = [b'"resync"', b'"snapshot"']
     for path in paths:
@@ -174,6 +203,8 @@ def iter_window_records(paths: list[Path], needles: list[bytes], t_lo: float, t_
                     rt = _recv_t_of(raw)
                     if rt is None or not (t_lo <= rt <= t_hi):
                         continue
+                    if on_any is not None:
+                        on_any(rt)
                     if not any(n in raw for n in needles) and not any(c in raw for c in ctrl):
                         continue
                     try:
@@ -237,14 +268,18 @@ def main() -> int:
     # ---- replay state ---------------------------------------------------
     last_eval: dict[tuple[str, str], float] = {}
     last_quote_sample: dict[str, float] = {}
+    last_svc_sample: dict[str, float] = {}
     fair_history: dict[str, list[tuple[float, float]]] = {}   # main line -> [(t, fair)]
+    svc_fair_history: dict[str, list[tuple[float, float]]] = {}
     part1_snapshot_age: list[float] = []
     part1_latest_age: list[float] = []
     part1_oldest_age: list[float] = []
     part1_markets: set[str] = set()
     evals_total = 0
     evals_service_valid = 0
-    quotes: list[dict] = []                                    # part 2 candidates
+    quotes: list[dict] = []                                    # relaxed-fair candidates
+    part2_evals: list[dict] = []                               # part 2 replacement-bar evals
+    svc_quotes: list[dict] = []                                # part 2 service candidates
     resting: dict[tuple[str, float], dict | None] = {}         # part 3, per (market, threshold)
     churn = {thr: {"replaces": 0, "avoided": 0, "taken": 0, "expired": 0, "resting_s": 0.0}
              for thr in DRIFT_THRESHOLDS}
@@ -298,6 +333,7 @@ def main() -> int:
         evals_total += 1
         if detail.get("valid"):
             evals_service_valid += 1
+            svc_fair_history.setdefault(line_id, []).append((t, float(detail["prob"])))
 
         ages_all = [b["age_s"] for b in books.values() if b.get("age_s") is not None]
         usable = [b for b in books.values() if b.get("prob") is not None]
@@ -325,6 +361,47 @@ def main() -> int:
             part1_oldest_age.append(max(ages_all))
 
         mins_to_start = (start - t) / 60.0
+        if 15.0 <= mins_to_start <= 240.0:
+            snap_age = t - cache_write_before(t)
+            is_valid = bool(detail.get("valid"))
+            quorum_tick_age = None
+            if is_valid:
+                used_ages = [
+                    b["age_s"] for b in (detail.get("books_used") or [])
+                    if b.get("age_s") is not None
+                ]
+                if used_ages:
+                    quorum_tick_age = (
+                        max(used_ages) if mins_to_start <= 60.0
+                        else statistics.median(used_ages)
+                    )
+            part2_evals.append({
+                "t": t,
+                "line": line_id,
+                "mins_to_start": mins_to_start,
+                "fair_available": is_valid,
+                "snapshot_age": snap_age,
+                "quorum_tick_age": quorum_tick_age,
+                "poll_age_s": detail.get("poll_age_s"),
+            })
+            if is_valid and t - last_svc_sample.get(line_id, -1e18) >= QUOTE_SAMPLE_S:
+                last_svc_sample[line_id] = t
+                svc_fair_prob = float(detail["prob"])
+                drag0 = fee_per_stake(svc_fair_prob)
+                drag1 = fee_per_stake(1.0 - svc_fair_prob)
+                svc_quotes.append({
+                    "line": line_id,
+                    "event": event,
+                    "t": t,
+                    "start": start,
+                    "fair": svc_fair_prob,
+                    "snapshot_age": snap_age,
+                    "target0": svc_fair_prob - QUOTE_OFFSET - drag0,
+                    "target1": (1.0 - svc_fair_prob) - QUOTE_OFFSET - drag1,
+                    "cushion0": QUOTE_OFFSET + drag0,
+                    "cushion1": QUOTE_OFFSET + drag1,
+                })
+
         if fair is None or fair_age is None or not (15.0 <= mins_to_start <= 240.0):
             return
 
@@ -375,7 +452,7 @@ def main() -> int:
                 churn[thr]["resting_s"] += age_s
                 resting[key] = None
 
-    for rec in iter_window_records(paths, needles, t_lo, t_hi):
+    for rec in iter_window_records(paths, needles, t_lo, t_hi, on_any=svc.note_poll):
         rt = float(rec["recv_t"])
         if first_t is None:
             first_t = rt
@@ -412,8 +489,8 @@ def main() -> int:
           flush=True)
 
     # ---- part 2 aggregation ----------------------------------------------
-    def fair_at(line: str, t: float) -> float | None:
-        hist = fair_history.get(line) or []
+    def svc_fair_at(line: str, t: float) -> float | None:
+        hist = svc_fair_history.get(line) or []
         lo, hi = 0, len(hist)
         while lo < hi:
             mid = (lo + hi) // 2
@@ -423,8 +500,8 @@ def main() -> int:
                 hi = mid
         return hist[lo][1] if lo < len(hist) else None
 
-    def closing_fair(q: dict) -> float | None:
-        hist = fair_history.get(q["line"]) or []
+    def svc_closing_fair(q: dict) -> float | None:
+        hist = svc_fair_history.get(q["line"]) or []
         best = None
         for tt, ff in hist:
             if tt < q["start"]:
@@ -437,59 +514,77 @@ def main() -> int:
         return 0.5 * (m0 + m1)
 
     bucket_rows = []
-    for i, (lo, hi) in enumerate(AGE_BUCKETS):
-        qs = [q for q in quotes if q["bucket"] == i]
-        row = {"bucket": f"{int(lo)}-{int(hi) if hi != math.inf else '+'}s", "quotes": len(qs)}
-        for horizon, key in ((60.0, "60s"), (300.0, "5m")):
-            breaches, excess, n_h = 0, [], 0
-            for q in qs:
-                f2 = fair_at(q["line"], q["t"] + horizon)
-                if f2 is None:
-                    continue
-                n_h += 1
-                d = f2 - q["fair"]
-                adv = max(-d - q["cushion0"], d - q["cushion1"], 0.0)
-                if adv > 0.0:
-                    breaches += 1
-                    excess.append(adv * 100.0)
-            row[f"n_{key}"] = n_h
-            row[f"breach_rate_{key}"] = (breaches / n_h) if n_h else None
-            row[f"mean_excess_adverse_pp_{key}"] = statistics.fmean(excess) if excess else 0.0
+    for lo, hi, label in SNAP_BUCKETS:
+        qs = [q for q in svc_quotes if lo <= q["snapshot_age"] < hi]
+        breaches, excess, n_h = 0, [], 0
+        for q in qs:
+            f2 = svc_fair_at(q["line"], q["t"] + 300.0)
+            if f2 is None:
+                continue
+            n_h += 1
+            d = f2 - q["fair"]
+            adv = max(-d - q["cushion0"], d - q["cushion1"], 0.0)
+            if adv > 0.0:
+                breaches += 1
+                excess.append(adv * 100.0)
         markouts = []
         for q in qs:
-            cf = closing_fair(q)
+            cf = svc_closing_fair(q)
             if cf is not None:
                 markouts.append(markout_c(q, cf))
-        row["n_markout"] = len(markouts)
-        row["mean_net_markout_c"] = statistics.fmean(markouts) if markouts else None
-        bucket_rows.append(row)
-
-    cap_rows = []
-    total_q = len(quotes)
-    for cap in CAPS:
-        sub = [q for q in quotes if q["fair_age"] <= cap]
-        cov = (len(sub) / total_q) if total_q else 0.0
-        excess, n_h, markouts = [], 0, []
-        for q in sub:
-            f2 = fair_at(q["line"], q["t"] + 300.0)
-            if f2 is not None:
-                n_h += 1
-                d = f2 - q["fair"]
-                adv = max(-d - q["cushion0"], d - q["cushion1"], 0.0)
-                if adv > 0.0:
-                    excess.append(adv * 100.0)
-            cf = closing_fair(q)
-            if cf is not None:
-                markouts.append(markout_c(q, cf))
-        adv_pp = statistics.fmean(excess) if excess else 0.0
-        mk = statistics.fmean(markouts) if markouts else None
-        cap_rows.append({
-            "cap_s": cap, "coverage_share": cov, "quotes": len(sub), "n_5m": n_h,
-            "mean_excess_adverse_pp_5m": adv_pp, "mean_net_markout_c": mk,
-            "passes_bar": bool(cov >= 0.75 and adv_pp <= 0.50 and mk is not None and mk >= 0.50),
+        bucket_rows.append({
+            "bucket": label,
+            "quotes": len(qs),
+            "n_5m": n_h,
+            "breach_rate_5m": (breaches / n_h) if n_h else None,
+            "mean_excess_adverse_pp_5m": statistics.fmean(excess) if excess else 0.0,
+            "n_markout": len(markouts),
+            "mean_net_markout_c": statistics.fmean(markouts) if markouts else None,
         })
-    passing = [r for r in cap_rows if r["passes_bar"]]
-    chosen_cap = passing[0]["cap_s"] if passing else None
+
+    eligible = part2_evals
+    avail = [e for e in eligible if e["fair_available"]]
+    poll_cadence_s = CACHE_WRITE_CADENCE_S
+    C_snap = max(240.0, 1.5 * poll_cadence_s)
+
+    fair_supply = (len(avail) / len(eligible)) if eligible else 0.0
+    leg1_pass = bool(fair_supply >= 0.75)
+
+    retention = (sum(1 for e in avail if e["snapshot_age"] <= C_snap) / len(avail)) if avail else 0.0
+    retention_at_240s = (sum(1 for e in avail if e["snapshot_age"] <= 240.0) / len(avail)) if avail else 0.0
+    leg2_pass = bool(retention >= 0.80)
+
+    quorum_ages = [e["quorum_tick_age"] for e in avail if e["quorum_tick_age"] is not None]
+    if quorum_ages:
+        share_gt_1800 = sum(1 for a in quorum_ages if a > 1800.0) / len(quorum_ages)
+        share_gt_1200 = sum(1 for a in quorum_ages if a > 1200.0) / len(quorum_ages)
+        leg3_pass = bool(share_gt_1800 == 0.0 and share_gt_1200 < 0.05)
+    else:
+        share_gt_1800 = None
+        share_gt_1200 = None
+        leg3_pass = False
+
+    admitted = [q for q in svc_quotes if q["snapshot_age"] <= C_snap]
+    adm_excess, adm_markouts = [], []
+    for q in admitted:
+        f2 = svc_fair_at(q["line"], q["t"] + 300.0)
+        if f2 is not None:
+            d = f2 - q["fair"]
+            adv = max(-d - q["cushion0"], d - q["cushion1"], 0.0)
+            if adv > 0.0:
+                adm_excess.append(adv * 100.0)
+        cf = svc_closing_fair(q)
+        if cf is not None:
+            adm_markouts.append(markout_c(q, cf))
+    drift_pp = statistics.fmean(adm_excess) if adm_excess else 0.0
+    markout = statistics.fmean(adm_markouts) if adm_markouts else None
+    decay_ok = all(
+        (r["mean_net_markout_c"] is not None and r["mean_net_markout_c"] >= 0.50)
+        for r in bucket_rows
+        if r["quotes"] >= 30
+    )
+    leg4_pass = bool(drift_pp <= 0.50 and markout is not None and markout >= 0.50 and decay_ok)
+    overall_pass = bool(leg1_pass and leg2_pass and leg3_pass and leg4_pass)
 
     # ---- part 3 aggregation ----------------------------------------------
     churn_rows = {}
@@ -529,14 +624,51 @@ def main() -> int:
             "underlying_oldest_book_age_s": summarize(part1_oldest_age),
         },
         "part2_pickoff_markout": {
-            "fair_construction": "panel devigged_books, >= 3 Tier 1/2 non-self books, dispersion <= 3.0c, "
-                                 "weighted median; only the service's 30s age gate relaxed (see module docstring)",
-            "candidate_quotes": total_q,
-            "buckets": bucket_rows,
-            "caps": cap_rows,
-            "pass_bar": "tightest cap with coverage >= 75%, mean excess adverse drift (5m) <= +0.50pp, "
-                        "mean net markout >= +0.50c",
-            "chosen_pregame_cap_s": chosen_cap,
+            "fair_construction": "production panel service post-fix (poll-gated; pregame recency window 1800s, "
+                                 "900s inside T-60m; K>=3 Tier 1/2 non-self books; dispersion <= 3.0c; "
+                                 "weighted median)",
+            "eligible_evals": len(eligible),
+            "fair_available_evals": len(avail),
+            "c_snap_s": C_snap,
+            "poll_cadence_s": poll_cadence_s,
+            "legs": {
+                "fair_supply": {
+                    "value": fair_supply,
+                    "bar": 0.75,
+                    "pass": leg1_pass,
+                },
+                "conditional_retention": {
+                    "value": retention,
+                    "retention_at_240s": retention_at_240s,
+                    "bar": 0.80,
+                    "pass": leg2_pass,
+                },
+                "tick_ceiling": {
+                    "share_gt_1800": share_gt_1800,
+                    "share_gt_1200": share_gt_1200,
+                    "pass": leg3_pass,
+                },
+                "drift_markout": {
+                    "admitted_quotes": len(admitted),
+                    "mean_excess_adverse_pp_5m": drift_pp,
+                    "mean_net_markout_c": markout,
+                    "decay_ok": decay_ok,
+                    "pass": leg4_pass,
+                },
+            },
+            "replacement_bar_pass": overall_pass,
+            "exhibit": {
+                "snapshot_age_s": dist([e["snapshot_age"] for e in avail]),
+                "quorum_tick_age_s": dist(quorum_ages),
+                "pct_fair_available": (100.0 * len(avail) / len(eligible)) if eligible else None,
+                "pct_snapshot_le_240s": (
+                    100.0 * sum(1 for e in avail if e["snapshot_age"] <= 240.0) / len(avail)
+                ) if avail else None,
+                "pct_snapshot_gt_900s": (
+                    100.0 * sum(1 for e in avail if e["snapshot_age"] > 900.0) / len(avail)
+                ) if avail else None,
+            },
+            "snapshot_age_buckets": bucket_rows,
         },
         "part3_delta_churn": churn_rows,
         "part4_inplay_latency": {
@@ -562,8 +694,9 @@ def main() -> int:
     print(json.dumps({
         "part1_snapshot_p95": report["part1_age_decomposition"]["snapshot_age_s"]["p95"],
         "part1_latest_tick_p95": report["part1_age_decomposition"]["underlying_latest_tick_age_s"]["p95"],
-        "part2_quotes": total_q,
-        "chosen_pregame_cap_s": chosen_cap,
+        "part2_quotes": len(svc_quotes),
+        "part2_replacement_bar_pass": overall_pass,
+        "part2_fair_supply": fair_supply,
         "part4_measurable_p95_s": measurable_p95,
     }, indent=1))
     return 0
