@@ -99,6 +99,32 @@ def test_gate_book_counts_fills_from_ledger(tmp_path):
     assert json.loads(gate_path.read_text(encoding="utf-8"))["totals"]["fills"] == 2
 
 
+def test_seed_from_cache_populates_panel_and_extras():
+    provider = pc.BestBookPanelFairProvider()
+    ev = "nba:2026-12-18-AAA-BBB"
+    lid = f"{ev}/moneyline/full/-/-"
+    line = {
+        "id": lid, "event": ev, "type": "moneyline", "period": "full",
+        "player": None, "team": None, "line": None,
+        "outcomes": [{"name": "AAA", "side": "yes"}, {"name": "BBB", "side": "no"}],
+        "prices": [
+            {"book": "px", "side": "yes", "prob": 0.52, "american": -115, "size": 40.0,
+             "since": 1_800_000_000_000, "book_ts": None},
+            {"book": "px", "side": "no", "prob": 0.50, "american": -105, "size": 35.0,
+             "since": 1_800_000_000_000, "book_ts": None},
+            {"book": "dk", "side": "yes", "prob": 0.53, "american": -110, "size": None,
+             "since": 1_800_000_000_000, "book_ts": None},
+        ],
+    }
+    px_extras: dict = {}
+    line_ctx: dict = {}
+    n = pc.seed_from_cache(provider, px_extras, line_ctx, {ev}, {lid: line}, 1_800_000_000.0)
+    assert n == 1
+    assert lid in provider.service.state.lines
+    assert px_extras[lid]["yes"]["size"] == 40.0
+    assert line_ctx[lid]["outcomes"] == {"yes": "AAA", "no": "BBB"}
+
+
 def test_live_sim_client_is_zero_network_dry_run():
     client = pc.LiveSimClient(balance=200.0)
     out = client.submit_order(strike_id="bb:x:yes", price=50, quantity=10.0, external_id="e1")

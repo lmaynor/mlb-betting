@@ -222,6 +222,7 @@ class GateBook:
         for d in self.data["days"]:
             if d["slate_date"] == slate_date:
                 d["events"] = sorted(set(d.get("events", [])) | set(events))
+                d["status"] = "running"
                 self._save()
                 return
         self.data["days"].append(
@@ -258,6 +259,46 @@ class GateBook:
 def load_mapping(path: Path) -> dict[str, Any]:
     with open(path, "r", encoding="utf-8") as fh:
         return json.load(fh)
+
+
+def seed_from_cache(
+    provider: BestBookPanelFairProvider,
+    px_extras: dict[str, dict[str, dict[str, Any]]],
+    line_ctx: dict[str, dict[str, Any]],
+    events: set[str],
+    cache_lines: dict[str, Any],
+    recv_t: float,
+) -> int:
+    """Seed panel state from the witness board cache (startup warm-up).
+
+    The live tail alone warms too slowly: poll-batch updates carry only the
+    books polled in that batch, and a line's px prices may not reappear for
+    a long while, while the snapshots that seed full line state scroll past
+    before the follower starts. The witness's board cache holds the full
+    current board (px included), so seed from it once, then let the tail
+    maintain state. Returns the number of lines the panel accepted.
+    """
+    seeded = provider.seed_from_cache_lines(cache_lines, recv_t)
+    for line in cache_lines.values():
+        if not isinstance(line, dict):
+            continue
+        lid = line.get("id") or ""
+        if not lid or (line.get("event") or "") not in events or line.get("type") not in GAME_LINE_TYPES:
+            continue
+        for p in line.get("prices") or []:
+            if p.get("book") == "px" and p.get("side") in ("yes", "no") and p.get("prob") is not None:
+                px_extras.setdefault(lid, {})[p["side"]] = {
+                    "american": p.get("american"),
+                    "size": p.get("size"),
+                }
+        outcomes = {}
+        for o in line.get("outcomes") or []:
+            if o.get("side") in ("yes", "no"):
+                outcomes[o["side"]] = o.get("name")
+        if outcomes:
+            line_ctx[lid] = {"outcomes": outcomes, "line": line.get("line"),
+                             "team": line.get("team"), "type": line.get("type")}
+    return seeded
 
 
 def main() -> int:
@@ -347,6 +388,23 @@ def main() -> int:
     provider = BestBookPanelFairProvider(line_filter=line_filter)
     provider.service = svc
 
+    px_extras: dict[str, dict[str, dict[str, Any]]] = {}
+    line_ctx: dict[str, dict[str, Any]] = {}
+    seed_info: dict[str, Any] = {"seeded_lines": 0, "cache_built_utc": None}
+    cache_path = BB_DIR / "bestbook_state_cache.json"
+    if cache_path.exists():
+        try:
+            with open(cache_path, "r", encoding="utf-8") as fh:
+                cache = json.load(fh)
+            built = harness.parse_iso(cache.get("built_utc") or "")
+            if built and now0 - built <= 2 * 3600:
+                n = seed_from_cache(provider, px_extras, line_ctx, events,
+                                    cache.get("lines") or {}, built)
+                seed_info = {"seeded_lines": n, "cache_built_utc": cache.get("built_utc")}
+            del cache
+        except (ValueError, OSError) as exc:  # noqa: BLE001 -- seeding is a warm-up, never fatal
+            print(f"board cache seed skipped: {exc!r}", file=sys.stderr)
+
     cfg = paper_clock_config(poll_cadence_sec=POLL_CADENCE_S)
     client = LiveSimClient(balance=float(args.balance))
     decision_log = DecisionLog(path=decision_log_path)
@@ -365,8 +423,6 @@ def main() -> int:
     ctrl = [b'"resync"', b'"snapshot"']
     tail = StreamTail(Path(args.stream))
 
-    px_extras: dict[str, dict[str, dict[str, Any]]] = {}
-    line_ctx: dict[str, dict[str, Any]] = {}
     last_eval: dict[tuple[str, str], float] = {}
     counts = Counter()
     last_recv_t = 0.0
@@ -564,8 +620,8 @@ def main() -> int:
         check_simulated_fills(view, t)
 
     write_status(state="running", slate_date=slate_date, events=sorted(events),
-                 run_end_utc=utc_iso(run_end), hydrated=hydration_rows)
-    print(f"paper clock: slate {slate_date}, {len(events)} events, run_end {utc_iso(run_end)}", flush=True)
+                 run_end_utc=utc_iso(run_end), hydrated=hydration_rows, seed=seed_info)
+    print(f"paper clock: slate {slate_date}, {len(events)} events, run_end {utc_iso(run_end)}, seed={seed_info}", flush=True)
 
     last_housekeeping = 0.0
     last_status = 0.0
