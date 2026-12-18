@@ -49,8 +49,8 @@ def grade(df, col):
         ps.append(p); ys.append(y)
     p_all = np.concatenate(ps); y_all = np.concatenate(ys)
     o = np.argsort(p_all); p_s, y_s = p_all[o], y_all[o]
-    ece = float(np.mean([abs(p_s[b].mean() - y_s[b].mean()) * len(b) / len(p_s)
-                         for b in np.array_split(np.arange(len(p_s)), 10) if len(b)]))
+    ece = float(np.sum([abs(p_s[b].mean() - y_s[b].mean()) * len(b) / len(p_s)
+                        for b in np.array_split(np.arange(len(p_s)), 10) if len(b)]))
     return {"ll": float(np.mean(lls)), "brier": float(np.mean(briers)),
             "ece_pooled_ovr": ece, "argmax_hit": arg_hit / len(lls),
             "per_game_ll": lls}

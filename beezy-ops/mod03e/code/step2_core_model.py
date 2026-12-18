@@ -273,8 +273,8 @@ def logloss(p, y):
 def ece(p, y, bins=10):
     p, y = np.asarray(p, float), np.asarray(y, float)
     o = np.argsort(p); p, y = p[o], y[o]
-    return float(np.mean([abs(p[b].mean() - y[b].mean()) * len(b) / len(p)
-                          for b in np.array_split(np.arange(len(p)), bins) if len(b)]))
+    return float(np.sum([abs(p[b].mean() - y[b].mean()) * len(b) / len(p)
+                         for b in np.array_split(np.arange(len(p)), bins) if len(b)]))
 
 def slope_intercept(p, y):
     from sklearn.linear_model import LogisticRegression
