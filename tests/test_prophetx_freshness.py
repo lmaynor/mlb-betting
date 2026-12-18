@@ -323,6 +323,76 @@ def test_policy_resting_hold_reprice_and_pulls():
     assert policy.sweep_due(_obs(mins_to_start=-1.0, started=True)) is True
 
 
+def test_policy_resting_pull_details_populated():
+    policy = FreshnessPolicy(FreshnessConfig())
+    quoted_obs = _obs()
+    rq = _resting_quote(fair=0.55)
+
+    hold = policy.evaluate_resting(rq, quoted_obs, _obs(eval_ts=NOW + 5.0, bank_last_write_ts=NOW))
+    assert hold.action == "HOLD"
+    assert hold.details == {}
+
+    fair_missing = policy.evaluate_resting(rq, quoted_obs, _obs(fair_prob0=None))
+    assert fair_missing.action == "PULL"
+    assert fair_missing.reason == "FAIR_MISSING"
+    assert isinstance(fair_missing.details, dict) and fair_missing.details
+    assert fair_missing.details == {"fair_prob0": None}
+
+    hb_stream = policy.evaluate_resting(
+        rq, quoted_obs, _obs(direct_stream=True, stream_last_ts=NOW - 16.0)
+    )
+    assert hb_stream.action == "PULL"
+    assert hb_stream.reason == "HEARTBEAT_DEAD"
+    assert isinstance(hb_stream.details, dict) and hb_stream.details
+    assert set(hb_stream.details) == {"stream_age_s", "limit_s"}
+    assert hb_stream.details["stream_age_s"] == pytest.approx(16.0)
+    assert hb_stream.details["limit_s"] == pytest.approx(15.0)
+
+    hb_bank = policy.evaluate_resting(
+        rq, quoted_obs, _obs(direct_stream=False, bank_last_write_ts=NOW - 961.0)
+    )
+    assert hb_bank.action == "PULL"
+    assert hb_bank.reason == "BANK_HEARTBEAT_DEAD"
+    assert isinstance(hb_bank.details, dict) and hb_bank.details
+    assert set(hb_bank.details) == {"bank_age_s", "limit_s"}
+    assert hb_bank.details["bank_age_s"] == pytest.approx(961.0)
+    assert hb_bank.details["limit_s"] == pytest.approx(960.0)
+
+    regime_change = policy.evaluate_resting(
+        rq,
+        quoted_obs,
+        _obs(started=True, mins_to_start=-1.0, direct_stream=True, stream_last_ts=NOW - 1.0),
+    )
+    assert regime_change.action == "PULL"
+    assert regime_change.reason == "REGIME_CHANGE"
+    assert isinstance(regime_change.details, dict) and regime_change.details
+    assert regime_change.details == {"from_regime": REGIME_PREGAME, "to_regime": REGIME_INPLAY}
+
+    t15_sweep = policy.evaluate_resting(rq, quoted_obs, _obs(mins_to_start=12.0))
+    assert t15_sweep.action == "PULL"
+    assert t15_sweep.reason == "T15_SWEEP"
+    assert isinstance(t15_sweep.details, dict) and t15_sweep.details
+    assert t15_sweep.details == {
+        "regime": REGIME_CLOSE_BUFFER,
+        "mins_to_start": 12.0,
+        "close_buffer_min": 15.0,
+    }
+
+    quorum_lost = policy.evaluate_resting(rq, quoted_obs, _obs(n_fresh_books=2))
+    assert quorum_lost.action == "PULL"
+    assert quorum_lost.reason == "QUORUM_LOST"
+    assert isinstance(quorum_lost.details, dict) and quorum_lost.details
+    assert quorum_lost.details == {"n_fresh_books": 2, "quorum_min_books": 3}
+
+    dispersion_wide = policy.evaluate_resting(rq, quoted_obs, _obs(dispersion_c=4.1))
+    assert dispersion_wide.action == "PULL"
+    assert dispersion_wide.reason == "DISPERSION_WIDE"
+    assert isinstance(dispersion_wide.details, dict) and dispersion_wide.details
+    assert set(dispersion_wide.details) == {"dispersion_c", "cap_c"}
+    assert dispersion_wide.details["dispersion_c"] == pytest.approx(4.1)
+    assert dispersion_wide.details["cap_c"] == pytest.approx(4.0)
+
+
 # --------------------------------------------------------------------------- #
 # Quoter integration tests
 # --------------------------------------------------------------------------- #

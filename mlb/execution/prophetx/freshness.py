@@ -268,21 +268,71 @@ class FreshnessPolicy:
         regime = self.regime_of(current)
 
         if not _is_valid_prob(current.fair_prob0):
-            return RestingDecision("PULL", "FAIR_MISSING")
+            return RestingDecision("PULL", "FAIR_MISSING", {"fair_prob0": None})
 
         hb_reason = self._heartbeat_dead(current, regime)
         if hb_reason is not None:
-            return RestingDecision("PULL", hb_reason)
+            if current.direct_stream:
+                limit_s = (
+                    self.cfg.inplay_global_silence_kill_sec
+                    if regime == REGIME_INPLAY
+                    else self.cfg.pregame_stream_silence_kill_sec
+                )
+                stream_age_s = (
+                    (current.eval_ts - current.stream_last_ts)
+                    if current.stream_last_ts is not None
+                    else None
+                )
+                hb_details: dict[str, Any] = {"stream_age_s": stream_age_s, "limit_s": limit_s}
+            else:
+                bank_age_s = (
+                    (current.eval_ts - current.bank_last_write_ts)
+                    if current.bank_last_write_ts is not None
+                    else None
+                )
+                hb_details = {"bank_age_s": bank_age_s, "limit_s": self.cfg.bank_heartbeat_kill_sec}
+            return RestingDecision("PULL", hb_reason, hb_details)
 
         if regime == REGIME_INPLAY and quoted.regime != REGIME_INPLAY:
-            return RestingDecision("PULL", "REGIME_CHANGE")
+            return RestingDecision(
+                "PULL",
+                "REGIME_CHANGE",
+                {"from_regime": quoted.regime, "to_regime": regime},
+            )
         if regime == REGIME_CLOSE_BUFFER:
-            return RestingDecision("PULL", "T15_SWEEP")
+            return RestingDecision(
+                "PULL",
+                "T15_SWEEP",
+                {
+                    "regime": regime,
+                    "mins_to_start": current.mins_to_start,
+                    "close_buffer_min": self.cfg.close_buffer_min,
+                },
+            )
 
         if current.n_fresh_books < self.cfg.quorum_min_books:
-            return RestingDecision("PULL", "QUORUM_LOST")
+            return RestingDecision(
+                "PULL",
+                "QUORUM_LOST",
+                {
+                    "n_fresh_books": current.n_fresh_books,
+                    "quorum_min_books": self.cfg.quorum_min_books,
+                },
+            )
         if self._dispersion_wide(current, regime):
-            return RestingDecision("PULL", "DISPERSION_WIDE")
+            cap = (
+                self.cfg.dispersion_max_inplay
+                if regime == REGIME_INPLAY
+                else self.cfg.dispersion_max_pregame
+            )
+            return RestingDecision(
+                "PULL",
+                "DISPERSION_WIDE",
+                {
+                    "dispersion_c": current.dispersion_c,
+                    "cap_c": cap * 100.0,
+                },
+            )
 
         fair0 = float(current.fair_prob0)  # validated above
 
