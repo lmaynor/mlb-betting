@@ -109,7 +109,8 @@ def fee_per_stake(price: float, side: str = "maker", *, coef_override: float | N
     """Fee per $1 of stake for a fill at `price`: coef * (1 - P).
 
     Stake per contract is P dollars, so coef * C * P * (1 - P) over a stake of
-    C * P reduces to coef * (1 - P) per $1 staked. This is the quoter's drag unit.
+    C * P reduces to coef * (1 - P) per $1 staked. Reporting unit (fee per $1 staked);
+    the quoter's probability-target math uses fee_per_payout.
     `coef_override` exists for sensitivity measurement only; live paths pass None
     and get the published coefficient for `side`.
     """
@@ -118,6 +119,24 @@ def fee_per_stake(price: float, side: str = "maker", *, coef_override: float | N
         return 0.0
     coef = float(coef_override) if coef_override is not None else _coef_for_side(side)
     return coef * (1.0 - p)
+
+
+def fee_per_payout(price: float, side: str = "maker", *, coef_override: float | None = None) -> float:
+    """Fee per contract (= per $1 of payout) for a fill at `price`: coef * P * (1 - P).
+
+    This is the probability-space fee drag: the published per-trade fee
+    coef * C * P * (1 - P) divided by contracts C. A quote at price q breaks
+    even against fair p exactly when p - q >= fee_per_payout(q), so this --
+    not fee_per_stake -- is the unit that may be subtracted from a
+    probability target. fee_per_stake is the same fee divided by stake
+    (coef * (1 - P) per $1 staked); subtracting it from a probability
+    overstates the drag by 1/P (2x at 50/50, 4x at 25/75).
+    """
+    p = float(price)
+    if not (0.0 < p < 1.0):
+        return 0.0
+    coef = float(coef_override) if coef_override is not None else _coef_for_side(side)
+    return coef * p * (1.0 - p)
 
 
 def tier_for_volume(monthly_volume_usd: float) -> TierBand:

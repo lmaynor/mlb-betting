@@ -14,9 +14,10 @@ Safety posture:
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import Any
 
-from mlb.execution.prophetx.fees import fee_per_stake
+from mlb.execution.prophetx.fees import fee_per_payout
 
 REGIME_PREGAME = "pregame"
 REGIME_INPLAY = "inplay"
@@ -49,6 +50,10 @@ class FreshnessConfig:
     quorum_min_books: int = 3
     dispersion_max_pregame: float = 0.040
     dispersion_max_inplay: float = 0.060
+    protect_window_min: float | None = None
+    protect_fair_jump: float = 0.015
+    protect_fair_jump_window_sec: float = 60.0
+    protect_leader_jump: float = 0.020
 
 
 @dataclass(frozen=True)
@@ -129,6 +134,7 @@ class RestingDecision:
 
     action: str
     reason: str
+    details: dict[str, Any] = field(default_factory=dict)
 
 
 def _is_valid_prob(p: float | None) -> bool:
@@ -142,6 +148,22 @@ def _is_leader_book(tick: BookTick) -> bool:
     if tick.book == "px":
         return False
     return tick.tier == 1 or tick.book in _LEADER_BOOKS
+
+
+def designated_leader(obs: FairObservation) -> BookTick | None:
+    """The designated leader book of a panel fair (Q10 logging/protection precondition).
+
+    DESIGNATION RULE: among the observation's quorum books (px excluded -- a
+    venue never leads its own fair), the leader is the book whose mid changed
+    most recently (max tick_ts = the last change to the mid). Ties break by
+    lower tier number (sharper class first), then higher weight, then book
+    code ascending, so the designation is deterministic for a given
+    observation. Returns None when the observation carries no eligible book.
+    """
+    eligible = [b for b in obs.books if b.book != "px"]
+    if not eligible:
+        return None
+    return min(eligible, key=lambda b: (-b.tick_ts, b.tier, -b.weight, b.book))
 
 
 class FreshnessPolicy:
@@ -262,6 +284,47 @@ class FreshnessPolicy:
         if self._dispersion_wide(current, regime):
             return RestingDecision("PULL", "DISPERSION_WIDE")
 
+        fair0 = float(current.fair_prob0)  # validated above
+
+        if (
+            self.cfg.protect_window_min is not None
+            and current.mins_to_start is not None
+            and current.mins_to_start <= self.cfg.protect_window_min
+            and regime == REGIME_PREGAME
+        ):
+            # Q10 in-window steam protection (paper clock, FALLBACK T-60m window):
+            # inside the final window, cancel -- never widen, never reprice -- when
+            # the fair jumps >= protect_fair_jump within
+            # protect_fair_jump_window_sec of the quote-time observation, or the
+            # designated leader sits >= protect_leader_jump ahead of the quorum fair.
+            dt = current.eval_ts - quoted_obs.eval_ts
+            if (
+                dt <= self.cfg.protect_fair_jump_window_sec
+                and abs(fair0 - quoted.fair_prob0_at_quote) >= self.cfg.protect_fair_jump
+            ):
+                return RestingDecision(
+                    "PULL",
+                    "FAIR_JUMP_PROTECTION",
+                    {
+                        "delta_fair_c": (fair0 - quoted.fair_prob0_at_quote) * 100.0,
+                        "window_s": dt,
+                        "threshold_c": self.cfg.protect_fair_jump * 100.0,
+                    },
+                )
+            leader = designated_leader(current)
+            if leader is not None and abs(leader.prob - fair0) >= self.cfg.protect_leader_jump:
+                return RestingDecision(
+                    "PULL",
+                    "LEADER_AHEAD_PROTECTION",
+                    {
+                        "leader_book": leader.book,
+                        "leader_prob": leader.prob,
+                        "fair_prob0": fair0,
+                        "gap_c": abs(leader.prob - fair0) * 100.0,
+                        "threshold_c": self.cfg.protect_leader_jump * 100.0,
+                    },
+                )
+
         leader_thresh = (
             self.cfg.leader_single_tick_inplay
             if regime == REGIME_INPLAY
@@ -273,25 +336,55 @@ class FreshnessPolicy:
                 continue
             prev = quoted_books.get(tick.book)
             if prev is not None and tick.tick_ts > prev.tick_ts and abs(tick.prob - prev.prob) >= leader_thresh:
-                return RestingDecision("PULL", "LEADER_VELOCITY")
+                return RestingDecision(
+                    "PULL",
+                    "LEADER_VELOCITY",
+                    {
+                        "book": tick.book,
+                        "delta_c": abs(tick.prob - prev.prob) * 100.0,
+                        "threshold_c": leader_thresh * 100.0,
+                    },
+                )
 
         if self._multi_book_velocity(current.recent_moves):
-            return RestingDecision("PULL", "LEADER_VELOCITY_MULTI")
+            return RestingDecision(
+                "PULL",
+                "LEADER_VELOCITY_MULTI",
+                {
+                    "threshold_c": self.cfg.multi_book_move * 100.0,
+                    "window_sec": self.cfg.multi_book_window_sec,
+                    "min_books": self.cfg.multi_book_min_books,
+                },
+            )
 
-        fair0 = float(current.fair_prob0)  # validated above
         drift_thresh = self.cfg.drift_pull_inplay if regime == REGIME_INPLAY else self.cfg.drift_pull_pregame
         if abs(fair0 - quoted.fair_prob0_at_quote) >= drift_thresh:
-            return RestingDecision("REPRICE", "FAIR_DRIFT")
+            return RestingDecision(
+                "REPRICE",
+                "FAIR_DRIFT",
+                {
+                    "delta_fair_c": (fair0 - quoted.fair_prob0_at_quote) * 100.0,
+                    "threshold_c": drift_thresh * 100.0,
+                },
+            )
 
         edge_floor = (
             self.cfg.edge_buffer_floor_inplay
             if regime == REGIME_INPLAY
             else self.cfg.edge_buffer_floor_pregame
         )
-        buffer0 = fair0 - quoted.target_prob0 - fee_per_stake(quoted.target_prob0, "maker")
-        buffer1 = (1.0 - fair0) - quoted.target_prob1 - fee_per_stake(quoted.target_prob1, "maker")
+        buffer0 = fair0 - quoted.target_prob0 - fee_per_payout(quoted.target_prob0, "maker")
+        buffer1 = (1.0 - fair0) - quoted.target_prob1 - fee_per_payout(quoted.target_prob1, "maker")
         if min(buffer0, buffer1) < edge_floor:
-            return RestingDecision("PULL", "EDGE_BUFFER")
+            return RestingDecision(
+                "PULL",
+                "EDGE_BUFFER",
+                {
+                    "buffer0_c": buffer0 * 100.0,
+                    "buffer1_c": buffer1 * 100.0,
+                    "floor_c": edge_floor * 100.0,
+                },
+            )
 
         return RestingDecision("HOLD", "")
 

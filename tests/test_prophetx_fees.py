@@ -13,6 +13,7 @@ from mlb.execution.prophetx.fees import (
     PX_TAKER_FEE_COEF,
     OrderFeeLedger,
     fee_coefficient,
+    fee_per_payout,
     fee_per_stake,
     fee_usd,
     fee_usd_rounded,
@@ -73,6 +74,18 @@ def test_fee_per_stake_matches_fee_usd():
     # Sensitivity override is explicit and off the published path by default.
     assert fee_per_stake(0.5, "maker", coef_override=0.0) == 0.0
     assert fee_per_stake(0.5, coef_override=0.02) == pytest.approx(0.01)
+
+
+def test_fee_per_payout():
+    assert fee_per_payout(0.5, "maker") == pytest.approx(0.0025)
+    assert fee_per_payout(0.25, "maker") == pytest.approx(0.01 * 0.25 * 0.75)
+    assert fee_per_payout(0.5, "taker") == pytest.approx(0.00625)
+    for p in (0.25, 0.5, 0.75):
+        assert fee_per_payout(p) == pytest.approx(fee_per_stake(p) * p)
+    assert fee_per_payout(0.5, "maker", coef_override=0.0) == 0.0
+    assert fee_per_payout(0.5, coef_override=0.02) == pytest.approx(0.005)
+    for bad in (0.0, 1.0, -0.1, 1.1):
+        assert fee_per_payout(bad, "maker") == 0.0
 
 
 def test_tier_thresholds():

@@ -11,12 +11,12 @@ Safety invariants:
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
 import threading
 import time
-import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -24,12 +24,13 @@ from typing import Any, Callable, Mapping, Sequence
 
 from mlb.execution.prophetx.books import BookView, prob_to_american_conservative
 from mlb.execution.prophetx.client import ProductionNotEnabled
-from mlb.execution.prophetx.fees import fee_coefficient, fee_per_stake
+from mlb.execution.prophetx.fees import fee_coefficient, fee_per_payout
 from mlb.execution.prophetx.freshness import (
     FairObservation,
     FreshnessConfig,
     FreshnessPolicy,
     RestingQuote,
+    designated_leader,
 )
 
 log = logging.getLogger("prophetx_exec.quoter")
@@ -68,16 +69,55 @@ def resolved_fee_coef(cfg: ProphetXQuoterConfig) -> float:
 
 
 def expected_fee_drag(prob: float, fee_coef: float) -> float:
-    """Per-trade fee drag per $1 stake for a one-sided fill at fair `prob`.
+    """Probability-space per-contract fee drag coef * P * (1 - P) for a fill at `prob`.
 
     Published form (mlb.execution.prophetx.fees): fee = coef * C * P * (1 - P) per
-    trade, charged on every fill; per $1 of stake that is coef * (1 - P). The drag
-    enters the target directly (not probability-weighted): a resting maker quote
-    pays the fee on any fill, win or lose. Retires the pre-Dec 9 model
-    (2%-of-net-gains, drag 0.02 * (1 - P)); at the published maker coefficient
-    0.01 the drag is exactly half the old drag at every price.
+    trade, charged on every fill; divided by contracts C that is coef * P * (1 - P).
+    Unit fix (Neon RUL-20261126 Item 2 pattern): the previous implementation returned
+    the per-$1-stake drag coef * (1 - P) and evaluate_market subtracted it from a
+    probability target, overstating the fee term by 1/P (2x at 50/50, 4x at 25/75).
     """
-    return fee_per_stake(prob, coef_override=fee_coef)
+    return fee_per_payout(prob, coef_override=fee_coef)
+
+
+def paper_clock_config(poll_cadence_sec: float = 120.0) -> ProphetXQuoterConfig:
+    """Paper-clock configuration per Neon Q9/Q10 (FALLBACK window per PROPHETX-T90-RESCORE-2026-12-18).
+
+    Quoting window T-60m..T-15m only. Inside the window the snapshot cap is
+    120s, or 1.5x the panel poll cadence when that is larger, capped at
+    180s (Q10). The in-window steam protection is armed (FAIR_JUMP /
+    LEADER_AHEAD pulls cancel, never widen). Production defaults are
+    unchanged; this preset is opt-in for the paper harness and the future
+    paper clock.
+    """
+    snap_cap = min(180.0, max(120.0, 1.5 * float(poll_cadence_sec)))
+    return ProphetXQuoterConfig(
+        window_open_min=60.0,
+        window_close_min=15.0,
+        snapshot_max_age_sec=snap_cap,
+        freshness=FreshnessConfig(
+            pregame_snapshot_max_age_sec=snap_cap,
+            protect_window_min=60.0,
+            protect_fair_jump=0.015,
+            protect_fair_jump_window_sec=60.0,
+            protect_leader_jump=0.020,
+        ),
+    )
+
+
+def _deterministic_external_id(
+    market_id: str,
+    strike_id: str,
+    outcome_index: int,
+    american_price: int,
+    stake_usd: float,
+    ts: float,
+) -> str:
+    """Deterministic client_order_id (Neon Blocker C): derived from the placement
+    decision itself, so a retry of the same submission reuses the same id and
+    cannot duplicate the order, while any distinct decision gets a distinct id."""
+    raw = f"pxq|{market_id}|{strike_id}|{outcome_index}|{american_price}|{stake_usd:.2f}|{ts:.3f}"
+    return hashlib.sha256(raw.encode("ascii")).hexdigest()[:32]
 
 
 @dataclass(frozen=True)
@@ -155,18 +195,10 @@ def evaluate_market(
     skew_units = (float(net_inventory_usd) / cfg.base_quote_usd) if cfg.base_quote_usd > 0.0 else 0.0
 
     drag_coef = resolved_fee_coef(cfg)
-    raw_target0 = (
-        fair0
-        - cfg.quote_offset
-        - expected_fee_drag(fair0, drag_coef)
-        - cfg.inventory_skew_per_unit * skew_units
-    )
-    raw_target1 = (
-        fair1
-        - cfg.quote_offset
-        - expected_fee_drag(fair1, drag_coef)
-        + cfg.inventory_skew_per_unit * skew_units
-    )
+    pre0 = fair0 - cfg.quote_offset - cfg.inventory_skew_per_unit * skew_units
+    pre1 = fair1 - cfg.quote_offset + cfg.inventory_skew_per_unit * skew_units
+    raw_target0 = pre0 - expected_fee_drag(min(0.99, max(0.01, pre0)), drag_coef)
+    raw_target1 = pre1 - expected_fee_drag(min(0.99, max(0.01, pre1)), drag_coef)
     targets = (
         max(0.01, min(0.99, raw_target0)),
         max(0.01, min(0.99, raw_target1)),
@@ -265,6 +297,12 @@ class ExposureBook:
 
     def release(self, external_id: str) -> None:
         self.open_quotes.pop(external_id, None)
+
+    def hydrate_filled(self, external_id: str, market_id: str, outcome_index: int, stake: float) -> None:
+        """Register a filled-but-unsettled position learned from venue truth at boot."""
+        self.filled_unsettled[external_id] = (market_id, int(outcome_index), float(stake))
+        sign = 1.0 if outcome_index == 0 else -1.0
+        self.net_by_market[market_id] = self.net_by_market.get(market_id, 0.0) + sign * float(stake)
 
 
 class DecisionLog:
@@ -429,6 +467,7 @@ class ProphetXQuoter:
         cfg: ProphetXQuoterConfig = ProphetXQuoterConfig(),
         clock: Callable[[], float] = time.time,
         env: Mapping[str, str] | None = None,
+        open_state_provider: Callable[[], Mapping[str, Any]] | None = None,
     ):
         self.client = client
         self.fair_provider = fair_provider
@@ -437,6 +476,7 @@ class ProphetXQuoter:
         self.cfg = cfg
         self._clock = clock
         self._env = os.environ if env is None else env
+        self._open_state_provider = open_state_provider
         self.balance = 0.0
         self.exposure = ExposureBook()
         self._orders_meta: dict[str, tuple[str, int]] = {}
@@ -455,8 +495,47 @@ class ProphetXQuoter:
             log.warning("fair_observation failed for market %s: %r", view.market_id, exc)
             return None
 
+    def _record_decision_tick(self, view: BookView, obs: FairObservation, now: float) -> None:
+        leader = designated_leader(obs)
+        self.decision_log.record({
+            "event": "DECISION_TICK",
+            "event_id": view.event_id,
+            "market_id": view.market_id,
+            "outcome": "DECISION_TICK",
+            "reason": "",
+            "fair_prob0": obs.fair_prob0,
+            "snapshot_age_s": obs.snapshot_age_sec,
+            "fair_age_s": obs.fair_age_sec,
+            "n_fresh_books": obs.n_fresh_books,
+            "dispersion_c": obs.dispersion_c,
+            "leader_book": leader.book if leader is not None else None,
+            "leader_prob": leader.prob if leader is not None else None,
+            "leader_age_s": (obs.eval_ts - leader.tick_ts) if leader is not None else None,
+            "books": [
+                {"book": b.book, "prob": b.prob, "age_s": obs.eval_ts - b.tick_ts, "tier": b.tier, "weight": b.weight}
+                for b in obs.books
+            ],
+            "ts": now,
+        })
+
     def _drop_resting(self, external_id: str) -> None:
         self._resting.pop(external_id, None)
+
+    def _cancel_order_timed(self, external_id: str) -> float | None:
+        """Cancel one order; return the ack latency in seconds on the quoter clock.
+
+        This is the cancel-latency measurement substrate the Q10 precondition
+        requires: every quoter-initiated cancel records how long the venue (or
+        the offline stub) took to acknowledge. Returns None when the cancel
+        raised; the caller releases the exposure regardless, as today.
+        """
+        t0 = self._clock()
+        try:
+            self.client.cancel_order(external_id=external_id)
+        except Exception as exc:  # noqa: BLE001 -- best-effort cancel; release regardless
+            log.warning("cancel_order failed for %s: %r", external_id, exc)
+            return None
+        return self._clock() - t0
 
     def _cancel_single_quote(
         self,
@@ -464,25 +543,25 @@ class ProphetXQuoter:
         market_id: str,
         reason: str,
         event: str,
+        details: Mapping[str, Any] | None = None,
     ) -> None:
-        try:
-            self.client.cancel_order(external_id=external_id)
-        except Exception as exc:  # noqa: BLE001 -- best-effort cancel; release regardless
-            log.warning("cancel_order failed for %s (%s): %r", external_id, reason, exc)
+        latency = self._cancel_order_timed(external_id)
         self.exposure.release(external_id)
         self._drop_resting(external_id)
         self._open_ts.pop(external_id, None)
-        self.decision_log.record(
-            {
-                "event": event,
-                "external_id": external_id,
-                "market_id": market_id,
-                "outcome": event,
-                "reason": reason,
-                "committed_after": self.exposure.committed(),
-                "ts": self._clock(),
-            }
-        )
+        record: dict[str, Any] = {
+            "event": event,
+            "external_id": external_id,
+            "market_id": market_id,
+            "outcome": event,
+            "reason": reason,
+            "cancel_ack_latency_s": latency,
+            "committed_after": self.exposure.committed(),
+            "ts": self._clock(),
+        }
+        if details is not None:
+            record["trigger"] = dict(details)
+        self.decision_log.record(record)
 
     def _cancel_market_quotes(self, market_id: str, reason: str, event: str) -> int:
         cancelled = 0
@@ -492,9 +571,57 @@ class ProphetXQuoter:
                 cancelled += 1
         return cancelled
 
+    def hydrate_open_state(self, state: Mapping[str, Any]) -> dict[str, int]:
+        """Rebuild the exposure book from venue truth at boot (Neon Blocker C).
+
+        `state` carries NORMALIZED rows -- the same discipline as
+        sweep_settlements: venue payload shapes are sandbox-verification
+        items and are deliberately not guessed here:
+          {"open_orders": [{"external_id", "market_id", "outcome_index", "stake_usd", "ts"?}],
+           "filled_unsettled": [{"external_id", "market_id", "outcome_index", "stake_usd"}]}
+        Hydrated open orders carry no RestingQuote state, so resting delta
+        checks skip them; TTL expiry and reconcile still manage them.
+        """
+        counts = {"open_orders": 0, "filled_unsettled": 0}
+        for row in state.get("open_orders") or ():
+            ext = str(row["external_id"])
+            mid = str(row["market_id"])
+            idx = int(row["outcome_index"])
+            stake = float(row["stake_usd"])
+            self.exposure.add_open(ext, stake)
+            self._orders_meta[ext] = (mid, idx)
+            if row.get("ts") is not None:
+                self._open_ts[ext] = float(row["ts"])
+            counts["open_orders"] += 1
+        for row in state.get("filled_unsettled") or ():
+            ext = str(row["external_id"])
+            mid = str(row["market_id"])
+            idx = int(row["outcome_index"])
+            stake = float(row["stake_usd"])
+            self.exposure.hydrate_filled(ext, mid, idx, stake)
+            self._orders_meta.setdefault(ext, (mid, idx))
+            counts["filled_unsettled"] += 1
+        return counts
+
     def start(self) -> None:
         with self._lock:
             self.balance = float(self.client.available_balance())
+            hydration: dict[str, Any] = {"mode": "not_configured", "open_orders": 0, "filled_unsettled": 0}
+            if self._open_state_provider is not None:
+                try:
+                    counts = self.hydrate_open_state(self._open_state_provider() or {})
+                except Exception as exc:
+                    self.decision_log.record(
+                        {
+                            "event": "HYDRATION_FAILED",
+                            "outcome": "HYDRATION_FAILED",
+                            "reason": "HYDRATION_FAILED",
+                            "error": repr(exc)[:200],
+                            "ts": self._clock(),
+                        }
+                    )
+                    raise RuntimeError("start() hydration failed; refusing to quote on unknown venue state") from exc
+                hydration = {"mode": "provider", **counts}
             enabled, stopped, readable = self.flag_source.flags()
             self.decision_log.record(
                 {
@@ -506,6 +633,7 @@ class ProphetXQuoter:
                     "readable": readable,
                     "env_enabled": self._env.get(ENABLE_ENV) == "1",
                     "balance": self.balance,
+                    "hydration": hydration,
                     "ts": self._clock(),
                 }
             )
@@ -524,10 +652,7 @@ class ProphetXQuoter:
                 continue
             if now - self._open_ts[external_id] <= self.cfg.quote_ttl_sec:
                 continue
-            try:
-                self.client.cancel_order(external_id=external_id)
-            except Exception as exc:  # noqa: BLE001 -- best-effort cancel; release regardless
-                log.warning("ttl cancel_order failed for %s: %r", external_id, exc)
+            latency = self._cancel_order_timed(external_id)
             self.exposure.release(external_id)
             self._open_ts.pop(external_id, None)
             self._drop_resting(external_id)
@@ -537,6 +662,7 @@ class ProphetXQuoter:
                     "external_id": external_id,
                     "outcome": "ORDER_CLOSED",
                     "reason": "ttl_expired",
+                    "cancel_ack_latency_s": latency,
                     "committed_after": self.exposure.committed(),
                     "ts": now,
                 }
@@ -599,6 +725,8 @@ class ProphetXQuoter:
                         open_markets.discard(view.market_id)
                     else:
                         obs = self._observation(view, now)
+                        if obs is not None:
+                            self._record_decision_tick(view, obs, now)
                         pull_reason: str | None = None
                         reprice_triggered = False
                         if obs is not None:
@@ -613,7 +741,11 @@ class ProphetXQuoter:
                                 dec = self._policy.evaluate_resting(rq, q_obs, obs)
                                 if dec.action in ("PULL", "REPRICE"):
                                     self._cancel_single_quote(
-                                        eid, view.market_id, dec.reason, "RESTING_PULL"
+                                        eid,
+                                        view.market_id,
+                                        dec.reason,
+                                        "RESTING_PULL",
+                                        details=dec.details,
                                     )
                                     if dec.action == "PULL" and pull_reason is None:
                                         pull_reason = dec.reason
@@ -673,6 +805,8 @@ class ProphetXQuoter:
                             continue
                 if obs is None:
                     obs = self._observation(view, now)
+                    if obs is not None:
+                        self._record_decision_tick(view, obs, now)
                 fair = self.fair_provider.fair_prob0(view)
                 ev = evaluate_market(
                     view,
@@ -712,7 +846,14 @@ class ProphetXQuoter:
                     continue
 
                 for side in ev.sides:
-                    external_id = uuid.uuid4().hex
+                    external_id = _deterministic_external_id(
+                        ev.market_id,
+                        side.strike_id,
+                        side.outcome_index,
+                        side.american_price,
+                        side.stake_usd,
+                        now,
+                    )
                     try:
                         resp = self.client.submit_order(
                             strike_id=side.strike_id,
@@ -775,6 +916,8 @@ class ProphetXQuoter:
                             "strike_id": side.strike_id,
                             "outcome_index": side.outcome_index,
                             "american_price": side.american_price,
+                            "fair_prob0": (float(fair) if fair is not None else None),
+                            "target_prob": side.target_prob,
                             "stake_usd": side.stake_usd,
                             "outcome": "QUOTED",
                             "reason": "",
@@ -791,6 +934,7 @@ class ProphetXQuoter:
         status: str,
         market_id: str | None = None,
         outcome_index: int | None = None,
+        simulated: bool = False,
     ) -> None:
         with self._lock:
             st = str(status).lower()
@@ -804,20 +948,21 @@ class ProphetXQuoter:
                     self.balance = float(self.client.available_balance())
                 except Exception:  # noqa: BLE001 -- retain prior balance if refresh fails
                     log.warning("balance refresh after fill of %s failed", external_id, exc_info=True)
-                self.decision_log.record(
-                    {
-                        "event": "FILLED",
-                        "external_id": external_id,
-                        "market_id": mkt_id,
-                        "outcome_index": out_idx,
-                        "outcome": "FILLED",
-                        "reason": "",
-                        "balance": self.balance,
-                        "net_inventory_usd": self.exposure.net_inventory(mkt_id),
-                        "committed_after": self.exposure.committed(),
-                        "ts": self._clock(),
-                    }
-                )
+                record: dict[str, Any] = {
+                    "event": "FILLED",
+                    "external_id": external_id,
+                    "market_id": mkt_id,
+                    "outcome_index": out_idx,
+                    "outcome": "FILLED",
+                    "reason": "",
+                    "balance": self.balance,
+                    "net_inventory_usd": self.exposure.net_inventory(mkt_id),
+                    "committed_after": self.exposure.committed(),
+                    "ts": self._clock(),
+                }
+                if simulated:
+                    record["simulated"] = True
+                self.decision_log.record(record)
             elif st in {"cancelled", "expired", "wiped"}:
                 self.exposure.release(external_id)
                 self._drop_resting(external_id)
@@ -891,11 +1036,9 @@ class ProphetXQuoter:
     def cancel_all_open(self, reason: str) -> int:
         with self._lock:
             open_ids = list(self.exposure.open_quotes)
+            latencies: dict[str, float | None] = {}
             for ext_id in open_ids:
-                try:
-                    self.client.cancel_order(external_id=ext_id)
-                except Exception as exc:  # noqa: BLE001 -- best-effort cancel per open quote
-                    log.warning("cancel_order failed for %s: %r", ext_id, exc)
+                latencies[ext_id] = self._cancel_order_timed(ext_id)
                 self.exposure.release(ext_id)
                 self._drop_resting(ext_id)
             self.decision_log.record(
@@ -904,6 +1047,7 @@ class ProphetXQuoter:
                     "outcome": "CANCEL_ALL",
                     "reason": reason,
                     "count": len(open_ids),
+                    "cancel_ack_latency_s": latencies,
                     "committed_after": self.exposure.committed(),
                     "ts": self._clock(),
                 }

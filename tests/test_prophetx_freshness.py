@@ -18,7 +18,7 @@ from mlb.execution.prophetx import (
     ProphetXQuoterConfig,
     evaluate_market,
 )
-from mlb.execution.prophetx.fees import fee_per_stake
+from mlb.execution.prophetx.fees import fee_per_payout
 from mlb.execution.prophetx.freshness import (
     REGIME_CLOSE_BUFFER,
     REGIME_INPLAY,
@@ -29,6 +29,7 @@ from mlb.execution.prophetx.freshness import (
     FreshnessConfig,
     FreshnessPolicy,
     RestingQuote,
+    designated_leader,
 )
 from mlb.execution.prophetx.panel_fairs import BestBookPanelFairProvider
 
@@ -84,8 +85,8 @@ def _resting_quote(
     regime: str = REGIME_PREGAME,
     offset: float = 0.01,
 ) -> RestingQuote:
-    t0 = fair - offset - fee_per_stake(fair, "maker")
-    t1 = (1.0 - fair) - offset - fee_per_stake(1.0 - fair, "maker")
+    t0 = fair - offset - fee_per_payout(fair, "maker")
+    t1 = (1.0 - fair) - offset - fee_per_payout(1.0 - fair, "maker")
     return RestingQuote(
         market_id="mkt-1",
         event_id="ev-1",
@@ -541,3 +542,118 @@ def test_panel_fairs_fair_observation_adapter(monkeypatch):
     assert obs.started is False
     assert obs.direct_stream is False
     assert len(obs.books) == 3
+
+
+def test_designated_leader():
+    obs = _obs(
+        books=(
+            BookTick(book="pin", prob=0.55, tick_ts=NOW - 20.0, tier=1, weight=1.0),
+            BookTick(book="fd", prob=0.55, tick_ts=NOW - 5.0, tier=1, weight=1.0),
+            BookTick(book="mgm", prob=0.55, tick_ts=NOW - 30.0, tier=2, weight=0.5),
+        )
+    )
+    leader = designated_leader(obs)
+    assert leader is not None
+    assert leader.book == "fd"
+
+    # px excluded even with the freshest tick
+    obs_px = _obs(
+        books=(
+            BookTick(book="px", prob=0.56, tick_ts=NOW - 1.0, tier=1, weight=1.0),
+            BookTick(book="pin", prob=0.55, tick_ts=NOW - 10.0, tier=1, weight=1.0),
+            BookTick(book="mgm", prob=0.55, tick_ts=NOW - 20.0, tier=2, weight=0.5),
+        )
+    )
+    leader_px = designated_leader(obs_px)
+    assert leader_px is not None
+    assert leader_px.book == "pin"
+
+    # Tie on tick_ts breaks to lower tier number
+    obs_tie = _obs(
+        books=(
+            BookTick(book="mgm", prob=0.55, tick_ts=NOW - 10.0, tier=2, weight=1.0),
+            BookTick(book="pin", prob=0.55, tick_ts=NOW - 10.0, tier=1, weight=0.5),
+        )
+    )
+    leader_tie = designated_leader(obs_tie)
+    assert leader_tie is not None
+    assert leader_tie.book == "pin"
+
+    # Empty books returns None
+    assert designated_leader(_obs(books=())) is None
+
+
+def test_policy_in_window_protection():
+    cfg_protect = FreshnessConfig(protect_window_min=60.0)
+    policy_protect = FreshnessPolicy(cfg_protect)
+    quoted_obs = _obs(fair_prob0=0.55, eval_ts=NOW, mins_to_start=45.0)
+    rq = _resting_quote(fair=0.55, quoted_ts=NOW)
+
+    # (1) Fair jump +0.02 within 30s inside T-60m -> PULL FAIR_JUMP_PROTECTION
+    dec_jump = policy_protect.evaluate_resting(
+        rq,
+        quoted_obs,
+        _obs(
+            fair_prob0=0.57,
+            eval_ts=NOW + 30.0,
+            snapshot_ts=NOW + 20.0,
+            bank_last_write_ts=NOW + 20.0,
+            mins_to_start=45.0,
+        ),
+    )
+    assert dec_jump.action == "PULL"
+    assert dec_jump.reason == "FAIR_JUMP_PROTECTION"
+    assert dec_jump.details["delta_fair_c"] == pytest.approx(2.0)
+
+    # (2) Same fair jump outside protect window (mins_to_start=90) -> REPRICE FAIR_DRIFT
+    dec_outside = policy_protect.evaluate_resting(
+        rq,
+        _obs(fair_prob0=0.55, eval_ts=NOW, mins_to_start=90.0),
+        _obs(
+            fair_prob0=0.57,
+            eval_ts=NOW + 30.0,
+            snapshot_ts=NOW + 20.0,
+            bank_last_write_ts=NOW + 20.0,
+            mins_to_start=90.0,
+        ),
+    )
+    assert dec_outside.action == "REPRICE"
+    assert dec_outside.reason == "FAIR_DRIFT"
+
+    # (3) Freshest book sits 0.03 from unmoved fair inside T-60m -> PULL LEADER_AHEAD_PROTECTION
+    ahead_books = (
+        BookTick(book="fd", prob=0.58, tick_ts=NOW + 25.0, tier=1, weight=1.0),
+        BookTick(book="pin", prob=0.55, tick_ts=NOW - 20.0, tier=1, weight=1.0),
+        BookTick(book="dk", prob=0.55, tick_ts=NOW - 30.0, tier=2, weight=0.5),
+    )
+    dec_ahead = policy_protect.evaluate_resting(
+        rq,
+        quoted_obs,
+        _obs(
+            fair_prob0=0.55,
+            eval_ts=NOW + 30.0,
+            snapshot_ts=NOW + 20.0,
+            bank_last_write_ts=NOW + 20.0,
+            mins_to_start=45.0,
+            books=ahead_books,
+        ),
+    )
+    assert dec_ahead.action == "PULL"
+    assert dec_ahead.reason == "LEADER_AHEAD_PROTECTION"
+
+    # (4) Default FreshnessConfig() (protect_window_min is None) -> REPRICE FAIR_DRIFT
+    policy_default = FreshnessPolicy(FreshnessConfig())
+    assert policy_default.cfg.protect_window_min is None
+    dec_default = policy_default.evaluate_resting(
+        rq,
+        quoted_obs,
+        _obs(
+            fair_prob0=0.57,
+            eval_ts=NOW + 30.0,
+            snapshot_ts=NOW + 20.0,
+            bank_last_write_ts=NOW + 20.0,
+            mins_to_start=45.0,
+        ),
+    )
+    assert dec_default.action == "REPRICE"
+    assert dec_default.reason == "FAIR_DRIFT"
