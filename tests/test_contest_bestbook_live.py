@@ -14,7 +14,7 @@ from contest.schema import ensure_schema
 from contest.slips import GameInfo, Leg, Quote, Slip, validate_slip
 from contest.sync import sync_events
 from tests._contest_engine import make_engine
-from tests.test_contest_bestbook import BB_EVENTS, BB_LINES
+from tests.test_contest_bestbook import BB_EVENTS, BB_LINES, _price, _row
 from tests.test_contest_live import LIVE_AT, _live_board, _live_espn
 from tests.test_contest_service import KICK
 
@@ -46,6 +46,38 @@ def _quotes(engine, gid):
         rows = c.execute(text("SELECT market, side, line, price, source FROM contest_quote WHERE game_id = :g"),
                          {"g": gid}).all()
     return {(m, s): (ln, px, src) for m, s, ln, px, src in rows}
+
+
+# The FAU shape (Dec 18, 2026): ESPN's short names on the contest game, BestBook's spelled-out names on its
+# event. Before the shared canonicalization layer the live pass matched nothing for such a game.
+BB_EVENTS_FAU = [{"id": "cfb:2026-12-19-CONN-FAU", "league": "cfb", "date": "2026-12-19", "start": "2026-12-19T17:00:00Z",
+                  "away": {"id": "CONN", "name": "Connecticut"}, "home": {"id": "FAU", "name": "Florida Atlantic"}}]
+BB_LINES_FAU = [
+    _row("spread", "CONN", -24.5, [_price("dk", -110, "yes"), _price("dk", -110, "no")]),
+    _row("total", None, 53.5, [_price("dk", -110, "yes"), _price("dk", -110, "no")]),
+]
+
+
+def _http_fau(path):
+    if path.startswith("/v1/events?"):
+        return BB_EVENTS_FAU
+    assert path == "/v1/events/cfb%3A2026-12-19-CONN-FAU/lines"
+    return BB_LINES_FAU
+
+
+def test_live_pass_matches_bestbooks_spelled_out_school_names(tmp_path):
+    eng = make_engine(tmp_path)
+    ensure_schema(eng)
+    cid = store.create_contest(eng, SLUG, "Bowls", RULES_LIVE, LIVE_AT)
+    live = parse_event(_live_espn("401", period=3, clock_s=252.0, home_name="FAU", away_name="UConn"))
+    sync_events(eng, cid, [live], LIVE_AT)
+    gid = store.games_of(eng, cid)[0]["id"]
+    res = bestbook.bestbook_live_pass(eng, cid, [live], LIVE_AT, http=_http_fau)
+    assert res["unmatched"] == [] and res["errors"] == [] and res["games"] == 1
+    q = _quotes(eng, gid)
+    assert q[("spread", "away")][0] == -24.5 and q[("spread", "away")][2].startswith("bestbook-live")
+    assert q[("spread", "home")][0] == 24.5 and q[("total", "over")][0] == 53.5
+    assert q[("total", "over")][2].startswith("bestbook-live")
 
 
 def test_live_pass_writes_book_prices_unmargined_with_the_bestbook_live_source(tmp_path):

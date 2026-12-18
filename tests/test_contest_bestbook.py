@@ -114,3 +114,50 @@ def test_matching_needs_the_pair_and_the_date_and_never_guesses():
     wrong_team = [dict(BB_EVENTS[0], home={"id": "UNC", "name": "UNC"})]
     assert bestbook.match_event(game, wrong_team) is None
     assert bestbook.match_event(game, BB_EVENTS + BB_EVENTS) is None     # ambiguous is a skip, not a guess
+
+
+# The Dec 18, 2026 Boca Raton Bowl exactly as the two feeds carry it: the contest game holds ESPN's
+# shortDisplayName values; BestBook's event spells the schools out, no mascots.
+FAU_GAME = {"away_team": "UConn", "home_team": "FAU",
+            "commence_time": datetime(2026, 12, 18, 16, 0, tzinfo=timezone.utc)}
+FAU_EVENTS = [{"id": "cfb:2026-12-18-CONN-FAU", "league": "cfb", "date": "2026-12-18", "start": "2026-12-18T16:00:00Z",
+               "away": {"id": "CONN", "name": "Connecticut"}, "home": {"id": "FAU", "name": "Florida Atlantic"}}]
+
+
+def test_matching_expands_espns_short_names_to_bestbooks_spelled_out_ones():
+    # The FAU failure: this matcher used to carry a private token-prefix rule with no alias table, so "uconn" vs
+    # "connecticut" and "fau" vs "florida atlantic" both failed and the game matched NOTHING, pregame or live,
+    # while BestBook carried it in full. The shared canonicalization layer (contest.teamnames) closes it.
+    assert bestbook.match_event(FAU_GAME, FAU_EVENTS)["id"] == "cfb:2026-12-18-CONN-FAU"
+    assert bestbook.team_sides(FAU_GAME, FAU_EVENTS[0]) == {"CONN": "away", "FAU": "home"}
+    assert bestbook.names_match("UConn", "Connecticut") and bestbook.names_match("FAU", "Florida Atlantic")
+    assert bestbook.names_match("Connecticut", "UConn") and bestbook.names_match("Florida Atlantic", "FAU")
+    # The wider rule still refuses a different school, and the pair guard still refuses a half-match.
+    assert not bestbook.names_match("UConn", "Massachusetts") and not bestbook.names_match("FAU", "Florida State")
+    half = [dict(FAU_EVENTS[0], home={"id": "FSU", "name": "Florida State"})]
+    assert bestbook.match_event(FAU_GAME, half) is None
+
+
+def test_the_pass_prices_the_fau_game(w):
+    engine, cid = w
+    gid = store.upsert_game(engine, cid, "401874405", FAU_GAME["commence_time"], "UConn", "FAU",
+                            round_label="Boca Raton Bowl")
+    lines = [
+        _row("spread", "CONN", -1.5, [_price("dk", -110, "yes"), _price("dk", -110, "no")]),
+        _row("total", None, 69.5, [_price("dk", -110, "yes"), _price("dk", -110, "no")]),
+        _row("moneyline", "CONN", None, [_price("dk", -118, "yes"), _price("dk", -102, "no")]),
+    ]
+
+    def http(path):
+        if path.startswith("/v1/events?"):
+            return FAU_EVENTS + BB_EVENTS
+        if path == "/v1/events/cfb%3A2026-12-18-CONN-FAU/lines":
+            return lines
+        return _http(path)
+
+    res = bestbook.bestbook_pass(engine, cid, datetime(2026, 12, 17, 12, 0, tzinfo=timezone.utc), http=http)
+    assert res["errors"] == [] and all(u["game_id"] != gid for u in res["unmatched"])
+    q = _quotes(engine, gid)
+    assert q[("spread", "away")][0] == -1.5 and q[("spread", "away")][2].startswith("bestbook")
+    assert q[("spread", "home")][0] == 1.5 and q[("total", "over")][0] == 69.5
+    assert q[("ml", "away")][2].startswith("bestbook") and q[("ml", "home")][2].startswith("bestbook")

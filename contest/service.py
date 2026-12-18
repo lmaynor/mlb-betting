@@ -21,7 +21,7 @@ import sqlalchemy.exc as sa_exc
 from contest import bridge as bridge_mod, chat, freshness, halftime, snapshots, store
 from contest.cashout import CashoutRefused
 from contest.rules import ContestRules
-from contest.slips import Leg, Slip, SlipError, live_closed, win_decimal
+from contest.slips import LIVE_QUOTE_SOURCES, Leg, Slip, SlipError, live_closed, win_decimal
 from contest.odds import boosted_payout_cents, payout_cents
 
 
@@ -122,11 +122,23 @@ def games_json(engine, contest_id: int, now: datetime) -> list[dict]:
         sh, sa_ = q("spread", "home"), q("spread", "away")
         to, tu = q("total", "over"), q("total", "under")
         mh, ma = q("ml", "home"), q("ml", "away")
+        status = _game_status(g, now)
+
+        def shown(qa, qb) -> bool:
+            """Both sides stored -- and on a LIVE game, both sides priced by a live pass. A live game whose stored
+            quote for a market is still the pregame one must not display it next to the live score (the Dec 18,
+            2026 FAU game: pick'em prices beside a 28-0 halftime score). Placement already refuses such a quote
+            (contest.slips LIVE_QUOTE_SOURCES); this is the same rule on the display side, so the board never
+            shows a price nobody may bet. Pregame and final display are untouched."""
+            if qa is None or qb is None:
+                return False
+            return status != "live" or (qa.source in LIVE_QUOTE_SOURCES and qb.source in LIVE_QUOTE_SOURCES)
+
         row = {"id": g["id"], "round": g["round_label"] or "Games", "commence": store.parse_ts(g["commence_time"]).strftime("%Y-%m-%dT%H:%M:%SZ"),
-               "status": _game_status(g, now), "away": team("away"), "home": team("home"),
-               "spread": {"line": sh.line, "away": sa_.price, "home": sh.price} if sh and sa_ else None,
-               "total": {"line": to.line, "over": to.price, "under": tu.price} if to and tu else None,
-               "ml": {"away": ma.price, "home": mh.price} if mh and ma else None}
+               "status": status, "away": team("away"), "home": team("home"),
+               "spread": {"line": sh.line, "away": sa_.price, "home": sh.price} if shown(sh, sa_) else None,
+               "total": {"line": to.line, "over": to.price, "under": tu.price} if shown(to, tu) else None,
+               "ml": {"away": ma.price, "home": mh.price} if shown(mh, ma) else None}
         if g["id"] in window:
             row["halftime"] = {"open": True}
         st = json.loads(g["state_json"]) if g["state_json"] else None

@@ -7,6 +7,7 @@ play-money contest, requests identify themselves, and a failed day is skipped ra
 from __future__ import annotations
 
 import json
+import logging
 import re
 import time
 import urllib.error
@@ -18,6 +19,8 @@ from typing import Callable
 from contest import cadence, store
 from contest.espn import parse_event
 from contest.sync import sync_events
+
+log = logging.getLogger("contest.refresh")
 
 ESPN = "https://site.api.espn.com/apis/site/v2/sports/{path}/scoreboard"
 PATHS = {"ncaaf": ("football/college-football", "80"), "ncaab": ("basketball/mens-college-basketball", "50")}
@@ -106,6 +109,9 @@ def halftime_refresh(engine, slug: str, now: datetime, include: str | None = Non
         try:
             kalshi = halftime.fetch_kalshi(sport, http)
         except Exception:                                          # noqa: BLE001 - no Kalshi means no fresh quote, so a window closes by itself
+            # Log-only rider (Dec 18, 2026): this swallow used to be silent, which is why the FAU game's missing
+            # Kalshi spread/total quotes could not be attributed from the logs. The behavior is unchanged.
+            log.exception("halftime_refresh: Kalshi fetch failed for %s (%s); Kalshi live/halftime quotes skipped this pass", slug, sport)
             kalshi = None
     if ht_on:
         res["halftime"] = {str(k): v for k, v in halftime.halftime_pass(engine, c["id"], events, kalshi, now).items()}
