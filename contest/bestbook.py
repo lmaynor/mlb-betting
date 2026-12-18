@@ -13,7 +13,9 @@ American price any book posts at that rung. Only full-game markets feed the boar
 are ignored.
 
 Matching is conservative by design: a BestBook event joins a contest game only when the date and BOTH team names agree
-after normalization. Anything else is logged, reported in the result's `unmatched`, and skipped; a match is never
+after canonicalization (contest.teamnames, the layer the ParlayAPI seed has always used: ESPN's shortDisplayName
+abbreviations like "UConn" / "FAU" expand to BestBook's spelled-out "Connecticut" / "Florida Atlantic"). Anything
+else is logged, reported in the result's `unmatched`, and skipped; a match is never
 guessed. Dates are compared in both conventions (UTC and America/New_York), because an evening kickoff in the US falls
 on the next UTC date while BestBook dates its events by the US day. Home/away orientation is NOT part of the match and
 never taken from BestBook: the two feeds disagree on it for neutral-site games (for Army-Navy, Dec 12 2026, ESPN lists
@@ -42,6 +44,7 @@ from contest import store
 from contest.odds import american_to_decimal
 from contest.pricing import compose_pair
 from contest.slips import Quote, parse_ts
+from contest.teamnames import names_match
 
 log = logging.getLogger("contest.bestbook")
 
@@ -84,19 +87,10 @@ def fetch_lines(event_id: str, http: Callable) -> list[dict]:
 
 
 # ------------------------------------------------------------------------------------------------------------ matching
-
-def _tokens(name: str) -> list[str]:
-    return "".join(ch if ch.isalnum() else " " for ch in (name or "").lower()).split()
-
-
-def names_match(a: str, b: str) -> bool:
-    """Equal after normalization, or one a token-prefix of the other ("Army" vs "Army Black Knights")."""
-    ta, tb = _tokens(a), _tokens(b)
-    if not ta or not tb:
-        return False
-    n = min(len(ta), len(tb))
-    return ta[:n] == tb[:n]
-
+# Team-name agreement is the shared canonicalization layer (contest.teamnames, imported above as `names_match`):
+# this matcher used to carry a private token-prefix rule with no alias table, which is why ESPN's "UConn" / "FAU"
+# never matched BestBook's "Connecticut" / "Florida Atlantic" (the Dec 18, 2026 FAU game). The pair + date +
+# start-window + uniqueness guards below are unchanged, so the wider name rule still cannot guess.
 
 def _game_dates(commence: datetime) -> set[str]:
     return {commence.astimezone(timezone.utc).date().isoformat(),

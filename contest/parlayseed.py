@@ -40,6 +40,7 @@ from sqlalchemy import text
 from contest import store
 from contest.pricing import compose_pair
 from contest.slips import Quote, parse_ts
+from contest.teamnames import names_match
 
 log = logging.getLogger("contest.parlayseed")
 
@@ -84,38 +85,11 @@ def _archive_raw(events: list[dict], now: datetime) -> None:
 # ------------------------------------------------------------------------------------------------------------ matching
 
 # ParlayAPI spells schools out ("Boise State Broncos", "Appalachian State Mountaineers") where the contest's ESPN
-# names abbreviate ("Boise St", "App State"), so the seed cannot reuse the BestBook token-prefix rule as-is. The
-# rule here: normalise both names (abbreviation expansion + a small initialism table), then require a token-prefix
-# match, or a single-token name whose token string-prefixes the other name's first token ("Pitt" / "Pittsburgh").
-# Both teams must match AND the start must sit in the 90-minute window AND the candidate must be unique, so the
-# looser name rule cannot guess: same-name schools (Miami OH / FL, Washington / Washington State) collide only
-# inside one time window, where the pair + window + uniqueness checks refuse the match instead.
-_EXPAND = {"st": "state", "univ": "university", "w": "western", "e": "eastern", "n": "northern", "s": "southern"}
-_ALIAS = {"mtsu": ("middle", "tennessee"), "fau": ("florida", "atlantic"), "uconn": ("connecticut",),
-          "jax": ("jacksonville",), "utsa": ("texas", "san", "antonio"), "uab": ("alabama", "birmingham"),
-          "smu": ("southern", "methodist"), "tcu": ("texas", "christian"), "byu": ("brigham", "young"),
-          "ucf": ("central", "florida"), "fiu": ("florida", "international"), "ecu": ("east", "carolina"),
-          "ga": ("georgia",), "c": ("central",), "unlv": ("nevada", "las", "vegas"),
-          "app": ("appalachian",)}
-
-
-def _tokens(name: str) -> list[str]:
-    raw = "".join(ch if ch.isalnum() else " " for ch in (name or "").lower()).split()
-    out: list[str] = []
-    for t in raw:
-        out.extend(_ALIAS.get(t, (_EXPAND.get(t, t),)))
-    return out
-
-
-def names_match(a: str, b: str) -> bool:
-    ta, tb = _tokens(a), _tokens(b)
-    if not ta or not tb:
-        return False
-    n = min(len(ta), len(tb))
-    if ta[:n] == tb[:n]:
-        return True
-    short, long_ = (ta, tb) if len(ta) <= len(tb) else (tb, ta)
-    return len(short) == 1 and long_[0].startswith(short[0])
+# names abbreviate ("Boise St", "App State"), so matching needs the shared canonicalization layer
+# (contest.teamnames: abbreviation expansion + the initialism table + the token-prefix rule). Both teams must
+# match AND the start must sit in the 90-minute window AND the candidate must be unique, so the looser name rule
+# cannot guess: same-name schools (Miami OH / FL, Washington / Washington State) collide only inside one time
+# window, where the pair + window + uniqueness checks refuse the match instead.
 
 
 def _start(ev: dict) -> datetime | None:
