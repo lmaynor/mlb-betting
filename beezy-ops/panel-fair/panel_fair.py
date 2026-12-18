@@ -65,9 +65,10 @@ lead-lag scoring, before live money on MAK-03/MAK-04):
     decoupled from book-tick recency. A book's quote age is measured on
     the book's own set-time -- the price's `since` field (ms epoch;
     `book_ts` when `since` is absent; `recv_t` as the final fallback),
-    applied to the older of its two sides. Pregame book recency window
+    applied to the fresher of its two sides (min of the two side ages =
+    last change to the mid, per Neon Q8). Pregame book recency window
     is `PREGAME_RECENCY_FAR_S` (1800s), tightening to
-    `PREGAME_RECENCY_NEAR_S` (900s) inside T-60m (`NEAR_START_S` 3600s),
+    `PREGAME_RECENCY_NEAR_S` (1200s) inside T-60m (`NEAR_START_S` 3600s),
     for books present on the panel (presence = active/non-suspended;
     suspension manifests as price removal). Ticks beyond the window are
     abandoned and dropped from the weighted median; in-play stays 60s.
@@ -332,7 +333,7 @@ class PanelState:
 # ------------------------------------------------------------ the fair
 AGE_LIMIT_INPLAY_S = 60.0            # in-play book-age limit (unchanged)
 PREGAME_RECENCY_FAR_S = 1800.0       # pregame window, more than 60 min to start
-PREGAME_RECENCY_NEAR_S = 900.0       # pregame window, inside T-60m
+PREGAME_RECENCY_NEAR_S = 1200.0      # pregame window (1200s), inside T-60m
 NEAR_START_S = 3600.0
 POLL_AGE_LIMIT_S = 180.0             # feed/poll freshness limit
 POLL_HEARTBEAT_S = 60.0              # nominal poll heartbeat
@@ -446,7 +447,10 @@ class FairService:
             ages = [self._quote_age_s(py, as_of),
                     self._quote_age_s(pn, as_of)]
             if None not in ages:
-                age = max(ages)
+                # Book age is the last change to the mid (Neon Q8): the min
+                # of the two side ages, since any change to either side moves
+                # the mid.
+                age = min(ages)
             over = (py["prob"] or 0.0) + (pn["prob"] or 0.0) - 1.0
             if over > cap:
                 out[book] = {"book": book, "tier": tier,
