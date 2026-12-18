@@ -47,8 +47,10 @@ QUOTE_CFG = PricerConfig(allow_same_game_combos=True, max_unpriced_legs=16, max_
                          sgp_mc_draws=20_000,
                          # OPS-134 activated for shadow only (Luc, Dec 13, 2026): the quote pass mirrors the
                          # daemon's shadow-mode config, which runs the market-implied SGP correlation blend.
+                         # MAK-02 Dec 20 shadow: size_unknown_from_target_cost mirrors the daemon shadow config too.
                          # MEASURE_CFG above is unchanged (the permissive measurement pass).
-                         sgp_market_blend_enabled=True)
+                         sgp_market_blend_enabled=True,
+                         size_unknown_from_target_cost=True)
 
 
 def epoch(x) -> float:
