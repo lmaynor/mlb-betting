@@ -31,6 +31,7 @@ so `apply_tier_rebate` defaults to False everywhere it appears.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 # Published coefficients (CEO tweet via Luc, Dec 11, 2026). Named config
@@ -108,7 +109,8 @@ def fee_per_stake(price: float, side: str = "maker", *, coef_override: float | N
     """Fee per $1 of stake for a fill at `price`: coef * (1 - P).
 
     Stake per contract is P dollars, so coef * C * P * (1 - P) over a stake of
-    C * P reduces to coef * (1 - P) per $1 staked. This is the quoter's drag unit.
+    C * P reduces to coef * (1 - P) per $1 staked. Reporting unit (fee per $1 staked);
+    the quoter's probability-target math uses fee_per_payout.
     `coef_override` exists for sensitivity measurement only; live paths pass None
     and get the published coefficient for `side`.
     """
@@ -119,6 +121,24 @@ def fee_per_stake(price: float, side: str = "maker", *, coef_override: float | N
     return coef * (1.0 - p)
 
 
+def fee_per_payout(price: float, side: str = "maker", *, coef_override: float | None = None) -> float:
+    """Fee per contract (= per $1 of payout) for a fill at `price`: coef * P * (1 - P).
+
+    This is the probability-space fee drag: the published per-trade fee
+    coef * C * P * (1 - P) divided by contracts C. A quote at price q breaks
+    even against fair p exactly when p - q >= fee_per_payout(q), so this --
+    not fee_per_stake -- is the unit that may be subtracted from a
+    probability target. fee_per_stake is the same fee divided by stake
+    (coef * (1 - P) per $1 staked); subtracting it from a probability
+    overstates the drag by 1/P (2x at 50/50, 4x at 25/75).
+    """
+    p = float(price)
+    if not (0.0 < p < 1.0):
+        return 0.0
+    coef = float(coef_override) if coef_override is not None else _coef_for_side(side)
+    return coef * p * (1.0 - p)
+
+
 def tier_for_volume(monthly_volume_usd: float) -> TierBand:
     """Highest Tiers band whose published volume threshold is met."""
     v = float(monthly_volume_usd or 0.0)
@@ -127,3 +147,56 @@ def tier_for_volume(monthly_volume_usd: float) -> TierBand:
         if v >= candidate.min_monthly_volume_usd:
             band = candidate
     return band
+
+
+def fee_usd_rounded(
+    price: float,
+    contracts: float,
+    side: str = "maker",
+    *,
+    carry_in: float = 0.0,
+) -> tuple[float, float]:
+    """Per-fill ProphetX fee rounded half-up to the cent, returning `(charged_usd, carry_out)`.
+
+    The published schedule rounds the fee half-up to the cent per fill and carries the
+    remainder to the next fill of the same order; a fill whose fee rounds to $0.00 is free.
+    Live target math (`fee_per_stake`) intentionally stays on the gross formula -- rounding
+    is settlement accounting only and is sub-cent at quoter stakes.
+    """
+    gross = fee_usd(price, contracts, side) + float(carry_in)
+    if gross <= 0.0:
+        return (0.0, gross)
+    charged = math.floor(gross * 100.0 + 0.5) / 100.0
+    return (charged, gross - charged)
+
+
+class OrderFeeLedger:
+    """Per-order fee carry ledger for settlement accounting.
+
+    Live target math (`fee_per_stake`) intentionally stays on the gross formula; rounding
+    is settlement accounting only and is sub-cent at quoter stakes.
+    """
+
+    def __init__(self) -> None:
+        self._carry: dict[str, float] = {}
+
+    def charge(
+        self,
+        order_id: str,
+        price: float,
+        contracts: float,
+        side: str = "maker",
+    ) -> float:
+        """Apply `fee_usd_rounded` with stored carry for `order_id`, store remainder, return USD charged."""
+        charged, carry_out = fee_usd_rounded(
+            price,
+            contracts,
+            side,
+            carry_in=self._carry.get(order_id, 0.0),
+        )
+        self._carry[order_id] = carry_out
+        return charged
+
+    def carry_of(self, order_id: str) -> float:
+        """Return the stored remainder carry (USD) for `order_id`."""
+        return float(self._carry.get(order_id, 0.0))

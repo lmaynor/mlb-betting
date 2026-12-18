@@ -33,11 +33,13 @@ from mlb.execution.prophetx import (
     build_orders_client,
     evaluate_market,
     expected_fee_drag,
+    paper_clock_config,
     prob_to_american_conservative,
     resolved_fee_coef,
     views_from_markets,
     views_from_probe_rows,
 )
+from mlb.execution.prophetx.freshness import BookTick, FairObservation
 from scripts.prophetx_live_quotes import check_live_preconditions, main as cli_main, run_dry_run
 
 
@@ -144,14 +146,13 @@ def test_prob_to_american_conservative_grid_and_spot_values():
 
 
 def test_expected_fee_drag_and_evaluate_market_impact():
-    # Published fee (Dec 11, 2026): drag per $1 stake = coef * (1 - P), charged
-    # on every fill. Maker coef 0.01 -> exactly half the retired 0.02 drag.
+    # Published fee (Dec 11, 2026): probability-space per-contract drag = coef * P * (1 - P).
     assert expected_fee_drag(0.55, 0.0) == 0.0
     d1 = expected_fee_drag(0.60, PX_MAKER_FEE_COEF)
     d2 = expected_fee_drag(0.60, 2 * PX_MAKER_FEE_COEF)
-    assert d1 == pytest.approx(0.01 * 0.40)
+    assert d1 == pytest.approx(0.01 * 0.60 * 0.40)
     assert d2 == pytest.approx(2.0 * d1)
-    assert expected_fee_drag(0.60, PX_TAKER_FEE_COEF) == pytest.approx(0.025 * 0.40)
+    assert expected_fee_drag(0.60, PX_TAKER_FEE_COEF) == pytest.approx(0.025 * 0.60 * 0.40)
 
     # Default config resolves to the published maker coefficient; an explicit
     # override is a sensitivity knob only.
@@ -164,8 +165,8 @@ def test_expected_fee_drag_and_evaluate_market_impact():
     ev0 = evaluate_market(view, 0.55, cfg=cfg0, balance=200.0, committed=0.0, net_inventory_usd=0.0, now=NOW)
     ev_pub = evaluate_market(view, 0.55, cfg=cfg_pub, balance=200.0, committed=0.0, net_inventory_usd=0.0, now=NOW)
     assert ev0.outcome == "QUOTED" and ev_pub.outcome == "QUOTED"
-    assert ev0.sides[0].target_prob - ev_pub.sides[0].target_prob == pytest.approx(expected_fee_drag(0.55, PX_MAKER_FEE_COEF))
-    assert ev0.sides[1].target_prob - ev_pub.sides[1].target_prob == pytest.approx(expected_fee_drag(0.45, PX_MAKER_FEE_COEF))
+    assert ev0.sides[0].target_prob - ev_pub.sides[0].target_prob == pytest.approx(expected_fee_drag(0.54, PX_MAKER_FEE_COEF))
+    assert ev0.sides[1].target_prob - ev_pub.sides[1].target_prob == pytest.approx(expected_fee_drag(0.44, PX_MAKER_FEE_COEF))
 
 
 # --------------------------------------------------------------------------- #
@@ -757,3 +758,264 @@ def test_quoter_ttl_expiry_cancels_stale_quotes(tmp_path: Path):
     assert evals[0].outcome == "QUOTED"
     records = [json.loads(line) for line in log_path.read_text().splitlines()]
     assert any(r.get("reason") == "ttl_expired" for r in records)
+
+
+def test_deterministic_external_ids(tmp_path: Path):
+    flag_dir = tmp_path / "flags"
+    flag_dir.mkdir()
+    (flag_dir / "ENABLE").write_text("1", encoding="utf-8")
+    fs = FileFlagSource(flag_dir)
+    view = _make_view(market_id="mkt-det")
+
+    c1 = DryRunClient(balance=200.0)
+    q1 = ProphetXQuoter(
+        c1, BookMidFairProvider(), fs, DecisionLog(path=tmp_path / "d1.jsonl"), clock=lambda: NOW, env={ENABLE_ENV: "1"}
+    )
+    q1.start()
+    q1.quote_cycle([view])
+
+    c2 = DryRunClient(balance=200.0)
+    q2 = ProphetXQuoter(
+        c2, BookMidFairProvider(), fs, DecisionLog(path=tmp_path / "d2.jsonl"), clock=lambda: NOW, env={ENABLE_ENV: "1"}
+    )
+    q2.start()
+    q2.quote_cycle([view])
+
+    ids1 = [a["external_id"] for a in c1.attempts]
+    ids2 = [a["external_id"] for a in c2.attempts]
+    assert len(ids1) == 2
+    assert ids1 == ids2
+
+    c3 = DryRunClient(balance=200.0)
+    q3 = ProphetXQuoter(
+        c3, BookMidFairProvider(), fs, DecisionLog(path=tmp_path / "d3.jsonl"), clock=lambda: NOW, env={ENABLE_ENV: "1"}
+    )
+    q3.start()
+    q3.quote_cycle([_make_view(market_id="mkt-det", p0=0.60, p1=0.45)])
+    ids3 = [a["external_id"] for a in c3.attempts]
+    assert ids3 != ids1
+
+
+def test_quoter_start_hydration(tmp_path: Path):
+    flag_dir = tmp_path / "flags"
+    flag_dir.mkdir()
+    (flag_dir / "ENABLE").write_text("1", encoding="utf-8")
+    fs = FileFlagSource(flag_dir)
+
+    # (1) Valid open_state_provider hydrates open_orders and filled_unsettled
+    log1 = tmp_path / "d1.jsonl"
+    q1 = ProphetXQuoter(
+        DryRunClient(balance=200.0),
+        BookMidFairProvider(),
+        fs,
+        DecisionLog(path=log1),
+        clock=lambda: NOW,
+        env={ENABLE_ENV: "1"},
+        open_state_provider=lambda: {
+            "open_orders": [
+                {"external_id": "ext-open", "market_id": "mkt-1", "outcome_index": 0, "stake_usd": 5.0, "ts": NOW}
+            ],
+            "filled_unsettled": [
+                {"external_id": "ext-filled", "market_id": "mkt-1", "outcome_index": 1, "stake_usd": 5.0}
+            ],
+        },
+    )
+    q1.start()
+    assert q1.exposure.committed() == pytest.approx(10.0)
+    assert q1.exposure.net_inventory("mkt-1") == pytest.approx(-5.0)
+    recs1 = [json.loads(line) for line in log1.read_text().splitlines()]
+    start1 = [r for r in recs1 if r["event"] == "SESSION_START"][0]
+    assert start1["hydration"] == {"mode": "provider", "open_orders": 1, "filled_unsettled": 1}
+
+    # (2) Failing provider raises RuntimeError and logs HYDRATION_FAILED
+    log2 = tmp_path / "d2.jsonl"
+
+    def _boom():
+        raise RuntimeError("venue unreachable")
+
+    q2 = ProphetXQuoter(
+        DryRunClient(balance=200.0),
+        BookMidFairProvider(),
+        fs,
+        DecisionLog(path=log2),
+        clock=lambda: NOW,
+        env={ENABLE_ENV: "1"},
+        open_state_provider=_boom,
+    )
+    with pytest.raises(RuntimeError):
+        q2.start()
+    recs2 = [json.loads(line) for line in log2.read_text().splitlines()]
+    assert any(r["event"] == "HYDRATION_FAILED" for r in recs2)
+
+    # (3) No provider logs mode == "not_configured"
+    log3 = tmp_path / "d3.jsonl"
+    q3 = ProphetXQuoter(
+        DryRunClient(balance=200.0),
+        BookMidFairProvider(),
+        fs,
+        DecisionLog(path=log3),
+        clock=lambda: NOW,
+        env={ENABLE_ENV: "1"},
+    )
+    q3.start()
+    recs3 = [json.loads(line) for line in log3.read_text().splitlines()]
+    start3 = [r for r in recs3 if r["event"] == "SESSION_START"][0]
+    assert start3["hydration"]["mode"] == "not_configured"
+
+
+def test_quoter_records_decision_tick(tmp_path: Path):
+    flag_dir = tmp_path / "flags"
+    flag_dir.mkdir()
+    (flag_dir / "ENABLE").write_text("1", encoding="utf-8")
+    fs = FileFlagSource(flag_dir)
+    log_path = tmp_path / "decisions.jsonl"
+
+    class _TickProvider:
+        def fair_prob0(self, _view: BookView) -> float:
+            return 0.55
+
+        def fair_observation(self, view: BookView, now: float) -> FairObservation:
+            return FairObservation(
+                fair_prob0=0.55,
+                eval_ts=now,
+                snapshot_ts=now - 10.0,
+                latest_book_tick_ts=now - 5.0,
+                books=(
+                    BookTick(book="fd", prob=0.55, tick_ts=now - 5.0, tier=1, weight=1.0),
+                    BookTick(book="pin", prob=0.55, tick_ts=now - 30.0, tier=1, weight=1.0),
+                    BookTick(book="mgm", prob=0.55, tick_ts=now - 60.0, tier=2, weight=0.5),
+                ),
+                n_fresh_books=3,
+                dispersion_c=1.0,
+                stream_last_ts=now,
+                bank_last_write_ts=now,
+                mins_to_start=view.mins_to_start,
+                started=False,
+                direct_stream=True,
+            )
+
+    quoter = ProphetXQuoter(
+        DryRunClient(balance=200.0),
+        _TickProvider(),
+        fs,
+        DecisionLog(path=log_path),
+        clock=lambda: NOW,
+        env={ENABLE_ENV: "1"},
+    )
+    quoter.start()
+    evals = quoter.quote_cycle([_make_view(mins_to_start=90.0)])
+    assert evals[0].outcome == "QUOTED"
+
+    records = [json.loads(line) for line in log_path.read_text().splitlines()]
+    ticks = [r for r in records if r["event"] == "DECISION_TICK"]
+    assert len(ticks) == 1
+    tick = ticks[0]
+    assert tick["leader_book"] == "fd"
+    assert tick["leader_age_s"] == pytest.approx(5.0)
+    assert {b["age_s"] for b in tick["books"]} == {5.0, 30.0, 60.0}
+
+
+def test_quoter_ttl_cancel_ack_latency(tmp_path: Path):
+    flag_dir = tmp_path / "flags"
+    flag_dir.mkdir()
+    (flag_dir / "ENABLE").write_text("1", encoding="utf-8")
+    fs = FileFlagSource(flag_dir)
+    log_path = tmp_path / "decisions.jsonl"
+    clock = [NOW]
+    quoter = ProphetXQuoter(
+        DryRunClient(balance=200.0),
+        BookMidFairProvider(),
+        fs,
+        DecisionLog(path=log_path),
+        clock=lambda: clock[0],
+        env={ENABLE_ENV: "1"},
+    )
+    quoter.start()
+    view0 = _make_view(market_id="mkt-ack", sample_ts=clock[0])
+    assert quoter.quote_cycle([view0])[0].outcome == "QUOTED"
+
+    clock[0] = NOW + 3601.0
+    view1 = _make_view(market_id="mkt-ack", sample_ts=clock[0])
+    quoter.quote_cycle([view1])
+
+    records = [json.loads(line) for line in log_path.read_text().splitlines()]
+    ttl_closed = [r for r in records if r["event"] == "ORDER_CLOSED" and r["reason"] == "ttl_expired"]
+    assert len(ttl_closed) == 2
+    assert all("cancel_ack_latency_s" in r and r["cancel_ack_latency_s"] >= 0.0 for r in ttl_closed)
+
+
+def test_paper_clock_config_values():
+    c60 = paper_clock_config(60.0)
+    assert c60.window_open_min == 60.0
+    assert c60.window_close_min == 15.0
+    assert c60.freshness.protect_window_min == 60.0
+    assert c60.freshness.pregame_snapshot_max_age_sec == 120.0
+    assert paper_clock_config(120.0).freshness.pregame_snapshot_max_age_sec == 180.0
+    assert paper_clock_config(900.0).freshness.pregame_snapshot_max_age_sec == 180.0
+    assert ProphetXQuoterConfig().freshness.protect_window_min is None
+
+
+def test_quoter_protection_pull_in_window(tmp_path: Path):
+    flag_dir = tmp_path / "flags"
+    flag_dir.mkdir()
+    (flag_dir / "ENABLE").write_text("1", encoding="utf-8")
+    fs = FileFlagSource(flag_dir)
+    log_path = tmp_path / "decisions.jsonl"
+    clock = [NOW]
+
+    class _JumpingProvider:
+        def __init__(self) -> None:
+            self.fair = 0.55
+            self.eval_ts = NOW
+
+        def fair_prob0(self, _view: BookView) -> float:
+            return self.fair
+
+        def fair_observation(self, _view: BookView, _now: float) -> FairObservation:
+            t = self.eval_ts
+            return FairObservation(
+                fair_prob0=self.fair,
+                eval_ts=t,
+                snapshot_ts=t - 10.0,
+                latest_book_tick_ts=t - 5.0,
+                books=(
+                    BookTick(book="fd", prob=0.55, tick_ts=NOW - 5.0, tier=1, weight=1.0),
+                    BookTick(book="pin", prob=0.55, tick_ts=NOW - 30.0, tier=1, weight=1.0),
+                    BookTick(book="mgm", prob=0.55, tick_ts=NOW - 60.0, tier=2, weight=0.5),
+                ),
+                n_fresh_books=3,
+                dispersion_c=1.0,
+                stream_last_ts=t,
+                bank_last_write_ts=t,
+                mins_to_start=45.0,
+                started=False,
+                direct_stream=True,
+            )
+
+    provider = _JumpingProvider()
+    quoter = ProphetXQuoter(
+        DryRunClient(balance=200.0),
+        provider,
+        fs,
+        DecisionLog(path=log_path),
+        cfg=paper_clock_config(60.0),
+        clock=lambda: clock[0],
+        env={ENABLE_ENV: "1"},
+    )
+    quoter.start()
+    e1 = quoter.quote_cycle([_make_view(market_id="mkt-prot", mins_to_start=45.0, sample_ts=NOW)])
+    assert e1[0].outcome == "QUOTED"
+
+    clock[0] = NOW + 30.0
+    provider.fair = 0.57
+    provider.eval_ts = NOW + 30.0
+    e2 = quoter.quote_cycle([_make_view(market_id="mkt-prot", mins_to_start=45.0, sample_ts=NOW + 30.0)])
+    assert e2[0].outcome == "SKIPPED"
+    assert e2[0].reason == "FAIR_JUMP_PROTECTION"
+
+    records = [json.loads(line) for line in log_path.read_text().splitlines()]
+    pulls = [r for r in records if r["event"] == "RESTING_PULL"]
+    assert len(pulls) == 2
+    assert all(r["reason"] == "FAIR_JUMP_PROTECTION" for r in pulls)
+    assert all(r["trigger"]["delta_fair_c"] == pytest.approx(2.0) for r in pulls)
+    assert all("cancel_ack_latency_s" in r for r in pulls)

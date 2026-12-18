@@ -60,16 +60,18 @@ lead-lag scoring, before live money on MAK-03/MAK-04):
   * Validity gates: >= 3 fresh non-self Tier 1/2 books and
     cross-book dispersion (max - min across those books) <= 3.0c,
     else the fair is INVALID with the reason named.
-  * Freshness: a book's quote age is measured on the book's own
-    set-time -- the price's `since` field (ms epoch; `book_ts` when
-    `since` is absent; our receive time of the last update as the
-    final fallback). Age limit 30s pregame / 60s in-play, applied to
-    the older of the book's two sides. (Receive-time freshness is
-    the wrong clock for quote age on a change-only feed -- a quiet
-    pregame line receives no messages for minutes while its quotes
-    are minutes old at the book, which `since` states directly. The
-    dark-feed rule, which is about OUR feed, uses receive time and
-    lives in the quoter, not here.)
+  * Freshness: poll/connection freshness (`poll_age` vs
+    `POLL_AGE_LIMIT_S`, heartbeat bookkeeping via `note_poll`) is
+    decoupled from book-tick recency. A book's quote age is measured on
+    the book's own set-time -- the price's `since` field (ms epoch;
+    `book_ts` when `since` is absent; `recv_t` as the final fallback),
+    applied to the fresher of its two sides (min of the two side ages =
+    last change to the mid, per Neon Q8). Pregame book recency window
+    is `PREGAME_RECENCY_FAR_S` (1800s), tightening to
+    `PREGAME_RECENCY_NEAR_S` (1200s) inside T-60m (`NEAR_START_S` 3600s),
+    for books present on the panel (presence = active/non-suspended;
+    suspension manifests as price removal). Ticks beyond the window are
+    abandoned and dropped from the weighted median; in-play stays 60s.
 
 API:
     svc = FairService()
@@ -241,7 +243,16 @@ class PanelState:
         self.line_filter = line_filter
         self.last_msg_t = None     # recv_t of the newest record seen
         self.msgs = 0
+        self.poll_gap_events = 0
         self._meta_cache = {}
+
+    def note_poll(self, recv_t):
+        if recv_t is None:
+            return
+        if self.last_msg_t is not None and recv_t - self.last_msg_t > POLL_AGE_LIMIT_S:
+            self.poll_gap_events += 1
+        if self.last_msg_t is None or recv_t > self.last_msg_t:
+            self.last_msg_t = recv_t
 
     def _meta(self, line):
         lid = line.get("id") or ""
@@ -281,8 +292,7 @@ class PanelState:
     def apply(self, msg, recv_t):
         """Apply one bank message in protocol order. Returns the
         list of tracked line ids whose state changed."""
-        if recv_t is not None:
-            self.last_msg_t = recv_t
+        self.note_poll(recv_t)
         mtype = msg.get("type")
         if mtype == "resync":
             self.lines = {}
@@ -321,7 +331,25 @@ class PanelState:
 
 
 # ------------------------------------------------------------ the fair
-AGE_LIMIT_S = {"pregame": 30.0, "inplay": 60.0}
+AGE_LIMIT_INPLAY_S = 60.0            # in-play book-age limit (unchanged)
+PREGAME_RECENCY_FAR_S = 1800.0       # pregame window, more than 60 min to start
+PREGAME_RECENCY_NEAR_S = 1200.0      # pregame window (1200s), inside T-60m
+NEAR_START_S = 3600.0
+POLL_AGE_LIMIT_S = 180.0             # feed/poll freshness limit
+POLL_HEARTBEAT_S = 60.0              # nominal poll heartbeat
+
+
+def recency_window_s(phase, secs_to_start=None):
+    if phase == "inplay":
+        return AGE_LIMIT_INPLAY_S
+    if secs_to_start is not None and secs_to_start <= NEAR_START_S:
+        return PREGAME_RECENCY_NEAR_S
+    return PREGAME_RECENCY_FAR_S
+
+
+# Retained ONLY for the Kalshi shadow quoter's active-book counting heuristic;
+# the fair service itself no longer reads it.
+AGE_LIMIT_S = {"pregame": PREGAME_RECENCY_FAR_S, "inplay": AGE_LIMIT_INPLAY_S}
 OVERRROUND_CAP = {"pregame": 0.065, "inplay": 0.085}
 MIN_BOOKS = 3
 DISPERSION_MAX_C = 3.0
@@ -340,6 +368,29 @@ class FairService:
     def set_start(self, bb_event, start_epoch):
         if start_epoch is not None:
             self.starts[bb_event] = start_epoch
+
+    def note_poll(self, recv_t):
+        self.state.note_poll(recv_t)
+
+    def poll_age_s(self, as_of=None):
+        if self.state.last_msg_t is None:
+            return None
+        if as_of is None:
+            as_of = self.state.last_msg_t
+        return max(0.0, as_of - self.state.last_msg_t)
+
+    def missed_heartbeats(self, as_of=None):
+        poll_age = self.poll_age_s(as_of=as_of)
+        if poll_age is None:
+            return None
+        return int(poll_age // POLL_HEARTBEAT_S)
+
+    def book_age_limit_s(self, phase, event=None, as_of=None):
+        if phase == "inplay":
+            return AGE_LIMIT_INPLAY_S
+        start = self.starts.get(event) if event is not None else None
+        secs_to_start = (start - as_of) if (start is not None and as_of is not None) else None
+        return recency_window_s(phase, secs_to_start)
 
     def apply_record(self, rec):
         msg = rec.get("msg") or {}
@@ -376,7 +427,7 @@ class FairService:
         if ls is None:
             return {}
         self_codes = venue_self_codes(venue)
-        age_limit = AGE_LIMIT_S[phase]
+        window = self.book_age_limit_s(phase, event=ls["meta"]["bb_event"], as_of=as_of)
         cap = OVERRROUND_CAP[phase]
         out = {}
         books = {b for (b, _s) in ls["prices"]}
@@ -396,7 +447,10 @@ class FairService:
             ages = [self._quote_age_s(py, as_of),
                     self._quote_age_s(pn, as_of)]
             if None not in ages:
-                age = max(ages)
+                # Book age is the last change to the mid (Neon Q8): the min
+                # of the two side ages, since any change to either side moves
+                # the mid.
+                age = min(ages)
             over = (py["prob"] or 0.0) + (pn["prob"] or 0.0) - 1.0
             if over > cap:
                 out[book] = {"book": book, "tier": tier,
@@ -409,26 +463,36 @@ class FairService:
                              "eligible": False, "reason": "devig_failed",
                              "age_s": age}
                 continue
-            fresh = age is not None and age <= age_limit
+            fresh = age is not None and age <= window
+            age_reason = "abandoned" if phase == "pregame" else "stale"
             out[book] = {"book": book, "tier": tier,
                          "weight": tier_weight(book),
                          "prob": dv[0], "age_s": age, "fresh": fresh,
                          "eligible": fresh,
-                         "reason": None if fresh else "stale"}
+                         "reason": None if fresh else age_reason}
         return out
 
     def fair(self, venue, event, market, as_of=None, phase=None):
         """The provisional v1 maker fair for one line's YES side.
 
         -> {"prob", "valid", "reason", "books_used", "dispersion_c",
-            "as_of", "phase", "n_fresh_books"}"""
+            "as_of", "phase", "n_fresh_books", "poll_age_s",
+            "missed_heartbeats", "book_window_s"}"""
         if as_of is None:
             as_of = self.state.last_msg_t
         if phase is None:
             phase = self.phase_of(event, as_of)
+        poll_age = self.poll_age_s(as_of)
+        book_window = self.book_age_limit_s(phase, event=event, as_of=as_of)
         base = {"prob": None, "valid": False, "reason": None,
                 "books_used": [], "dispersion_c": None,
-                "as_of": as_of, "phase": phase, "n_fresh_books": 0}
+                "as_of": as_of, "phase": phase, "n_fresh_books": 0,
+                "poll_age_s": round(poll_age, 2) if poll_age is not None else None,
+                "missed_heartbeats": self.missed_heartbeats(as_of),
+                "book_window_s": book_window}
+        if poll_age is not None and poll_age > POLL_AGE_LIMIT_S:
+            base["reason"] = "feed_stale"
+            return base
         if market not in self.state.lines:
             base["reason"] = "line_not_on_panel"
             return base
