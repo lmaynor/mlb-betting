@@ -224,6 +224,25 @@ def validate_slip(slip: Slip, rules: ContestRules, balance_cents: int, open_risk
                 raise SlipError("NO_QUOTE", f"no live price for game {leg.game_id} {leg.market} {leg.side}")
             if (now - q.fetched_at).total_seconds() > rules.live_quote_max_age_s:
                 raise SlipError("QUOTE_STALE", "price is too old; refresh the board")
+            if leg.line != q.line and leg.market in ("spread", "total") and slip.kind not in ("teaser", "sgp") and not window and leg.game_id not in grouped_games:
+                # an ALT LINE on a live game (owner go 2026-12-18): the same alt check as the pregame branch below,
+                # priced from the LIVE main quote (contest/altlines.py). The opposite side anchors the de-vig, so it
+                # must clear the same live discipline as the picked side -- live-sourced and inside the live age limit.
+                opp = board.get((leg.game_id, leg.market, OPPOSITE[leg.side]))
+                if opp is None:                          # one-sided board: nothing to price an alt from, so it is the old behaviour
+                    raise SlipError("PRICE_CHANGED", "the line moved", {"game_id": leg.game_id, "market": leg.market, "side": leg.side,
+                                                                        "line": q.line, "price": q.price})
+                if opp.source not in LIVE_QUOTE_SOURCES:
+                    raise SlipError("NO_QUOTE", f"no live price for game {leg.game_id} {leg.market} {OPPOSITE[leg.side]}")
+                if (now - opp.fetched_at).total_seconds() > rules.live_quote_max_age_s:
+                    raise SlipError("QUOTE_STALE", "price is too old; refresh the board")
+                ap = alt_price(leg.market, leg.side, q, opp, leg.line, rules) if leg.line is not None else None
+                if ap is None:
+                    raise SlipError("BAD_LINE", f"{leg.line} is not offered for game {leg.game_id} {leg.market}")
+                if leg.price != ap:
+                    raise SlipError("PRICE_CHANGED", "the price moved", {"game_id": leg.game_id, "market": leg.market, "side": leg.side,
+                                                                          "line": leg.line, "price": ap})
+                continue
             if leg.line != q.line or leg.price != q.price:
                 raise SlipError("PRICE_CHANGED", "the price moved", {"game_id": leg.game_id, "market": leg.market, "side": leg.side,
                                                                       "line": q.line, "price": q.price})

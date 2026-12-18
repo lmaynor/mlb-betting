@@ -143,7 +143,7 @@ def test_live_quote_discipline():
     assert e.value.code == "PRICE_CHANGED"
     assert e.value.detail["price"] == -120 and e.value.detail["line"] == -3.5
 
-    # off-main line on live leg -> PRICE_CHANGED (no alt pricing live)
+    # off-main line on live leg at a price that is not the model alt price -> PRICE_CHANGED
     off_main = Slip("straight", (Leg(1, "spread", "home", -4.5, -105),), 10_000, "k2")
     with pytest.raises(SlipError) as e:
         validate_slip(off_main, RULES_LIVE, 500_000, 0, LIVE_AT, games, _live_board(1))
