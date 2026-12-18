@@ -45,6 +45,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from mlb.execution.prophetx.books import BookView, OutcomeView
+from mlb.execution.prophetx.freshness import BookTick, FairObservation
 
 PANEL_FAIR_DIR = Path.home() / "workspace" / "beezy" / "panel-fair"
 BESTBOOK_DIR = Path.home() / "workspace" / "beezy" / "bestbook-eval"
@@ -125,6 +126,49 @@ class BestBookPanelFairProvider:
 
     def fair_detail(self, view: BookView) -> dict[str, Any]:
         return self.service.fair(VENUE, view.event_id, view.market_id, as_of=view.sample_ts)
+
+    def fair_observation(self, view: BookView, now: float) -> FairObservation:
+        """Build a `FairObservation` snapshot from `fair_detail(view)` for freshness gating."""
+        detail = self.fair_detail(view)
+        books = tuple(
+            BookTick(
+                book=str(b["book"]),
+                prob=float(b["prob"]),
+                tick_ts=(
+                    view.sample_ts - float(b["age_s"])
+                    if b.get("age_s") is not None
+                    else view.sample_ts
+                ),
+                tier=int(b.get("tier") or 0),
+                weight=float(b.get("weight") or 0.0),
+            )
+            for b in (detail.get("books_used") or [])
+        )
+        latest_book_tick_ts = max((b.tick_ts for b in books), default=None)
+        fair_prob0 = (
+            float(detail["prob"])
+            if detail.get("valid") and detail.get("prob") is not None
+            else None
+        )
+        last_msg_t = self.service.state.last_msg_t
+        stream_last_ts = float(last_msg_t) if last_msg_t is not None else None
+        raw_disp = detail.get("dispersion_c")
+        dispersion_c = float(raw_disp) if raw_disp is not None else None
+        return FairObservation(
+            fair_prob0=fair_prob0,
+            eval_ts=float(now),
+            snapshot_ts=view.sample_ts,
+            latest_book_tick_ts=latest_book_tick_ts,
+            books=books,
+            n_fresh_books=int(detail.get("n_fresh_books") or 0),
+            dispersion_c=dispersion_c,
+            stream_last_ts=stream_last_ts,
+            bank_last_write_ts=view.sample_ts,
+            mins_to_start=view.mins_to_start,
+            started=(view.mins_to_start is not None and view.mins_to_start < 0),
+            direct_stream=False,
+            clock_stopped=False,
+        )
 
 
 def _px_outcomes(line: dict[str, Any]) -> tuple[OutcomeView, OutcomeView] | None:

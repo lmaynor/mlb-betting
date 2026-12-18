@@ -25,6 +25,12 @@ from typing import Any, Callable, Mapping, Sequence
 from mlb.execution.prophetx.books import BookView, prob_to_american_conservative
 from mlb.execution.prophetx.client import ProductionNotEnabled
 from mlb.execution.prophetx.fees import fee_coefficient, fee_per_stake
+from mlb.execution.prophetx.freshness import (
+    FairObservation,
+    FreshnessConfig,
+    FreshnessPolicy,
+    RestingQuote,
+)
 
 log = logging.getLogger("prophetx_exec.quoter")
 
@@ -51,6 +57,7 @@ class ProphetXQuoterConfig:
     window_close_min: float = 15.0    # stop at T-15m (pregame only)
     snapshot_max_age_sec: float = 240.0
     quote_ttl_sec: float = 3600.0
+    freshness: FreshnessConfig = field(default_factory=FreshnessConfig)
 
 
 def resolved_fee_coef(cfg: ProphetXQuoterConfig) -> float:
@@ -102,6 +109,8 @@ def evaluate_market(
     committed: float,
     net_inventory_usd: float,
     now: float,
+    observation: FairObservation | None = None,
+    policy: FreshnessPolicy | None = None,
 ) -> MarketEvaluation:
     """Pure evaluation pipeline for a single binary market (first failure wins)."""
 
@@ -125,7 +134,11 @@ def evaluate_market(
     if view.mins_to_start < cfg.window_close_min:
         return _skip("INSIDE_CLOSE_BUFFER")
 
-    if float(now) - view.sample_ts > cfg.snapshot_max_age_sec:
+    if observation is not None and policy is not None:
+        decision = policy.evaluate_entry(observation)
+        if not decision.allowed:
+            return _skip(decision.reason)
+    elif float(now) - view.sample_ts > cfg.snapshot_max_age_sec:
         return _skip("STALE_SNAPSHOT")
 
     if view.spread < cfg.min_book_spread:
@@ -428,7 +441,56 @@ class ProphetXQuoter:
         self.exposure = ExposureBook()
         self._orders_meta: dict[str, tuple[str, int]] = {}
         self._open_ts: dict[str, float] = {}
+        self._policy = FreshnessPolicy(cfg.freshness)
+        self._resting: dict[str, tuple[RestingQuote, FairObservation]] = {}
         self._lock = threading.RLock()
+
+    def _observation(self, view: BookView, now: float) -> FairObservation | None:
+        fn = getattr(self.fair_provider, "fair_observation", None)
+        if not callable(fn):
+            return None
+        try:
+            return fn(view, now)
+        except Exception as exc:  # noqa: BLE001 -- observation failure must never break the cycle
+            log.warning("fair_observation failed for market %s: %r", view.market_id, exc)
+            return None
+
+    def _drop_resting(self, external_id: str) -> None:
+        self._resting.pop(external_id, None)
+
+    def _cancel_single_quote(
+        self,
+        external_id: str,
+        market_id: str,
+        reason: str,
+        event: str,
+    ) -> None:
+        try:
+            self.client.cancel_order(external_id=external_id)
+        except Exception as exc:  # noqa: BLE001 -- best-effort cancel; release regardless
+            log.warning("cancel_order failed for %s (%s): %r", external_id, reason, exc)
+        self.exposure.release(external_id)
+        self._drop_resting(external_id)
+        self._open_ts.pop(external_id, None)
+        self.decision_log.record(
+            {
+                "event": event,
+                "external_id": external_id,
+                "market_id": market_id,
+                "outcome": event,
+                "reason": reason,
+                "committed_after": self.exposure.committed(),
+                "ts": self._clock(),
+            }
+        )
+
+    def _cancel_market_quotes(self, market_id: str, reason: str, event: str) -> int:
+        cancelled = 0
+        for eid in list(self.exposure.open_quotes):
+            if self._orders_meta.get(eid, ("", 0))[0] == market_id:
+                self._cancel_single_quote(eid, market_id, reason, event)
+                cancelled += 1
+        return cancelled
 
     def start(self) -> None:
         with self._lock:
@@ -458,6 +520,7 @@ class ProphetXQuoter:
         for external_id in list(self._open_ts):
             if external_id not in self.exposure.open_quotes:
                 self._open_ts.pop(external_id, None)
+                self._drop_resting(external_id)
                 continue
             if now - self._open_ts[external_id] <= self.cfg.quote_ttl_sec:
                 continue
@@ -467,6 +530,7 @@ class ProphetXQuoter:
                 log.warning("ttl cancel_order failed for %s: %r", external_id, exc)
             self.exposure.release(external_id)
             self._open_ts.pop(external_id, None)
+            self._drop_resting(external_id)
             self.decision_log.record(
                 {
                     "event": "ORDER_CLOSED",
@@ -528,30 +592,87 @@ class ProphetXQuoter:
             }
             evals: list[MarketEvaluation] = []
             for view in views:
+                obs: FairObservation | None = None
                 if view.market_id in open_markets:
-                    # Resting quotes from an earlier cycle are still working on this
-                    # market; never stack a duplicate pair on top of them.
-                    self.decision_log.record(
-                        {
-                            "event": "EVALUATION",
-                            "event_id": view.event_id,
-                            "market_id": view.market_id,
-                            "outcome": "SKIPPED",
-                            "reason": "ALREADY_OPEN",
-                            "ts": now,
-                        }
-                    )
-                    evals.append(
-                        MarketEvaluation(
-                            event_id=view.event_id,
-                            market_id=view.market_id,
-                            outcome="SKIPPED",
-                            reason="ALREADY_OPEN",
-                            sides=(),
-                            committed_after=self.exposure.committed(),
+                    if view.mins_to_start is not None and view.mins_to_start < self.cfg.window_close_min:
+                        self._cancel_market_quotes(view.market_id, "T15_SWEEP", "CANCEL_SWEEP")
+                        open_markets.discard(view.market_id)
+                    else:
+                        obs = self._observation(view, now)
+                        pull_reason: str | None = None
+                        reprice_triggered = False
+                        if obs is not None:
+                            market_eids = [
+                                eid
+                                for eid in list(self.exposure.open_quotes)
+                                if self._orders_meta.get(eid, ("", 0))[0] == view.market_id
+                                and eid in self._resting
+                            ]
+                            for eid in market_eids:
+                                rq, q_obs = self._resting[eid]
+                                dec = self._policy.evaluate_resting(rq, q_obs, obs)
+                                if dec.action in ("PULL", "REPRICE"):
+                                    self._cancel_single_quote(
+                                        eid, view.market_id, dec.reason, "RESTING_PULL"
+                                    )
+                                    if dec.action == "PULL" and pull_reason is None:
+                                        pull_reason = dec.reason
+                                    elif dec.action == "REPRICE":
+                                        reprice_triggered = True
+                        if pull_reason is not None:
+                            self.decision_log.record(
+                                {
+                                    "event": "EVALUATION",
+                                    "event_id": view.event_id,
+                                    "market_id": view.market_id,
+                                    "outcome": "SKIPPED",
+                                    "reason": pull_reason,
+                                    "ts": now,
+                                }
+                            )
+                            evals.append(
+                                MarketEvaluation(
+                                    event_id=view.event_id,
+                                    market_id=view.market_id,
+                                    outcome="SKIPPED",
+                                    reason=pull_reason,
+                                    sides=(),
+                                    committed_after=self.exposure.committed(),
+                                )
+                            )
+                            continue
+                        still_open = any(
+                            self._orders_meta.get(e, ("", 0))[0] == view.market_id
+                            for e in self.exposure.open_quotes
                         )
-                    )
-                    continue
+                        if reprice_triggered and not still_open:
+                            open_markets.discard(view.market_id)
+                        else:
+                            # Resting quotes from an earlier cycle are still working on this
+                            # market; never stack a duplicate pair on top of them.
+                            self.decision_log.record(
+                                {
+                                    "event": "EVALUATION",
+                                    "event_id": view.event_id,
+                                    "market_id": view.market_id,
+                                    "outcome": "SKIPPED",
+                                    "reason": "ALREADY_OPEN",
+                                    "ts": now,
+                                }
+                            )
+                            evals.append(
+                                MarketEvaluation(
+                                    event_id=view.event_id,
+                                    market_id=view.market_id,
+                                    outcome="SKIPPED",
+                                    reason="ALREADY_OPEN",
+                                    sides=(),
+                                    committed_after=self.exposure.committed(),
+                                )
+                            )
+                            continue
+                if obs is None:
+                    obs = self._observation(view, now)
                 fair = self.fair_provider.fair_prob0(view)
                 ev = evaluate_market(
                     view,
@@ -561,6 +682,8 @@ class ProphetXQuoter:
                     committed=self.exposure.committed(),
                     net_inventory_usd=self.exposure.net_inventory(view.market_id),
                     now=now,
+                    observation=obs,
+                    policy=self._policy if obs is not None else None,
                 )
                 evals.append(ev)
                 self.decision_log.record(
@@ -619,6 +742,20 @@ class ProphetXQuoter:
                     self.exposure.add_open(external_id, side.stake_usd)
                     self._orders_meta[external_id] = (ev.market_id, side.outcome_index)
                     self._open_ts[external_id] = self._clock()
+                    if obs is not None:
+                        side_targets = {s.outcome_index: s.target_prob for s in ev.sides}
+                        self._resting[external_id] = (
+                            RestingQuote(
+                                market_id=ev.market_id,
+                                event_id=ev.event_id,
+                                fair_prob0_at_quote=float(fair),
+                                target_prob0=side_targets.get(0, float(fair)),
+                                target_prob1=side_targets.get(1, 1.0 - float(fair)),
+                                quoted_ts=now,
+                                regime=self._policy.regime_of(obs),
+                            ),
+                            obs,
+                        )
                     open_markets.add(ev.market_id)
                     resp_dict = resp if isinstance(resp, dict) else {}
                     data_dict = resp_dict.get("data") if isinstance(resp_dict.get("data"), dict) else {}
@@ -662,6 +799,7 @@ class ProphetXQuoter:
                 mkt_id = market_id if market_id is not None else (meta[0] if meta is not None else "")
                 out_idx = outcome_index if outcome_index is not None else (meta[1] if meta is not None else 0)
                 self.exposure.mark_filled(external_id, mkt_id, out_idx)
+                self._drop_resting(external_id)
                 try:
                     self.balance = float(self.client.available_balance())
                 except Exception:  # noqa: BLE001 -- retain prior balance if refresh fails
@@ -682,6 +820,7 @@ class ProphetXQuoter:
                 )
             elif st in {"cancelled", "expired", "wiped"}:
                 self.exposure.release(external_id)
+                self._drop_resting(external_id)
                 self.decision_log.record(
                     {
                         "event": "ORDER_CLOSED",
@@ -698,6 +837,7 @@ class ProphetXQuoter:
             for external_id in list(self.exposure.open_quotes):
                 if external_id not in open_external_ids:
                     self.exposure.release(external_id)
+                    self._drop_resting(external_id)
                     self.decision_log.record(
                         {
                             "event": "ORDER_CLOSED",
@@ -712,6 +852,7 @@ class ProphetXQuoter:
     def settle(self, external_id: str, won: bool | None) -> None:
         with self._lock:
             self.exposure.settle(external_id)
+            self._drop_resting(external_id)
             try:
                 self.balance = float(self.client.available_balance())
             except Exception:  # noqa: BLE001 -- keep last known balance on failed refresh
@@ -756,6 +897,7 @@ class ProphetXQuoter:
                 except Exception as exc:  # noqa: BLE001 -- best-effort cancel per open quote
                     log.warning("cancel_order failed for %s: %r", ext_id, exc)
                 self.exposure.release(ext_id)
+                self._drop_resting(ext_id)
             self.decision_log.record(
                 {
                     "event": "CANCEL_ALL",

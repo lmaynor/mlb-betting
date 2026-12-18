@@ -31,6 +31,7 @@ so `apply_tier_rebate` defaults to False everywhere it appears.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 # Published coefficients (CEO tweet via Luc, Dec 11, 2026). Named config
@@ -127,3 +128,56 @@ def tier_for_volume(monthly_volume_usd: float) -> TierBand:
         if v >= candidate.min_monthly_volume_usd:
             band = candidate
     return band
+
+
+def fee_usd_rounded(
+    price: float,
+    contracts: float,
+    side: str = "maker",
+    *,
+    carry_in: float = 0.0,
+) -> tuple[float, float]:
+    """Per-fill ProphetX fee rounded half-up to the cent, returning `(charged_usd, carry_out)`.
+
+    The published schedule rounds the fee half-up to the cent per fill and carries the
+    remainder to the next fill of the same order; a fill whose fee rounds to $0.00 is free.
+    Live target math (`fee_per_stake`) intentionally stays on the gross formula -- rounding
+    is settlement accounting only and is sub-cent at quoter stakes.
+    """
+    gross = fee_usd(price, contracts, side) + float(carry_in)
+    if gross <= 0.0:
+        return (0.0, gross)
+    charged = math.floor(gross * 100.0 + 0.5) / 100.0
+    return (charged, gross - charged)
+
+
+class OrderFeeLedger:
+    """Per-order fee carry ledger for settlement accounting.
+
+    Live target math (`fee_per_stake`) intentionally stays on the gross formula; rounding
+    is settlement accounting only and is sub-cent at quoter stakes.
+    """
+
+    def __init__(self) -> None:
+        self._carry: dict[str, float] = {}
+
+    def charge(
+        self,
+        order_id: str,
+        price: float,
+        contracts: float,
+        side: str = "maker",
+    ) -> float:
+        """Apply `fee_usd_rounded` with stored carry for `order_id`, store remainder, return USD charged."""
+        charged, carry_out = fee_usd_rounded(
+            price,
+            contracts,
+            side,
+            carry_in=self._carry.get(order_id, 0.0),
+        )
+        self._carry[order_id] = carry_out
+        return charged
+
+    def carry_of(self, order_id: str) -> float:
+        """Return the stored remainder carry (USD) for `order_id`."""
+        return float(self._carry.get(order_id, 0.0))
