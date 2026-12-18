@@ -11,24 +11,27 @@ tape (ZERO venue contact; local files only):
           cache writer's ruled cadence (at most every 900s, OPS-140 /
           BOARD_CACHE_SAVE_S in bestbook_witness.py).
   Part 2  Replacement bar on the post-fix production panel service
-          (svc.fair; poll-gated, pregame recency window 1800s / 900s
-          inside T-60m):
-            - Fair supply: valid-fair share across eligible pregame
-              evals (15-240m to start) >= 75%.
+          (svc.fair; poll-gated, pregame recency window 1800s / 1200s
+          inside T-60m; Neon Q8 bar):
+            - Fair supply: valid-fair share >= 70% of feed-covered
+              eligible pregame evals (15-240m to start, >= 3 candidate
+              books two-sided) AND >= 60% of all eligible evals.
             - Conditional retention: share of fair-available evals
               with snapshot_age <= C_snap = max(240s, 1.5*cadence)
               >= 80% (also reports retention_at_240s).
-            - Tick ceiling: among fair-available evals, 0% with
-              quorum_tick_age > 1800s and < 5% > 1200s.
+            - Tick ceiling: across fair-available evals, 0% of
+              constituent quorum books with age > 1800s and < 5% of
+              quoted evals with quorum median tick age > 1200s.
             - Drift & markout: across admitted quotes (snapshot_age
-              <= C_snap), 5m mean excess adverse move <= +0.50pp,
-              mean net closing markout (after 0.01 maker fee) >=
-              +0.50c, and every snapshot-age decay bucket (0-240s,
+              <= C_snap), 5m conditional mean excess adverse drift <=
+              1.50pp, mean net closing markout (after 0.01 maker fee)
+              >= +0.50c, and every snapshot-age decay bucket (0-240s,
               240-720s, 720-1350s, 1350s+) with >= 30 quotes keeps
-              mean net markout >= +0.50c.
+              mean net markout >= +0.50c (no material decay).
           Plus a non-gating distribution exhibit (p50/p90/p95/max of
           snapshot_age_s and quorum_tick_age_s, pct_fair_available,
-          pct_snapshot_le_240s, pct_snapshot_gt_900s).
+          pct_fair_available_feed_covered, pct_snapshot_le_240s,
+          pct_snapshot_gt_900s).
   Part 3  Delta-trigger churn vs protection audit: resting quotes
           replayed under 0.5c / 1.0c / 1.5c drift-pull thresholds;
           replaces per market-hour (checked against the 1.2s ProphetX
@@ -56,7 +59,8 @@ devig, weighted median) and only the 30s age gate relaxed -- the same
 construction as the Lane B Pass C diagnostic. Fair age is the ruling's
 part-1 clock: eval_ts - latest underlying book tick ts (a book's tick
 ts is its price set-time per the panel service: `since`, else
-`book_ts`, else receive time, for the older of its two sides).
+`book_ts`, else receive time, for the fresher of its two sides (book age =
+min of the two side ages, the last change to the mid)).
 
 Candidate markets are the quoter's scope: main-rung full-game Game
 Lines (moneyline / spread / total) with a two-sided ProphetX book,
@@ -365,16 +369,19 @@ def main() -> int:
             snap_age = t - cache_write_before(t)
             is_valid = bool(detail.get("valid"))
             quorum_tick_age = None
+            quorum_book_ages: list[float] = []
             if is_valid:
                 used_ages = [
                     b["age_s"] for b in (detail.get("books_used") or [])
                     if b.get("age_s") is not None
                 ]
                 if used_ages:
-                    quorum_tick_age = (
-                        max(used_ages) if mins_to_start <= 60.0
-                        else statistics.median(used_ages)
-                    )
+                    quorum_tick_age = statistics.median(used_ages)
+                    quorum_book_ages = list(used_ages)
+            n_two_sided_books = sum(
+                1 for b in books.values() if b.get("reason") != "one_sided"
+            )
+            feed_covered = n_two_sided_books >= 3
             part2_evals.append({
                 "t": t,
                 "line": line_id,
@@ -382,6 +389,9 @@ def main() -> int:
                 "fair_available": is_valid,
                 "snapshot_age": snap_age,
                 "quorum_tick_age": quorum_tick_age,
+                "quorum_book_ages": quorum_book_ages,
+                "n_two_sided_books": n_two_sided_books,
+                "feed_covered": feed_covered,
                 "poll_age_s": detail.get("poll_age_s"),
             })
             if is_valid and t - last_svc_sample.get(line_id, -1e18) >= QUOTE_SAMPLE_S:
@@ -548,20 +558,28 @@ def main() -> int:
     C_snap = max(240.0, 1.5 * poll_cadence_s)
 
     fair_supply = (len(avail) / len(eligible)) if eligible else 0.0
-    leg1_pass = bool(fair_supply >= 0.75)
+    covered = [e for e in eligible if e["feed_covered"]]
+    avail_covered = [e for e in covered if e["fair_available"]]
+    supply_covered = (len(avail_covered) / len(covered)) if covered else 0.0
+    leg1_pass = bool(covered and supply_covered >= 0.70 and fair_supply >= 0.60)
 
     retention = (sum(1 for e in avail if e["snapshot_age"] <= C_snap) / len(avail)) if avail else 0.0
     retention_at_240s = (sum(1 for e in avail if e["snapshot_age"] <= 240.0) / len(avail)) if avail else 0.0
     leg2_pass = bool(retention >= 0.80)
 
     quorum_ages = [e["quorum_tick_age"] for e in avail if e["quorum_tick_age"] is not None]
-    if quorum_ages:
-        share_gt_1800 = sum(1 for a in quorum_ages if a > 1800.0) / len(quorum_ages)
-        share_gt_1200 = sum(1 for a in quorum_ages if a > 1200.0) / len(quorum_ages)
-        leg3_pass = bool(share_gt_1800 == 0.0 and share_gt_1200 < 0.05)
+    all_quorum_book_ages = [a for e in avail for a in e["quorum_book_ages"]]
+    if all_quorum_book_ages and quorum_ages:
+        share_quorum_books_gt_1800 = (
+            sum(1 for a in all_quorum_book_ages if a > 1800.0) / len(all_quorum_book_ages)
+        )
+        share_evals_median_gt_1200 = (
+            sum(1 for a in quorum_ages if a > 1200.0) / len(quorum_ages)
+        )
+        leg3_pass = bool(share_quorum_books_gt_1800 == 0.0 and share_evals_median_gt_1200 < 0.05)
     else:
-        share_gt_1800 = None
-        share_gt_1200 = None
+        share_quorum_books_gt_1800 = None
+        share_evals_median_gt_1200 = None
         leg3_pass = False
 
     admitted = [q for q in svc_quotes if q["snapshot_age"] <= C_snap]
@@ -583,7 +601,7 @@ def main() -> int:
         for r in bucket_rows
         if r["quotes"] >= 30
     )
-    leg4_pass = bool(drift_pp <= 0.50 and markout is not None and markout >= 0.50 and decay_ok)
+    leg4_pass = bool(drift_pp <= 1.50 and markout is not None and markout >= 0.50 and decay_ok)
     overall_pass = bool(leg1_pass and leg2_pass and leg3_pass and leg4_pass)
 
     # ---- part 3 aggregation ----------------------------------------------
@@ -625,16 +643,19 @@ def main() -> int:
         },
         "part2_pickoff_markout": {
             "fair_construction": "production panel service post-fix (poll-gated; pregame recency window 1800s, "
-                                 "900s inside T-60m; K>=3 Tier 1/2 non-self books; dispersion <= 3.0c; "
-                                 "weighted median)",
+                                 "1200s inside T-60m; book age = min(age_bid, age_ask) (last change to the mid); "
+                                 "K>=3 Tier 1/2 non-self books; dispersion <= 3.0c; weighted median)",
             "eligible_evals": len(eligible),
             "fair_available_evals": len(avail),
             "c_snap_s": C_snap,
             "poll_cadence_s": poll_cadence_s,
             "legs": {
                 "fair_supply": {
-                    "value": fair_supply,
-                    "bar": 0.75,
+                    "value_all_eligible": fair_supply,
+                    "bar_all_eligible": 0.60,
+                    "value_feed_covered": supply_covered,
+                    "bar_feed_covered": 0.70,
+                    "eligible_feed_covered_evals": len(covered),
                     "pass": leg1_pass,
                 },
                 "conditional_retention": {
@@ -644,13 +665,14 @@ def main() -> int:
                     "pass": leg2_pass,
                 },
                 "tick_ceiling": {
-                    "share_gt_1800": share_gt_1800,
-                    "share_gt_1200": share_gt_1200,
+                    "share_quorum_books_gt_1800": share_quorum_books_gt_1800,
+                    "share_evals_quorum_median_gt_1200": share_evals_median_gt_1200,
                     "pass": leg3_pass,
                 },
                 "drift_markout": {
                     "admitted_quotes": len(admitted),
                     "mean_excess_adverse_pp_5m": drift_pp,
+                    "drift_bar_pp": 1.50,
                     "mean_net_markout_c": markout,
                     "decay_ok": decay_ok,
                     "pass": leg4_pass,
@@ -661,6 +683,7 @@ def main() -> int:
                 "snapshot_age_s": dist([e["snapshot_age"] for e in avail]),
                 "quorum_tick_age_s": dist(quorum_ages),
                 "pct_fair_available": (100.0 * len(avail) / len(eligible)) if eligible else None,
+                "pct_fair_available_feed_covered": 100.0 * supply_covered,
                 "pct_snapshot_le_240s": (
                     100.0 * sum(1 for e in avail if e["snapshot_age"] <= 240.0) / len(avail)
                 ) if avail else None,
