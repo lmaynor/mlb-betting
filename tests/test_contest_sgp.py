@@ -66,10 +66,12 @@ def test_a_moneyline_pairs_with_the_total_and_a_spread_with_a_moneyline_does_not
     assert sgp_price(legs(), b, ContestRules(sport="ncaaf", sgp_enabled=False)) is None
 
 
-def test_an_off_board_leg_cannot_be_priced():
+def test_a_leg_off_the_alt_ladder_cannot_be_priced():
     b = full_board()
-    off = (Leg(1, "spread", "home", -4.5, -110), Leg(1, "total", "over", 50.5, -110))
-    assert sgp_price(off, b, R) is None
+    beyond = (Leg(1, "spread", "home", -21.5, -110), Leg(1, "total", "over", 50.5, -110))   # 18 points off the -3.5 main: past the ladder's reach
+    assert sgp_price(beyond, b, R) is None
+    off_grid = (Leg(1, "spread", "home", -4.3, -110), Leg(1, "total", "over", 50.5, -110))  # not a 0.5-step number the ladder serves
+    assert sgp_price(off_grid, b, R) is None
 
 
 GAMES = {1: GameInfo(KICK, "scheduled"), 2: GameInfo(KICK, "scheduled")}
