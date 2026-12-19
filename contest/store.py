@@ -312,6 +312,7 @@ def _games_for(c, contest_id: int, legs) -> dict[int, GameInfo]:
         if g:
             ht = c.execute(text("SELECT 1 FROM contest_halftime WHERE game_id = :g AND state = 'open'"), {"g": leg.game_id}).first() is not None
             period, clock_s, is_live = None, None, False
+            home_score = away_score = None
             if g[2]:
                 try:
                     st = json.loads(g[2])
@@ -321,7 +322,10 @@ def _games_for(c, contest_id: int, legs) -> dict[int, GameInfo]:
                     is_live = True
                     period = int(st["period"]) if st.get("period") is not None else None
                     clock_s = float(st["clock_s"]) if st.get("clock_s") is not None else None
-            games[leg.game_id] = GameInfo(parse_ts(g[0]), g[1], ht, period=period, clock_s=clock_s, is_live=is_live)
+                    home_score = int(st["home_score"])
+                    away_score = int(st["away_score"])
+            games[leg.game_id] = GameInfo(parse_ts(g[0]), g[1], ht, period=period, clock_s=clock_s, is_live=is_live,
+                                          home_score=home_score, away_score=away_score)
     return games
 
 

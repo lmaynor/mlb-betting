@@ -165,7 +165,7 @@ def group_conditions(legs, board, rules: ContestRules) -> dict | None:
     return {"game_id": game_id, "rho": rho, "legs": model_legs}
 
 
-def group_conditions_held(legs, board, rules: ContestRules) -> dict | None:
+def group_conditions_held(legs, board, rules: ContestRules, sigma_scale: float = 1.0) -> dict | None:
     """The group_conditions latent refit to the current board, with thresholds read at the lines the player HOLDS.
 
     Placement conditions demand each leg sit on the board's current main line; a held leg was on the main line when
@@ -173,7 +173,10 @@ def group_conditions_held(legs, board, rules: ContestRules) -> dict | None:
     board exactly as group_conditions builds them; a held spread/total line then shifts its threshold by
     (current - held) / sigma in latent units, the same move leg_probability makes for a single leg. A moneyline leg
     has no line, so its threshold is u0 unchanged. Returns None on the same structural failures as group_conditions
-    (not 2-3 legs, more than one game, repeated or non-game markets, a missing two-sided quote)."""
+    (not 2-3 legs, more than one game, repeated or non-game markets, a missing two-sided quote).
+
+    `sigma_scale` (cash out of a LIVE game only) shrinks both sigmas toward the remaining game's variance:
+    the latent then measures the rest of the game, not a fresh full game. Placement never passes it."""
     legs = tuple(legs)
     if not (2 <= len(legs) <= 3):
         return None
@@ -208,7 +211,7 @@ def group_conditions_held(legs, board, rules: ContestRules) -> dict | None:
     t_cover: float | None = None
     u0: float | None = None
     if has_spread:
-        sigma_m = rules.cashout_sigma("spread")
+        sigma_m = rules.cashout_sigma("spread") * sigma_scale
         p_home_cover = _clamp_prob(devig(q_sh.price, q_sa.price))
         t_cover = _N.inv_cdf(1.0 - p_home_cover)
         Lh = float(q_sh.line)
@@ -236,8 +239,8 @@ def group_conditions_held(legs, board, rules: ContestRules) -> dict | None:
         sign = 1.0
     rho = float(sign * mag)
 
-    sigma_m = rules.cashout_sigma("spread")
-    sigma_t = rules.cashout_sigma("total")
+    sigma_m = rules.cashout_sigma("spread") * sigma_scale
+    sigma_t = rules.cashout_sigma("total") * sigma_scale
     model_legs = []
     for leg in legs:
         if leg.market == "spread":

@@ -17,6 +17,18 @@
 * Offered only while every leg's game is unplayed and betting is open (the same 15-minute close as placing a bet) and every quote is
   fresh. In-game cash-out needs live prices we do not have except in the halftime window; teasers are priced from a fixed table and
   are not offered.
+* LIVE GRADING (Dec 19, 2026): a leg on a live game is graded against the game as it stands, not as a fresh game.
+  Points already scored decide a total leg outright (an under whose line the score has passed has LOST, however
+  the board still prices it; an over at or past its line, or an under sitting exactly on it, can no longer lose
+  or win respectively and drops out like a settled leg). The sigmas that move a held line to the live line are
+  scaled by sqrt(seconds remaining / game length), so the model prices the REMAINING game's variance around
+  the live line instead of a full game's: late in a game the same live line means a far tighter distribution.
+  Before this, a certainly-lost under was priced off the live total with the full-game sigma and a dead parlay
+  carried a cash-out worth a third of its stake (Luc's bet 36, Iowa/Tennessee, Dec 19, 2026: under 36.5 with 43
+  points already scored, served $306.84 on a $1,000 stake at 20:19Z; see
+  ~/workspace/beezy/CONTEST-CASHOUT-LIVE-GRADING-2026-12-19.md).
+* A position whose live fair value falls below DEAD_VALUE_MAX_STAKE_BP of its stake is not offered at all:
+  cash out closes rather than paying a nominal amount. The 5% figure is the owner's to tune.
 
 Nothing here touches a database: store.cash_out applies an offer atomically.
 """
@@ -31,7 +43,12 @@ from contest import sgp as sgp_model
 from contest.margin_model import fair_prob_at
 from contest.odds import OPPOSITE, american_to_decimal, devig, payout_cents
 from contest.rules import ContestRules
-from contest.slips import LIVE_QUOTE_SOURCES, GameInfo, Leg, Quote, live_closed, live_quote_unavailable, win_decimal
+from contest.slips import LIVE_QUOTE_SOURCES, GameInfo, Leg, Quote, live_closed, live_quote_unavailable, seconds_remaining, win_decimal
+
+
+# Below this share of the stake (basis points), a position's cash out CLOSES instead of offering a nominal
+# amount. 5% is a placeholder chosen Dec 19, 2026; it is the owner's number to tune.
+DEAD_VALUE_MAX_STAKE_BP = 500
 
 
 
@@ -69,22 +86,57 @@ def leg_probability(leg: Leg, board: Mapping[tuple, Quote], sigma: float, rules:
     return fair_prob_at(leg.market, leg.side, p, q.line, leg.line, sigma, rules.key_weights() if leg.market == "spread" else None)
 
 
-def _win_probability(remaining: Sequence[Leg], board: Mapping[tuple, Quote], rules: ContestRules) -> tuple[float, tuple[float, ...]]:
+def _live_sigma_scale(g: GameInfo | None) -> float:
+    """How much of the full game's variance is still to be played in a live game: sqrt of the share of
+    regulation remaining, 1.0 pregame or when the clock is unknown. Variance accrues with time played, so
+    the standard deviation of the FINAL margin/total around the live line scales with the square root."""
+    if g is None or not g.is_live:
+        return 1.0
+    rem = seconds_remaining(g.period, g.clock_s)
+    if rem is None:
+        return 1.0
+    return min(1.0, math.sqrt(max(rem, 0.0) / 3600.0))
+
+
+def _live_leg_decided(leg: Leg, g: GameInfo | None) -> str | None:
+    """'lost' or 'done' when the points already scored in a live game settle a total leg's fate, else None.
+
+    Points cannot be un-scored, so a total leg's remaining uncertainty is only about points still to come:
+    an over at or past its line cannot lose ('done': won, or a push at exactly the line, which settlement
+    drops the same way); an under the score has passed cannot win or push ('lost'); an under sitting exactly
+    on its line can at best push ('done'). Spread and moneyline legs are never decided this way: a margin
+    can always move. Pregame legs and live legs without a stored score are untouched."""
+    if g is None or not g.is_live or g.home_score is None or g.away_score is None:
+        return None
+    if leg.market != "total" or leg.line is None:
+        return None
+    scored = g.home_score + g.away_score
+    if leg.side == "over":
+        return "done" if scored >= leg.line else None
+    if scored > leg.line:
+        return "lost"
+    return "done" if scored == leg.line else None
+
+
+def _win_probability(remaining: Sequence[Leg], board: Mapping[tuple, Quote], rules: ContestRules,
+                     games: Mapping[int, GameInfo] | None = None) -> tuple[float, tuple[float, ...]]:
     """P(every remaining leg wins) on the current board, and the per-piece probabilities whose product it is.
 
     Legs are grouped by game: a singleton contributes its own leg_probability; a same-game group of 2-3 contributes ONE
     piece, the group's joint probability under the placement correlation model refit to the current board, so the
-    pieces still multiply to the win probability (a group's entry is the joint, not a per-leg marginal)."""
+    pieces still multiply to the win probability (a group's entry is the joint, not a per-leg marginal). A live game's
+    pieces are priced with the remaining game's sigmas (see _live_sigma_scale)."""
     by_game: dict[int, list[Leg]] = {}
     for leg in remaining:
         by_game.setdefault(leg.game_id, []).append(leg)
     pieces: list[float] = []
-    for g_legs in by_game.values():
+    for game_id, g_legs in by_game.items():
+        scale = _live_sigma_scale(games.get(game_id) if games else None)
         if len(g_legs) == 1:
             leg = g_legs[0]
-            pieces.append(leg_probability(leg, board, 1.0 if leg.market == "ml" else rules.cashout_sigma(leg.market), rules))
+            pieces.append(leg_probability(leg, board, 1.0 if leg.market == "ml" else rules.cashout_sigma(leg.market) * scale, rules))
         else:
-            conds = sgp_model.group_conditions_held(g_legs, board, rules)
+            conds = sgp_model.group_conditions_held(g_legs, board, rules, sigma_scale=scale)
             if conds is None:
                 raise CashoutRefused("NO_QUOTE", f"no same-game price for game {g_legs[0].game_id}")
             pieces.append(sgp_model.joint_prob(conds["legs"], conds["rho"]))
@@ -112,6 +164,18 @@ def cashout_offer(kind: str, stake_cents: int, legs: Sequence[Leg], board: Mappi
         if res in ("win", "won", "push", "void"):
             continue
         remaining.append(leg)
+    # Live grading: a total leg the score has already decided is graded now, not at the final whistle.
+    # A decided loss closes the offer exactly like a graded one; a decided win/push drops out, and the
+    # survivors reprice (a same-game group that drops to one leg prices that leg standalone, matching
+    # settlement's survivor treatment).
+    live_remaining: list[Leg] = []
+    for leg in remaining:
+        decided = _live_leg_decided(leg, games.get(leg.game_id))
+        if decided == "lost":
+            raise CashoutRefused("LEG_LOST", "a leg has already lost on the current score")
+        if decided is None:
+            live_remaining.append(leg)
+    remaining = live_remaining
     if not remaining:
         raise CashoutRefused("GAME_CLOSED", "every leg has finished")
     for leg in remaining:
@@ -138,9 +202,12 @@ def cashout_offer(kind: str, stake_cents: int, legs: Sequence[Leg], board: Mappi
                 q = board.get((leg.game_id, leg.market, side))
                 if q is not None and (now - q.fetched_at).total_seconds() > rules.quote_max_age_s:
                     raise CashoutRefused("QUOTE_STALE", "prices are too old to cash out against")
-    p, pieces = _win_probability(remaining, board, rules)
+    p, pieces = _win_probability(remaining, board, rules, games)
     if kind == "sgp" and len(remaining) >= 2 and ticket_price is None and group_model is None:
         raise CashoutRefused("NO_QUOTE", "a same-game parlay needs its stored ticket price to cash out")
     payout = payout_cents(stake_cents, win_decimal(kind, remaining, rules, ticket_price, group_model))
     value = int(math.floor(payout * p * (1 - rules.cashout_margin_bp / 10_000)))
-    return CashoutOffer(cents=max(0, min(value, payout)), payout_cents=payout, win_prob=p, leg_probs=pieces)
+    value = max(0, min(value, payout))
+    if value * 10_000 < stake_cents * DEAD_VALUE_MAX_STAKE_BP:
+        raise CashoutRefused("DEAD", "this position is worth less than 5% of its stake; cash out is closed")
+    return CashoutOffer(cents=value, payout_cents=payout, win_prob=p, leg_probs=pieces)
