@@ -2,7 +2,7 @@ import { describe, it } from 'node:test'
 import * as assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { betCombinedPrice, betTitle, boostedPricePair, liveStripRows, receiptTitle, standingsDelta, ticketCardModel } from './tickets'
+import { betCombinedPrice, betTitle, boostedPricePair, legDot, liveStripRows, poolSettledLine, receiptTitle, standingsDelta, ticketCardModel } from './tickets'
 import type { BoardGame, PlacedBet, Receipt } from './types'
 
 const mkGame = (id: number, awayAbbr: string, homeAbbr: string, commence = '2026-12-18T19:30:00Z'): BoardGame => ({
@@ -237,6 +237,38 @@ describe('tickets view models', () => {
       ],
     }
     assert.deepEqual(liveStripRows(settledOnly, map), [])
+  })
+})
+
+describe('pool settled column and leg dots', () => {
+  it('legDot follows the My Bets rule: graded result first, then live, then open', () => {
+    assert.equal(legDot('win', 'final'), 'won')
+    assert.equal(legDot('won', 'final'), 'won')
+    assert.equal(legDot('loss', 'final'), 'lost')
+    assert.equal(legDot('lost', 'final'), 'lost')
+    assert.equal(legDot('push', 'final'), 'push')
+    assert.equal(legDot('void', 'final'), 'push')
+    assert.equal(legDot('win', 'live'), 'won') // a graded result outranks the live state
+    assert.equal(legDot(null, 'live'), 'live')
+    assert.equal(legDot(null, 'scheduled'), 'open')
+    assert.equal(legDot(null, 'final'), 'open')
+    assert.equal(legDot(null, undefined), 'open')
+  })
+
+  it('poolSettledLine renders the settlement payout and net in My Bets paid-line format', () => {
+    assert.deepEqual(poolSettledLine('won', 18_929, 10_000), { text: '$189 (+$89)', color: '#57f287' })
+    assert.deepEqual(poolSettledLine('lost', 0, 10_000), { text: '$0 (-$100)', color: '#9ca3af' })
+    assert.deepEqual(poolSettledLine('push', 10_000, 10_000), { text: '$100 ($0)', color: '#57f287' })
+    assert.deepEqual(poolSettledLine('void', 10_000, 10_000), { text: '$100 ($0)', color: '#57f287' })
+    assert.deepEqual(poolSettledLine('cashed_out', 7_500, 10_000), { text: '$75 (-$25)', color: '#9ca3af' })
+    assert.deepEqual(poolSettledLine('cashed_out', 12_500, 10_000), { text: '$125 (+$25)', color: '#57f287' })
+  })
+
+  it('poolSettledLine shows nothing for an unsettled bet or hidden money', () => {
+    assert.equal(poolSettledLine('pending', null, 10_000), null)
+    assert.equal(poolSettledLine('pending', 18_929, 10_000), null)
+    assert.equal(poolSettledLine('won', null, 10_000), null)
+    assert.equal(poolSettledLine('won', 18_929, null), null)
   })
 })
 

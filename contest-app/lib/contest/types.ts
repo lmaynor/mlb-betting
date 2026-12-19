@@ -149,10 +149,13 @@ export interface PoolBet {
   owner: string
   kind: BetKind
   status: BetStatus
-  /** A hidden leg is `null`: its game has not kicked off yet. */
-  legs: ({ gameId: number; market: Market; side: Side; line: number | null; price: number } | null)[]
+  /** A hidden leg is `null`: its game has not kicked off yet. A shown leg carries its graded result, as a My Bets leg does. */
+  legs: ({ gameId: number; market: Market; side: Side; line: number | null; price: number; result: 'won' | 'lost' | 'win' | 'loss' | 'push' | 'void' | null } | null)[]
   /** Null while any leg is hidden. */
   stakeCents: number | null
+  /** What settlement actually paid for this bet (the server's settlement record), in cents. Null while the
+   * money is hidden (any leg unrevealed) or the bet is still unsettled. Never derived from prices here. */
+  payoutCents?: number | null
   boosted?: boolean
 }
 

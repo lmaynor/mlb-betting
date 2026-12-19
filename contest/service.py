@@ -197,8 +197,12 @@ def feed(engine, slug: str, user_id: str, now: datetime, suggested_name: str = "
         "games": games_json(engine, cid, now),
         "myBets": [_bet_json(b, rules) for b in store.bets_of(engine, cid, user_id)] if entry else [],
         "pool": [{"id": str(p["bet_id"]), "owner": p["owner"], "kind": p["kind"], "status": p["status"], "stakeCents": p["stake_cents"],
+                  # The settlement record's own payout (contest_bet.payout_cents, via visible_bets), gated by the
+                  # same reveal rule as the stake: null until every leg is visible. The pool's Settled column reads
+                  # this and never recomputes a payout from prices, exactly as My Bets reads it for its own rows.
+                  "payoutCents": p["payout_cents"],
                   "boosted": bool(p.get("boost_bp")),
-                  "legs": [None if l.get("hidden") else {"gameId": l["game_id"], "market": l["market"], "side": l["side"], "line": l["line"], "price": l["price"]} for l in p["legs"]]}
+                  "legs": [None if l.get("hidden") else {"gameId": l["game_id"], "market": l["market"], "side": l["side"], "line": l["line"], "price": l["price"], "result": l["result"]} for l in p["legs"]]}
                  for p in store.visible_bets(engine, cid, user_id, now) if not p["mine"]],
         "leaderboard": [{"rank": r["rank"], "name": r["display_name"], "bankrollCents": r["bankroll_cents"], "openRiskCents": r["open_risk_cents"],
                          "won": r["won"], "lost": r["lost"], "pushed": r["pushed"], "status": r["status"], **({"tied": True} if r["tied"] else {}), **({"mine": True} if r["user_id"] in mine else {})} for r in lb],
