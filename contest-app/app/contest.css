@@ -16,3 +16,34 @@
 .contest-col { width: 92px; }
 @media (max-width: 479px) { .contest-col { width: 74px; } }
 @media (min-width: 1024px) { .contest-col { width: 128px; } }
+
+/* Pool table Settled column (OPS-163): the paid line renders as two nowrap segments (the amount
+   paid, then the net in parentheses), so at any width it can only wrap at the space between the
+   segments, never mid-amount. Desktop keeps the table's natural auto layout. */
+.pool-settled-amount { font-size: 12px; }
+.pool-settled-seg { white-space: nowrap; }
+
+/* Phone widths: the pool table switches to a fixed layout with explicit column widths, so the
+   Risk and Settled columns can no longer be squeezed off the right edge by the Selections column
+   (the wrapper clips overflow, which truncated paid lines like "$0 (-$250)"). Budget at a 390px
+   viewport: the table is 364px wide after page padding (12px x2) and the card border (1px x2).
+   Player 58 + Bet 54 + Risk 60 + Settled 86 = 258, leaving 106 for Selections. Settled content is
+   86 - 12 (cell padding) = 74px: the longest status word ("CASHED OUT", 10 chars of 12px IBM Plex
+   Mono at its 0.6em advance = 72px) fits, and each paid-line segment at 11px (the longest,
+   "(+$441.67)", is 10 chars = 66px) fits on its own line. Risk content is 60 - 12 = 48px: the
+   largest production stake "$2,650" is 6 chars at 12px mono = 43.2px. Selections content is
+   106 - 12 = 94px: dot 8 + gap 6 + the longest leg token ("(KENN@TLSA)", 11 chars at 12px mono
+   = 79.2px) = 93.2px fits. The fit is asserted in lib/contest/tickets.test.ts (pool layout). */
+@media (max-width: 640px) {
+  .pool-table { table-layout: fixed; }
+  .pool-table th, .pool-table td { padding: 8px 6px !important; }
+  .pool-table td { font-size: 12px !important; }
+  .pool-col-player { width: 58px; }
+  .pool-col-bet { width: 54px; }
+  .pool-col-risk { width: 60px; }
+  .pool-col-settled { width: 86px; }
+  .pool-bet-cell { white-space: normal !important; }
+  .pool-settled-amount { font-size: 11px; }
+  /* Safety valve below 390px only in effect when a leg token would otherwise overflow. */
+  .pool-selections-cell { overflow-wrap: anywhere; }
+}
