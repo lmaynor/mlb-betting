@@ -31,7 +31,7 @@ from contest import sgp as sgp_model
 from contest.margin_model import fair_prob_at
 from contest.odds import OPPOSITE, american_to_decimal, devig, payout_cents
 from contest.rules import ContestRules
-from contest.slips import LIVE_QUOTE_SOURCES, GameInfo, Leg, Quote, live_closed, win_decimal
+from contest.slips import LIVE_QUOTE_SOURCES, GameInfo, Leg, Quote, live_closed, live_quote_unavailable, win_decimal
 
 
 
@@ -128,6 +128,8 @@ def cashout_offer(kind: str, stake_cents: int, legs: Sequence[Leg], board: Mappi
                         raise CashoutRefused("NO_QUOTE", f"no live price for game {leg.game_id} {leg.market}")
                     if (now - q.fetched_at).total_seconds() > rules.live_quote_max_age_s:
                         raise CashoutRefused("QUOTE_STALE", "prices are too old to cash out against")
+                    if live_quote_unavailable(q, now):
+                        raise CashoutRefused("QUOTE_UNAVAILABLE", "this live price is being refreshed; cash out is suspended until it refreshes")
         else:
             # Owner rule (2026-12-12, as amended): no pregame clock close for cash out either, not even
             # past the listed kickoff. Until ESPN's stored state reports the game started, the leg is

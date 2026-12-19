@@ -364,9 +364,15 @@ def register_contest_api(app, get_engine, auth_required, scheduler_auth_required
                 # then the ParlayAPI seed, which fills only markets BestBook does not carry. Each is guarded: a dead
                 # price feed never fails the slate refresh, and each reports into the response like the ESPN pass.
                 # A cadence-skipped refresh (OPS-216) skips the price passes with it: no odds pull on a held tick.
+                # A guard-forced refresh (cadence scope "settlement") runs them not at all either: the settlement
+                # guards force ESPN/state/settlement work only, never price pulls.
                 if res.get("skipped"):
                     res["bestbook"] = {"skipped": "cadence"}
                     res["parlay_seed"] = {"skipped": "cadence"}
+                    price_passes = ()
+                elif (res.get("cadence") or {}).get("scope") == "settlement":
+                    res["bestbook"] = {"skipped": "settlement_scope"}
+                    res["parlay_seed"] = {"skipped": "settlement_scope"}
                     price_passes = ()
                 else:
                     price_passes = (("bestbook", "contest.bestbook", "bestbook_refresh"),
