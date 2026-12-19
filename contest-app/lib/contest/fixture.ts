@@ -96,6 +96,10 @@ const POOL: PoolBet[] = [
   { id: 'p5', owner: 'Marcus', kind: 'straight', status: 'won', stakeCents: 10_000, payoutCents: 19_091, legs: [{ gameId: 11, market: 'spread', side: 'away', line: 3.5, price: -110, result: 'win' }] },
   { id: 'p6', owner: 'Wes', kind: 'straight', status: 'lost', stakeCents: 15_000, payoutCents: 0, legs: [{ gameId: 11, market: 'total', side: 'over', line: 52.5, price: -110, result: 'loss' }] },
   { id: 'p7', owner: 'Dani', kind: 'straight', status: 'push', stakeCents: 20_000, payoutCents: 20_000, legs: [{ gameId: 12, market: 'spread', side: 'home', line: -1.5, price: -110, result: 'push' }] },
+  // The production worst case for the Settled column: a four-figure payout on the pool's largest
+  // stake (Kenneth's $2,650 moneyline, paid $3,091.67). The phone-width layout check in
+  // tickets.test.ts is sized against this row's paid line.
+  { id: 'p8', owner: 'Kenneth', kind: 'straight', status: 'won', stakeCents: 265_000, payoutCents: 309_167, legs: [{ gameId: 11, market: 'ml', side: 'home', line: null, price: -600, result: 'win' }] },
 ]
 
 const LEADERS: Omit<LeaderRow, 'rank'>[] = [

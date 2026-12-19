@@ -256,12 +256,20 @@ describe('pool settled column and leg dots', () => {
   })
 
   it('poolSettledLine renders the settlement payout and net in My Bets paid-line format', () => {
-    assert.deepEqual(poolSettledLine('won', 18_929, 10_000), { text: '$189 (+$89)', color: '#57f287' })
-    assert.deepEqual(poolSettledLine('lost', 0, 10_000), { text: '$0 (-$100)', color: '#9ca3af' })
-    assert.deepEqual(poolSettledLine('push', 10_000, 10_000), { text: '$100 ($0)', color: '#57f287' })
-    assert.deepEqual(poolSettledLine('void', 10_000, 10_000), { text: '$100 ($0)', color: '#57f287' })
-    assert.deepEqual(poolSettledLine('cashed_out', 7_500, 10_000), { text: '$75 (-$25)', color: '#9ca3af' })
-    assert.deepEqual(poolSettledLine('cashed_out', 12_500, 10_000), { text: '$125 (+$25)', color: '#57f287' })
+    assert.deepEqual(poolSettledLine('won', 18_929, 10_000), { text: '$189 (+$89)', amount: '$189', net: '(+$89)', color: '#57f287' })
+    assert.deepEqual(poolSettledLine('lost', 0, 10_000), { text: '$0 (-$100)', amount: '$0', net: '(-$100)', color: '#9ca3af' })
+    assert.deepEqual(poolSettledLine('push', 10_000, 10_000), { text: '$100 ($0)', amount: '$100', net: '($0)', color: '#57f287' })
+    assert.deepEqual(poolSettledLine('void', 10_000, 10_000), { text: '$100 ($0)', amount: '$100', net: '($0)', color: '#57f287' })
+    assert.deepEqual(poolSettledLine('cashed_out', 7_500, 10_000), { text: '$75 (-$25)', amount: '$75', net: '(-$25)', color: '#9ca3af' })
+    assert.deepEqual(poolSettledLine('cashed_out', 12_500, 10_000), { text: '$125 (+$25)', amount: '$125', net: '(+$25)', color: '#57f287' })
+  })
+
+  it('poolSettledLine segments join back into the full paid line, worst case included', () => {
+    // The production worst case (fixture row p8): a $2,650 stake paid $3,091.67. fmtMoney renders
+    // whole dollars, so the segments are "$3,092" and "(+$442)".
+    const line = poolSettledLine('won', 309_167, 265_000)
+    assert.deepEqual(line, { text: '$3,092 (+$442)', amount: '$3,092', net: '(+$442)', color: '#57f287' })
+    assert.equal(`${line!.amount} ${line!.net}`, line!.text)
   })
 
   it('poolSettledLine shows nothing for an unsettled bet or hidden money', () => {
@@ -269,6 +277,41 @@ describe('pool settled column and leg dots', () => {
     assert.equal(poolSettledLine('pending', 18_929, 10_000), null)
     assert.equal(poolSettledLine('won', null, 10_000), null)
     assert.equal(poolSettledLine('won', 18_929, null), null)
+  })
+})
+
+describe('pool table phone-width layout (OPS-163)', () => {
+  const css = readFileSync(resolve(__dirname, '../app/contest.css'), 'utf8')
+
+  it('ships the fixed-layout rules and nowrap segments the fit budget assumes', () => {
+    assert.ok(css.includes('.pool-table { table-layout: fixed; }'))
+    assert.ok(css.includes('.pool-settled-seg { white-space: nowrap; }'))
+    assert.ok(css.includes('.pool-col-settled { width: 86px; }'))
+    assert.ok(css.includes('.pool-settled-amount { font-size: 11px; }'))
+  })
+
+  it('the full settled content fits a 390px viewport with no truncation', () => {
+    // The budget documented in app/contest.css (max-width: 640px block): the table is 364px wide
+    // after the page padding (12px x2) and the card border (1px x2); cell padding is 6px a side.
+    // IBM Plex Mono's advance is exactly 0.6em for every glyph, so mono widths are exact.
+    const mono = (chars: number, px: number) => chars * 0.6 * px
+    const tableWidth = 390 - 2 * 12 - 2 * 1
+    const cols = { player: 58, bet: 54, risk: 60, settled: 86 }
+    const selections = tableWidth - cols.player - cols.bet - cols.risk - cols.settled
+    const settledContent = cols.settled - 2 * 6
+    // Longest status word: "CASHED OUT" at the status size (12px mono).
+    assert.ok(mono('CASHED OUT'.length, 12) <= settledContent, 'status word fits the Settled column')
+    // Worst-case paid line (fixture row p8: $2,650 stake paid $3,091.67), segment by segment at
+    // the mobile amount size (11px mono): the exact-cent shape and the whole-dollar rendering.
+    assert.ok(mono('(+$441.67)'.length, 11) <= settledContent, 'worst-case net segment fits')
+    assert.ok(mono('$3,091.67'.length, 11) <= settledContent, 'worst-case amount segment fits')
+    const rendered = poolSettledLine('won', 309_167, 265_000)!
+    assert.ok(mono(rendered.net.length, 11) <= settledContent, 'rendered net segment fits')
+    assert.ok(mono(rendered.amount.length, 11) <= settledContent, 'rendered amount segment fits')
+    // Risk column: the largest production stake at the mobile cell size (12px mono).
+    assert.ok(mono('$2,650'.length, 12) <= cols.risk - 2 * 6, 'largest stake fits the Risk column')
+    // Selections column: leg dot (8px) + flex gap (6px) + the longest leg token at 12px mono.
+    assert.ok(8 + 6 + mono('(KENN@TLSA)'.length, 12) <= selections - 2 * 6, 'longest leg token fits the Selections column')
   })
 })
 

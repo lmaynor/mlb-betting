@@ -67,10 +67,16 @@ export function legDot(result: PlacedBet['legs'][number]['result'], gameStatus: 
  * settlement record, never recomputed from prices here. Null when there is nothing settled to show:
  * the bet is pending, or its money is still hidden.
  */
-export function poolSettledLine(status: BetStatus, payoutCents: number | null | undefined, stakeCents: number | null): { text: string; color: string } | null {
+export function poolSettledLine(status: BetStatus, payoutCents: number | null | undefined, stakeCents: number | null): { text: string; amount: string; net: string; color: string } | null {
   if (status === 'pending' || payoutCents == null || stakeCents == null) return null
+  const amount = fmtMoney(payoutCents)
+  const net = `(${fmtMoney(payoutCents - stakeCents, { sign: true })})`
   return {
-    text: `${fmtMoney(payoutCents)} (${fmtMoney(payoutCents - stakeCents, { sign: true })})`,
+    // `text` is the full paid line exactly as My Bets renders it; `amount` and `net` are its two
+    // segments so the pool table can wrap between them (and only there) at phone widths.
+    text: `${amount} ${net}`,
+    amount,
+    net,
     color: payoutCents >= stakeCents ? '#57f287' : '#9ca3af',
   }
 }

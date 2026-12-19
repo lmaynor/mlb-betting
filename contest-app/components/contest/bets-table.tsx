@@ -713,7 +713,14 @@ export function Pool({ bets, games }: { bets: PoolBet[]; games: BoardGame[] }) {
       {/* Revealed bets grouped by started/finished games */}
       {revealedGroups.size > 0 ? (
         <div style={WRAP}>
-          <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: 0 }} aria-label="Pool">
+          <table className="pool-table" style={{ width: '100%', borderCollapse: 'separate', borderSpacing: 0 }} aria-label="Pool">
+            <colgroup>
+              <col className="pool-col-player" />
+              <col className="pool-col-bet" />
+              <col className="pool-col-selections" />
+              <col className="pool-col-risk" />
+              <col className="pool-col-settled" />
+            </colgroup>
             <thead>
               <tr>
                 <th style={TH_POOL}>Player</th>
@@ -736,18 +743,23 @@ export function Pool({ bets, games }: { bets: PoolBet[]; games: BoardGame[] }) {
                     return (
                       <tr key={b.id} className="contest-row">
                         <td style={TD}>{b.owner}</td>
-                        <td style={{ ...TD, whiteSpace: 'nowrap' }}>{KIND_LABEL[b.kind]}</td>
-                        <td style={TD}><PoolLegs legs={b.legs} byId={byId} /></td>
+                        <td className="pool-bet-cell" style={{ ...TD, whiteSpace: 'nowrap' }}>{KIND_LABEL[b.kind]}</td>
+                        <td className="pool-selections-cell" style={TD}><PoolLegs legs={b.legs} byId={byId} /></td>
                         <td className="mono" style={{ ...TD, textAlign: 'right', color: b.stakeCents == null ? '#7d8596' : undefined }}>
                           {b.stakeCents == null ? 'Hidden' : fmtMoney(b.stakeCents)}
                         </td>
-                        <td style={TD}>
+                        <td className="pool-settled-cell" style={TD}>
                           {b.status === 'pending' ? (
                             <span className="mono" style={{ fontSize: 12, color: '#7d8596' }}>{'—'}</span>
                           ) : (
                             <>
                               <StatusText s={b.status} />
-                              {settled && <div className="mono" style={{ fontSize: 12, marginTop: 4, color: settled.color }}>{settled.text}</div>}
+                              {settled && (
+                                <div className="mono pool-settled-amount" style={{ marginTop: 4, color: settled.color }}>
+                                  <span className="pool-settled-seg">{settled.amount}</span>{' '}
+                                  <span className="pool-settled-seg">{settled.net}</span>
+                                </div>
+                              )}
                             </>
                           )}
                         </td>
