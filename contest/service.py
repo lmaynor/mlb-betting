@@ -21,7 +21,7 @@ import sqlalchemy.exc as sa_exc
 from contest import bridge as bridge_mod, chat, freshness, halftime, snapshots, store
 from contest.cashout import CashoutRefused
 from contest.rules import ContestRules
-from contest.slips import LIVE_QUOTE_SOURCES, Leg, Slip, SlipError, live_closed, win_decimal
+from contest.slips import LIVE_QUOTE_SOURCES, Leg, Slip, SlipError, live_closed, live_quote_unavailable, win_decimal
 from contest.odds import boosted_payout_cents, payout_cents
 
 
@@ -37,7 +37,7 @@ class RequestError(Exception):
 
 
 # engine error code -> HTTP status; anything unlisted is a 400
-_HTTP = {"NOT_ENTERED": 403, "ELIMINATED": 403, "CONTEST_CLOSED": 409, "PRICE_CHANGED": 409, "QUOTE_STALE": 409, "VALUE_CHANGED": 409, "GAME_CLOSED": 409,
+_HTTP = {"NOT_ENTERED": 403, "ELIMINATED": 403, "CONTEST_CLOSED": 409, "PRICE_CHANGED": 409, "QUOTE_STALE": 409, "QUOTE_UNAVAILABLE": 409, "VALUE_CHANGED": 409, "GAME_CLOSED": 409,
          "HEDGE_BOTH_SIDES": 409,
          "INVITE_INVALID": 403, "NAME_TAKEN": 409, "NO_BET": 404, "NOT_PENDING": 409, "NO_QUOTE": 409}
 
@@ -129,10 +129,15 @@ def games_json(engine, contest_id: int, now: datetime) -> list[dict]:
             quote for a market is still the pregame one must not display it next to the live score (the Dec 18,
             2026 FAU game: pick'em prices beside a 28-0 halftime score). Placement already refuses such a quote
             (contest.slips LIVE_QUOTE_SOURCES); this is the same rule on the display side, so the board never
-            shows a price nobody may bet. Pregame and final display are untouched."""
+            shows a price nobody may bet. A live quote that has reached the 80 s availability cutoff
+            (contest.slips LIVE_QUOTE_AVAILABILITY_CUTOFF_S) is likewise not shown: it is unavailable, and the
+            board must not display a price placement would suspend. Pregame and final display are untouched."""
             if qa is None or qb is None:
                 return False
-            return status != "live" or (qa.source in LIVE_QUOTE_SOURCES and qb.source in LIVE_QUOTE_SOURCES)
+            if status != "live":
+                return True
+            return (qa.source in LIVE_QUOTE_SOURCES and qb.source in LIVE_QUOTE_SOURCES
+                    and not live_quote_unavailable(qa, now) and not live_quote_unavailable(qb, now))
 
         row = {"id": g["id"], "round": g["round_label"] or "Games", "commence": store.parse_ts(g["commence_time"]).strftime("%Y-%m-%dT%H:%M:%SZ"),
                "status": status, "away": team("away"), "home": team("home"),

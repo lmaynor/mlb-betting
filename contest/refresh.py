@@ -99,6 +99,11 @@ def halftime_refresh(engine, slug: str, now: datetime, include: str | None = Non
     res = sync_events(engine, c["id"], events, now)
     res["fetched"] = len(events)
     res["cadence"] = decision
+    if decision["scope"] == "settlement":
+        # A guard-forced pass (contest.cadence) does ESPN/state/settlement work only: pending bets never force
+        # price pulls, so the Kalshi fetch, the halftime window, and both live price passes are skipped whole.
+        res["prices"] = {"skipped": "settlement_scope"}
+        return res
     on = (os.environ.get("CONTEST_HALFTIME_ENABLED") or "").strip().lower() not in ("", "0", "false", "off", "no")
     ht_on = on and c["rules"].halftime_enabled and sport in halftime.SERIES
     live_on = c["rules"].live_enabled and sport in halftime.SERIES

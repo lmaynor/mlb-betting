@@ -331,7 +331,7 @@ function ContestBody({
         setTimeout(() => setPlaceLocked(false), 800)
         setNotice('Price moved. Slip updated. Review and place again.')
         attempt.current = null
-      } else if (e.code === 'QUOTE_STALE' || e.code === 'NO_QUOTE' || e.code === 'GAME_CLOSED') {
+      } else if (e.code === 'QUOTE_STALE' || e.code === 'QUOTE_UNAVAILABLE' || e.code === 'NO_QUOTE' || e.code === 'GAME_CLOSED') {
         setNotice(e.code === 'GAME_CLOSED' ? 'Betting closed on one of those games.' : 'Prices are out of date. Board refreshed.')
       } else {
         setNotice(e.message || 'Bet not placed.')

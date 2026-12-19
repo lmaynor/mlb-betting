@@ -86,6 +86,21 @@ def live_closed(period: int | None, clock_s: float | None, rules: ContestRules) 
 # quote) refuses as NO_QUOTE on a live leg.
 LIVE_QUOTE_SOURCES = ("kalshi-live", "kalshi-halftime", "bestbook-live", "bestbook-live+floored")
 
+# The availability cutoff in front of the 90 s backstop (live_quote_max_age_s), per the Astra cadence ruling of
+# Dec 19, 2026: a live quote that reaches this age is treated as UNAVAILABLE at request time -- the board stops
+# showing it (contest.service) and placement and cash-out suspend for it -- instead of the member discovering the
+# refusal at placement. Placement and cash-out refuse a quote in the cutoff band (80 s up to the 90 s limit) as
+# QUOTE_UNAVAILABLE; the pre-existing 90 s check remains the final backstop beyond it (QUOTE_STALE). The ruling's
+# 80 s worst-case stored-age bound (60 s tick phase + 5 s dispatch + 15 s processing/write) is conditional on a
+# production timing budget that has NOT been measured; this cutoff is the enforcement half of that policy, not
+# evidence the bound holds.
+LIVE_QUOTE_AVAILABILITY_CUTOFF_S = 80
+
+
+def live_quote_unavailable(q: Quote, now: datetime) -> bool:
+    """True when a live quote has reached the availability cutoff and must be treated as unavailable."""
+    return (now - q.fetched_at).total_seconds() >= LIVE_QUOTE_AVAILABILITY_CUTOFF_S
+
 
 def market_line_key(leg: Leg) -> tuple:
     """The (game, market, line) a leg exposes, in the board's own terms: a spread's two sides carry mirrored
@@ -224,6 +239,8 @@ def validate_slip(slip: Slip, rules: ContestRules, balance_cents: int, open_risk
                 raise SlipError("NO_QUOTE", f"no live price for game {leg.game_id} {leg.market} {leg.side}")
             if (now - q.fetched_at).total_seconds() > rules.live_quote_max_age_s:
                 raise SlipError("QUOTE_STALE", "price is too old; refresh the board")
+            if live_quote_unavailable(q, now):
+                raise SlipError("QUOTE_UNAVAILABLE", "this live price is being refreshed; betting on it is suspended until it refreshes")
             if leg.line != q.line and leg.market in ("spread", "total") and slip.kind not in ("teaser", "sgp") and not window and leg.game_id not in grouped_games:
                 # an ALT LINE on a live game (owner go 2026-12-18): the same alt check as the pregame branch below,
                 # priced from the LIVE main quote (contest/altlines.py). The opposite side anchors the de-vig, so it
@@ -236,6 +253,8 @@ def validate_slip(slip: Slip, rules: ContestRules, balance_cents: int, open_risk
                     raise SlipError("NO_QUOTE", f"no live price for game {leg.game_id} {leg.market} {OPPOSITE[leg.side]}")
                 if (now - opp.fetched_at).total_seconds() > rules.live_quote_max_age_s:
                     raise SlipError("QUOTE_STALE", "price is too old; refresh the board")
+                if live_quote_unavailable(opp, now):
+                    raise SlipError("QUOTE_UNAVAILABLE", "this live price is being refreshed; betting on it is suspended until it refreshes")
                 ap = alt_price(leg.market, leg.side, q, opp, leg.line, rules) if leg.line is not None else None
                 if ap is None:
                     raise SlipError("BAD_LINE", f"{leg.line} is not offered for game {leg.game_id} {leg.market}")
