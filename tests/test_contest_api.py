@@ -12,10 +12,18 @@ from contest import store
 from contest.api import contest_enabled, register_contest_api
 from contest.rules import ContestRules
 from contest.sync import sync_events
-from tests.test_contest_service import KICK, espn_event
+from tests.test_contest_service import espn_event
 
-NOW = datetime(2026, 12, 19, 12, 0, tzinfo=timezone.utc)
 KEY = "site-key"
+
+
+def _now():
+    # The Flask routes stamp requests with the real clock (contest.api), and placement re-verifies /
+    # refuses a quote older than the freshness window, so the fixture contest and game must be built
+    # relative to test runtime: a fixed calendar date rots the moment real time passes it (the old
+    # fixed 2026-12-19 NOW/KICK aged out that afternoon and every place 409'd, permanently reddening
+    # CI). Computed per setup, not at import, so a long full-suite run cannot age the quote first.
+    return datetime.now(timezone.utc)
 
 
 def make_app(tmp_path):
@@ -32,9 +40,10 @@ def make_app(tmp_path):
     register_contest_api(app, lambda: engine, auth, sched)
     from contest.schema import ensure_schema
     ensure_schema(engine)
-    cid = store.create_contest(engine, "bowls", "Bowl Bankroll", ContestRules(sport="ncaaf"), NOW)
-    store.create_invite(engine, cid, "WELCOME", 5, NOW)
-    sync_events(engine, cid, [espn_event("1")], NOW)
+    now = _now()
+    cid = store.create_contest(engine, "bowls", "Bowl Bankroll", ContestRules(sport="ncaaf"), now)
+    store.create_invite(engine, cid, "WELCOME", 5, now)
+    sync_events(engine, cid, [espn_event("1", kick=now + timedelta(hours=5))], now)
     return app, engine
 
 
@@ -113,8 +122,9 @@ def test_rate_limits_answer_429_with_retry_after_and_are_per_user_and_bucket(tmp
     engine = make_engine(tmp_path)
     from contest.schema import ensure_schema
     ensure_schema(engine)
-    cid = store.create_contest(engine, "bowls", "Bowl Bankroll", ContestRules(sport="ncaaf"), NOW)
-    store.create_invite(engine, cid, "WELCOME", 5, NOW)
+    now = _now()
+    cid = store.create_contest(engine, "bowls", "Bowl Bankroll", ContestRules(sport="ncaaf"), now)
+    store.create_invite(engine, cid, "WELCOME", 5, now)
     clock = {"t": 0.0}
     app = Flask("rl")
     register_contest_api(app, lambda: engine, lambda req: None, lambda req: None, RateLimiter({"join": (2, 600), "read": (3, 60)}, lambda: clock["t"]))
@@ -172,8 +182,9 @@ def test_public_invite_check_validates_and_rate_limits(tmp_path, monkeypatch):
     engine = make_engine(tmp_path)
     from contest.schema import ensure_schema
     ensure_schema(engine)
-    cid = store.create_contest(engine, "bowls", "Bowl Bankroll", ContestRules(sport="ncaaf"), NOW)
-    store.create_invite(engine, cid, "WELCOME", 1, NOW)
+    now = _now()
+    cid = store.create_contest(engine, "bowls", "Bowl Bankroll", ContestRules(sport="ncaaf"), now)
+    store.create_invite(engine, cid, "WELCOME", 1, now)
     app = Flask("ic")
     register_contest_api(app, lambda: engine, lambda req: None if req.headers.get("X-API-Key") == KEY else (jsonify({"error": "Unauthorized"}), 401), lambda req: None, RateLimiter({"join": (4, 600), "read": (10, 60)}))
     c = app.test_client()
