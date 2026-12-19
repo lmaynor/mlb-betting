@@ -48,6 +48,33 @@ export function receiptTitle(receipt: Receipt): string {
 
 export type LegDot = 'won' | 'lost' | 'push' | 'live' | 'open'
 
+/**
+ * The dot a leg carries, on the My Bets ticket cards and in the Pool alike: the graded result first
+ * (green won, red lost, slate push/void), then yellow while its game is live, then grey while open.
+ */
+export function legDot(result: PlacedBet['legs'][number]['result'], gameStatus: BoardGame['status'] | undefined): LegDot {
+  if (result === 'win' || result === 'won') return 'won'
+  if (result === 'loss' || result === 'lost') return 'lost'
+  if (result === 'push' || result === 'void') return 'push'
+  if (gameStatus === 'live') return 'live'
+  return 'open'
+}
+
+/**
+ * The Pool's Settled column for one bet, in My Bets' own paid-line format: the amount settlement paid
+ * and the net against the stake, e.g. "$189 (+$89)", green when the payout at least returns the stake
+ * and grey otherwise (the same colour rule as the My Bets paid line). The payout is the server's
+ * settlement record, never recomputed from prices here. Null when there is nothing settled to show:
+ * the bet is pending, or its money is still hidden.
+ */
+export function poolSettledLine(status: BetStatus, payoutCents: number | null | undefined, stakeCents: number | null): { text: string; color: string } | null {
+  if (status === 'pending' || payoutCents == null || stakeCents == null) return null
+  return {
+    text: `${fmtMoney(payoutCents)} (${fmtMoney(payoutCents - stakeCents, { sign: true })})`,
+    color: payoutCents >= stakeCents ? '#57f287' : '#9ca3af',
+  }
+}
+
 export const LEG_DOT_COLOR: Record<LegDot, string> = {
   won: '#57f287',
   lost: '#ef4444',
@@ -180,12 +207,7 @@ export function ticketCardModel(
   const pill = STATUS_PILL[bet.status]
   const legs: TicketLegModel[] = bet.legs.map(leg => {
     const g = byId.get(leg.gameId)
-    let dot: LegDot
-    if (leg.result === 'win') dot = 'won'
-    else if (leg.result === 'loss') dot = 'lost'
-    else if (leg.result === 'push' || leg.result === 'void') dot = 'push'
-    else if (g?.status === 'live') dot = 'live'
-    else dot = 'open'
+    const dot = legDot(leg.result, g?.status)
 
     const matchup = g ? `${g.away.abbr} @ ${g.home.abbr}` : `Game #${leg.gameId}`
     const kickoff = g ? formatKickoffEt(g.commence) : ''

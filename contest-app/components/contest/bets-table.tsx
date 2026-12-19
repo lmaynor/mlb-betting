@@ -12,7 +12,7 @@ import { fmtOdds, type OddsFormat } from '@/lib/contest/format'
 import { useOddsFormat } from './odds-format'
 import { CASHOUT_REASON_TEXT, cashoutGroup } from '@/lib/contest/cashout'
 import { gameClosed, makePick } from '@/lib/contest/slip'
-import { boostedPricePair, LEG_DOT_COLOR, liveStripRows, ticketCardModel } from '@/lib/contest/tickets'
+import { boostedPricePair, LEG_DOT_COLOR, legDot, liveStripRows, poolSettledLine, ticketCardModel } from '@/lib/contest/tickets'
 import type { BetKind, BetStatus, BoardGame, ContestRules, PlacedBet, PoolBet } from '@/lib/contest/types'
 
 const TH_BETS: React.CSSProperties = { fontSize: 11, fontWeight: 600, color: '#7d8596', background: '#11131a', padding: '9px 10px', borderBottom: '1px solid #1e2230', position: 'sticky', top: 0, textAlign: 'left', whiteSpace: 'nowrap' }
@@ -610,8 +610,21 @@ function PoolLegs({ legs, byId }: { legs: PoolBet['legs']; byId: Map<number, Boa
             <span>Hidden until kickoff</span>
           </div>
         ) : (
-          <div key={`shown-${i}`} className="mono" style={{ fontSize: 12, color: '#d1d5db' }}>
-            {legText(l, byId, format)}
+          <div key={`shown-${i}`} className="flex items-start gap-1.5">
+            <span
+              aria-hidden="true"
+              style={{
+                width: 8,
+                height: 8,
+                borderRadius: 999,
+                background: LEG_DOT_COLOR[legDot(l.result, byId.get(l.gameId)?.status)],
+                marginTop: 4,
+                flexShrink: 0,
+              }}
+            />
+            <div className="mono" style={{ fontSize: 12, color: '#d1d5db' }}>
+              {legText(l, byId, format)}
+            </div>
           </div>
         ),
       )}
@@ -707,26 +720,40 @@ export function Pool({ bets, games }: { bets: PoolBet[]; games: BoardGame[] }) {
                 <th style={TH_POOL}>Bet</th>
                 <th style={TH_POOL}>Selections</th>
                 <th style={{ ...TH_POOL, textAlign: 'right' }}>Risk</th>
+                <th style={TH_POOL}>Settled</th>
               </tr>
             </thead>
             <tbody>
               {[...revealedGroups.entries()].map(([key, grp]) => (
                 <Fragment key={key}>
                   <tr>
-                    <td colSpan={4} style={{ padding: '8px 10px', fontSize: 13, fontWeight: 600, color: '#f3f4f6', background: '#171a24', borderBottom: '1px solid #1e2230' }}>
+                    <td colSpan={5} style={{ padding: '8px 10px', fontSize: 13, fontWeight: 600, color: '#f3f4f6', background: '#171a24', borderBottom: '1px solid #1e2230' }}>
                       {grp.title}
                     </td>
                   </tr>
-                  {grp.bets.map(b => (
-                    <tr key={b.id} className="contest-row">
-                      <td style={TD}>{b.owner}</td>
-                      <td style={{ ...TD, whiteSpace: 'nowrap' }}>{KIND_LABEL[b.kind]}</td>
-                      <td style={TD}><PoolLegs legs={b.legs} byId={byId} /></td>
-                      <td className="mono" style={{ ...TD, textAlign: 'right', color: b.stakeCents == null ? '#7d8596' : undefined }}>
-                        {b.stakeCents == null ? 'Hidden' : fmtMoney(b.stakeCents)}
-                      </td>
-                    </tr>
-                  ))}
+                  {grp.bets.map(b => {
+                    const settled = poolSettledLine(b.status, b.payoutCents, b.stakeCents)
+                    return (
+                      <tr key={b.id} className="contest-row">
+                        <td style={TD}>{b.owner}</td>
+                        <td style={{ ...TD, whiteSpace: 'nowrap' }}>{KIND_LABEL[b.kind]}</td>
+                        <td style={TD}><PoolLegs legs={b.legs} byId={byId} /></td>
+                        <td className="mono" style={{ ...TD, textAlign: 'right', color: b.stakeCents == null ? '#7d8596' : undefined }}>
+                          {b.stakeCents == null ? 'Hidden' : fmtMoney(b.stakeCents)}
+                        </td>
+                        <td style={TD}>
+                          {b.status === 'pending' ? (
+                            <span className="mono" style={{ fontSize: 12, color: '#7d8596' }}>{'—'}</span>
+                          ) : (
+                            <>
+                              <StatusText s={b.status} />
+                              {settled && <div className="mono" style={{ fontSize: 12, marginTop: 4, color: settled.color }}>{settled.text}</div>}
+                            </>
+                          )}
+                        </td>
+                      </tr>
+                    )
+                  })}
                 </Fragment>
               ))}
             </tbody>

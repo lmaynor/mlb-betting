@@ -89,10 +89,13 @@ const MY_BETS: PlacedBet[] = [
 const HISTORY = [500_000, 520_000, 510_000, 540_909, 531_000, 518_182].map((cents, i) => ({ ts: `2026-11-1${i}T20:00:00Z`, cents }))
 
 const POOL: PoolBet[] = [
-  { id: 'p1', owner: 'Marcus', kind: 'parlay', status: 'pending', stakeCents: null, legs: [null, null, null] },
-  { id: 'p2', owner: 'Dani', kind: 'straight', status: 'pending', stakeCents: 25_000, legs: [{ gameId: 12, market: 'total', side: 'over', line: 52.5, price: -110 }] },
-  { id: 'p3', owner: 'Priya', kind: 'teaser', status: 'pending', stakeCents: null, legs: [{ gameId: 12, market: 'spread', side: 'home', line: -1.5, price: -110 }, null] },
-  { id: 'p4', owner: 'Tom', kind: 'round_robin', status: 'pending', stakeCents: null, legs: [null, null] },
+  { id: 'p1', owner: 'Marcus', kind: 'parlay', status: 'pending', stakeCents: null, payoutCents: null, legs: [null, null, null] },
+  { id: 'p2', owner: 'Dani', kind: 'straight', status: 'pending', stakeCents: 25_000, payoutCents: null, legs: [{ gameId: 12, market: 'total', side: 'over', line: 52.5, price: -110, result: null }] },
+  { id: 'p3', owner: 'Priya', kind: 'teaser', status: 'pending', stakeCents: null, payoutCents: null, legs: [{ gameId: 12, market: 'spread', side: 'home', line: -1.5, price: -110, result: null }, null] },
+  { id: 'p4', owner: 'Tom', kind: 'round_robin', status: 'pending', stakeCents: null, payoutCents: null, legs: [null, null] },
+  { id: 'p5', owner: 'Marcus', kind: 'straight', status: 'won', stakeCents: 10_000, payoutCents: 19_091, legs: [{ gameId: 11, market: 'spread', side: 'away', line: 3.5, price: -110, result: 'win' }] },
+  { id: 'p6', owner: 'Wes', kind: 'straight', status: 'lost', stakeCents: 15_000, payoutCents: 0, legs: [{ gameId: 11, market: 'total', side: 'over', line: 52.5, price: -110, result: 'loss' }] },
+  { id: 'p7', owner: 'Dani', kind: 'straight', status: 'push', stakeCents: 20_000, payoutCents: 20_000, legs: [{ gameId: 12, market: 'spread', side: 'home', line: -1.5, price: -110, result: 'push' }] },
 ]
 
 const LEADERS: Omit<LeaderRow, 'rank'>[] = [
