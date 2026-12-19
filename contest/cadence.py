@@ -12,7 +12,13 @@ sync already maintains (contest_game rows: stored ESPN state and kickoff times, 
 
 The organiser switch `engine_armed` (ContestRules, default OFF) forces the IDLE tier whatever the slate says: the dormant
 posture. Placement does not depend on the pass tempo (placement re-verifies a stale pregame quote against a fresh pull,
-OPS-110), so a 5/10-minute board stays safe to bet against while dormant.
+OPS-110), so a 5/10-minute board stays safe to bet against while dormant. One exception, learned the hard way: while a
+game is in progress (or imminent) AND live betting is enabled, the switch does NOT demote the slate's LIVE tier. Live
+placement has no re-verify path: it enforces a 90-second quote age (contest.slips, live_quote_max_age_s) that a
+600-second pass cannot feed, so holding the tier refused every live bet as QUOTE_STALE while the board still showed
+live prices (Dec 19, 2026: five straight refusals on a live alt, stored quote 337-386 s old at placement;
+CONTEST-LIVE-ALT-TENN-INCIDENT-2026-12-19.md). The dormant savings are untouched whenever nothing is live or live
+betting is closed.
 
 Settlement correctness outranks the savings: a pass that runs settles every final it sees (contest.sync), and two stored-state
 guards force a pass even when the tier says wait -- a final game still holding pending bets, and a game more than six hours
@@ -92,7 +98,10 @@ def decide(engine, contest: dict, now: datetime, pass_kind: str) -> dict:
     tier wait and the switch (reason is the guard's)."""
     games = store.games_of(engine, contest["id"])
     tier, reason = slate_tier(games, now)
-    if not contest["rules"].engine_armed:
+    if not contest["rules"].engine_armed and not (tier == LIVE and contest["rules"].live_enabled):
+        # The dormant override yields only while live betting is open on a live (or imminent) game: the live
+        # placement path enforces a 90 s quote age with no re-verify, so a 600 s pass would refuse every live
+        # bet as QUOTE_STALE (see the module docstring). With live betting closed, dormant holds as before.
         tier, reason = IDLE, "engine_off"
     interval = INTERVAL_S[tier]
     prev = store.pass_state(engine, contest["id"], pass_kind)

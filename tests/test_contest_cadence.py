@@ -77,8 +77,47 @@ def test_a_final_game_today_does_not_hold_the_game_day_tier(tmp_path):
 # ---------------------------------------------------------------- the switch
 
 def test_engine_off_forces_the_idle_tier_even_with_a_game_live(tmp_path):
+    # Live betting CLOSED (the DORMANT rules carry live_enabled=False): the dormant posture holds even mid-game.
     engine, cid = _setup(tmp_path, DORMANT)
     _game(engine, cid, "1", NOW - timedelta(hours=1), state={"home_score": 7, "away_score": 3})
+    d = cadence.decide(engine, _contest(engine), NOW, cadence.PASS_MINUTE)
+    assert (d["tier"], d["reason"], d["interval_s"]) == (cadence.IDLE, "engine_off", 600)
+
+
+LIVE_OPEN = ContestRules(sport="ncaaf", live_enabled=True)         # engine_armed still OFF
+
+
+def test_engine_off_yields_to_the_live_tier_while_live_betting_is_open(tmp_path):
+    # The Dec 19, 2026 incident: live betting open + engine off held the minute pass at 600 s while live
+    # placement enforces a 90 s quote age, so every live bet was refused QUOTE_STALE. With a game in
+    # progress and live betting enabled, the slate's LIVE tier stands despite the dormant switch.
+    engine, cid = _setup(tmp_path, LIVE_OPEN)
+    _game(engine, cid, "1", NOW - timedelta(hours=1), state={"home_score": 7, "away_score": 3})
+    d = cadence.decide(engine, _contest(engine), NOW, cadence.PASS_MINUTE)
+    assert (d["tier"], d["reason"], d["interval_s"]) == (cadence.LIVE, "game_in_progress", 60)
+
+
+def test_engine_off_yields_for_an_imminent_game_while_live_betting_is_open(tmp_path):
+    engine, cid = _setup(tmp_path, LIVE_OPEN)
+    _game(engine, cid, "1", NOW + timedelta(minutes=10))
+    d = cadence.decide(engine, _contest(engine), NOW, cadence.PASS_MINUTE)
+    assert (d["tier"], d["reason"], d["interval_s"]) == (cadence.LIVE, "game_starts_within_15m", 60)
+
+
+def test_engine_off_live_open_gate_runs_every_minute_and_holds_between(tmp_path):
+    engine, cid = _setup(tmp_path, LIVE_OPEN)
+    _game(engine, cid, "1", NOW - timedelta(hours=1), state={"home_score": 7, "away_score": 3})
+    c = _contest(engine)
+    assert cadence.gate(engine, c, NOW, cadence.PASS_MINUTE)["due"] is True
+    assert cadence.gate(engine, c, NOW + timedelta(seconds=30), cadence.PASS_MINUTE)["due"] is False
+    assert cadence.gate(engine, c, NOW + timedelta(seconds=61), cadence.PASS_MINUTE)["due"] is True
+
+
+def test_engine_off_live_open_stays_idle_when_nothing_is_live(tmp_path):
+    # The dormant savings are the point of the switch: a game later today (no live game, none imminent)
+    # does not wake the passes just because live betting is enabled.
+    engine, cid = _setup(tmp_path, LIVE_OPEN)
+    _game(engine, cid, "1", NOW + timedelta(hours=8))
     d = cadence.decide(engine, _contest(engine), NOW, cadence.PASS_MINUTE)
     assert (d["tier"], d["reason"], d["interval_s"]) == (cadence.IDLE, "engine_off", 600)
 
