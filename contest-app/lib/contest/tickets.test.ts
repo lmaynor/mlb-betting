@@ -315,6 +315,38 @@ describe('pool table phone-width layout (OPS-163)', () => {
   })
 })
 
+describe('pool hidden legs copy (OPS-163)', () => {
+  const src = readFileSync(resolve(__dirname, '../components/contest/bets-table.tsx'), 'utf8')
+  const start = src.indexOf('function PoolLegs')
+  const end = src.indexOf('const kickoffLabel', start)
+  const poolLegs = src.slice(start, end)
+
+  it('PoolLegs renders one plain HIDDEN line, gated on a hidden leg existing', () => {
+    assert.ok(start >= 0 && end > start, 'PoolLegs block located')
+    // Exactly one HIDDEN in the whole renderer: the single summary line.
+    assert.equal(poolLegs.split('HIDDEN').length - 1, 1)
+    // It renders only when at least one leg is hidden, so a fully revealed
+    // ticket shows no HIDDEN line at all.
+    const gate = poolLegs.indexOf('hiddenCount > 0')
+    assert.ok(gate >= 0 && gate < poolLegs.indexOf('HIDDEN'), 'HIDDEN sits inside the hiddenCount gate')
+    // It comes after the visible legs, as plain in-flow text (mono div, no
+    // chip chrome), so it cannot overflow onto other rows.
+    assert.ok(poolLegs.indexOf('legs.map') < poolLegs.indexOf('HIDDEN'), 'HIDDEN renders under the visible legs')
+    const hiddenLine = poolLegs.slice(poolLegs.lastIndexOf('<div', poolLegs.indexOf('HIDDEN')), poolLegs.indexOf('HIDDEN'))
+    assert.ok(!hiddenLine.includes('border') && !hiddenLine.includes('position'), 'HIDDEN line carries no chip or positioning styles')
+  })
+
+  it('the count line and the per-leg lock chips are gone', () => {
+    assert.ok(!poolLegs.includes('hidden until kickoff'), 'no "N of M legs hidden until kickoff" count line')
+    assert.ok(!poolLegs.includes('of {legs.length}'), 'no leg-count interpolation')
+    assert.ok(!poolLegs.includes('Hidden until kickoff'), 'no per-leg chip copy')
+    assert.ok(!poolLegs.includes('LockGlyph'), 'no lock glyph in the pool legs renderer')
+    assert.ok(!src.includes('LockGlyph'), 'the now-unused LockGlyph import is removed file-wide')
+    // Hidden legs themselves render nothing individually.
+    assert.ok(poolLegs.includes('l === null ? null'), 'a hidden leg maps to null')
+  })
+})
+
 describe('My Bets cash out button treatment (OPS-167)', () => {
   const src = readFileSync(resolve(__dirname, '../components/contest/bets-table.tsx'), 'utf8')
 
