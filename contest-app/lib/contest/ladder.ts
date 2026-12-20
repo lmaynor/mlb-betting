@@ -1,6 +1,6 @@
 import { altPrice } from './margin'
-import { samePick } from './slip'
-import type { BoardGame, ContestRules, Pick, Side } from './types'
+import { applyPickToggle, samePick } from './slip'
+import type { BetKind, BoardGame, ContestRules, Pick, Side } from './types'
 
 export interface LadderSide {
   side: Side
@@ -62,14 +62,17 @@ export function ladderRows(g: BoardGame, market: 'spread' | 'total', rules: Cont
   return rows.slice(start, start + 7)
 }
 
-export function applyAltToggle(picks: readonly Pick[], p: Pick): Pick[] {
+/**
+ * Alt-ladder tap transition. The one alt-specific case is a different line on a leg already in the
+ * slip (same game, market, and side): that leg's line is replaced in place. Every other case is the
+ * main-line transition (`applyPickToggle`), so a second pick on the same game accumulates exactly as
+ * a main-line tap does: it forms the SGP pair from one pick, appends in parlay state when its market
+ * is free in that game, and swaps the pair's other-axis leg in SGP state. The previous alt handler
+ * replaced ALL of the game's picks whenever any same-game pick existed, so building an SGP from two
+ * alt legs (or an alt after a main-line leg) silently dropped the first leg.
+ */
+export function applyAltToggle(picks: readonly Pick[], p: Pick, kind: BetKind, sgpEnabled: boolean): Pick[] {
   const existing = picks.find(x => samePick(x, p))
-  if (existing) {
-    if (existing.line === p.line) return picks.filter(x => !samePick(x, p))
-    return picks.map(x => (samePick(x, p) ? p : x))
-  }
-  if (picks.some(x => x.gameId === p.gameId)) {
-    return [...picks.filter(x => x.gameId !== p.gameId), p]
-  }
-  return [...picks, p]
+  if (existing && existing.line !== p.line) return picks.map(x => (samePick(x, p) ? p : x))
+  return applyPickToggle(picks, p, kind, sgpEnabled)
 }
