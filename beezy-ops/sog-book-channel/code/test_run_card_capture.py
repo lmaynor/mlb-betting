@@ -1345,6 +1345,47 @@ def test_verify_coverage_gap_and_covered_book_api_missing(tmp_path: Path):
     assert "coverage_gap 1" in line
 
 
+def _make_deduped_card(ev_pcts: list[float]) -> pd.DataFrame:
+    cand = pd.DataFrame([
+        {
+            "player": f"Player {i}",
+            "team": "CBJ",
+            "opp": "MTL",
+            "line": 2.5,
+            "side": "Over",
+            "book": "pb",
+            "decimal": 2.0,
+            "ev_pct": ev,
+            "gap_pp": 5.0,
+        }
+        for i, ev in enumerate(ev_pcts)
+    ])
+    return run_card.dedupe_card_rows(cand)
+
+
+def test_cap_card_rows_trims_to_top_10_by_ev_pct():
+    deduped = _make_deduped_card(
+        [3.0, 25.0, 8.0, 40.0, 12.0, 1.0, 30.0, 18.0, 22.0, 6.0, 35.0, 15.0])
+    assert len(deduped) == 12
+    capped, trimmed = run_card.cap_card_rows(deduped)
+    assert trimmed == 2
+    assert len(capped) == run_card.CARD_SLATE_CAP == 10
+    assert capped["ev_pct"].tolist() == [
+        40.0, 35.0, 30.0, 25.0, 22.0, 18.0, 15.0, 12.0, 8.0, 6.0]
+    assert capped["player"].tolist() == [
+        "Player 3", "Player 10", "Player 6", "Player 1", "Player 8",
+        "Player 7", "Player 11", "Player 4", "Player 2", "Player 9"]
+
+
+def test_cap_card_rows_at_or_under_cap_is_unchanged():
+    for ev_pcts in ([20.0, 10.0, 5.0],
+                    [10.0, 9.0, 8.0, 7.0, 6.0, 5.0, 4.0, 3.0, 2.0, 1.0]):
+        deduped = _make_deduped_card(list(ev_pcts))
+        capped, trimmed = run_card.cap_card_rows(deduped)
+        assert trimmed == 0
+        pd.testing.assert_frame_equal(capped, deduped)
+
+
 def test_eval_api_book_hardrock_key_and_coverage_gap():
     """PARLAY_BOOK_KEYS hr resolves to ParlayAPI's own "hardrock" key
     (Dec 14, 2026 diagnosis: it was "hardrockbet", the Odds API key),

@@ -90,6 +90,11 @@ TAPE = Path("/home/hatch/workspace/beezy/live-odds-measurement/bestbook_books.js
 
 BLEND_W = 0.20          # our probability's weight in the blend (market: 0.80)
 FLOOR_PP = 0.025        # blended fair must beat book implied by >= 2.5 points
+CARD_SLATE_CAP = 10     # per-slate emit cap on the deduped card: a slate's
+                        # measured edge concentrates in its top rows by
+                        # blend EV; rows past the cap are the card's weak
+                        # tail, so the card is trimmed to the top rows
+                        # before verify-on-hit spends its checks on them
 MAX_PAIR_OVERROUND = 1.25   # a two-sided quote whose implied probs sum
                         # above this is not a simultaneous quote (one
                         # side is stale); it feeds no consensus number
@@ -861,6 +866,20 @@ def dedupe_card_rows(df: pd.DataFrame) -> pd.DataFrame:
     out = pd.DataFrame(rows).drop(columns=["_implied"])
     return out.sort_values(["ev_pct", "gap_pp"], ascending=False).reset_index(
         drop=True)
+
+
+def cap_card_rows(card_display: pd.DataFrame) -> tuple[pd.DataFrame, int]:
+    """Per-slate emit cap: trim the deduped card to the top
+    CARD_SLATE_CAP rows by ev_pct (blend EV). dedupe_card_rows already
+    returns the card sorted by ev_pct descending, so this keeps the
+    head of that order. Returns (capped_df, n_trimmed); a card at or
+    under the cap is returned unchanged with n_trimmed == 0."""
+    if card_display is None or not len(card_display):
+        return card_display, 0
+    trimmed = max(0, len(card_display) - CARD_SLATE_CAP)
+    if not trimmed:
+        return card_display, 0
+    return card_display.head(CARD_SLATE_CAP).reset_index(drop=True), trimmed
 
 
 _VERIFY_HEARTBEAT_MAX_SEC = 120.0
@@ -2020,10 +2039,13 @@ def main():
     # display only: flatten the cleared rows to best book odds
     if isinstance(card_rows, pd.DataFrame) and len(card_rows):
         card_display = dedupe_card_rows(card_rows)
+        card_display, slate_cap_trimmed = cap_card_rows(card_display)
+        counts["card_slate_cap_trimmed"] = int(slate_cap_trimmed)
         counts["card_print_age_max_min"] = float(
             card_display["print_age_min"].max())
     else:
         card_display = pd.DataFrame()
+        counts["card_slate_cap_trimmed"] = 0
         counts["card_print_age_max_min"] = None
 
     name_of_abbr = dict(zip(teams.abbrev, teams.name))
