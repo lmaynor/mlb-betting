@@ -90,6 +90,25 @@ TAPE = Path("/home/hatch/workspace/beezy/live-odds-measurement/bestbook_books.js
 
 BLEND_W = 0.20          # our probability's weight in the blend (market: 0.80)
 FLOOR_PP = 0.025        # blended fair must beat book implied by >= 2.5 points
+# Consensus-confirmation floor: a row the market itself does not
+# confirm is model-only noise, so the card layer also requires the
+# side's consensus-only gap to clear the same floor. This is the
+# separation logic of the Dec 19, 2026 Astra profit-hunt control
+# card applied as a card floor.
+CONSENSUS_CONFIRM_FLOOR_PP = FLOOR_PP
+
+
+def side_cons_gap(consensus, side, decimal):
+    """Consensus-only gap for one offer, in probability points
+    (fraction form, like the blend gap): the side's consensus fair
+    minus the offer's implied probability (1 / decimal). The side's
+    consensus fair is `consensus` for an Over (tape side "yes") and
+    `1 - consensus` for an Under (tape side "no")."""
+    cons_fair = float(consensus) if side in ("yes", "Over") \
+        else 1.0 - float(consensus)
+    return cons_fair - 1.0 / float(decimal)
+
+
 MAX_PAIR_OVERROUND = 1.25   # a two-sided quote whose implied probs sum
                         # above this is not a simultaneous quote (one
                         # side is stale); it feeds no consensus number
@@ -1991,6 +2010,8 @@ def main():
                         (ref_ts - _parse_ts(r.ts)).total_seconds() / 60.0, 1))
                     if ref_ts is not None else 0.0
                 )
+                cons_gap = side_cons_gap(
+                    consensus, r.side, float(r.decimal))
                 row = {"player": getattr(r, "player_model", r.player),
                        "team": getattr(r, "team_model", r.team),
                        "opp": r.opp, "line": line,
@@ -2000,9 +2021,12 @@ def main():
                        "decimal": float(r.decimal), "p_ours": p_ours,
                        "consensus": consensus, "p_blend": pb,
                        "gap_pp": gap * 100, "ev_pct": ev * 100,
+                       "cons_gap_pp": cons_gap * 100,
                        "stake_units": round(stake * 100, 1),
                        "excluded_novig": r.book in EXCLUDED_BOOKS,
-                       "clears_floor": bool(gap >= FLOOR_PP and ev > 0),
+                       "clears_floor": bool(
+                           gap >= FLOOR_PP and ev > 0
+                           and cons_gap >= CONSENSUS_CONFIRM_FLOOR_PP),
                        "print_ts": r.ts,
                        "print_age_min": print_age_min}
                 evaluated.append(row)
