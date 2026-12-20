@@ -9,6 +9,12 @@
  * together under the same bivariate-normal latent that priced them at placement (lib/contest/sgp.ts
  * groupConditionsHeld, thresholds read at the held lines), never as a product of independent leg probabilities, and
  * nothing is offered once a game is closed to betting (in-game cash out waits for live prices).
+ *
+ * LIVE GRADING (Dec 19, 2026, mirror of contest/cashout.py): a leg on a live game is graded against the game as
+ * it stands. Points already scored decide a total leg outright (an under the score has passed has lost; an over
+ * at or past its line, or an under exactly on it, drops out like a settled leg), and the sigmas are scaled by
+ * sqrt(seconds remaining / game length) so the model prices the remaining game, not a fresh one. A position
+ * worth less than 5% of its stake is not offered (reason 'too_low'): cash out closes instead.
  */
 import { americanToDecimal, devig, parlayDecimal, payoutCents } from './odds'
 import { fairProbAt } from './margin'
@@ -31,6 +37,34 @@ function currentQuote(g: BoardGame, leg: Leg): { line: number | null; price: num
   return null
 }
 
+/** Seconds left in the live game's current period, parsed from the state's display clock ("7:32"), or null. */
+function clockSeconds(g: BoardGame): number | null {
+  const m = /^(\d+):(\d{2})$/.exec((g.state?.clock ?? '').trim())
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null
+}
+
+/** How much of the full game's variance is still to be played: sqrt of the share of regulation remaining
+ * (4 x 900 s quarters, the shape the server's live_closed assumes), 1 pregame or when the clock is unknown. */
+export function liveSigmaScale(g: BoardGame): number {
+  if (g.status !== 'live' || !g.state || g.state.period == null) return 1
+  const cs = clockSeconds(g)
+  if (cs == null) return 1
+  if (g.state.period >= 5) return 0
+  const rem = (4 - g.state.period) * 900 + cs
+  return Math.min(1, Math.sqrt(Math.max(rem, 0) / 3600))
+}
+
+/** 'lost' or 'done' when the points already scored in a live game settle a total leg's fate, else null
+ * (mirror of contest/cashout.py _live_leg_decided). Points cannot be un-scored: an over at or past its line
+ * cannot lose; an under the score has passed cannot win or push; an under exactly on its line can at best push. */
+export function liveLegDecided(leg: Leg, g: BoardGame): 'lost' | 'done' | null {
+  if (g.status !== 'live' || !g.state || leg.market !== 'total' || leg.line == null) return null
+  const scored = g.state.homeScore + g.state.awayScore
+  if (leg.side === 'over') return scored >= leg.line ? 'done' : null
+  if (scored > leg.line) return 'lost'
+  return scored === leg.line ? 'done' : null
+}
+
 export function legProbability(leg: Leg, g: BoardGame, rules: ContestRules): number | null {
   const q = currentQuote(g, leg)
   if (!q) return null
@@ -38,16 +72,16 @@ export function legProbability(leg: Leg, g: BoardGame, rules: ContestRules): num
   if (leg.market === 'ml') return p
   if (leg.line == null || q.line == null) return null
   if (leg.line === q.line) return p
-  const sigma = leg.market === 'spread' ? rules.cashoutSigma.spread : rules.cashoutSigma.total
+  const sigma = (leg.market === 'spread' ? rules.cashoutSigma.spread : rules.cashoutSigma.total) * liveSigmaScale(g)
   // the held line against the line now on offer: refit the margin model to the current price and read it at the held line (same model that prices alt lines)
   return fairProbAt(leg.market, leg.side, p, q.line, leg.line, sigma, leg.market === 'spread' ? rules.keyWeights : undefined)
 }
 
-export type CashoutReason = 'settled' | 'disabled' | 'teaser' | 'sgp' | 'dead' | 'closed' | 'no_quote'
+export type CashoutReason = 'settled' | 'disabled' | 'teaser' | 'sgp' | 'dead' | 'closed' | 'no_quote' | 'too_low'
 export type CashoutResult = { ok: true; cents: number; payoutCents: number; winProb: number } | { ok: false; reason: CashoutReason }
 
 export const CASHOUT_REASON_TEXT: Record<CashoutReason, string> = {
-  settled: '', disabled: 'Cash out is off', teaser: 'Not offered on teasers', sgp: 'Not offered on same-game parlays', dead: 'A leg has already lost', closed: 'Closed for cash out', no_quote: 'No price to cash out against',
+  settled: '', disabled: 'Cash out is off', teaser: 'Not offered on teasers', sgp: 'Not offered on same-game parlays', dead: 'A leg has already lost', closed: 'Closed for cash out', no_quote: 'No price to cash out against', too_low: 'Worth too little to cash out',
 }
 
 /** What cashing out one open bet pays right now, or why it cannot be cashed out. */
@@ -61,6 +95,17 @@ export function cashoutOffer(bet: PlacedBet, games: ReadonlyMap<number, BoardGam
     if (leg.result === 'win' || leg.result === 'won' || leg.result === 'push' || leg.result === 'void') continue
     remaining.push(leg)
   }
+  // Live grading: a total leg the score has already decided is graded now. A decided loss closes the offer
+  // like a graded one; a decided win/push drops out and the survivors reprice.
+  const liveRemaining: Leg[] = []
+  for (const leg of remaining) {
+    const g = games.get(leg.gameId)
+    const decided = g ? liveLegDecided(leg, g) : null
+    if (decided === 'lost') return { ok: false, reason: 'dead' }
+    if (decided === null) liveRemaining.push(leg)
+  }
+  remaining.length = 0
+  remaining.push(...liveRemaining)
   if (remaining.length === 0) return { ok: false, reason: 'closed' }
   for (const leg of remaining) {
     const g = games.get(leg.gameId)
@@ -83,7 +128,7 @@ export function cashoutOffer(bet: PlacedBet, games: ReadonlyMap<number, BoardGam
       if (p == null) return { ok: false, reason: 'no_quote' }
       probs.push(p)
     } else {
-      const gc = groupConditionsHeld(g, gLegs, rules)
+      const gc = groupConditionsHeld(g, gLegs, rules, liveSigmaScale(g))
       if (!gc) return { ok: false, reason: 'no_quote' }
       probs.push(jointProb(gc.legs, gc.rho))
     }
@@ -96,8 +141,10 @@ export function cashoutOffer(bet: PlacedBet, games: ReadonlyMap<number, BoardGam
         : parlayDecimal(remaining.map(l => l.price))
   const payout = payoutCents(bet.stakeCents, dec)
   const winProb = probs.reduce((a, b) => a * b, 1)
-  const value = Math.floor(payout * winProb * (1 - rules.cashoutMarginBp / 10_000))
-  return { ok: true, cents: Math.max(0, Math.min(value, payout)), payoutCents: payout, winProb }
+  const value = Math.max(0, Math.min(Math.floor(payout * winProb * (1 - rules.cashoutMarginBp / 10_000)), payout))
+  // Below 5% of the stake the offer closes rather than paying a nominal amount (the server's DEAD rule).
+  if (value * 20 < bet.stakeCents) return { ok: false, reason: 'too_low' }
+  return { ok: true, cents: value, payoutCents: payout, winProb }
 }
 
 /** The total for a set of bets (a round robin's open parlays): every one must be offerable, or the group is not. */
