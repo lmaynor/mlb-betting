@@ -84,7 +84,7 @@ def _clamp_z(z: float) -> float:
     return min(max(z, -8.0), 8.0)
 
 
-def _group_conditions(legs, board, rules: ContestRules, placement: bool) -> dict | None:
+def _group_conditions(legs, board, rules: ContestRules, placement: bool, sigma_scale: float = 1.0) -> dict | None:
     """Shared latent build for group_conditions / group_conditions_held.
 
     The latent anchors (t_cover, u0, t_tot) and rho come from the CURRENT board; each spread/total leg's
@@ -93,7 +93,9 @@ def _group_conditions(legs, board, rules: ContestRules, placement: bool) -> dict
     line, so its threshold is u0 unchanged. With `placement`, a spread/total leg off the main line must sit
     on the served alt ladder (contest.altlines.alt_price must offer that number off the current main quote);
     without it (cash out of a held bet), any held line prices, because a bought leg stays cashable even when
-    its number is no longer offered. Returns None on structural failures: not 2-3 legs, more than one game,
+    its number is no longer offered. `sigma_scale` (cash out of a LIVE game only) shrinks both sigmas toward
+    the remaining game's variance: the latent then measures the rest of the game, not a fresh full game.
+    Placement never passes it. Returns None on structural failures: not 2-3 legs, more than one game,
     repeated or non-game markets, a missing two-sided quote, or (placement only) an off-main line the
     ladder does not serve."""
     legs = tuple(legs)
@@ -133,7 +135,7 @@ def _group_conditions(legs, board, rules: ContestRules, placement: bool) -> dict
     t_cover: float | None = None
     u0: float | None = None
     if has_spread:
-        sigma_m = rules.cashout_sigma("spread")
+        sigma_m = rules.cashout_sigma("spread") * sigma_scale
         p_home_cover = _clamp_prob(devig(q_sh.price, q_sa.price))
         t_cover = _N.inv_cdf(1.0 - p_home_cover)
         Lh = float(q_sh.line)
@@ -161,8 +163,8 @@ def _group_conditions(legs, board, rules: ContestRules, placement: bool) -> dict
         sign = 1.0
     rho = float(sign * mag)
 
-    sigma_m = rules.cashout_sigma("spread")
-    sigma_t = rules.cashout_sigma("total")
+    sigma_m = rules.cashout_sigma("spread") * sigma_scale
+    sigma_t = rules.cashout_sigma("total") * sigma_scale
     model_legs = []
     for leg in legs:
         if leg.market == "spread":
@@ -196,12 +198,12 @@ def group_conditions(legs, board, rules: ContestRules) -> dict | None:
     return _group_conditions(legs, board, rules, placement=True)
 
 
-def group_conditions_held(legs, board, rules: ContestRules) -> dict | None:
+def group_conditions_held(legs, board, rules: ContestRules, sigma_scale: float = 1.0) -> dict | None:
     """The group_conditions latent refit to the current board, with thresholds read at the lines the player
     HOLDS (for cash out). A held leg was on the main line or the ladder when bought, but the board may have
     moved since and the held number need not still be offered, so no ladder check applies here. Returns None
-    on the same structural failures as group_conditions."""
-    return _group_conditions(legs, board, rules, placement=False)
+    on the same structural failures as group_conditions. `sigma_scale` is forwarded for live cash out."""
+    return _group_conditions(legs, board, rules, placement=False, sigma_scale=sigma_scale)
 
 
 def joint_prob(model_legs, rho: float) -> float:

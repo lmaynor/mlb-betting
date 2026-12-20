@@ -68,6 +68,8 @@ class GameInfo:
     period: int | None = None
     clock_s: float | None = None
     is_live: bool = False
+    home_score: int | None = None    # the stored ESPN state, live games only: points already on the board
+    away_score: int | None = None
 
 
 def live_closed(period: int | None, clock_s: float | None, rules: ContestRules) -> bool:
@@ -79,6 +81,16 @@ def live_closed(period: int | None, clock_s: float | None, rules: ContestRules) 
     if period == 4 and clock_s <= rules.live_close_clock_s:
         return True
     return False
+
+
+def seconds_remaining(period: int | None, clock_s: float | None) -> float | None:
+    """Seconds of regulation left in a live football game (4 x 900 s quarters, the same shape live_closed
+    assumes), or None when the clock is unknown. Overtime is 0: live_closed already refuses there."""
+    if period is None or clock_s is None:
+        return None
+    if period >= 5:
+        return 0.0
+    return (4 - period) * 900.0 + clock_s
 
 
 # Quote sources a live leg may be priced from: the Kalshi live pass, the halftime window, and the BestBook live
