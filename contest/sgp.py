@@ -10,8 +10,13 @@ a game prices by rectangle integration under the bivariate normal CDF (`bvn_cdf`
   automatically from the same latent (no flat 0.05 anymore).
 * Sign of rho: + when the home team is favourite (Lh < 0), - when the away team is favourite (Lh > 0),
   and read off the moneyline when Lh == 0 or no spread is quoted.
-* Legs in a same-game group must sit on the MAIN lines only (no alt lines), with distinct markets and
-  two-sided board quotes.
+* Legs in a same-game group sit on the MAIN line or on the served ALT LADDER for their market (spread and
+  total only; a moneyline has no ladder), with distinct markets and two-sided board quotes. An alt leg's
+  latent threshold shifts by (main - held) / sigma, the same move `group_conditions_held` makes for cash out.
+  RISK (owner-accepted, Dec 19, 2026): the off-main distance is priced by this same normal latent, with the
+  placeholder sigmas (15.0 / 15.5, UNVALIDATED in contest/rules.py), and the leg's alt price is itself
+  generated from that latent family (contest/altlines.py), so an alt leg inside a group carries no
+  independent price check.
 * A ticket containing any same-game group is quoted by the server (`ticket_price`), stored with its
   `group_model`, and cashes out under the same latent: `group_conditions_held` refits the latent to the
   current board and reads each threshold at the line the player holds. Pushed / voided legs drop out and
@@ -22,7 +27,7 @@ from __future__ import annotations
 import math
 from statistics import NormalDist
 
-from contest.altlines import prob_to_american
+from contest.altlines import alt_price, prob_to_american
 from contest.odds import OPPOSITE, american_to_decimal, devig
 from contest.rules import ContestRules
 
@@ -79,104 +84,20 @@ def _clamp_z(z: float) -> float:
     return min(max(z, -8.0), 8.0)
 
 
-def group_conditions(legs, board, rules: ContestRules) -> dict | None:
-    """Build the latent (margin, total) rectangle conditions for 2-3 distinct main-line legs on one game."""
-    legs = tuple(legs)
-    if not (2 <= len(legs) <= 3):
-        return None
-    game_ids = {leg.game_id for leg in legs}
-    if len(game_ids) != 1:
-        return None
-    game_id = int(next(iter(game_ids)))
-    markets = [leg.market for leg in legs]
-    if len(set(markets)) != len(markets) or any(m not in _GAME_MARKETS for m in markets):
-        return None
+def _group_conditions(legs, board, rules: ContestRules, placement: bool, sigma_scale: float = 1.0) -> dict | None:
+    """Shared latent build for group_conditions / group_conditions_held.
 
-    for leg in legs:
-        if leg.side not in OPPOSITE:
-            return None
-        q = board.get((game_id, leg.market, leg.side))
-        o = board.get((game_id, leg.market, OPPOSITE[leg.side]))
-        if q is None or o is None or q.line != leg.line:
-            return None
-
-    q_sh = board.get((game_id, "spread", "home"))
-    q_sa = board.get((game_id, "spread", "away"))
-    q_mh = board.get((game_id, "ml", "home"))
-    q_ma = board.get((game_id, "ml", "away"))
-    q_ov = board.get((game_id, "total", "over"))
-    q_un = board.get((game_id, "total", "under"))
-
-    has_spread = q_sh is not None and q_sa is not None and q_sh.line is not None
-    has_ml = q_mh is not None and q_ma is not None
-    has_total = q_ov is not None and q_un is not None and q_ov.line is not None
-
-    p_home_ml = _clamp_prob(devig(q_mh.price, q_ma.price)) if has_ml else None
-    t_cover: float | None = None
-    u0: float | None = None
-    if has_spread:
-        sigma_m = rules.cashout_sigma("spread")
-        p_home_cover = _clamp_prob(devig(q_sh.price, q_sa.price))
-        t_cover = _N.inv_cdf(1.0 - p_home_cover)
-        Lh = float(q_sh.line)
-        u0 = t_cover + Lh / sigma_m
-    elif p_home_ml is not None:
-        u0 = _N.inv_cdf(1.0 - p_home_ml)
-
-    t_tot: float | None = None
-    if has_total:
-        p_over = _clamp_prob(devig(q_ov.price, q_un.price))
-        t_tot = _N.inv_cdf(1.0 - p_over)
-
-    if has_spread and has_total:
-        mag = rules.sgp_latent_rho(abs(float(q_sh.line)), float(q_ov.line))
-    else:
-        mag = rules.sgp_rho("spread")
-
-    if has_spread and float(q_sh.line) < 0:
-        sign = 1.0
-    elif has_spread and float(q_sh.line) > 0:
-        sign = -1.0
-    elif p_home_ml is not None:
-        sign = 1.0 if p_home_ml > 0.5 else -1.0
-    else:
-        sign = 1.0
-    rho = float(sign * mag)
-
-    model_legs = []
-    for leg in legs:
-        if leg.market == "spread":
-            if t_cover is None:
-                return None
-            lo, hi = (float(t_cover), None) if leg.side == "home" else (None, float(t_cover))
-            axis = "margin"
-        elif leg.market == "ml":
-            if u0 is None:
-                return None
-            lo, hi = (float(u0), None) if leg.side == "home" else (None, float(u0))
-            axis = "margin"
-        else:
-            if t_tot is None:
-                return None
-            lo, hi = (float(t_tot), None) if leg.side == "over" else (None, float(t_tot))
-            axis = "total"
-        model_legs.append({"market": str(leg.market), "side": str(leg.side), "axis": axis, "lo": lo, "hi": hi})
-
-    return {"game_id": game_id, "rho": rho, "legs": model_legs}
-
-
-def group_conditions_held(legs, board, rules: ContestRules, sigma_scale: float = 1.0) -> dict | None:
-    """The group_conditions latent refit to the current board, with thresholds read at the lines the player HOLDS.
-
-    Placement conditions demand each leg sit on the board's current main line; a held leg was on the main line when
-    bought, but the board may have moved since. The latent anchors (t_cover, u0, t_tot) and rho come from the CURRENT
-    board exactly as group_conditions builds them; a held spread/total line then shifts its threshold by
-    (current - held) / sigma in latent units, the same move leg_probability makes for a single leg. A moneyline leg
-    has no line, so its threshold is u0 unchanged. Returns None on the same structural failures as group_conditions
-    (not 2-3 legs, more than one game, repeated or non-game markets, a missing two-sided quote).
-
-    `sigma_scale` (cash out of a LIVE game only) shrinks both sigmas toward the remaining game's variance:
-    the latent then measures the rest of the game, not a fresh full game. Placement never passes it."""
+    The latent anchors (t_cover, u0, t_tot) and rho come from the CURRENT board; each spread/total leg's
+    threshold then shifts by (current main - held line) / sigma in latent units, so a leg ON the main line
+    shifts by zero and prices exactly as the original main-line-only conditions did. A moneyline leg has no
+    line, so its threshold is u0 unchanged. With `placement`, a spread/total leg off the main line must sit
+    on the served alt ladder (contest.altlines.alt_price must offer that number off the current main quote);
+    without it (cash out of a held bet), any held line prices, because a bought leg stays cashable even when
+    its number is no longer offered. `sigma_scale` (cash out of a LIVE game only) shrinks both sigmas toward
+    the remaining game's variance: the latent then measures the rest of the game, not a fresh full game.
+    Placement never passes it. Returns None on structural failures: not 2-3 legs, more than one game,
+    repeated or non-game markets, a missing two-sided quote, or (placement only) an off-main line the
+    ladder does not serve."""
     legs = tuple(legs)
     if not (2 <= len(legs) <= 3):
         return None
@@ -195,6 +116,9 @@ def group_conditions_held(legs, board, rules: ContestRules, sigma_scale: float =
         o = board.get((game_id, leg.market, OPPOSITE[leg.side]))
         if q is None or o is None:
             return None
+        if placement and leg.market in ("spread", "total") and leg.line != q.line:
+            if leg.line is None or alt_price(leg.market, leg.side, q, o, leg.line, rules) is None:
+                return None
 
     q_sh = board.get((game_id, "spread", "home"))
     q_sa = board.get((game_id, "spread", "away"))
@@ -264,6 +188,22 @@ def group_conditions_held(legs, board, rules: ContestRules, sigma_scale: float =
         model_legs.append({"market": str(leg.market), "side": str(leg.side), "axis": axis, "lo": lo, "hi": hi})
 
     return {"game_id": game_id, "rho": rho, "legs": model_legs}
+
+
+def group_conditions(legs, board, rules: ContestRules) -> dict | None:
+    """Build the latent (margin, total) rectangle conditions for 2-3 distinct legs on one game, for pricing
+    and placement: each spread/total leg sits on the main line or on the served alt ladder for its market,
+    its threshold shifted by (main - held) / sigma (zero on the main line). A moneyline leg has no ladder
+    and stays main-only."""
+    return _group_conditions(legs, board, rules, placement=True)
+
+
+def group_conditions_held(legs, board, rules: ContestRules, sigma_scale: float = 1.0) -> dict | None:
+    """The group_conditions latent refit to the current board, with thresholds read at the lines the player
+    HOLDS (for cash out). A held leg was on the main line or the ladder when bought, but the board may have
+    moved since and the held number need not still be offered, so no ladder check applies here. Returns None
+    on the same structural failures as group_conditions. `sigma_scale` is forwarded for live cash out."""
+    return _group_conditions(legs, board, rules, placement=False, sigma_scale=sigma_scale)
 
 
 def joint_prob(model_legs, rho: float) -> float:

@@ -4,11 +4,13 @@
  *
  * Model: one game is a bivariate normal over (home margin M, game total T). Standardized latents u, v have signed
  * correlation rho from the OPS-157 curve (or organiser override). Moneyline correlation is derived automatically from
- * the same latent (no flat 0.05 anymore). Subsets of 2-3 distinct main-line game-line legs price by rectangle
- * integration under bvnCdf. The server re-prices the ticket and refuses a mismatch (PRICE_CHANGED).
+ * the same latent (no flat 0.05 anymore). Subsets of 2-3 distinct game-line legs, each on the main line or on the
+ * served alt ladder for its market, price by rectangle integration under bvnCdf: an alt leg's threshold shifts by
+ * (main - held) / sigma, the same move groupConditionsHeld makes. The server re-prices the ticket and refuses a
+ * mismatch (PRICE_CHANGED).
  */
 import { americanToDecimal, devig, normCdf, normInv } from './odds'
-import { probToAmerican } from './margin'
+import { altPrice, probToAmerican } from './margin'
 import type { BoardGame, ContestRules, Market, Pick, Side } from './types'
 
 const EPS = 1e-6
@@ -57,11 +59,21 @@ function clampZ(z: number): number {
   return Math.min(Math.max(z, -8), 8)
 }
 
-/** True when the pick is on the board's own number (an alt line cannot ride in a same-game group). */
+/** True when the pick is on the board's own number. */
 function onMainLine(g: BoardGame, p: Pick): boolean {
   if (p.market === 'spread' && g.spread) return p.line === (p.side === 'home' ? g.spread.line : -g.spread.line)
   if (p.market === 'total' && g.total) return p.line === g.total.line
   return p.market === 'ml' && p.line === null
+}
+
+/** True when the pick sits on the main line or on the served alt ladder for its market (mirror of the
+ * placement check in contest/sgp.py group_conditions): a spread/total pick off the main line must be a
+ * number altPrice offers off the current main quote. A moneyline has no ladder and stays main-only. */
+function onOfferedLine(g: BoardGame, p: Pick, rules: ContestRules): boolean {
+  if (p.market === 'ml') return p.line === null
+  if (onMainLine(g, p)) return true
+  if (p.line == null) return false
+  return altPrice(g, p.market, p.side, p.line, rules) != null
 }
 
 function hasTwoSidedQuote(g: BoardGame, p: Pick): boolean {
@@ -89,49 +101,19 @@ export function latentRho(game: BoardGame, rules: ContestRules): number {
   return sign * mag
 }
 
-/** Build the latent (margin, total) rectangle conditions for 2-3 distinct main-line picks on one game (mirror of contest/sgp.py group_conditions). */
+/** Build the latent (margin, total) rectangle conditions for 2-3 distinct picks on one game, each on the
+ * main line or the served alt ladder (mirror of contest/sgp.py group_conditions). The thresholds are the
+ * held-line ones (groupConditionsHeld): an alt pick's threshold shifts by (main - held) / sigma, which is
+ * zero for a main-line pick, so main-line groups price exactly as before. */
 export function groupConditions(game: BoardGame, picks: readonly Pick[], rules: ContestRules): GroupConditionResult | null {
   if (picks.length < 2 || picks.length > 3) return null
   if (new Set(picks.map(p => p.gameId)).size !== 1) return null
   const markets = picks.map(p => p.market)
   if (new Set(markets).size !== markets.length || markets.some(m => !GAME_MARKETS.has(m))) return null
   for (const p of picks) {
-    if (!hasTwoSidedQuote(game, p) || !onMainLine(game, p)) return null
+    if (!hasTwoSidedQuote(game, p) || !onOfferedLine(game, p, rules)) return null
   }
-
-  let tCover: number | null = null
-  let u0: number | null = null
-  if (game.spread) {
-    const sigmaM = rules.cashoutSigma.spread
-    const pHomeCover = clampProb(devig(game.spread.home, game.spread.away))
-    tCover = normInv(1 - pHomeCover)
-    u0 = tCover + game.spread.line / sigmaM
-  } else if (game.ml) {
-    const pHomeMl = clampProb(devig(game.ml.home, game.ml.away))
-    u0 = normInv(1 - pHomeMl)
-  }
-
-  let tTot: number | null = null
-  if (game.total) {
-    const pOver = clampProb(devig(game.total.over, game.total.under))
-    tTot = normInv(1 - pOver)
-  }
-
-  const legs: GroupLegCondition[] = []
-  for (const p of picks) {
-    if (p.market === 'spread') {
-      if (tCover == null) return null
-      legs.push({ market: p.market, side: p.side, axis: 'margin', lo: p.side === 'home' ? tCover : null, hi: p.side === 'home' ? null : tCover })
-    } else if (p.market === 'ml') {
-      if (u0 == null) return null
-      legs.push({ market: p.market, side: p.side, axis: 'margin', lo: p.side === 'home' ? u0 : null, hi: p.side === 'home' ? null : u0 })
-    } else {
-      if (tTot == null) return null
-      legs.push({ market: p.market, side: p.side, axis: 'total', lo: p.side === 'over' ? tTot : null, hi: p.side === 'over' ? null : tTot })
-    }
-  }
-
-  return { gameId: game.id, rho: latentRho(game, rules), legs }
+  return groupConditionsHeld(game, picks, rules)
 }
 
 /** Rectangle probability under the (u, v) bivariate normal with correlation rho (mirror of contest/sgp.py joint_prob). */

@@ -253,8 +253,10 @@ def validate_slip(slip: Slip, rules: ContestRules, balance_cents: int, open_risk
                 raise SlipError("QUOTE_STALE", "price is too old; refresh the board")
             if live_quote_unavailable(q, now):
                 raise SlipError("QUOTE_UNAVAILABLE", "this live price is being refreshed; betting on it is suspended until it refreshes")
-            if leg.line != q.line and leg.market in ("spread", "total") and slip.kind not in ("teaser", "sgp") and not window and leg.game_id not in grouped_games:
+            if leg.line != q.line and leg.market in ("spread", "total") and slip.kind != "teaser" and not window:
                 # an ALT LINE on a live game (owner go 2026-12-18): the same alt check as the pregame branch below,
+                # including a grouped leg of a live parlay / SGPx (owner go 2026-12-19; the sgp kind itself never
+                # reaches here, refused as LIVE_KIND above),
                 # priced from the LIVE main quote (contest/altlines.py). The opposite side anchors the de-vig, so it
                 # must clear the same live discipline as the picked side -- live-sourced and inside the live age limit.
                 opp = board.get((leg.game_id, leg.market, OPPOSITE[leg.side]))
@@ -290,8 +292,12 @@ def validate_slip(slip: Slip, rules: ContestRules, balance_cents: int, open_risk
             raise SlipError("NO_QUOTE", f"no current price for game {leg.game_id} {leg.market} {leg.side}")
         if (now - q.fetched_at).total_seconds() > (rules.halftime_quote_max_age_s if window else rules.quote_max_age_s):
             raise SlipError("QUOTE_STALE", "price is too old; refresh the board")
-        if leg.line != q.line and leg.market in ("spread", "total") and slip.kind not in ("teaser", "sgp") and not window and leg.game_id not in grouped_games:
-            # an ALT LINE: the contest prices it from the main quote (contest/altlines.py), so the price must be exactly that
+        if leg.line != q.line and leg.market in ("spread", "total") and slip.kind != "teaser" and not window:
+            # an ALT LINE: the contest prices it from the main quote (contest/altlines.py), so the price must be exactly that.
+            # A leg inside a same-game group runs this same check (owner go 2026-12-19): the price it carries must be the
+            # ladder price off the CURRENT main quote, and the group reprice at the end of this function shifts its latent
+            # threshold by the same off-main distance, so a moved main reprices or refuses a grouped alt leg exactly as it
+            # does a straight or parlay one.
             opp = board.get((leg.game_id, leg.market, OPPOSITE[leg.side]))
             if opp is None:                              # one-sided board: nothing to price an alt from, so it is the old behaviour
                 raise SlipError("PRICE_CHANGED", "the line moved", {"game_id": leg.game_id, "market": leg.market, "side": leg.side,

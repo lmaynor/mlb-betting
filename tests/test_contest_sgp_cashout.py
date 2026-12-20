@@ -82,9 +82,11 @@ def test_three_leg_sgpx_with_a_group_model():
 def test_a_moved_line_still_cash_out_at_the_held_line():
     brd = board(spread_line=-6.5)                          # the board moved: home is now -6.5, the player holds -3.5
     legs = [Leg(1, "spread", "home", -3.5, -110), Leg(1, "total", "over", 51.5, -110)]
-    assert group_conditions(legs, brd, FLAT) is None       # placement conditions refuse off-main-line legs...
+    # -3.5 sits on the alt ladder off the moved -6.5 main, so placement conditions price it too (owner go
+    # 2026-12-19), at exactly the shifted thresholds cash out reads at the held line.
+    conds = group_conditions_held(legs, brd, FLAT)
+    assert group_conditions(legs, brd, FLAT) == conds
     o = offer("sgp", legs, brd, ticket_price=ticket_price(legs, board(spread_line=-3.5), FLAT))
-    conds = group_conditions_held(legs, brd, FLAT)         # ...cash out reads the thresholds at the held line instead
     assert o.win_prob == pytest.approx(joint_prob(conds["legs"], conds["rho"]))
     at_board = offer("sgp", [Leg(1, "spread", "home", -6.5, -110), Leg(1, "total", "over", 51.5, -110)], brd,
                      ticket_price=ticket_price([Leg(1, "spread", "home", -6.5, -110), Leg(1, "total", "over", 51.5, -110)], brd, FLAT))
