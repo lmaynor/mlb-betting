@@ -6,7 +6,6 @@
  * - Collapsed-by-default "Locked until kickoff" section listing each upcoming matchup with kickoff time and hidden ticket count.
  */
 import { Fragment, useState } from 'react'
-import { LockGlyph } from '@/components/ui/lock-glyph'
 import { fmtLineSigned, fmtMoney } from '@/lib/contest/odds'
 import { fmtOdds, type OddsFormat } from '@/lib/contest/format'
 import { useOddsFormat } from './odds-format'
@@ -587,29 +586,8 @@ function PoolLegs({ legs, byId }: { legs: PoolBet['legs']; byId: Map<number, Boa
   const hiddenCount = legs.filter(l => l === null).length
   return (
     <div className="flex flex-col gap-1">
-      {hiddenCount > 0 && (
-        <div className="mono" style={{ fontSize: 11, color: '#9ca3af', marginBottom: 2 }}>
-          {hiddenCount} of {legs.length} {legs.length === 1 ? 'leg' : 'legs'} hidden until kickoff
-        </div>
-      )}
       {legs.map((l, i) =>
-        l === null ? (
-          <div
-            key={`hidden-${i}`}
-            className="mono flex items-center gap-1.5 px-2"
-            style={{
-              height: 36,
-              fontSize: 12,
-              color: '#7d8596',
-              border: '1px solid #1e2230',
-              borderRadius: 4,
-              background: '#0e1017',
-            }}
-          >
-            <LockGlyph size={12} color="#7d8596" />
-            <span>Hidden until kickoff</span>
-          </div>
-        ) : (
+        l === null ? null : (
           <div key={`shown-${i}`} className="flex items-start gap-1.5">
             <span
               aria-hidden="true"
@@ -627,6 +605,11 @@ function PoolLegs({ legs, byId }: { legs: PoolBet['legs']; byId: Map<number, Boa
             </div>
           </div>
         ),
+      )}
+      {hiddenCount > 0 && (
+        <div className="mono" style={{ fontSize: 12, color: '#7d8596' }}>
+          HIDDEN
+        </div>
       )}
     </div>
   )
