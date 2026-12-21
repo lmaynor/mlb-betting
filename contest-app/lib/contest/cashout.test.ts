@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test'
 import * as assert from 'node:assert/strict'
-import { cashoutGroup, cashoutOffer } from './cashout'
+import { cashoutGroup, cashoutOffer, legProbability } from './cashout'
 import { groupConditionsHeld, jointProb } from './sgp'
 import { SAMPLE_RULES } from './fixture'
 import type { BoardGame, PlacedBet } from './types'
@@ -119,5 +119,119 @@ describe('contest cashout', () => {
 
   it('still refuses cash out on teaser bets', () => {
     assert.deepEqual(cashoutOffer(TEASER_BET, GAMES, SAMPLE_RULES, NOW), { ok: false, reason: 'teaser' })
+  })
+})
+
+const LIVE_RULES = { ...SAMPLE_RULES, liveEnabled: true }
+
+// Iowa @ Tennessee as the feed served it at 20:19:25Z on Dec 19, 2026: Q4 7:32, Iowa 19, Tennessee 24.
+const IOWA_TENN: BoardGame = {
+  id: 8,
+  round: 'Bowl Games',
+  commence: '2026-12-19T17:00:00Z',
+  status: 'live',
+  away: { abbr: 'IOWA', name: 'Iowa', espnId: null },
+  home: { abbr: 'TENN', name: 'Tennessee', espnId: null },
+  spread: { line: -3.5, away: 186, home: -233 },
+  total: { line: 46.5, over: -102, under: -118 },
+  ml: { away: 306, home: -400 },
+  state: { homeScore: 24, awayScore: 19, detail: '7:32 - 4th Quarter', period: 4, clock: '7:32', closed: false },
+}
+
+const TEXAS_GAME: BoardGame = {
+  ...GAME, id: 9,
+  spread: { line: -18.5, away: -115, home: -105 },
+  total: { line: 51.5, over: -108, under: -112 },
+  ml: { away: 650, home: -1033 },
+}
+const MIAMI_GAME: BoardGame = {
+  ...GAME, id: 10,
+  spread: { line: -7.5, away: -110, home: -110 },
+  total: { line: 61.5, over: -115, under: -105 },
+  ml: { away: 245, home: -309 },
+}
+const BET36_GAMES = new Map<number, BoardGame>([[IOWA_TENN.id, IOWA_TENN], [TEXAS_GAME.id, TEXAS_GAME], [MIAMI_GAME.id, MIAMI_GAME]])
+
+// Luc's bet 36 (production): the under 36.5 leg died when the score reached 43 points in the fourth quarter.
+const BET36: PlacedBet = {
+  id: 'bet-36',
+  kind: 'sgpx',
+  groupId: null,
+  stakeCents: 100_000,
+  toWinCents: 1_085_000,
+  status: 'pending',
+  placedAt: '2026-12-19T12:00:00Z',
+  teaserPoints: 0,
+  ticketPrice: 1085,
+  legs: [
+    { gameId: 8, market: 'spread', side: 'away', line: 4.0, price: -112, result: null },
+    { gameId: 8, market: 'total', side: 'under', line: 36.5, price: -102, result: null },
+    { gameId: 10, market: 'spread', side: 'home', line: -6.5, price: -140, result: null },
+    { gameId: 9, market: 'spread', side: 'home', line: -17.0, price: -120, result: null },
+  ],
+}
+
+describe('contest cashout live grading', () => {
+  it('closes cash out when a live total leg has already lost on the score', () => {
+    assert.deepEqual(cashoutOffer(BET36, BET36_GAMES, LIVE_RULES, NOW), { ok: false, reason: 'dead' })
+  })
+
+  it('grades a live under by the remaining game, not a fresh one', () => {
+    const liveGame: BoardGame = {
+      ...IOWA_TENN,
+      total: { line: 44.5, over: -110, under: -110 },
+      state: { homeScore: 17, awayScore: 19, detail: '11:05 - 4th Quarter', period: 4, clock: '11:05', closed: false },
+    }
+    const bet: PlacedBet = {
+      id: 'bet-under', kind: 'straight', groupId: null, stakeCents: 10_000, toWinCents: 9_803,
+      status: 'pending', placedAt: '2026-12-19T12:00:00Z', teaserPoints: 0,
+      legs: [{ gameId: 8, market: 'total', side: 'under', line: 36.5, price: -102, result: null }],
+    }
+    const live = cashoutOffer(bet, new Map([[8, liveGame]]), LIVE_RULES, NOW)
+    const fresh = cashoutOffer(bet, new Map([[8, { ...liveGame, status: 'scheduled', state: undefined }]]), LIVE_RULES, NOW)
+    assert.equal(live.ok, true)
+    assert.equal(fresh.ok, true)
+    if (live.ok && fresh.ok) {
+      assert.ok(live.winProb < 0.5 * fresh.winProb)   // 36 points banked: any score kills the under
+      assert.ok(live.cents > 0)
+    }
+  })
+
+  it('drops a decided over and prices the survivor alone', () => {
+    const bet: PlacedBet = {
+      id: 'bet-survivor', kind: 'parlay', groupId: null, stakeCents: 10_000, toWinCents: 26_000,
+      status: 'pending', placedAt: '2026-12-19T12:00:00Z', teaserPoints: 0,
+      legs: [
+        { gameId: 8, market: 'total', side: 'over', line: 36.5, price: -110, result: null },
+        { gameId: 8, market: 'spread', side: 'away', line: 4.0, price: -112, result: null },
+      ],
+    }
+    const offer = cashoutOffer(bet, BET36_GAMES, LIVE_RULES, NOW)
+    assert.equal(offer.ok, true)
+    if (offer.ok) {
+      const p = legProbability(bet.legs[1], IOWA_TENN, LIVE_RULES)
+      assert.ok(p != null && Math.abs(offer.winProb - p) < 1e-12)
+    }
+  })
+
+  it('closes cash out when the live value falls under 5 percent of the stake', () => {
+    const blowout = (id: number, homeLine: number, homeScore: number, awayScore: number): BoardGame => ({
+      ...GAME, id, status: 'live',
+      spread: { line: homeLine, away: -110, home: -110 },
+      state: { homeScore, awayScore, detail: '5:00 - 4th Quarter', period: 4, clock: '5:00', closed: false },
+    })
+    const games = new Map<number, BoardGame>([
+      [21, blowout(21, -24.5, 35, 10)],
+      [22, blowout(22, 17.5, 10, 35)],
+    ])
+    const bet: PlacedBet = {
+      id: 'bet-dead', kind: 'parlay', groupId: null, stakeCents: 10_000, toWinCents: 37_727,
+      status: 'pending', placedAt: '2026-12-19T12:00:00Z', teaserPoints: 0,
+      legs: [
+        { gameId: 21, market: 'spread', side: 'away', line: 3.0, price: 150, result: null },
+        { gameId: 22, market: 'spread', side: 'home', line: -3.0, price: -110, result: null },
+      ],
+    }
+    assert.deepEqual(cashoutOffer(bet, games, LIVE_RULES, NOW), { ok: false, reason: 'too_low' })
   })
 })
