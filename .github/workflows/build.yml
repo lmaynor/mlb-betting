@@ -23,3 +23,16 @@ jobs:
         run: python3 -m compileall -q mlb_core/ mlb/ nba/ main.py
       - name: Test
         run: pytest tests/ -v
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Install poppler (pdftotext for the NBA injury-report parser)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y poppler-utils
+      - name: Run repo gate
+        run: bash scripts/check.sh

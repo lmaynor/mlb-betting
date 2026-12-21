@@ -1,0 +1,34 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(.env)",
+      "Read(.env.*)",
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(.claude/settings.local.json)",
+      "Bash(git * --hard*)",
+      "Bash(git checkout -- *)",
+      "Bash(git clean *)",
+      "Bash(git stash drop *)",
+      "Bash(git restore *)",
+      "Bash(gh pr merge *)",
+      "Bash(gh api *merge*)",
+      "Bash(./deploy/deploy_service.sh)",
+      "Bash(./deploy/deploy_service.sh *)",
+      "Bash(deploy/deploy_service.sh)",
+      "Bash(deploy/deploy_service.sh *)",
+      "Bash(./deploy/deploy.sh)",
+      "Bash(./deploy/deploy.sh *)",
+      "Bash(deploy/deploy.sh)",
+      "Bash(deploy/deploy.sh *)",
+      "Bash(./deploy/build_all_images.sh)",
+      "Bash(./deploy/build_all_images.sh *)",
+      "Bash(deploy/build_all_images.sh)",
+      "Bash(deploy/build_all_images.sh *)",
+      "Bash(bash deploy/*)",
+      "Bash(sh deploy/*)",
+      "Bash(gcloud builds submit)",
+      "Bash(gcloud builds submit *)"
+    ]
+  }
+}

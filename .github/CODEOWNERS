@@ -1,0 +1,17 @@
+# Files that decide what passes, plus the risky paths.
+#
+# Owner review on these paths is what makes the check gate binding.
+# CODEOWNERS only takes effect once branch protection on main is set
+# to require code owner review; that is a GitHub settings step done by
+# hand, not by any lane.
+
+# The gate itself: CI, the check script, the tests, agent config, hooks.
+/.github/          @lmaynor
+/scripts/check.sh   @lmaynor
+/tests/             @lmaynor
+/.claude/           @lmaynor
+/.githooks/         @lmaynor
+
+# Risky paths: deploy entry points and the execution/pricing surface.
+/deploy/            @lmaynor
+/ev/                @lmaynor

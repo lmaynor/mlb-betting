@@ -1,0 +1,37 @@
+#!/bin/bash
+#
+# pre-push hook: refuses pushes to main or master, and refuses
+# non-fast-forward / force pushes, on any remote.
+#
+# To enable, run once per clone:
+#   git config core.hooksPath .githooks
+#
+# Note: this hook binds only in clones where that config is set.
+
+set -u
+
+ZERO=0000000000000000000000000000000000000000
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+    if [ "$remote_ref" = "refs/heads/main" ] || [ "$remote_ref" = "refs/heads/master" ]; then
+        echo "pre-push: refusing to push to $remote_ref (protected branch)" >&2
+        exit 1
+    fi
+
+    if [ "$local_sha" = "$ZERO" ]; then
+        continue
+    fi
+
+    if [ "$remote_sha" != "$ZERO" ]; then
+        if ! git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
+            echo "pre-push: cannot verify fast-forward for $remote_ref (remote commit not present locally); refusing" >&2
+            exit 1
+        fi
+        if ! git merge-base --is-ancestor "$remote_sha" "$local_sha" 2>/dev/null; then
+            echo "pre-push: refusing non-fast-forward (force) push to $remote_ref" >&2
+            exit 1
+        fi
+    fi
+done
+
+exit 0

@@ -53,6 +53,8 @@ Rules:
 - Push every branch before the session ends. Work left on a local-only branch is invisible to deploys and to other sessions (the RotoWire goalie commits sat unpushed and undeployed for a day while the owner believed them merged).
 - Never state that something is merged, pushed, or deployed from memory. Check it: `gh pr view`, `git branch -r --contains <sha>`, `gcloud run ... describe`.
 
+**Repo hooks.** This repo carries `.githooks/pre-push`, which refuses pushes to `main` or `master` and refuses force pushes. Enable it once per clone: `git config core.hooksPath .githooks`. It binds only in clones where that config is set, so it is a seatbelt, not a substitute for the approval rules in this file.
+
 **Before a PR.**
 - Run tests. For Cloud Run changes, the deploy script runs them: `./deploy/deploy_service.sh`.
 - PR body: what changed, what is deliberately NOT in it, deploy impact (undeployed, shadow-only, or OFF by default), and the test evidence.
