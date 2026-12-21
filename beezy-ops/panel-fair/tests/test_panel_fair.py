@@ -160,13 +160,65 @@ class TestSelfExclusion(unittest.TestCase):
 
 
 class TestValidityGates(unittest.TestCase):
-    def test_stale_panel_invalid(self):
-        svc = make_service(ages={"px": 45.0, "polymarket": 45.0,
-                                 "pin": 45.0, "fd": 45.0, "dk": 45.0})
-        f = svc.fair("kalshi", EV, LID, as_of=NOW)   # pregame: 30s
+    def test_abandoned_panel_invalid(self):
+        svc = make_service(ages={"px": 2000.0, "polymarket": 2000.0,
+                                 "pin": 2000.0, "fd": 2000.0, "dk": 2000.0})
+        f = svc.fair("kalshi", EV, LID, as_of=NOW)   # pregame far window: 1800s
         self.assertFalse(f["valid"])
         self.assertEqual(f["reason"], "insufficient_fresh_books")
         self.assertEqual(f["n_fresh_books"], 0)
+
+    def test_pregame_window_admits_12min_ticks(self):
+        svc = make_service(ages={"px": 720.0, "polymarket": 720.0,
+                                 "pin": 720.0, "fd": 720.0, "dk": 720.0})
+        f = svc.fair("kalshi", EV, LID, as_of=NOW)
+        self.assertTrue(f["valid"], f)
+
+    def test_near_start_window_tightens(self):
+        svc = make_service(ages={"px": 1500.0, "polymarket": 1500.0,
+                                 "pin": 1500.0, "fd": 1500.0, "dk": 1500.0})
+        f_far = svc.fair("kalshi", EV, LID, as_of=NOW)
+        self.assertTrue(f_far["valid"], f_far)
+        svc.set_start(EV, NOW + 1800)   # inside T-60m: window tightens to 1200s
+        f_near = svc.fair("kalshi", EV, LID, as_of=NOW)
+        self.assertFalse(f_near["valid"])
+        self.assertEqual(f_near["n_fresh_books"], 0)
+
+    def test_book_aged_by_fresher_side(self):
+        base = {"px": 0.61, "polymarket": 0.59,
+                "pin": 0.605, "fd": 0.615, "dk": 0.595}
+        prices = []
+        for book, p in base.items():
+            prices.append(price(book, "yes", p, age_s=60.0))
+            prices.append(price(book, "no", 1.0 - p + 0.05, age_s=5000.0))
+        svc = pf.FairService()
+        svc.state.set_line_state(line_obj(LID, EV, prices), NOW)
+        svc.state.last_msg_t = NOW
+        f = svc.fair("kalshi", EV, LID, as_of=NOW)
+        self.assertTrue(f["valid"], f)
+        books = svc.devigged_books(LID, "kalshi", NOW, "pregame")
+        self.assertEqual(books["px"]["age_s"], 60.0)
+        stale = make_service(ages={"px": 5000.0, "polymarket": 5000.0,
+                                   "pin": 5000.0, "fd": 5000.0, "dk": 5000.0})
+        f_stale = stale.fair("kalshi", EV, LID, as_of=NOW)
+        self.assertFalse(f_stale["valid"])
+        self.assertEqual(f_stale["reason"], "insufficient_fresh_books")
+
+    def test_abandoned_tick_dropped_from_median(self):
+        svc = make_service(ages={"pin": 3000.0}, probs={"pin": 0.90})
+        f = svc.fair("kalshi", EV, LID, as_of=NOW)
+        self.assertTrue(f["valid"], f)
+        used = {b["book"] for b in f["books_used"]}
+        self.assertNotIn("pin", used)
+
+    def test_feed_stale_gate(self):
+        svc = make_service()
+        f = svc.fair("kalshi", EV, LID, as_of=NOW + 200)
+        self.assertFalse(f["valid"])
+        self.assertEqual(f["reason"], "feed_stale")
+        self.assertGreaterEqual(f["missed_heartbeats"], 3)
+        f_ok = svc.fair("kalshi", EV, LID, as_of=NOW + 60)
+        self.assertTrue(f_ok["valid"], f_ok)
 
     def test_inplay_age_limit_is_60s(self):
         svc = make_service(ages={"px": 45.0, "polymarket": 45.0,

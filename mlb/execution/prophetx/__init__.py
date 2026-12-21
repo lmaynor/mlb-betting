@@ -41,6 +41,7 @@ from mlb.execution.prophetx.fees import (
     TIER_BANDS,
     TierBand,
     fee_coefficient,
+    fee_per_payout,
     fee_per_stake,
     fee_usd,
     tier_for_volume,
@@ -62,6 +63,7 @@ from mlb.execution.prophetx.quoter import (
     build_orders_client,
     evaluate_market,
     expected_fee_drag,
+    paper_clock_config,
     resolved_fee_coef,
 )
 
@@ -100,8 +102,10 @@ __all__ = [
     "evaluate_market",
     "expected_fee_drag",
     "fee_coefficient",
+    "fee_per_payout",
     "fee_per_stake",
     "fee_usd",
+    "paper_clock_config",
     "parse_ts",
     "resolved_fee_coef",
     "tier_for_volume",
