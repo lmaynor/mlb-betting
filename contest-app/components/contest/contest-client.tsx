@@ -239,11 +239,11 @@ function ContestBody({
     setReceipt(null)
     setMovedKeys(new Set())
     setSlip(s => {
-      const next = applyAltToggle(s.picks, p)
+      const next = applyAltToggle(s.picks, p, s.kind, rules.sgpEnabled)
       const { kind, chosen } = deriveSlipKind(next, s)
       return { ...s, kind, chosen, picks: next }
     })
-  }, [deriveSlipKind])
+  }, [rules.sgpEnabled, deriveSlipKind])
 
   const cashOut = useCallback((offers: { id: string; cents: number }[]): void | Promise<string | null> => {
     if (live) {
