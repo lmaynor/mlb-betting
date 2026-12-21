@@ -756,6 +756,90 @@ def update_gate_book(
     return gate_pending
 
 
+STAGE1_FILL_LABEL = (
+    "stress-scenario proxy output (adverse-cross fill model); NOT execution evidence"
+)
+
+
+def summarize_stage1_decisions(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Stage-1 (opportunity-viability) summary over one slate day's decision log.
+
+    Pure aggregation over the `prophetx_quote_decision` rows banked by the
+    paper-clock follower. Reports opportunity metrics only: DECISION_TICK fair
+    availability (ticks carrying a non-null `fair_prob0`), the admission
+    waterfall (evaluation outcomes keyed by outcome and skip reason), admitted
+    executable pairs (markets with QUOTED rows on both outcome indices), and
+    proxy fills, which are labeled stress-scenario output, never execution
+    evidence (Luc's staged-framework adoption, Dec 18, 2026).
+    """
+    ticks = 0
+    fair_available = 0
+    waterfall: Counter[str] = Counter()
+    quoted_sides: dict[str, set[int]] = {}
+    proxy_fills = 0
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        event = str(row.get("event") or "")
+        outcome = str(row.get("outcome") or "")
+        if event == "DECISION_TICK":
+            ticks += 1
+            if row.get("fair_prob0") is not None:
+                fair_available += 1
+            continue
+        if event in ("SESSION_START", "CANCEL_ALL"):
+            continue
+        reason = str(row.get("reason") or "")
+        waterfall[f"{outcome}:{reason}" if reason else outcome] += 1
+        if outcome == "QUOTED":
+            market_id = str(row.get("market_id") or "")
+            idx = row.get("outcome_index")
+            if market_id and isinstance(idx, int):
+                quoted_sides.setdefault(market_id, set()).add(idx)
+        elif outcome == "FILLED":
+            proxy_fills += 1
+    pairs = sum(1 for sides in quoted_sides.values() if {0, 1} <= sides)
+    return {
+        "decision_ticks": ticks,
+        "fair_available_ticks": fair_available,
+        "fair_available_share": (fair_available / ticks) if ticks else None,
+        "admission_waterfall": dict(sorted(waterfall.items())),
+        "quotes_admitted_sides": sum(len(s) for s in quoted_sides.values()),
+        "executable_pairs_admitted": pairs,
+        "proxy_fills": proxy_fills,
+        "proxy_fills_label": STAGE1_FILL_LABEL,
+    }
+
+
+def update_gate_stage1(
+    gate_path: Path, clock_home: Path, *, dry_run: bool = False
+) -> dict[str, Any]:
+    """Attach per-day stage-1 summaries to gate.json for days with a decision log."""
+    if not gate_path.exists():
+        return {}
+    gate = json.loads(gate_path.read_text(encoding="utf-8"))
+    out: dict[str, Any] = {}
+    changed = False
+    for day in gate.get("days") or ():
+        if not isinstance(day, dict):
+            continue
+        slate = str(day.get("slate_date") or "")
+        if not slate:
+            continue
+        log_path = clock_home / "logs" / slate / "decisions.jsonl"
+        if not log_path.exists():
+            continue
+        summary = summarize_stage1_decisions(_load_jsonl(log_path))
+        summary["slate_date"] = slate
+        if day.get("stage1") != summary:
+            day["stage1"] = summary
+            changed = True
+        out[slate] = summary
+    if changed and not dry_run:
+        _atomic_write_json(gate_path, gate)
+    return out
+
+
 def prune_runner_states(
     clock_home: Path,
     all_settled_ids: set[str],
@@ -986,6 +1070,13 @@ def grade_paper_clock(
         dry_run=dry_run,
     )
 
+    stage1_days = 0
+    stage1_error: str | None = None
+    try:
+        stage1_days = len(update_gate_stage1(gate_path, clock_home, dry_run=dry_run))
+    except Exception as exc:  # noqa: BLE001 -- stage-1 reporting never blocks settlement
+        stage1_error = str(exc)
+
     follower_alive = is_follower_alive(clock_home)
     if follower_alive:
         pruned_state_entries = 0
@@ -1001,6 +1092,8 @@ def grade_paper_clock(
         "settled_total": settled_total,
         "pending_unsettled": pending_after,
         "gate_pending": gate_pending,
+        "stage1_days": stage1_days,
+        "stage1_error": stage1_error,
         "follower_alive": follower_alive,
         "pruned_state_entries": pruned_state_entries,
         "misses": misses_dict,

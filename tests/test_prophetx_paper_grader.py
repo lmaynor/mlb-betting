@@ -18,6 +18,8 @@ from mlb.execution.prophetx.paper_grader import (
     grade,
     grade_paper_clock,
     parse_utc_iso,
+    summarize_stage1_decisions,
+    update_gate_stage1,
 )
 
 _CLI_SPEC = importlib.util.spec_from_file_location(
@@ -922,3 +924,84 @@ def test_quoter_sweep_settlements_consumes_grader_output(tmp_path):
     assert swept == ["px-fill-1"]
     assert "px-fill-1" not in quoter.exposure.filled_unsettled
 
+
+
+def test_stage1_summary_counts_ticks_waterfall_pairs_and_labels_fills():
+    rows = [
+        {"event": "SESSION_START", "outcome": "SESSION_START"},
+        {"event": "DECISION_TICK", "outcome": "DECISION_TICK", "fair_prob0": 0.52},
+        {"event": "DECISION_TICK", "outcome": "DECISION_TICK", "fair_prob0": None},
+        {"event": "DECISION_TICK", "outcome": "DECISION_TICK", "fair_prob0": 0.47},
+        {"event": "DECISION_TICK", "outcome": "DECISION_TICK", "fair_prob0": None},
+        {"event": "EVALUATION", "outcome": "SKIPPED", "reason": "TOO_EARLY"},
+        {"event": "EVALUATION", "outcome": "SKIPPED", "reason": "TOO_EARLY"},
+        {"event": "EVALUATION", "outcome": "SKIPPED", "reason": "NO_FAIR"},
+        {
+            "event": "QUOTED",
+            "outcome": "QUOTED",
+            "market_id": "m1",
+            "outcome_index": 0,
+        },
+        {
+            "event": "QUOTED",
+            "outcome": "QUOTED",
+            "market_id": "m1",
+            "outcome_index": 1,
+        },
+        {
+            "event": "QUOTED",
+            "outcome": "QUOTED",
+            "market_id": "m2",
+            "outcome_index": 0,
+        },
+        {"event": "FILLED", "outcome": "FILLED", "market_id": "m1"},
+        {"event": "CANCEL_ALL", "outcome": "CANCEL_ALL", "reason": "SIGNAL"},
+    ]
+    s = summarize_stage1_decisions(rows)
+    assert s["decision_ticks"] == 4
+    assert s["fair_available_ticks"] == 2
+    assert s["fair_available_share"] == 0.5
+    assert s["admission_waterfall"] == {
+        "FILLED": 1,
+        "QUOTED": 3,
+        "SKIPPED:NO_FAIR": 1,
+        "SKIPPED:TOO_EARLY": 2,
+    }
+    assert s["quotes_admitted_sides"] == 3
+    assert s["executable_pairs_admitted"] == 1
+    assert s["proxy_fills"] == 1
+    assert "NOT execution evidence" in s["proxy_fills_label"]
+
+
+def test_stage1_summary_empty_log_is_all_zero():
+    s = summarize_stage1_decisions([])
+    assert s["decision_ticks"] == 0
+    assert s["fair_available_share"] is None
+    assert s["executable_pairs_admitted"] == 0
+    assert s["proxy_fills"] == 0
+
+
+def test_update_gate_stage1_attaches_summary_and_is_idempotent(tmp_path):
+    clock_home = tmp_path / "clock"
+    log_dir = clock_home / "logs" / "2026-12-18"
+    log_dir.mkdir(parents=True)
+    rows = [
+        {"event": "DECISION_TICK", "outcome": "DECISION_TICK", "fair_prob0": 0.5},
+        {"event": "EVALUATION", "outcome": "SKIPPED", "reason": "TOO_EARLY"},
+    ]
+    (log_dir / "decisions.jsonl").write_text(
+        "".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8"
+    )
+    gate_path = clock_home / "gate.json"
+    gate = {"days": [{"slate_date": "2026-12-18", "status": "running", "settled": 0}]}
+    gate_path.write_text(json.dumps(gate), encoding="utf-8")
+
+    out = update_gate_stage1(gate_path, clock_home)
+    assert out["2026-12-18"]["decision_ticks"] == 1
+    written = json.loads(gate_path.read_text(encoding="utf-8"))
+    assert written["days"][0]["stage1"]["fair_available_share"] == 1.0
+    assert written["days"][0]["settled"] == 0
+
+    first = gate_path.read_text(encoding="utf-8")
+    update_gate_stage1(gate_path, clock_home)
+    assert gate_path.read_text(encoding="utf-8") == first
