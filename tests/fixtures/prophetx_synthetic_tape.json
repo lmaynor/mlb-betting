@@ -1,0 +1,668 @@
+{
+  "manifest": {
+    "source_id": "prophetx_synthetic_v1",
+    "has_trade_stream": false,
+    "has_contra_book_cross": true,
+    "has_l1_depth": true,
+    "has_exchange_seq": false,
+    "median_poll_gap_s": 5.0,
+    "max_poll_gap_s": 10.0
+  },
+  "episodes": [
+    {
+      "scenario": "S1_join_strict_through_fill",
+      "spec": {
+        "episode_id": "ep_s1_join_fill",
+        "event_id": "evt_1",
+        "market_id": "mkt_1",
+        "observation_day_id": "2026-12-21",
+        "legs": [
+          {"outcome_index": 0, "price_prob": 0.55, "contracts": 100.0, "fair_at_activation": 0.60},
+          {"outcome_index": 1, "price_prob": 0.37, "contracts": 100.0, "fair_at_activation": 0.40}
+        ],
+        "activated_ts_ns": 1797883200000000000
+      },
+      "activation_snapshots": {
+        "0": {
+          "venue": "prophetx",
+          "event_id": "evt_1",
+          "market_id": "mkt_1",
+          "market_name": "Moneyline",
+          "outcome_index": 0,
+          "levels": [
+            {"price_prob": 0.55, "price_american": -122, "size_usd": 550.0, "updated_at_ns": 1797883200000000000, "supply_id": "stk_0"}
+          ],
+          "exchange_ts_ns": 1797883200000000000,
+          "recv_ts_ns": 1797883200000000000,
+          "local_seq": 0,
+          "ordering_ambiguous": false,
+          "market_status": "OPEN"
+        },
+        "1": {
+          "venue": "prophetx",
+          "event_id": "evt_1",
+          "market_id": "mkt_1",
+          "market_name": "Moneyline",
+          "outcome_index": 1,
+          "levels": [
+            {"price_prob": 0.37, "price_american": 170, "size_usd": 370.0, "updated_at_ns": 1797883202000000000, "supply_id": "stk_1"}
+          ],
+          "exchange_ts_ns": 1797883202000000000,
+          "recv_ts_ns": 1797883205000000000,
+          "local_seq": 1,
+          "ordering_ambiguous": false,
+          "market_status": "OPEN"
+        }
+      },
+      "stream": [
+        {
+          "type": "snapshot",
+          "venue": "prophetx",
+          "event_id": "evt_1",
+          "market_id": "mkt_1",
+          "market_name": "Moneyline",
+          "outcome_index": 1,
+          "levels": [
+            {"price_prob": 0.46, "price_american": 117, "size_usd": 460.0, "updated_at_ns": 1797883210000000000, "supply_id": "stk_1"}
+          ],
+          "exchange_ts_ns": 1797883210000000000,
+          "recv_ts_ns": 1797883210000000000,
+          "local_seq": 2,
+          "ordering_ambiguous": false,
+          "market_status": "OPEN",
+          "fair_prob0": 0.60
+        }
+      ],
+      "winning_outcome_index": 0
+    },
+    {
+      "scenario": "S2_touch_no_fill",
+      "spec": {
+        "episode_id": "ep_s2_touch_no_fill",
+        "event_id": "evt_2",
+        "market_id": "mkt_2",
+        "observation_day_id": "2026-12-21",
+        "legs": [
+          {"outcome_index": 0, "price_prob": 0.55, "contracts": 100.0, "fair_at_activation": 0.60},
+          {"outcome_index": 1, "price_prob": 0.37, "contracts": 100.0, "fair_at_activation": 0.40}
+        ],
+        "activated_ts_ns": 1797883200000000000
+      },
+      "activation_snapshots": {
+        "0": {
+          "venue": "prophetx",
+          "event_id": "evt_2",
+          "market_id": "mkt_2",
+          "market_name": "Moneyline",
+          "outcome_index": 0,
+          "levels": [
+            {"price_prob": 0.55, "price_american": -122, "size_usd": 550.0, "updated_at_ns": 1797883200000000000, "supply_id": "stk_0"}
+          ],
+          "exchange_ts_ns": 1797883200000000000,
+          "recv_ts_ns": 1797883200000000000,
+          "local_seq": 0,
+          "ordering_ambiguous": false,
+          "market_status": "OPEN"
+        },
+        "1": {
+          "venue": "prophetx",
+          "event_id": "evt_2",
+          "market_id": "mkt_2",
+          "market_name": "Moneyline",
+          "outcome_index": 1,
+          "levels": [
+            {"price_prob": 0.37, "price_american": 170, "size_usd": 370.0, "updated_at_ns": 1797883202000000000, "supply_id": "stk_1"}
+          ],
+          "exchange_ts_ns": 1797883202000000000,
+          "recv_ts_ns": 1797883205000000000,
+          "local_seq": 1,
+          "ordering_ambiguous": false,
+          "market_status": "OPEN"
+        }
+      },
+      "stream": [
+        {
+          "type": "snapshot",
+          "venue": "prophetx",
+          "event_id": "evt_2",
+          "market_id": "mkt_2",
+          "market_name": "Moneyline",
+          "outcome_index": 1,
+          "levels": [
+            {"price_prob": 0.45, "price_american": 122, "size_usd": 450.0, "updated_at_ns": 1797883210000000000, "supply_id": "stk_1"}
+          ],
+          "exchange_ts_ns": 1797883210000000000,
+          "recv_ts_ns": 1797883210000000000,
+          "local_seq": 2,
+          "ordering_ambiguous": false,
+          "market_status": "OPEN",
+          "fair_prob0": 0.60
+        }
+      ],
+      "winning_outcome_index": 0
+    },
+    {
+      "scenario": "S3_adverse_precedence",
+      "spec": {
+        "episode_id": "ep_s3_adverse_precedence",
+        "event_id": "evt_3",
+        "market_id": "mkt_3",
+        "observation_day_id": "2026-12-21",
+        "legs": [
+          {"outcome_index": 0, "price_prob": 0.55, "contracts": 100.0, "fair_at_activation": 0.60},
+          {"outcome_index": 1, "price_prob": 0.37, "contracts": 100.0, "fair_at_activation": 0.40}
+        ],
+        "activated_ts_ns": 1797883200000000000
+      },
+      "activation_snapshots": {
+        "0": {
+          "venue": "prophetx",
+          "event_id": "evt_3",
+          "market_id": "mkt_3",
+          "market_name": "Moneyline",
+          "outcome_index": 0,
+          "levels": [
+            {"price_prob": 0.55, "price_american": -122, "size_usd": 550.0, "updated_at_ns": 1797883200000000000, "supply_id": "stk_0"}
+          ],
+          "exchange_ts_ns": 1797883200000000000,
+          "recv_ts_ns": 1797883200000000000,
+          "local_seq": 0,
+          "ordering_ambiguous": false,
+          "market_status": "OPEN"
+        },
+        "1": {
+          "venue": "prophetx",
+          "event_id": "evt_3",
+          "market_id": "mkt_3",
+          "market_name": "Moneyline",
+          "outcome_index": 1,
+          "levels": [
+            {"price_prob": 0.37, "price_american": 170, "size_usd": 370.0, "updated_at_ns": 1797883202000000000, "supply_id": "stk_1"}
+          ],
+          "exchange_ts_ns": 1797883202000000000,
+          "recv_ts_ns": 1797883205000000000,
+          "local_seq": 1,
+          "ordering_ambiguous": false,
+          "market_status": "OPEN"
+        }
+      },
+      "stream": [
+        {
+          "type": "snapshot",
+          "venue": "prophetx",
+          "event_id": "evt_3",
+          "market_id": "mkt_3",
+          "market_name": "Moneyline",
+          "outcome_index": 1,
+          "levels": [
+            {"price_prob": 0.46, "price_american": 117, "size_usd": 460.0, "updated_at_ns": 1797883210000000000, "supply_id": "stk_1"}
+          ],
+          "exchange_ts_ns": 1797883210000000000,
+          "recv_ts_ns": 1797883210000000000,
+          "local_seq": 2,
+          "ordering_ambiguous": false,
+          "market_status": "OPEN",
+          "fair_prob0": 0.584
+        }
+      ],
+      "winning_outcome_index": 0
+    },
+    {
+      "scenario": "S4_fee_guard_skip",
+      "spec": {
+        "episode_id": "ep_s4_fee_guard_skip",
+        "event_id": "evt_4",
+        "market_id": "mkt_4",
+        "observation_day_id": "2026-12-21",
+        "legs": [
+          {"outcome_index": 0, "price_prob": 0.55, "contracts": 100.0, "fair_at_activation": 0.554},
+          {"outcome_index": 1, "price_prob": 0.37, "contracts": 100.0, "fair_at_activation": 0.40}
+        ],
+        "activated_ts_ns": 1797883200000000000
+      },
+      "activation_snapshots": {
+        "0": {
+          "venue": "prophetx",
+          "event_id": "evt_4",
+          "market_id": "mkt_4",
+          "market_name": "Moneyline",
+          "outcome_index": 0,
+          "levels": [
+            {"price_prob": 0.55, "price_american": -122, "size_usd": 550.0, "updated_at_ns": 1797883200000000000, "supply_id": "stk_0"}
+          ],
+          "exchange_ts_ns": 1797883200000000000,
+          "recv_ts_ns": 1797883200000000000,
+          "local_seq": 0,
+          "ordering_ambiguous": false,
+          "market_status": "OPEN"
+        },
+        "1": {
+          "venue": "prophetx",
+          "event_id": "evt_4",
+          "market_id": "mkt_4",
+          "market_name": "Moneyline",
+          "outcome_index": 1,
+          "levels": [
+            {"price_prob": 0.37, "price_american": 170, "size_usd": 370.0, "updated_at_ns": 1797883202000000000, "supply_id": "stk_1"}
+          ],
+          "exchange_ts_ns": 1797883202000000000,
+          "recv_ts_ns": 1797883205000000000,
+          "local_seq": 1,
+          "ordering_ambiguous": false,
+          "market_status": "OPEN"
+        }
+      },
+      "stream": [],
+      "winning_outcome_index": 0
+    },
+    {
+      "scenario": "S5_quorum_fail",
+      "spec": {
+        "episode_id": "ep_s5_quorum_fail",
+        "event_id": "evt_5",
+        "market_id": "mkt_5",
+        "observation_day_id": "2026-12-21",
+        "legs": [
+          {"outcome_index": 0, "price_prob": 0.55, "contracts": 100.0, "fair_at_activation": 0.60},
+          {"outcome_index": 1, "price_prob": 0.37, "contracts": 100.0, "fair_at_activation": 0.40}
+        ],
+        "activated_ts_ns": 1797883200000000000
+      },
+      "activation_snapshots": {
+        "0": {
+          "venue": "prophetx",
+          "event_id": "evt_5",
+          "market_id": "mkt_5",
+          "market_name": "Moneyline",
+          "outcome_index": 0,
+          "levels": [
+            {"price_prob": 0.55, "price_american": -122, "size_usd": 550.0, "updated_at_ns": 1797883200000000000, "supply_id": "stk_0"}
+          ],
+          "exchange_ts_ns": 1797883200000000000,
+          "recv_ts_ns": 1797883200000000000,
+          "local_seq": 0,
+          "ordering_ambiguous": false,
+          "market_status": "OPEN"
+        },
+        "1": {
+          "venue": "prophetx",
+          "event_id": "evt_5",
+          "market_id": "mkt_5",
+          "market_name": "Moneyline",
+          "outcome_index": 1,
+          "levels": [
+            {"price_prob": 0.37, "price_american": 170, "size_usd": 370.0, "updated_at_ns": 1797883245000000000, "supply_id": "stk_1"}
+          ],
+          "exchange_ts_ns": 1797883245000000000,
+          "recv_ts_ns": 1797883245000000000,
+          "local_seq": 1,
+          "ordering_ambiguous": false,
+          "market_status": "OPEN"
+        }
+      },
+      "stream": [],
+      "winning_outcome_index": 0
+    },
+    {
+      "scenario": "S6_improve_and_buffer",
+      "spec": {
+        "episode_id": "ep_s6_improve",
+        "event_id": "evt_6a",
+        "market_id": "mkt_6a",
+        "observation_day_id": "2026-12-21",
+        "legs": [
+          {"outcome_index": 0, "price_prob": 0.55, "contracts": 100.0, "fair_at_activation": 0.60},
+          {"outcome_index": 1, "price_prob": 0.37, "contracts": 100.0, "fair_at_activation": 0.40}
+        ],
+        "activated_ts_ns": 1797883200000000000
+      },
+      "activation_snapshots": {
+        "0": {
+          "venue": "prophetx",
+          "event_id": "evt_6a",
+          "market_id": "mkt_6a",
+          "market_name": "Moneyline",
+          "outcome_index": 0,
+          "levels": [
+            {"price_prob": 0.54, "price_american": -117, "size_usd": 540.0, "updated_at_ns": 1797883200000000000, "supply_id": "stk_0"}
+          ],
+          "exchange_ts_ns": 1797883200000000000,
+          "recv_ts_ns": 1797883200000000000,
+          "local_seq": 0,
+          "ordering_ambiguous": false,
+          "market_status": "OPEN"
+        },
+        "1": {
+          "venue": "prophetx",
+          "event_id": "evt_6a",
+          "market_id": "mkt_6a",
+          "market_name": "Moneyline",
+          "outcome_index": 1,
+          "levels": [
+            {"price_prob": 0.37, "price_american": 170, "size_usd": 370.0, "updated_at_ns": 1797883202000000000, "supply_id": "stk_1"}
+          ],
+          "exchange_ts_ns": 1797883202000000000,
+          "recv_ts_ns": 1797883205000000000,
+          "local_seq": 1,
+          "ordering_ambiguous": false,
+          "market_status": "OPEN"
+        }
+      },
+      "stream": [
+        {
+          "type": "trade",
+          "event_id": "evt_6a",
+          "market_id": "mkt_6a",
+          "outcome_index": 0,
+          "price_prob": 0.55,
+          "contracts": 100.0,
+          "aggressor": "SELL",
+          "exchange_ts_ns": 1797883200500000000,
+          "recv_ts_ns": 1797883200500000000,
+          "ordering_ambiguous": false
+        },
+        {
+          "type": "snapshot",
+          "venue": "prophetx",
+          "event_id": "evt_6a",
+          "market_id": "mkt_6a",
+          "market_name": "Moneyline",
+          "outcome_index": 1,
+          "levels": [
+            {"price_prob": 0.45, "price_american": 122, "size_usd": 450.0, "updated_at_ns": 1797883210000000000, "supply_id": "stk_1"}
+          ],
+          "exchange_ts_ns": 1797883210000000000,
+          "recv_ts_ns": 1797883210000000000,
+          "local_seq": 2,
+          "ordering_ambiguous": false,
+          "market_status": "OPEN",
+          "fair_prob0": 0.60
+        }
+      ],
+      "winning_outcome_index": 0
+    },
+    {
+      "scenario": "S6_join_queue_and_buffer",
+      "spec": {
+        "episode_id": "ep_s6_join_queue",
+        "event_id": "evt_6b",
+        "market_id": "mkt_6b",
+        "observation_day_id": "2026-12-21",
+        "legs": [
+          {"outcome_index": 0, "price_prob": 0.55, "contracts": 100.0, "fair_at_activation": 0.60},
+          {"outcome_index": 1, "price_prob": 0.37, "contracts": 100.0, "fair_at_activation": 0.40}
+        ],
+        "activated_ts_ns": 1797883200000000000
+      },
+      "activation_snapshots": {
+        "0": {
+          "venue": "prophetx",
+          "event_id": "evt_6b",
+          "market_id": "mkt_6b",
+          "market_name": "Moneyline",
+          "outcome_index": 0,
+          "levels": [
+            {"price_prob": 0.55, "price_american": -122, "size_usd": 550.0, "updated_at_ns": 1797883200000000000, "supply_id": "stk_0"}
+          ],
+          "exchange_ts_ns": 1797883200000000000,
+          "recv_ts_ns": 1797883200000000000,
+          "local_seq": 0,
+          "ordering_ambiguous": false,
+          "market_status": "OPEN"
+        },
+        "1": {
+          "venue": "prophetx",
+          "event_id": "evt_6b",
+          "market_id": "mkt_6b",
+          "market_name": "Moneyline",
+          "outcome_index": 1,
+          "levels": [
+            {"price_prob": 0.37, "price_american": 170, "size_usd": 370.0, "updated_at_ns": 1797883202000000000, "supply_id": "stk_1"}
+          ],
+          "exchange_ts_ns": 1797883202000000000,
+          "recv_ts_ns": 1797883205000000000,
+          "local_seq": 1,
+          "ordering_ambiguous": false,
+          "market_status": "OPEN"
+        }
+      },
+      "stream": [
+        {
+          "type": "trade",
+          "event_id": "evt_6b",
+          "market_id": "mkt_6b",
+          "outcome_index": 0,
+          "price_prob": 0.55,
+          "contracts": 2000.0,
+          "aggressor": "SELL",
+          "exchange_ts_ns": 1797883200500000000,
+          "recv_ts_ns": 1797883200500000000,
+          "ordering_ambiguous": false
+        },
+        {
+          "type": "trade",
+          "event_id": "evt_6b",
+          "market_id": "mkt_6b",
+          "outcome_index": 0,
+          "price_prob": 0.55,
+          "contracts": 600.0,
+          "aggressor": "SELL",
+          "exchange_ts_ns": 1797883205000000000,
+          "recv_ts_ns": 1797883205000000000,
+          "ordering_ambiguous": false
+        },
+        {
+          "type": "trade",
+          "event_id": "evt_6b",
+          "market_id": "mkt_6b",
+          "outcome_index": 0,
+          "price_prob": 0.55,
+          "contracts": 500.0,
+          "aggressor": "SELL",
+          "exchange_ts_ns": 1797883210000000000,
+          "recv_ts_ns": 1797883210000000000,
+          "ordering_ambiguous": false
+        }
+      ],
+      "winning_outcome_index": 0
+    },
+    {
+      "scenario": "S7_day_cluster_d1_a",
+      "spec": {
+        "episode_id": "ep_s7_d1_a",
+        "event_id": "evt_7a",
+        "market_id": "mkt_7a",
+        "observation_day_id": "2026-12-21",
+        "legs": [
+          {"outcome_index": 0, "price_prob": 0.55, "contracts": 100.0, "fair_at_activation": 0.60},
+          {"outcome_index": 1, "price_prob": 0.37, "contracts": 100.0, "fair_at_activation": 0.40}
+        ],
+        "activated_ts_ns": 1797883200000000000
+      },
+      "activation_snapshots": {
+        "0": {
+          "venue": "prophetx",
+          "event_id": "evt_7a",
+          "market_id": "mkt_7a",
+          "market_name": "Moneyline",
+          "outcome_index": 0,
+          "levels": [
+            {"price_prob": 0.55, "price_american": -122, "size_usd": 550.0, "updated_at_ns": 1797883200000000000, "supply_id": "stk_0"}
+          ],
+          "exchange_ts_ns": 1797883200000000000,
+          "recv_ts_ns": 1797883200000000000,
+          "local_seq": 0,
+          "ordering_ambiguous": false,
+          "market_status": "OPEN"
+        },
+        "1": {
+          "venue": "prophetx",
+          "event_id": "evt_7a",
+          "market_id": "mkt_7a",
+          "market_name": "Moneyline",
+          "outcome_index": 1,
+          "levels": [
+            {"price_prob": 0.37, "price_american": 170, "size_usd": 370.0, "updated_at_ns": 1797883202000000000, "supply_id": "stk_1"}
+          ],
+          "exchange_ts_ns": 1797883202000000000,
+          "recv_ts_ns": 1797883205000000000,
+          "local_seq": 1,
+          "ordering_ambiguous": false,
+          "market_status": "OPEN"
+        }
+      },
+      "stream": [
+        {
+          "type": "snapshot",
+          "venue": "prophetx",
+          "event_id": "evt_7a",
+          "market_id": "mkt_7a",
+          "market_name": "Moneyline",
+          "outcome_index": 1,
+          "levels": [
+            {"price_prob": 0.46, "price_american": 117, "size_usd": 460.0, "updated_at_ns": 1797883210000000000, "supply_id": "stk_1"}
+          ],
+          "exchange_ts_ns": 1797883210000000000,
+          "recv_ts_ns": 1797883210000000000,
+          "local_seq": 2,
+          "ordering_ambiguous": false,
+          "market_status": "OPEN",
+          "fair_prob0": 0.60
+        }
+      ],
+      "winning_outcome_index": 0
+    },
+    {
+      "scenario": "S7_day_cluster_d1_b",
+      "spec": {
+        "episode_id": "ep_s7_d1_b",
+        "event_id": "evt_7b",
+        "market_id": "mkt_7b",
+        "observation_day_id": "2026-12-21",
+        "legs": [
+          {"outcome_index": 0, "price_prob": 0.55, "contracts": 100.0, "fair_at_activation": 0.60},
+          {"outcome_index": 1, "price_prob": 0.37, "contracts": 100.0, "fair_at_activation": 0.40}
+        ],
+        "activated_ts_ns": 1797883200000000000
+      },
+      "activation_snapshots": {
+        "0": {
+          "venue": "prophetx",
+          "event_id": "evt_7b",
+          "market_id": "mkt_7b",
+          "market_name": "Moneyline",
+          "outcome_index": 0,
+          "levels": [
+            {"price_prob": 0.55, "price_american": -122, "size_usd": 550.0, "updated_at_ns": 1797883200000000000, "supply_id": "stk_0"}
+          ],
+          "exchange_ts_ns": 1797883200000000000,
+          "recv_ts_ns": 1797883200000000000,
+          "local_seq": 0,
+          "ordering_ambiguous": false,
+          "market_status": "OPEN"
+        },
+        "1": {
+          "venue": "prophetx",
+          "event_id": "evt_7b",
+          "market_id": "mkt_7b",
+          "market_name": "Moneyline",
+          "outcome_index": 1,
+          "levels": [
+            {"price_prob": 0.37, "price_american": 170, "size_usd": 370.0, "updated_at_ns": 1797883202000000000, "supply_id": "stk_1"}
+          ],
+          "exchange_ts_ns": 1797883202000000000,
+          "recv_ts_ns": 1797883205000000000,
+          "local_seq": 1,
+          "ordering_ambiguous": false,
+          "market_status": "OPEN"
+        }
+      },
+      "stream": [
+        {
+          "type": "snapshot",
+          "venue": "prophetx",
+          "event_id": "evt_7b",
+          "market_id": "mkt_7b",
+          "market_name": "Moneyline",
+          "outcome_index": 1,
+          "levels": [
+            {"price_prob": 0.46, "price_american": 117, "size_usd": 460.0, "updated_at_ns": 1797883210000000000, "supply_id": "stk_1"}
+          ],
+          "exchange_ts_ns": 1797883210000000000,
+          "recv_ts_ns": 1797883210000000000,
+          "local_seq": 2,
+          "ordering_ambiguous": false,
+          "market_status": "OPEN",
+          "fair_prob0": 0.60
+        }
+      ],
+      "winning_outcome_index": 1
+    },
+    {
+      "scenario": "S7_day_cluster_d2_a",
+      "spec": {
+        "episode_id": "ep_s7_d2_a",
+        "event_id": "evt_7c",
+        "market_id": "mkt_7c",
+        "observation_day_id": "2026-12-22",
+        "legs": [
+          {"outcome_index": 0, "price_prob": 0.55, "contracts": 100.0, "fair_at_activation": 0.60},
+          {"outcome_index": 1, "price_prob": 0.37, "contracts": 100.0, "fair_at_activation": 0.40}
+        ],
+        "activated_ts_ns": 1797969600000000000
+      },
+      "activation_snapshots": {
+        "0": {
+          "venue": "prophetx",
+          "event_id": "evt_7c",
+          "market_id": "mkt_7c",
+          "market_name": "Moneyline",
+          "outcome_index": 0,
+          "levels": [
+            {"price_prob": 0.55, "price_american": -122, "size_usd": 550.0, "updated_at_ns": 1797969600000000000, "supply_id": "stk_0"}
+          ],
+          "exchange_ts_ns": 1797969600000000000,
+          "recv_ts_ns": 1797969600000000000,
+          "local_seq": 0,
+          "ordering_ambiguous": false,
+          "market_status": "OPEN"
+        },
+        "1": {
+          "venue": "prophetx",
+          "event_id": "evt_7c",
+          "market_id": "mkt_7c",
+          "market_name": "Moneyline",
+          "outcome_index": 1,
+          "levels": [
+            {"price_prob": 0.37, "price_american": 170, "size_usd": 370.0, "updated_at_ns": 1797969602000000000, "supply_id": "stk_1"}
+          ],
+          "exchange_ts_ns": 1797969602000000000,
+          "recv_ts_ns": 1797969605000000000,
+          "local_seq": 1,
+          "ordering_ambiguous": false,
+          "market_status": "OPEN"
+        }
+      },
+      "stream": [
+        {
+          "type": "snapshot",
+          "venue": "prophetx",
+          "event_id": "evt_7c",
+          "market_id": "mkt_7c",
+          "market_name": "Moneyline",
+          "outcome_index": 1,
+          "levels": [
+            {"price_prob": 0.46, "price_american": 117, "size_usd": 460.0, "updated_at_ns": 1797969610000000000, "supply_id": "stk_1"}
+          ],
+          "exchange_ts_ns": 1797969610000000000,
+          "recv_ts_ns": 1797969610000000000,
+          "local_seq": 2,
+          "ordering_ambiguous": false,
+          "market_status": "OPEN",
+          "fair_prob0": 0.60
+        }
+      ],
+      "winning_outcome_index": 0
+    }
+  ]
+}
