@@ -222,6 +222,10 @@ export function SlipPanel({
   const [stakeTouched, setStakeTouched] = useState(false)
   const [keypadOpen, setKeypadOpen] = useState(false)
   const defaultStake = balanceCents >= rules.minStakeCents ? toInput(rules.minStakeCents) : ''
+  // The box holds the untouched pre-fill while the player has not edited the stake and
+  // it still equals the default; the first keypad/keyboard digit then replaces it
+  // instead of appending to it (OPS-222).
+  const stakeIsPrefill = !stakeTouched && stakeRaw === defaultStake
   const gameLegCounts = new Map<number, number>()
   for (const p of slip.picks) gameLegCounts.set(p.gameId, (gameLegCounts.get(p.gameId) ?? 0) + 1)
 
@@ -718,7 +722,7 @@ export function SlipPanel({
                   if (key) {
                     e.preventDefault()
                     setStakeTouched(true)
-                    onStakeRaw(keypadPress(stakeRaw, key))
+                    onStakeRaw(keypadPress(stakeRaw, key, stakeIsPrefill))
                   }
                 }}
                 className="mono"
@@ -744,6 +748,7 @@ export function SlipPanel({
               compact
               raw={stakeRaw}
               balanceCents={balanceCents}
+              freshEntry={stakeIsPrefill}
               onRaw={next => {
                 setStakeTouched(true)
                 onStakeRaw(next)
