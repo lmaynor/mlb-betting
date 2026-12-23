@@ -139,13 +139,17 @@ def test_position_just_above_five_percent_still_offers():
     assert 500 < o.cents < 1_000                  # ~7.8% of the stake: offered, above the closure
 
 
-def test_decided_over_drops_out_and_the_survivor_prices_alone():
+def test_decided_over_drops_out_of_the_probability_and_still_pays():
     legs = [Leg(8, "total", "over", 36.5, -110), Leg(8, "spread", "away", 4.0, -112)]
     board = live_board(GAME8_LIVE)
     o = cashout_offer("parlay", 10_000, legs, board, RULES, {8: GAME8}, NOW)
     scale = _live_sigma_scale(GAME8)
     assert o.win_prob == pytest.approx(leg_probability(legs[1], board, 15.0 * scale, RULES))
-    assert o.payout_cents == payout_cents(10_000, american_to_decimal(-112))   # the survivor at its own price
+    # The decided over (43 points banked against a 36.5 line) has WON: it drops out of the probability but
+    # stays in the payout at its held price, so the payout is the full two-leg ticket. Until the Dec 22,
+    # 2026 cashout fix this asserted the survivor's payout alone (the same settled-winner shrinkage as the
+    # graded-results path; ruling RUL-20261222-cashout-pricing).
+    assert o.payout_cents == payout_cents(10_000, american_to_decimal(-110) * american_to_decimal(-112))
     assert o.cents > 0
 
 

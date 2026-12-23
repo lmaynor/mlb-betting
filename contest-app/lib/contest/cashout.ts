@@ -15,6 +15,13 @@
  * at or past its line, or an under exactly on it, drops out like a settled leg), and the sigmas are scaled by
  * sqrt(seconds remaining / game length) so the model prices the remaining game, not a fresh one. A position
  * worth less than 5% of its stake is not offered (reason 'too_low'): cash out closes instead.
+ *
+ * TWO LEG SETS (Dec 22, 2026, mirror of contest/cashout.py; Neon ruling RUL-20261222-cashout-pricing): the
+ * payout is priced over the legs that still PAY (won legs + open legs: a settled winner is certain, but it
+ * still pays at its full held price), while the probability multiplies the OPEN legs only. Push / void legs
+ * sit in neither set: they strip out of the payout and the ticket reprices without them, as at settlement.
+ * Before the split, one set (the open legs) fed both sides and every settled winner silently divided the
+ * offer by its own decimal odds (Luc's Dec 22, 2026 parlay: $750 offered on a $4,466 payout).
  */
 import { americanToDecimal, devig, parlayDecimal, payoutCents } from './odds'
 import { fairProbAt } from './margin'
@@ -89,14 +96,20 @@ export function cashoutOffer(bet: PlacedBet, games: ReadonlyMap<number, BoardGam
   if (bet.status !== 'pending') return { ok: false, reason: 'settled' }
   if (!rules.cashoutEnabled) return { ok: false, reason: 'disabled' }
   if (bet.kind === 'teaser') return { ok: false, reason: 'teaser' }
+  // The two leg sets: `payoutLegs` (won + open) prices the payout, `remaining` (open only) prices the
+  // probability. Push / void legs go to neither: they strip out of the payout, repricing the ticket.
   const remaining: Leg[] = []
+  const payoutLegs: Leg[] = []
   for (const leg of bet.legs) {
     if (leg.result === 'loss' || leg.result === 'lost') return { ok: false, reason: 'dead' }
-    if (leg.result === 'win' || leg.result === 'won' || leg.result === 'push' || leg.result === 'void') continue
+    if (leg.result === 'win' || leg.result === 'won') { payoutLegs.push(leg); continue }
+    if (leg.result === 'push' || leg.result === 'void') continue
+    payoutLegs.push(leg)
     remaining.push(leg)
   }
   // Live grading: a total leg the score has already decided is graded now. A decided loss closes the offer
-  // like a graded one; a decided win/push drops out and the survivors reprice.
+  // like a graded one; a decided win/push drops out of the PROBABILITY set and the survivors reprice there.
+  // It stays in the PAYOUT set: the banked points mean the leg pays like a graded win.
   const liveRemaining: Leg[] = []
   for (const leg of remaining) {
     const g = games.get(leg.gameId)
@@ -135,10 +148,10 @@ export function cashoutOffer(bet: PlacedBet, games: ReadonlyMap<number, BoardGam
   }
   const dec =
     bet.kind === 'straight'
-      ? americanToDecimal(remaining[0].price)
-      : bet.ticketPrice != null && remaining.length === bet.legs.length
+      ? americanToDecimal(payoutLegs[0].price)
+      : bet.ticketPrice != null && payoutLegs.length === bet.legs.length
         ? americanToDecimal(bet.ticketPrice)
-        : parlayDecimal(remaining.map(l => l.price))
+        : parlayDecimal(payoutLegs.map(l => l.price))
   const payout = payoutCents(bet.stakeCents, dec)
   const winProb = probs.reduce((a, b) => a * b, 1)
   const value = Math.max(0, Math.min(Math.floor(payout * winProb * (1 - rules.cashoutMarginBp / 10_000)), payout))

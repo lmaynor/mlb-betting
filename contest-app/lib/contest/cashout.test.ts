@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test'
 import * as assert from 'node:assert/strict'
 import { cashoutGroup, cashoutOffer, legProbability } from './cashout'
+import { parlayDecimal, payoutCents } from './odds'
 import { groupConditionsHeld, jointProb } from './sgp'
 import { SAMPLE_RULES } from './fixture'
 import type { BoardGame, PlacedBet } from './types'
@@ -197,7 +198,7 @@ describe('contest cashout live grading', () => {
     }
   })
 
-  it('drops a decided over and prices the survivor alone', () => {
+  it('drops a decided over from the probability and still pays it in the payout', () => {
     const bet: PlacedBet = {
       id: 'bet-survivor', kind: 'parlay', groupId: null, stakeCents: 10_000, toWinCents: 26_000,
       status: 'pending', placedAt: '2026-12-19T12:00:00Z', teaserPoints: 0,
@@ -211,6 +212,49 @@ describe('contest cashout live grading', () => {
     if (offer.ok) {
       const p = legProbability(bet.legs[1], IOWA_TENN, LIVE_RULES)
       assert.ok(p != null && Math.abs(offer.winProb - p) < 1e-12)
+      // 43 points are banked against the over's 36.5 line: the leg has won, so the payout is the full
+      // two-leg ticket, not the survivor alone (Dec 22, 2026 cashout fix; RUL-20261222-cashout-pricing).
+      assert.equal(offer.payoutCents, payoutCents(10_000, parlayDecimal([-110, -112])))
+    }
+  })
+
+  it('keeps a settled winner in the payout of a partially settled parlay', () => {
+    const wonGame: BoardGame = { ...GAME, id: 3, status: 'final' }
+    const bet: PlacedBet = {
+      id: 'bet-partial', kind: 'parlay', groupId: null, stakeCents: 10_000, toWinCents: 26_000,
+      status: 'pending', placedAt: '2026-12-18T12:00:00Z', teaserPoints: 0,
+      legs: [
+        { gameId: 3, market: 'ml', side: 'home', line: null, price: 145, result: 'win' },
+        { gameId: 1, market: 'spread', side: 'home', line: -3.5, price: -110, result: null },
+      ],
+    }
+    const games = new Map<number, BoardGame>([[GAME.id, GAME], [wonGame.id, wonGame]])
+    const offer = cashoutOffer(bet, games, SAMPLE_RULES, NOW)
+    assert.equal(offer.ok, true)
+    if (offer.ok) {
+      // Full two-leg payout (the +145 winner still pays); only the open leg carries probability (0.5 at a
+      // flat board). Before the Dec 22, 2026 fix the payout was the surviving leg alone.
+      assert.equal(offer.payoutCents, payoutCents(10_000, parlayDecimal([145, -110])))
+      assert.ok(Math.abs(offer.winProb - 0.5) < 1e-12)
+      assert.equal(offer.cents, Math.floor(offer.payoutCents * offer.winProb * (1 - SAMPLE_RULES.cashoutMarginBp / 10_000)))
+    }
+  })
+
+  it('strips a pushed leg from the payout and reprices the ticket', () => {
+    const pushGame: BoardGame = { ...GAME, id: 4, status: 'final' }
+    const bet: PlacedBet = {
+      id: 'bet-push', kind: 'parlay', groupId: null, stakeCents: 10_000, toWinCents: 26_000,
+      status: 'pending', placedAt: '2026-12-18T12:00:00Z', teaserPoints: 0,
+      legs: [
+        { gameId: 4, market: 'spread', side: 'home', line: -3.5, price: -108, result: 'push' },
+        { gameId: 1, market: 'spread', side: 'home', line: -3.5, price: -110, result: null },
+      ],
+    }
+    const games = new Map<number, BoardGame>([[GAME.id, GAME], [pushGame.id, pushGame]])
+    const offer = cashoutOffer(bet, games, SAMPLE_RULES, NOW)
+    assert.equal(offer.ok, true)
+    if (offer.ok) {
+      assert.equal(offer.payoutCents, payoutCents(10_000, parlayDecimal([-110])))
     }
   })
 

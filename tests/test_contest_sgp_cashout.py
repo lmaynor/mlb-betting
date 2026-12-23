@@ -119,7 +119,13 @@ def test_a_surviving_leg_cash_out_on_its_own():
     ticket = ticket_price(SGP_LEGS, brd, FLAT)
     o = offer("sgp", SGP_LEGS, brd, leg_results=("win", None), ticket_price=ticket)
     assert o.win_prob == pytest.approx(0.5)                # the total leg alone, at a flat board
-    assert o.payout_cents == payout_cents(10_000, american_to_decimal(-110))   # the survivor pays at its own price
+    # The won leg still PAYS at the full ticket price: survivor-at-its-own-price repricing is settlement's
+    # treatment of a PUSHED leg, not a won one. (This assertion priced the survivor alone until the Dec 22,
+    # 2026 cashout fix; that was the same defect as the cross-game parlay's, through win_decimal's
+    # one-leg subset case. Ruling RUL-20261222-cashout-pricing: settled wins lock at p = 1.0 on the
+    # original payout.)
+    assert o.payout_cents == payout_cents(10_000, american_to_decimal(ticket))
+    assert o.cents == math.floor(o.payout_cents * o.win_prob * 0.95)
     with pytest.raises(CashoutRefused) as e:               # a lost leg kills the whole slip, as before
         offer("sgp", SGP_LEGS, brd, leg_results=("loss", None), ticket_price=ticket)
     assert e.value.code == "LEG_LOST"
