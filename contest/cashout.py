@@ -29,6 +29,16 @@
   ~/workspace/beezy/CONTEST-CASHOUT-LIVE-GRADING-2026-12-19.md).
 * A position whose live fair value falls below DEAD_VALUE_MAX_STAKE_BP of its stake is not offered at all:
   cash out closes rather than paying a nominal amount. The 5% figure is the owner's to tune.
+* TWO LEG SETS (Dec 22, 2026; Neon ruling RUL-20261222-cashout-pricing): the payout and the probability are
+  computed over different legs. PAYOUT legs = won legs + open legs: a settled winner is certain (p = 1.0 in
+  the probability product) but it still PAYS, at its full held decimal. PROBABILITY legs = the open legs
+  only. Push / void legs sit in neither set: settlement strips them from the payout and reprices the ticket
+  without them, and the payout set inherits that by going through win_decimal exactly as settle_bet prices
+  its winners. Before this split, one set (the open legs) fed both sides, so every settled winner silently
+  divided the offer by its own decimal odds: Luc's Dec 22, 2026 parlay (two settled winners, Toledo +10.5
+  and Miami (OH) ML, Washington -9.5 live at halftime) was offered $750 on a $4,466 payout because the
+  payout base had shrunk to the live leg alone, $946.43. See
+  ~/workspace/beezy/CASHOUT-DIAGNOSIS-2026-12-22.md.
 
 Nothing here touches a database: store.cash_out applies an offer atomically.
 """
@@ -157,17 +167,28 @@ def cashout_offer(kind: str, stake_cents: int, legs: Sequence[Leg], board: Mappi
     if kind == "teaser":
         raise CashoutRefused("TEASER", "teasers cannot be cashed out")
     results = leg_results if leg_results is not None else (None,) * len(legs)
+    # The two leg sets of the module docstring: `payout_legs` (won + open) prices the payout, `remaining`
+    # (open only) prices the probability. Push / void legs go to neither: they strip out of the payout,
+    # repricing the ticket, exactly as settlement treats them.
+    payout_legs: list[Leg] = []
     remaining: list[Leg] = []
     for leg, res in zip(legs, results):
         if res in ("loss", "lost"):
             raise CashoutRefused("LEG_LOST", "a leg has already lost")
-        if res in ("win", "won", "push", "void"):
+        if res in ("win", "won"):
+            payout_legs.append(leg)
             continue
+        if res in ("push", "void"):
+            continue
+        payout_legs.append(leg)
         remaining.append(leg)
     # Live grading: a total leg the score has already decided is graded now, not at the final whistle.
-    # A decided loss closes the offer exactly like a graded one; a decided win/push drops out, and the
-    # survivors reprice (a same-game group that drops to one leg prices that leg standalone, matching
-    # settlement's survivor treatment).
+    # A decided loss closes the offer exactly like a graded one; a decided win/push drops out of the
+    # PROBABILITY set, and the survivors reprice there (a same-game group that drops to one leg prices
+    # that leg standalone, matching settlement's survivor treatment). It stays in the PAYOUT set: the
+    # score has already banked those points, so the leg pays like a graded win (an over at or past its
+    # line) or, sitting exactly on its line, is carried at the same decided treatment the probability
+    # side already gave it.
     live_remaining: list[Leg] = []
     for leg in remaining:
         decided = _live_leg_decided(leg, games.get(leg.game_id))
@@ -203,9 +224,17 @@ def cashout_offer(kind: str, stake_cents: int, legs: Sequence[Leg], board: Mappi
                 if q is not None and (now - q.fetched_at).total_seconds() > rules.quote_max_age_s:
                     raise CashoutRefused("QUOTE_STALE", "prices are too old to cash out against")
     p, pieces = _win_probability(remaining, board, rules, games)
-    if kind == "sgp" and len(remaining) >= 2 and ticket_price is None and group_model is None:
+    if kind == "sgp" and len(payout_legs) >= 2 and ticket_price is None and group_model is None:
         raise CashoutRefused("NO_QUOTE", "a same-game parlay needs its stored ticket price to cash out")
-    payout = payout_cents(stake_cents, win_decimal(kind, remaining, rules, ticket_price, group_model))
+    if kind in ("parlay", "sgpx") and ticket_price is not None and not group_model and len(payout_legs) != len(legs):
+        # Settlement's guard (grading.settle_bet): a stored ticket price stands only for the ticket as
+        # placed. Once a leg has pushed or voided out, the ticket reprices off the payout legs' own held
+        # prices instead. (With a group model, win_decimal's group path reprices the survivors itself,
+        # and a won leg inside the group holds the group's joint price rather than triggering that
+        # repricing: only the stripped legs change the group's terms.)
+        payout = payout_cents(stake_cents, win_decimal(kind, payout_legs, rules))
+    else:
+        payout = payout_cents(stake_cents, win_decimal(kind, payout_legs, rules, ticket_price, group_model))
     value = int(math.floor(payout * p * (1 - rules.cashout_margin_bp / 10_000)))
     value = max(0, min(value, payout))
     if value * 10_000 < stake_cents * DEAD_VALUE_MAX_STAKE_BP:

@@ -270,9 +270,13 @@ def test_cashout_partially_settled_parlay(tmp_path):
     games = {g1: GameInfo(KICK - timedelta(hours=4), "final"), g2: GameInfo(KICK, "scheduled", period=3, clock_s=200.0, is_live=True)}
     offer = cashout_offer("parlay", 10_000, [Leg(g1, "spread", "home", -3.5, -110), Leg(g2, "spread", "home", -3.5, -110)],
                           live_brd, RULES_LIVE, games, LIVE_AT, leg_results=("won", None))
-    payout_b_only = payout_cents(10_000, american_to_decimal(-110))
-    assert offer.payout_cents == payout_b_only
-    assert offer.cents == int(math.floor(payout_b_only * devig(-140, 120) * (1 - RULES_LIVE.cashout_margin_bp / 10_000)))
+    # The settled winner still PAYS: the payout is the full ticket payout (both legs at their held prices),
+    # and only the probability drops the won leg (p = 1.0). The pre-Dec-22 code priced the payout off the
+    # surviving leg alone and this test asserted that shrinkage; that was the cashout defect of Dec 22, 2026
+    # (diagnosis: ~/workspace/beezy/CASHOUT-DIAGNOSIS-2026-12-22.md; ruling RUL-20261222-cashout-pricing).
+    full_payout = payout_cents(10_000, american_to_decimal(-110) * american_to_decimal(-110))
+    assert offer.payout_cents == full_payout
+    assert offer.cents == int(math.floor(full_payout * devig(-140, 120) * (1 - RULES_LIVE.cashout_margin_bp / 10_000)))
     assert store.cashout_quote(eng, cid, "u1", [bet["id"]], LIVE_AT, live_brd) == offer.cents
 
     # Lost leg -> LEG_LOST from cashout_offer and store.cash_out
