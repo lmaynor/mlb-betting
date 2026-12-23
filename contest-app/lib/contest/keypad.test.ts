@@ -42,6 +42,52 @@ describe('keypad pure reducer and helpers', () => {
   })
 })
 
+describe('fresh entry replaces the pre-filled default stake (OPS-222)', () => {
+  it('the reported sequence: a digit press on the untouched $50 pre-fill starts a new amount', () => {
+    // Luc, Dec 22, 2026: stake pre-filled "50", one digit interaction produced "504",
+    // then +$50 worked numerically to "554". The only path to "504" in the shipped
+    // functions is a digit append onto the pre-fill:
+    assert.equal(keypadPress('50', '4'), '504')
+    assert.equal(keypadQuickAdd('504', 5000), '554')
+    // With fresh entry (the pre-fill untouched), the same digit press replaces:
+    assert.equal(keypadPress('50', '4', true), '4')
+    assert.equal(keypadQuickAdd('4', 5000), '54')
+  })
+
+  it('quick-add chips were never the defect: they add numerically from the pre-fill', () => {
+    assert.equal(keypadQuickAdd('50', 2500), '75')
+    assert.equal(keypadQuickAdd('50', 5000), '100')
+    assert.equal(keypadQuickAdd('100', 5000), '150')
+    assert.equal(keypadQuickAdd('50', 10000), '150')
+    assert.equal(keypadQuickAdd('50', 25000), '300')
+  })
+
+  it('fresh backspace rejects the whole pre-fill; fresh clear and digit-0 behave', () => {
+    assert.equal(keypadPress('50', 'backspace', true), '')
+    assert.equal(keypadPress('50', 'clear', true), '')
+    assert.equal(keypadPress('50', '0', true), '0')
+    // Once the player has typed their own value, digits append in place again:
+    assert.equal(keypadPress('75', '5'), '755')
+    assert.equal(keypadPress('75', 'backspace'), '7')
+  })
+})
+
+describe('fresh-entry wiring (OPS-222)', () => {
+  const keypadSrc = readFileSync(resolve(__dirname, '../components/contest/stake-keypad.tsx'), 'utf8')
+  const slipSrc = readFileSync(resolve(__dirname, '../components/contest/slip-panel.tsx'), 'utf8')
+
+  it('the keypad component consumes freshEntry and passes it to keypadPress', () => {
+    assert.ok(keypadSrc.includes('freshEntry'))
+    assert.ok(keypadSrc.includes('keypadPress(raw, k, fresh)'))
+  })
+
+  it('the slip passes freshEntry only while the stake is the untouched pre-fill', () => {
+    assert.ok(slipSrc.includes('freshEntry={stakeIsPrefill}'))
+    assert.ok(slipSrc.includes('!stakeTouched && stakeRaw === defaultStake'))
+    assert.ok(slipSrc.includes('keypadPress(stakeRaw, key, stakeIsPrefill)'))
+  })
+})
+
 describe('stake keypad backspace rendering (OPS-166)', () => {
   const src = readFileSync(resolve(__dirname, '../components/contest/stake-keypad.tsx'), 'utf8')
 

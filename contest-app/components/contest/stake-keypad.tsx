@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { keypadMax, keypadPress, keypadQuickAdd, type KeypadKey } from '@/lib/contest/keypad'
 
 const QUICK_AMOUNTS = [2_500, 5_000, 10_000, 25_000]
@@ -24,6 +24,7 @@ export function CustomStakeKeypad({
   onRaw,
   onDone,
   compact = false,
+  freshEntry = false,
 }: {
   raw: string
   balanceCents: number
@@ -31,9 +32,28 @@ export function CustomStakeKeypad({
   onDone: () => void
   /** Compact keys (34px) for the bet slip, where the keypad stack yields height before the leg list does. */
   compact?: boolean
+  /** True while the box holds a pre-filled value the player never typed (the default
+   * stake): the first interaction replaces it instead of appending to it (OPS-222). */
+  freshEntry?: boolean
 }) {
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const longPressedRef = useRef(false)
+  // Freshness is consumed by the first interaction of any kind; the keypad remounts
+  // on every open, so mount-time state is the whole lifecycle.
+  const [fresh, setFresh] = useState(freshEntry)
+
+  const press = (k: KeypadKey) => {
+    onRaw(keypadPress(raw, k, fresh))
+    setFresh(false)
+  }
+  const quickAdd = (c: number) => {
+    onRaw(keypadQuickAdd(raw, c))
+    setFresh(false)
+  }
+  const max = () => {
+    onRaw(keypadMax(balanceCents))
+    setFresh(false)
+  }
 
   const clearTimer = () => {
     if (timerRef.current !== null) {
@@ -49,7 +69,7 @@ export function CustomStakeKeypad({
     longPressedRef.current = false
     timerRef.current = setTimeout(() => {
       longPressedRef.current = true
-      onRaw(keypadPress(raw, 'clear'))
+      press('clear')
     }, 500)
   }
 
@@ -87,7 +107,7 @@ export function CustomStakeKeypad({
           <button
             key={c}
             type="button"
-            onClick={() => onRaw(keypadQuickAdd(raw, c))}
+            onClick={() => quickAdd(c)}
             className="mono contest-chip shrink-0"
             style={chipStyle}
           >
@@ -96,7 +116,7 @@ export function CustomStakeKeypad({
         ))}
         <button
           type="button"
-          onClick={() => onRaw(keypadMax(balanceCents))}
+          onClick={max}
           className="mono contest-chip shrink-0"
           style={chipStyle}
         >
@@ -122,7 +142,7 @@ export function CustomStakeKeypad({
           <button
             key={k}
             type="button"
-            onClick={() => onRaw(keypadPress(raw, k))}
+            onClick={() => press(k)}
             className="mono"
             style={{ ...keyStyle, ...(k === '0' ? { gridColumn: 'span 2' } : {}) }}
           >
@@ -141,7 +161,7 @@ export function CustomStakeKeypad({
               longPressedRef.current = false
               return
             }
-            onRaw(keypadPress(raw, 'backspace'))
+            press('backspace')
           }}
           style={keyStyle}
         >
