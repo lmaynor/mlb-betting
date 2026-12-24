@@ -1,0 +1,295 @@
+"""Tests for runner.ParticipationRunner (mock venue, tmp journal & tape, no network)."""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+
+import pytest
+
+_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
+
+import candidate as cand                                           # noqa: E402
+from consensus_tape import TapeConsensus                           # noqa: E402
+from engine import ENABLE_ENV_FLAG, Engine                         # noqa: E402
+from journal import Journal, Q_EXPIRED                             # noqa: E402
+from kalshi_transport import KalshiRFQTransport                    # noqa: E402
+from mlb.execution.kalshi.client import KalshiAPIError             # noqa: E402
+from mlb.execution.kalshi.espn_tipoff import (                     # noqa: E402
+    GameState, GameStateSnapshot,
+)
+from runner import (                                             # noqa: E402
+    ESPN_HEADERS, ParticipationRunner, RateLimitStop,
+    bb_event_to_game_key, fetch_espn_json,
+)
+
+# 2026-12-23T23:00:00Z = 1798066800.0 (games tip at 23:30Z = +30 min)
+NOW = 1798066800.0
+TIP = NOW + 1800.0
+
+
+def _live_rfq_id(prefix: str, cfg: cand.CandidateConfig | None = None) -> str:
+    cfg = cfg or cand.CandidateConfig()
+    for i in range(100):
+        rid = f"{prefix}-{i}"
+        if cand.split_arm(rid, cfg) == "live":
+            return rid
+    raise AssertionError("no live rfq_id found")
+
+
+class FakeTransport:
+    def __init__(self):
+        self.sent: list[tuple[str, str, str]] = []
+        self.deleted: list[str] = []
+        self.confirmed: list[tuple[str, str]] = []
+        self.last_429 = None
+
+    def send_quote(self, rfq_id: str, yes_bid: str, no_bid: str):
+        self.sent.append((rfq_id, yes_bid, no_bid))
+        return f"vq-{rfq_id}", 5.0
+
+    def delete_quote(self, venue_quote_id: str):
+        self.deleted.append(venue_quote_id)
+
+    def confirm_quote(self, venue_quote_id: str, rfq_id: str):
+        self.confirmed.append((venue_quote_id, rfq_id))
+
+
+def _write_tape(path, source_ts: float, p1: float = 0.50, p2: float = 0.50):
+    rows = []
+    for tk, p, ev in (
+        ("LEG1", p1, "nba:2026-12-23-CHI-MIA"),
+        ("LEG2", p2, "nba:2026-12-23-POR-BOS"),
+    ):
+        for book in ("dk", "fd"):
+            rows.append({
+                "tk": tk, "book": book, "side": "yes", "prob": p,
+                "t": source_ts, "bb_event": ev, "period": "full",
+                "removed": False, "is_placeholder_cap": False, "player": None,
+            })
+            rows.append({
+                "tk": tk, "book": book, "side": "no", "prob": 1.0 - p,
+                "t": source_ts, "bb_event": ev, "period": "full",
+                "removed": False, "is_placeholder_cap": False, "player": None,
+            })
+    with open(path, "w", encoding="utf-8") as fh:
+        for r in rows:
+            fh.write(json.dumps(r) + "\n")
+
+
+def _espn_snap(state: str = "pre", fetched_at: float = NOW) -> GameStateSnapshot:
+    games = {
+        "nba:2026-12-23:CHI@MIA": GameState(
+            "nba:2026-12-23:CHI@MIA", "e1", TIP, state, "STATUS_SCHEDULED", "MIA", "CHI"
+        ),
+        "nba:2026-12-23:POR@BOS": GameState(
+            "nba:2026-12-23:POR@BOS", "e2", TIP, state, "STATUS_SCHEDULED", "BOS", "POR"
+        ),
+    }
+    return GameStateSnapshot(games=games, fetched_at=fetched_at)
+
+
+def _rfq_msg(rfq_id: str, *, same_game: bool = False, allowed_leg_misses: int = 0) -> dict:
+    leg2_ev = "KXNBAGAME-26DEC23CHIMIA" if same_game else "KXNBAGAME-26DEC23PORBOS"
+    leg2_tk = "LEG1" if same_game else "LEG2"
+    return {
+        "id": rfq_id,
+        "market_ticker": "KXMVECROSS-TEST",
+        "mve_selected_legs": [
+            {"event_ticker": "KXNBAGAME-26DEC23CHIMIA", "market_ticker": "LEG1", "side": "yes"},
+            {"event_ticker": leg2_ev, "market_ticker": leg2_tk, "side": "yes"},
+        ],
+        "contracts_fp": "1.00",
+        "allowed_leg_misses": allowed_leg_misses,
+    }
+
+
+def _make_harness(tmp_path, *, armed: bool = True, tape_ts: float = NOW, p1: float = 0.50, p2: float = 0.50):
+    tape_path = tmp_path / "tape.jsonl"
+    _write_tape(tape_path, tape_ts, p1=p1, p2=p2)
+    tape = TapeConsensus(str(tape_path))
+    journal = Journal(str(tmp_path / "journal.sqlite3"))
+    transport = FakeTransport()
+    env = {ENABLE_ENV_FLAG: "1"} if armed else {}
+    engine = Engine(journal, transport=transport, armed=armed, env=env, clock=lambda: NOW)
+    snap = _espn_snap()
+    runner = ParticipationRunner(
+        engine=engine,
+        journal=journal,
+        tape=tape,
+        espn_state=lambda: snap,
+        transport=transport,
+        clock=lambda: NOW,
+    )
+    return runner, journal, transport
+
+
+def test_bb_event_to_game_key():
+    assert bb_event_to_game_key("nba:2026-12-23-CHI-MIA") == "nba:2026-12-23:CHI@MIA"
+    assert bb_event_to_game_key("bad") is None
+
+
+def test_quotable_nba_cross_game_sends_one_quote_at_frozen_price(tmp_path):
+    # p1=0.50, p2=0.50 -> fair NO = 1 - 0.25 = 0.75 (primary band)
+    runner, journal, transport = _make_harness(tmp_path, armed=True, tape_ts=NOW, p1=0.50, p2=0.50)
+    rfq_id = _live_rfq_id("rfq-ok")
+    d = runner.handle_event("rfq_created", _rfq_msg(rfq_id), received_ts=NOW)
+    assert d is not None and d.action == cand.QUOTE
+    assert transport.sent == [(rfq_id, "0.0000", "0.7500")]
+    journal.close()
+
+
+def test_stale_leg_no_send(tmp_path):
+    runner, journal, transport = _make_harness(tmp_path, armed=True, tape_ts=NOW - 5.0)
+    rfq_id = _live_rfq_id("rfq-stale")
+    d = runner.handle_event("rfq_created", _rfq_msg(rfq_id), received_ts=NOW)
+    assert d is not None and d.action == cand.ABSTAIN
+    assert d.reason == cand.R_FRESHNESS
+    assert transport.sent == []
+    journal.close()
+
+
+def test_same_game_abstains_no_send(tmp_path):
+    runner, journal, transport = _make_harness(tmp_path, armed=True, tape_ts=NOW)
+    rfq_id = _live_rfq_id("rfq-sg")
+    d = runner.handle_event("rfq_created", _rfq_msg(rfq_id, same_game=True), received_ts=NOW)
+    assert d is not None and d.action == cand.ABSTAIN
+    assert d.reason == cand.R_SAME_GAME
+    assert transport.sent == []
+    journal.close()
+
+
+def test_quote_accepted_calls_confirm(tmp_path):
+    runner, journal, transport = _make_harness(tmp_path, armed=True, tape_ts=NOW)
+    rfq_id = _live_rfq_id("rfq-acc")
+    runner.handle_event("rfq_created", _rfq_msg(rfq_id), received_ts=NOW)
+    res = runner.handle_event("quote_accepted", {
+        "quote_id": f"vq-{rfq_id}",
+        "accepted_side": "no",
+    }, received_ts=NOW)
+    assert res == "CONFIRMED"
+    assert transport.confirmed == [(f"vq-{rfq_id}", rfq_id)]
+    journal.close()
+
+
+def test_quote_executed_with_fee_records_position(tmp_path):
+    runner, journal, transport = _make_harness(tmp_path, armed=True, tape_ts=NOW)
+    rfq_id = _live_rfq_id("rfq-exec")
+    runner.handle_event("rfq_created", _rfq_msg(rfq_id), received_ts=NOW)
+    res = runner.handle_event("quote_executed", {
+        "quote_id": f"vq-{rfq_id}",
+        "order_id": "ord-1",
+        "accepted_side": "no",
+        "no_bid_dollars": "0.7500",
+        "contracts_accepted_fp": "1.00",
+        "fee_actual": 0.0132,
+    }, received_ts=NOW)
+    assert res.startswith("pos:")
+    positions = journal.positions()
+    assert len(positions) == 1
+    assert positions[0]["price"] == pytest.approx(0.75)
+    assert positions[0]["quantity"] == pytest.approx(1.0)
+    assert positions[0]["fee_actual"] == pytest.approx(0.0132)
+    assert not journal.killed
+    journal.close()
+
+
+def test_quote_executed_without_fee_kills_journal(tmp_path):
+    runner, journal, transport = _make_harness(tmp_path, armed=True, tape_ts=NOW)
+    rfq_id = _live_rfq_id("rfq-nofee")
+    runner.handle_event("rfq_created", _rfq_msg(rfq_id), received_ts=NOW)
+    res = runner.handle_event("quote_executed", {
+        "quote_id": f"vq-{rfq_id}",
+        "order_id": "ord-2",
+        "accepted_side": "no",
+        "no_bid_dollars": "0.7500",
+        "contracts_accepted_fp": "1.00",
+    }, received_ts=NOW)
+    assert res == "STOP_FEE_UNREPORTED"
+    assert journal.killed
+    journal.close()
+
+
+def test_rfq_deleted_expires_quote(tmp_path):
+    runner, journal, transport = _make_harness(tmp_path, armed=True, tape_ts=NOW)
+    rfq_id = _live_rfq_id("rfq-del")
+    runner.handle_event("rfq_created", _rfq_msg(rfq_id), received_ts=NOW)
+    res = runner.handle_event("rfq_deleted", {"id": rfq_id}, received_ts=NOW)
+    assert res == "EXPIRED"
+    assert journal.quote_for_rfq(rfq_id)["state"] == Q_EXPIRED
+    journal.close()
+
+
+def test_observation_mode_journals_decision_never_calls_transport(tmp_path):
+    runner, journal, transport = _make_harness(tmp_path, armed=False, tape_ts=NOW)
+    rfq_id = _live_rfq_id("rfq-obs")
+    d = runner.handle_event("rfq_created", _rfq_msg(rfq_id), received_ts=NOW)
+    assert d is not None and d.action == cand.QUOTE
+    assert journal.decision_for_rfq(rfq_id) is not None
+    assert journal.quote_for_rfq(rfq_id)["state"] == "intent"
+    assert transport.sent == []
+    assert transport.confirmed == []
+    assert transport.deleted == []
+    journal.close()
+
+
+def test_429_from_real_transport_triggers_rate_limit_stop(tmp_path):
+    class Client429:
+        def request(self, method, path, body=None):
+            raise KalshiAPIError(429, "too many requests", method, path)
+
+    tape_path = tmp_path / "tape.jsonl"
+    _write_tape(tape_path, NOW)
+    tape = TapeConsensus(str(tape_path))
+    journal = Journal(str(tmp_path / "journal.sqlite3"))
+    rfq_cache: dict[str, dict] = {}
+    transport = KalshiRFQTransport(Client429(), rfq_meta=rfq_cache.get)
+    engine = Engine(journal, transport=transport, armed=True, env={ENABLE_ENV_FLAG: "1"}, clock=lambda: NOW)
+    runner = ParticipationRunner(
+        engine=engine,
+        journal=journal,
+        tape=tape,
+        espn_state=lambda: _espn_snap(),
+        transport=transport,
+        rfq_cache=rfq_cache,
+        clock=lambda: NOW,
+    )
+    rfq_id = _live_rfq_id("rfq-429")
+    with pytest.raises(RateLimitStop):
+        runner.handle_event("rfq_created", _rfq_msg(rfq_id, allowed_leg_misses=1), received_ts=NOW)
+    assert rfq_cache[rfq_id]["allowed_leg_misses"] == 1
+    journal.close()
+
+
+def test_espn_fetcher_user_agent_has_no_email(monkeypatch):
+    ua = ESPN_HEADERS["User-Agent"]
+    assert "@" not in ua
+    assert "research@" not in ua.lower()
+
+    captured = {}
+
+    class _FakeResp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self):
+            return b'{"events": []}'
+
+    def _fake_urlopen(req, timeout=None):
+        captured["ua"] = req.get_header("User-agent")
+        captured["accept"] = req.get_header("Accept")
+        captured["timeout"] = timeout
+        return _FakeResp()
+
+    monkeypatch.setattr("runner.urllib.request.urlopen", _fake_urlopen)
+    data = fetch_espn_json("https://site.api.espn.com/test")
+    assert data == {"events": []}
+    assert captured["ua"] == "Beezy Research (beezy.fyi)"
+    assert "@" not in captured["ua"]
+    assert captured["timeout"] == 15.0

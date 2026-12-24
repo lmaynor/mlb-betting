@@ -1,0 +1,302 @@
+"""Tests for consensus_tape.TapeConsensus (tmp JSONL fixtures, no network)."""
+
+from __future__ import annotations
+
+import json
+import os
+
+import pytest
+
+import candidate as cand
+from consensus_tape import TapeConsensus
+
+
+def _row(
+    tk: str | None,
+    book: str,
+    side: str,
+    prob: float,
+    t: float,
+    *,
+    bb_event: str = "nba:2026-12-23-CHI-MIA",
+    period: str = "full",
+    removed: bool = False,
+    is_placeholder_cap: bool = False,
+    player: str | None = None,
+) -> dict:
+    return {
+        "tk": tk,
+        "book": book,
+        "side": side,
+        "prob": prob,
+        "t": t,
+        "ingest_ts": t,
+        "bb_event": bb_event,
+        "period": period,
+        "removed": removed,
+        "is_placeholder_cap": is_placeholder_cap,
+        "player": player,
+    }
+
+
+def _write_rows(path, rows, mode="w"):
+    with open(path, mode, encoding="utf-8") as fh:
+        for r in rows:
+            fh.write(json.dumps(r) + "\n")
+
+
+def test_devig_median_and_source_ts(tmp_path):
+    tape_path = tmp_path / "tape.jsonl"
+    # Hand computation:
+    #   dk:  yes=0.60, no=0.45 -> 0.60 / 1.05 = 0.5714285714... (max t = 101.0)
+    #   fd:  yes=0.50, no=0.50 -> 0.50 / 1.00 = 0.5000000000    (max t = 104.0)
+    #   mgm: yes=0.66, no=0.44 -> 0.66 / 1.10 = 0.6000000000    (max t = 102.5)
+    #   median([0.5, 0.57142857..., 0.6]) = 0.60 / 1.05
+    #   source_ts = max(101.0, 104.0, 102.5) = 104.0
+    rows = [
+        _row("TK1", "dk", "yes", 0.60, 100.0, player="jayson tatum"),
+        _row("TK1", "dk", "no", 0.45, 101.0, player="jayson tatum"),
+        _row("TK1", "fd", "yes", 0.50, 104.0),
+        _row("TK1", "fd", "no", 0.50, 103.0),
+        _row("TK1", "mgm", "yes", 0.66, 102.0),
+        _row("TK1", "mgm", "no", 0.44, 102.5),
+    ]
+    _write_rows(tape_path, rows)
+    tc = TapeConsensus(str(tape_path))
+    p_yes, source_ts, bb_event = tc.leg("TK1")
+    assert p_yes == pytest.approx(0.60 / 1.05, abs=1e-12)
+    assert source_ts == pytest.approx(104.0)
+    assert bb_event == "nba:2026-12-23-CHI-MIA"
+    assert tc.player_for("TK1") == "jayson tatum"
+
+
+def test_exclusions_kalshi_consensus_open_placeholder_onesided_removed(tmp_path):
+    tape_path = tmp_path / "tape.jsonl"
+    rows = [
+        # Excluded books (must never contribute):
+        _row("TK", "kalshi", "yes", 0.90, 200.0),
+        _row("TK", "kalshi", "no", 0.10, 200.0),
+        _row("TK", "consensus", "yes", 0.90, 200.0),
+        _row("TK", "consensus", "no", 0.10, 200.0),
+        _row("TK", "open", "yes", 0.90, 200.0),
+        _row("TK", "open", "no", 0.10, 200.0),
+        # Placeholder cap excluded:
+        _row("TK", "ub", "yes", 0.80, 200.0, is_placeholder_cap=True),
+        _row("TK", "ub", "no", 0.25, 200.0),
+        # One-sided excluded:
+        _row("TK", "brs", "yes", 0.80, 200.0),
+        # Non-full period excluded:
+        _row("TK", "bov", "yes", 0.80, 200.0, period="1h"),
+        _row("TK", "bov", "no", 0.20, 200.0, period="1h"),
+        # Only one valid book -> must return None (< 2 contributing books):
+        _row("TK", "dk", "yes", 0.50, 100.0),
+        _row("TK", "dk", "no", 0.50, 100.0),
+        # Second book gets removed on a later row -> still only 1 valid book:
+        _row("TK", "fd", "yes", 0.60, 101.0),
+        _row("TK", "fd", "no", 0.40, 101.0),
+        _row("TK", "fd", "yes", 0.60, 102.0, removed=True),
+    ]
+    _write_rows(tape_path, rows)
+    tc = TapeConsensus(str(tape_path))
+    assert tc.leg("TK") is None
+
+    # Restore fd via incremental poll -> now 2 valid books (dk=0.5, fd=0.6) -> median 0.55
+    _write_rows(tape_path, [_row("TK", "fd", "yes", 0.60, 105.0)], mode="a")
+    assert tc.poll() == 1
+    p_yes, source_ts, _ev = tc.leg("TK")
+    assert p_yes == pytest.approx(0.55, abs=1e-12)
+    assert source_ts == pytest.approx(105.0)
+
+
+def test_poll_incremental_and_rotation_truncation(tmp_path):
+    tape_path = tmp_path / "tape.jsonl"
+    _write_rows(tape_path, [
+        _row("A", "dk", "yes", 0.50, 10.0),
+        _row("A", "dk", "no", 0.50, 10.0),
+    ])
+    tc = TapeConsensus(str(tape_path))
+    assert tc.leg("A") is None
+    assert tc.poll() == 0
+
+    # Append second book; poll picks up only new bytes.
+    _write_rows(tape_path, [
+        _row("A", "fd", "yes", 0.60, 11.0),
+        _row("A", "fd", "no", 0.40, 11.0),
+    ], mode="a")
+    assert tc.poll() == 2
+    assert tc.leg("A")[0] == pytest.approx(0.55)
+
+    # Rotate / truncate file to strictly shorter new segment containing only ticker B.
+    _write_rows(tape_path, [
+        _row("B", "dk", "yes", 0.40, 20.0),
+        _row("B", "dk", "no", 0.60, 20.0),
+    ], mode="w")
+    assert tc.poll() == 2
+    assert tc.leg("A") is None
+    assert tc.leg("B") is None
+    _write_rows(tape_path, [
+        _row("B", "fd", "yes", 0.40, 21.0),
+        _row("B", "fd", "no", 0.60, 21.0),
+    ], mode="a")
+    assert tc.poll() == 2
+    assert tc.leg("B") == pytest.approx((0.40, 21.0, "nba:2026-12-23-CHI-MIA"))
+
+
+def test_poll_survives_inode_replacement_even_if_larger(tmp_path):
+    tape_path = tmp_path / "tape.jsonl"
+    _write_rows(tape_path, [
+        _row("A", "dk", "yes", 0.50, 10.0),
+        _row("A", "dk", "no", 0.50, 10.0),
+        _row("A", "fd", "yes", 0.50, 10.0),
+        _row("A", "fd", "no", 0.50, 10.0),
+    ])
+    tc = TapeConsensus(str(tape_path))
+    assert tc.leg("A") is not None
+
+    new_path = tmp_path / "tape.new"
+    _write_rows(new_path, [
+        _row("C", "dk", "yes", 0.30, 30.0),
+        _row("C", "dk", "no", 0.70, 30.0),
+        _row("C", "fd", "yes", 0.30, 31.0),
+        _row("C", "fd", "no", 0.70, 31.0),
+        _row("D", "dk", "yes", 0.70, 32.0),
+        _row("D", "dk", "no", 0.30, 32.0),
+    ])
+    os.replace(new_path, tape_path)
+    tc.poll()
+    assert tc.leg("A") is None
+    assert tc.leg("C")[0] == pytest.approx(0.30)
+
+
+def test_fair_no_for_legs_matches_frozen_candidate(tmp_path):
+    tape_path = tmp_path / "tape.jsonl"
+    _write_rows(tape_path, [
+        _row("L1", "dk", "yes", 0.50, 10.0),
+        _row("L1", "dk", "no", 0.50, 10.0),
+        _row("L1", "fd", "yes", 0.50, 10.0),
+        _row("L1", "fd", "no", 0.50, 10.0),
+        _row("L2", "dk", "yes", 0.40, 10.0),
+        _row("L2", "dk", "no", 0.60, 10.0),
+        _row("L2", "fd", "yes", 0.40, 10.0),
+        _row("L2", "fd", "no", 0.60, 10.0),
+    ])
+    tc = TapeConsensus(str(tape_path))
+    expected = cand.consensus_no_fair([
+        cand.LegInput("L1", "yes", "nba", "", 0.50, 10.0, 0.0),
+        cand.LegInput("L2", "no", "nba", "", 0.40, 10.0, 0.0),
+    ])
+    assert tc.fair_no_for_legs([("L1", "yes"), ("L2", "no")]) == pytest.approx(expected)
+    assert tc.fair_no_for_legs([("L1", "yes"), ("MISSING", "no")]) is None
+
+
+def test_dfs_books_and_bad_overround_pairs_excluded(tmp_path):
+    tape_path = tmp_path / "tape.jsonl"
+    rows = [
+        # DFS / pick'em books with both sides present and healthy sums must NOT contribute:
+        _row("TK", "dkp", "yes", 0.90, 200.0),
+        _row("TK", "dkp", "no", 0.12, 200.0),
+        _row("TK", "fliff", "yes", 0.90, 200.0),
+        _row("TK", "fliff", "no", 0.12, 200.0),
+        # Broken / placeholder overround pairs must NOT contribute:
+        _row("TK", "ub", "yes", 0.65, 200.0),      # sum = 1.30 (> 1.15)
+        _row("TK", "ub", "no", 0.65, 200.0),
+        _row("TK", "bov", "yes", 0.40, 200.0),     # sum = 0.80 (< 0.90)
+        _row("TK", "bov", "no", 0.40, 200.0),
+        # Two genuine sportsbooks (dk=0.50, fd=0.60 -> median 0.55, source_ts=102.0):
+        _row("TK", "dk", "yes", 0.50, 100.0),
+        _row("TK", "dk", "no", 0.50, 100.0),
+        _row("TK", "fd", "yes", 0.60, 102.0),
+        _row("TK", "fd", "no", 0.40, 101.0),
+    ]
+    _write_rows(tape_path, rows)
+    tc = TapeConsensus(str(tape_path))
+    p_yes, source_ts, _ev = tc.leg("TK")
+    assert p_yes == pytest.approx(0.55, abs=1e-12)
+    assert source_ts == pytest.approx(102.0)
+
+
+def test_complement_pairing_moneyline_yes_yes(tmp_path):
+    tape_path = tmp_path / "tape.jsonl"
+    ev = "nba:2026-12-23-CLE-WAS"
+    tk_cle = "KXNBAGAME-26DEC23CLEWAS-CLE"
+    tk_was = "KXNBAGAME-26DEC23CLEWAS-WAS"
+    # Hand computation for CLE (complement WAS):
+    #   dk:  0.60 / (0.60 + 0.45) = 0.60 / 1.05 = 0.5714285714... (t = max(100, 102) = 102)
+    #   fd:  0.50 / (0.50 + 0.50) = 0.5000000000                  (t = max(105, 101) = 105)
+    #   mgm: 0.66 / (0.66 + 0.44) = 0.6000000000                  (t = max(103, 104) = 104)
+    #   median(CLE) = 0.60 / 1.05, median(WAS) = 1 - 0.60 / 1.05 = 0.45 / 1.05
+    #   source_ts = max(102, 105, 104) = 105.0
+    rows = [
+        _row(tk_cle, "dk", "yes", 0.60, 100.0, bb_event=ev),
+        _row(tk_was, "dk", "yes", 0.45, 102.0, bb_event=ev),
+        _row(tk_cle, "fd", "yes", 0.50, 105.0, bb_event=ev),
+        _row(tk_was, "fd", "yes", 0.50, 101.0, bb_event=ev),
+        _row(tk_cle, "mgm", "yes", 0.66, 103.0, bb_event=ev),
+        _row(tk_was, "mgm", "yes", 0.44, 104.0, bb_event=ev),
+        # Book quoting yes on T only -> must NOT contribute:
+        _row(tk_cle, "brs", "yes", 0.90, 200.0, bb_event=ev),
+        # Book with placeholder yes on complement -> must NOT contribute:
+        _row(tk_cle, "ub", "yes", 0.90, 200.0, bb_event=ev),
+        _row(tk_was, "ub", "yes", 0.12, 200.0, bb_event=ev, is_placeholder_cap=True),
+        # Book with placeholder yes on T -> must NOT contribute:
+        _row(tk_cle, "bov", "yes", 0.90, 200.0, bb_event=ev, is_placeholder_cap=True),
+        _row(tk_was, "bov", "yes", 0.12, 200.0, bb_event=ev),
+    ]
+    _write_rows(tape_path, rows)
+    tc = TapeConsensus(str(tape_path))
+
+    cle_p, cle_ts, cle_ev = tc.leg(tk_cle)
+    was_p, was_ts, was_ev = tc.leg(tk_was)
+    assert cle_p == pytest.approx(0.60 / 1.05, abs=1e-12)
+    assert was_p == pytest.approx(1.0 - cle_p, abs=1e-12)
+    assert cle_ts == pytest.approx(105.0)
+    assert was_ts == pytest.approx(105.0)
+    assert cle_ev == ev
+    assert was_ev == ev
+
+
+def test_complement_pairing_live_tape_away_yes_home_no(tmp_path):
+    # Matches observed BestBook tape: away ticker carries side='yes', home ticker side='no'.
+    tape_path = tmp_path / "tape.jsonl"
+    ev = "nba:2026-12-23-CHA-ORL"
+    tk_cha = "KXNBAGAME-26DEC23CHAORL-CHA"
+    tk_orl = "KXNBAGAME-26DEC23CHAORL-ORL"
+    rows = [
+        _row(tk_cha, "brs", "yes", 0.6078, 100.0, bb_event=ev),
+        _row(tk_orl, "brs", "no", 0.4484, 101.0, bb_event=ev),
+        _row(tk_cha, "parx", "yes", 0.6078, 102.0, bb_event=ev),
+        _row(tk_orl, "parx", "no", 0.4484, 103.0, bb_event=ev),
+    ]
+    _write_rows(tape_path, rows)
+    tc = TapeConsensus(str(tape_path))
+
+    cha_p, cha_ts, cha_ev = tc.leg(tk_cha)
+    orl_p, orl_ts, orl_ev = tc.leg(tk_orl)
+    expected = 0.6078 / (0.6078 + 0.4484)
+    assert cha_p == pytest.approx(expected, abs=1e-12)
+    assert orl_p == pytest.approx(1.0 - expected, abs=1e-12)
+    assert cha_ts == pytest.approx(103.0)
+    assert orl_ts == pytest.approx(103.0)
+    assert cha_ev == ev and orl_ev == ev
+
+
+def test_direct_two_sided_preferred_over_complement(tmp_path):
+    tape_path = tmp_path / "tape.jsonl"
+    ev = "nba:2026-12-23-CLE-WAS"
+    tk_cle = "KXNBAGAME-26DEC23CLEWAS-CLE"
+    tk_was = "KXNBAGAME-26DEC23CLEWAS-WAS"
+    rows = [
+        # Direct two-sided on CLE yields 0.70 (source_ts = 50.0)
+        _row(tk_cle, "dk", "yes", 0.70, 50.0, bb_event=ev),
+        _row(tk_cle, "dk", "no", 0.30, 50.0, bb_event=ev),
+        _row(tk_cle, "fd", "yes", 0.70, 50.0, bb_event=ev),
+        _row(tk_cle, "fd", "no", 0.30, 50.0, bb_event=ev),
+        # Complement WAS would give a different fair (0.70 / (0.70 + 0.40) = 0.6363...)
+        _row(tk_was, "dk", "yes", 0.40, 60.0, bb_event=ev),
+        _row(tk_was, "fd", "yes", 0.40, 60.0, bb_event=ev),
+    ]
+    _write_rows(tape_path, rows)
+    tc = TapeConsensus(str(tape_path))
+    p_yes, source_ts, _ev = tc.leg(tk_cle)
+    assert p_yes == pytest.approx(0.70, abs=1e-12)
+    assert source_ts == pytest.approx(50.0)
