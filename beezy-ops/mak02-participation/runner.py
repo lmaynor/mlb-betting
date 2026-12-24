@@ -24,6 +24,7 @@ import sys
 import threading
 import time
 import urllib.request
+from collections import deque
 from typing import Callable
 
 _PKG_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -66,6 +67,7 @@ ENGINE_TICK_INTERVAL_S = 0.10
 FAIR_SWEEP_INTERVAL_S = 0.25
 FEE_RECONCILE_INTERVAL_S = 1.0
 REST_RECONCILE_INTERVAL_S = 5.0
+FUNNEL_FLUSH_INTERVAL_S = 5.0
 STATUS_INTERVAL_S = 15.0
 COUNTER_LOG_INTERVAL_S = 60.0
 # Cap the inner queue drain per outer loop iteration so sustained WS bursts
@@ -73,6 +75,18 @@ COUNTER_LOG_INTERVAL_S = 60.0
 # fair/funnel/fee sweeps, REST reconcile, heartbeat status write, counters).
 # The initial blocking ev_queue.get(timeout=...) does not count against this cap.
 DRAIN_MAX_EVENTS = 250
+# Bounded WS->main event queue: at peak ~1,000 events/s, 20,000 slots absorbs
+# transient stalls (e.g. SQLite checkpoints, REST calls) while capping payload
+# memory to tens of MB (~1-2 KB per NBA RFQ dict -> ~20-40 MB worst case)
+# instead of growing unboundedly until SIGKILL.
+WS_EVENT_QUEUE_MAXSIZE = 20_000
+# Brief bounded wait for quote-lifecycle events (and known rfq_deleted) when
+# the queue is full so they are not dropped on momentary spikes, without ever
+# blocking the WS thread indefinitely.
+WS_LIFECYCLE_PUT_TIMEOUT_S = 1.0
+# Cap the shared known-RFQ set so deletions for tracked NBA RFQs pass the
+# pre-filter without allowing the set itself to grow without bound.
+KNOWN_RFQ_LIMIT = 8192
 ESPN_HEADERS = {
     "User-Agent": "Beezy Research (beezy.fyi)",
     "Accept": "application/json",
@@ -214,6 +228,228 @@ def parse_rfq_msg(msg: dict) -> dict | None:
     }
 
 
+def _classify_rfq_created(msg) -> str:
+    """Cheap socket-side classification for `rfq_created` messages.
+
+    Returns `'nba'`, `'non_nba'`, or `'unparsed'` matching `parse_rfq_msg` +
+    `ParticipationRunner.on_rfq_created` semantics without allocating leg lists
+    or touching SQLite.
+    """
+    if not isinstance(msg, dict):
+        return "unparsed"
+    rfq_id = str(msg.get("id") or msg.get("rfq_id") or "").strip()
+    if not rfq_id:
+        return "unparsed"
+    raw_legs = msg.get("mve_selected_legs") or msg.get("legs") or []
+    if not isinstance(raw_legs, (list, tuple)):
+        return "unparsed"
+    has_leg = False
+    for item in raw_legs:
+        if not isinstance(item, dict):
+            continue
+        has_leg = True
+        if not str(item.get("event_ticker") or "").startswith("KXNBA"):
+            return "non_nba"
+    return "nba" if has_leg else "non_nba"
+
+
+class KnownRFQSet:
+    """Bounded thread-safe set of NBA `rfq_id`s seen by the main thread.
+
+    Guarded by a `threading.Lock` rather than relying on GIL atomicity so reads
+    from the WS thread and writes/evictions from the main thread remain safe
+    under any Python runtime, with negligible contention.
+    """
+
+    def __init__(self, maxlen: int = KNOWN_RFQ_LIMIT):
+        self.maxlen = max(1, int(maxlen))
+        self._lock = threading.Lock()
+        self._ids: set[str] = set()
+        self._order: deque[str] = deque()
+
+    def add(self, rfq_id: str) -> None:
+        if not rfq_id:
+            return
+        with self._lock:
+            if rfq_id in self._ids:
+                return
+            while len(self._ids) >= self.maxlen:
+                oldest = self._order.popleft()
+                self._ids.discard(oldest)
+            self._ids.add(rfq_id)
+            self._order.append(rfq_id)
+
+    def __contains__(self, rfq_id: object) -> bool:
+        with self._lock:
+            return rfq_id in self._ids
+
+    def __len__(self) -> int:
+        with self._lock:
+            return len(self._ids)
+
+
+class WSEventPrefilter:
+    """Socket-side pre-filter and bounded-queue producer for `KalshiRFQStream`.
+
+    Runs on the WS thread: drops non-NBA/unparsed `rfq_created` frames (aggregating
+    per-minute counts in memory for periodic funnel flush), drops `rfq_deleted` for
+    unknown `rfq_id`s silently, and always enqueues quote-lifecycle and other event
+    types. Never touches SQLite or the Engine.
+    """
+
+    def __init__(
+        self,
+        ev_queue: queue.Queue,
+        known_rfqs: KnownRFQSet,
+        *,
+        log_fn: Callable[..., None] | None = None,
+        clock: Callable[[], float] = time.time,
+        lifecycle_put_timeout_s: float = WS_LIFECYCLE_PUT_TIMEOUT_S,
+    ):
+        self._ev_queue = ev_queue
+        self._known_rfqs = known_rfqs
+        self._log = log_fn if log_fn is not None else (lambda *a, **kw: None)
+        self._clock = clock
+        self._lifecycle_put_timeout_s = float(lifecycle_put_timeout_s)
+        self._lock = threading.Lock()
+        self._minute_counts: dict[int, list[int]] = {}
+        self._prefilter_dropped = 0
+        self._overflow_dropped = 0
+
+    def _bump_drop_locked(self, minute_ts: int, *, non_nba: int = 0, unparsed: int = 0) -> None:
+        self._prefilter_dropped += 1
+        entry = self._minute_counts.get(minute_ts)
+        if entry is None:
+            self._minute_counts[minute_ts] = [non_nba, unparsed]
+        else:
+            entry[0] += non_nba
+            entry[1] += unparsed
+
+    def __call__(self, typ: str, msg: dict, ts: float | None = None) -> bool:
+        event_ts = self._clock() if ts is None else ts
+        if typ == "rfq_created":
+            cls = _classify_rfq_created(msg)
+            if cls != "nba":
+                minute_ts = int(event_ts // 60) * 60
+                with self._lock:
+                    if cls == "unparsed":
+                        self._bump_drop_locked(minute_ts, unparsed=1)
+                    else:
+                        self._bump_drop_locked(minute_ts, non_nba=1)
+                return False
+            try:
+                self._ev_queue.put_nowait((typ, msg, event_ts))
+                return True
+            except queue.Full:
+                with self._lock:
+                    self._overflow_dropped += 1
+                return False
+
+        if typ == "rfq_deleted":
+            rfq_id = str(msg.get("id") or msg.get("rfq_id") or "") if isinstance(msg, dict) else ""
+            if not rfq_id or rfq_id not in self._known_rfqs:
+                with self._lock:
+                    self._prefilter_dropped += 1
+                return False
+
+        # Quote-lifecycle events (quote_created/quote_accepted/quote_executed),
+        # known rfq_deleted, and any other event types: always enqueue, never drop
+        # silently on overflow.
+        try:
+            self._ev_queue.put_nowait((typ, msg, event_ts))
+            return True
+        except queue.Full:
+            pass
+        try:
+            self._ev_queue.put((typ, msg, event_ts), timeout=self._lifecycle_put_timeout_s)
+            return True
+        except queue.Full:
+            with self._lock:
+                self._overflow_dropped += 1
+            try:
+                self._log(
+                    "error", "ws_queue_overflow_drop",
+                    event_type=typ,
+                    queue_maxsize=self._ev_queue.maxsize,
+                    timeout_s=self._lifecycle_put_timeout_s,
+                )
+            except Exception:  # noqa: BLE001
+                pass
+            return False
+
+    def drain_minute_counts(self, *, before_minute: int | None = None) -> dict[int, tuple[int, int]]:
+        """Atomically drain accumulated `{minute_ts: (non_nba, unparsed)}` counts.
+
+        When `before_minute` is set, only completed minutes (`minute_ts < before_minute`)
+        are drained and removed; otherwise all accumulated minutes are drained.
+        """
+        drained: dict[int, tuple[int, int]] = {}
+        with self._lock:
+            if before_minute is None:
+                for minute_ts, counts in self._minute_counts.items():
+                    drained[minute_ts] = (counts[0], counts[1])
+                self._minute_counts.clear()
+            else:
+                done_keys = [m for m in self._minute_counts if m < before_minute]
+                for minute_ts in done_keys:
+                    counts = self._minute_counts.pop(minute_ts)
+                    drained[minute_ts] = (counts[0], counts[1])
+        return drained
+
+    @property
+    def prefilter_dropped(self) -> int:
+        with self._lock:
+            return self._prefilter_dropped
+
+    @property
+    def overflow_dropped(self) -> int:
+        with self._lock:
+            return self._overflow_dropped
+
+    @property
+    def total_dropped(self) -> int:
+        with self._lock:
+            return self._prefilter_dropped + self._overflow_dropped
+
+
+def flush_prefilter_minutes(
+    prefilter: WSEventPrefilter,
+    funnel: FunnelStore | None,
+    *,
+    now: float | None = None,
+    include_partial: bool = False,
+    log_fn: Callable[..., None] | None = None,
+) -> bool:
+    """Flush aggregated pre-filter skip counts into `FunnelStore.bump_minute`.
+
+    Returns True while funnel flushing remains enabled, or False if disabled
+    after an error (mirroring `ParticipationRunner._disable_funnel`).
+    """
+    if funnel is None:
+        return False
+    before_minute = None if include_partial else (int((time.time() if now is None else now) // 60) * 60)
+    counts = prefilter.drain_minute_counts(before_minute=before_minute)
+    if not counts:
+        return True
+    try:
+        for minute_ts, (non_nba, unparsed) in sorted(counts.items()):
+            if non_nba or unparsed:
+                funnel.bump_minute(minute_ts, non_nba=non_nba, unparsed=unparsed)
+    except Exception as exc:  # noqa: BLE001
+        if log_fn is not None:
+            try:
+                log_fn(
+                    "warning", "funnel_disabled",
+                    op="flush_prefilter_minutes",
+                    error_type=type(exc).__name__,
+                    detail=str(exc)[:200],
+                )
+            except Exception:  # noqa: BLE001
+                pass
+        return False
+    return True
+
+
 def extract_execution_fields(
     msg: dict,
     quote_row: dict,
@@ -280,6 +516,7 @@ class ParticipationRunner:
         clock: Callable[[], float] = time.time,
         funnel: FunnelStore | None = None,
         fee_reconciler: FeeReconciler | None = None,
+        known_rfqs: KnownRFQSet | None = None,
     ):
         self.engine = engine
         self.journal = journal
@@ -295,6 +532,7 @@ class ParticipationRunner:
         self._funnel_enabled = funnel is not None
         self._funnel_state: dict[str, tuple[float, list[dict]]] = {}
         self.fee_reconciler = fee_reconciler
+        self.known_rfqs = known_rfqs
 
         # In-memory hot caches for the 3 s confirm window (no disk I/O on quote_accepted).
         self._rfq_leg_specs: dict[str, list[tuple[str, str, str]]] = {}
@@ -592,6 +830,9 @@ class ParticipationRunner:
             self.counters["skipped_non_nba"] += 1
             self._funnel_bump_minute(entry_ts, non_nba=1)
             return None
+
+        if self.known_rfqs is not None:
+            self.known_rfqs.add(rfq_id)
 
         snap = self._espn_state()
         self._funnel_record_nba(parsed, raw_legs, snap, received_ts, entry_ts, latency_base)
@@ -1080,6 +1321,10 @@ def main(argv: list[str] | None = None) -> int:
         logger.log("warning", "funnel_disabled", op="init", error_type=type(exc).__name__, detail=str(exc)[:200])
         funnel = None
     fee_reconciler = FeeReconciler(journal, cfg)
+    known_rfqs = KnownRFQSet()
+    for q in journal.quotes_in(_RESTING_STATES):
+        if q.get("rfq_id"):
+            known_rfqs.add(str(q["rfq_id"]))
 
     runner = ParticipationRunner(
         engine=engine,
@@ -1093,6 +1338,7 @@ def main(argv: list[str] | None = None) -> int:
         log_fn=logger.log,
         funnel=funnel,
         fee_reconciler=fee_reconciler,
+        known_rfqs=known_rfqs,
     )
 
     # (6) Startup summary.
@@ -1107,12 +1353,18 @@ def main(argv: list[str] | None = None) -> int:
         risk_config=risk_cfg.as_dict(),
     )
 
-    # WebSocket stream in a daemon thread feeding a Queue (all Engine calls stay on main thread).
-    ev_queue: queue.Queue = queue.Queue()
+    # WebSocket stream in a daemon thread feeding a bounded Queue via a
+    # socket-side pre-filter (all Engine calls stay on the main thread).
+    ev_queue: queue.Queue = queue.Queue(maxsize=WS_EVENT_QUEUE_MAXSIZE)
+    prefilter = WSEventPrefilter(
+        ev_queue,
+        known_rfqs,
+        log_fn=logger.log,
+    )
     private_key = load_private_key(pem_bytes)
     stream = KalshiRFQStream(
         ws_env, key_id, private_key,
-        lambda typ, msg, ts: ev_queue.put((typ, msg, ts)),
+        prefilter,
     )
 
     def _ws_thread_main() -> None:
@@ -1138,8 +1390,10 @@ def main(argv: list[str] | None = None) -> int:
     next_fair = now + FAIR_SWEEP_INTERVAL_S
     next_fee_reconcile = now + FEE_RECONCILE_INTERVAL_S
     next_reconcile = now + REST_RECONCILE_INTERVAL_S
+    next_funnel_flush = now + FUNNEL_FLUSH_INTERVAL_S
     next_status = now + STATUS_INTERVAL_S
     next_counters = now + COUNTER_LOG_INTERVAL_S
+    funnel_flush_enabled = funnel is not None
     status_enabled = True
     exit_code = 0
 
@@ -1178,6 +1432,11 @@ def main(argv: list[str] | None = None) -> int:
             if now >= next_reconcile:
                 runner.reconcile_rest(now, ws_connects=stream.connects)
                 next_reconcile = now + REST_RECONCILE_INTERVAL_S
+            if funnel_flush_enabled and now >= next_funnel_flush:
+                funnel_flush_enabled = flush_prefilter_minutes(
+                    prefilter, funnel, now=now, include_partial=False, log_fn=logger.log,
+                )
+                next_funnel_flush = now + FUNNEL_FLUSH_INTERVAL_S
             if status_enabled and now >= next_status:
                 try:
                     write_status_file(status_path, {
@@ -1190,6 +1449,8 @@ def main(argv: list[str] | None = None) -> int:
                         "quotes_sent": runner.counters["quotes_sent"],
                         "executions": runner.counters["executions"],
                         "rfqs_seen": runner.counters["rfqs_seen"],
+                        "queue_depth": ev_queue.qsize(),
+                        "ws_dropped": prefilter.total_dropped,
                         "killed": journal.killed,
                         "kill_reason": journal.kill_reason,
                     })
@@ -1220,6 +1481,10 @@ def main(argv: list[str] | None = None) -> int:
             logger.log("error", "shutdown_cancel_error", error_type=type(exc).__name__)
         stream.stop()
         espn.stop()
+        if funnel_flush_enabled and funnel is not None:
+            funnel_flush_enabled = flush_prefilter_minutes(
+                prefilter, funnel, now=time.time(), include_partial=True, log_fn=logger.log,
+            )
         if funnel is not None:
             try:
                 funnel.close()

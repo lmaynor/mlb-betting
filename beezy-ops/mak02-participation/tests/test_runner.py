@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import json
 import os
+import queue
 import sys
+import threading
+import time
 
 import pytest
 
@@ -24,8 +27,10 @@ from mlb.execution.kalshi.espn_tipoff import (                     # noqa: E402
     GameState, GameStateSnapshot,
 )
 from runner import (                                             # noqa: E402
-    ESPN_HEADERS, ParticipationRunner, RateLimitStop,
-    bb_event_to_game_key, fetch_espn_json, write_status_file,
+    ESPN_HEADERS, FUNNEL_FLUSH_INTERVAL_S, KNOWN_RFQ_LIMIT,
+    WS_EVENT_QUEUE_MAXSIZE, KnownRFQSet, ParticipationRunner,
+    RateLimitStop, WSEventPrefilter, bb_event_to_game_key,
+    fetch_espn_json, flush_prefilter_minutes, write_status_file,
 )
 
 # 2026-12-23T23:00:00Z = 1798066800.0 (games tip at 23:30Z = +30 min)
@@ -490,3 +495,218 @@ def test_log_throttle_non_nba_and_unknown_rfq_deleted(tmp_path):
     assert runner.handle_event("rfq_deleted", {"id": "unknown-rfq"}, received_ts=NOW) == "IGNORED"
     assert not any(ev == "rfq_deleted" for _lvl, ev, _kw in logs)
     journal.close()
+
+
+# ---- OPS-223: socket-side pre-filter, bounded queue, known-RFQ set, minute flush ----
+
+def _nba_msg(rfq_id: str) -> dict:
+    return _rfq_msg(rfq_id)
+
+
+def _nfl_msg(rfq_id: str) -> dict:
+    return {
+        "id": rfq_id,
+        "market_ticker": "KXMVECROSS-NFL",
+        "mve_selected_legs": [
+            {"event_ticker": "KXNFLGAME-26DEC23ABCD", "market_ticker": "NFL1", "side": "yes"},
+        ],
+        "contracts_fp": "1.00",
+    }
+
+
+def test_prefilter_routes_nba_non_nba_and_unparsed():
+    q: queue.Queue = queue.Queue(maxsize=100)
+    known = KnownRFQSet()
+    pf = WSEventPrefilter(q, known, clock=lambda: NOW)
+    m0 = int(NOW // 60) * 60
+
+    # NBA rfq_created is enqueued.
+    assert pf("rfq_created", _nba_msg("nba-1"), NOW) is True
+    typ, msg, ts = q.get_nowait()
+    assert typ == "rfq_created" and msg["id"] == "nba-1" and ts == NOW
+
+    # Non-NBA, mixed-sport, empty legs, and non-dict leg items count as non_nba.
+    assert pf("rfq_created", _nfl_msg("nfl-1"), NOW + 1.0) is False
+    assert pf("rfq_created", {
+        "id": "mixed-1",
+        "mve_selected_legs": [
+            {"event_ticker": "KXNBAGAME-26DEC23CHIMIA", "market_ticker": "L1", "side": "yes"},
+            {"event_ticker": "KXNFLGAME-26DEC23ABCD", "market_ticker": "L2", "side": "yes"},
+        ],
+    }, NOW + 2.0) is False
+    assert pf("rfq_created", {"id": "empty-1", "mve_selected_legs": []}, NOW + 3.0) is False
+    assert pf("rfq_created", {"id": "nondict-1", "mve_selected_legs": ["junk"]}, NOW + 4.0) is False
+
+    # Garbage messages count as unparsed.
+    assert pf("rfq_created", None, NOW + 5.0) is False
+    assert pf("rfq_created", "garbage", NOW + 6.0) is False
+    assert pf("rfq_created", {}, NOW + 7.0) is False
+    assert pf("rfq_created", {"id": "   "}, NOW + 8.0) is False
+    assert pf("rfq_created", {"id": "badlegs", "mve_selected_legs": 123}, NOW + 9.0) is False
+
+    assert q.empty()
+    assert pf.prefilter_dropped == 9
+    assert pf.overflow_dropped == 0
+    assert pf.total_dropped == 9
+    assert pf.drain_minute_counts() == {m0: (4, 5)}
+    assert pf.drain_minute_counts() == {}
+
+
+def test_prefilter_rfq_deleted_filters_by_known_set():
+    q: queue.Queue = queue.Queue(maxsize=10)
+    known = KnownRFQSet()
+    known.add("nba-known")
+    logs: list[tuple[str, str, dict]] = []
+    pf = WSEventPrefilter(q, known, log_fn=lambda lvl, ev, **kw: logs.append((lvl, ev, kw)))
+
+    assert pf("rfq_deleted", {"id": "unknown-1"}, NOW) is False
+    assert pf("rfq_deleted", {"id": ""}, NOW) is False
+    assert pf("rfq_deleted", None, NOW) is False
+    assert q.empty()
+    assert logs == []
+    assert pf.drain_minute_counts() == {}
+    assert pf.prefilter_dropped == 3
+
+    assert pf("rfq_deleted", {"id": "nba-known"}, NOW) is True
+    typ, msg, _ts = q.get_nowait()
+    assert typ == "rfq_deleted" and msg["id"] == "nba-known"
+
+
+def test_prefilter_quote_lifecycle_events_enqueued_and_timeout_branch():
+    q: queue.Queue = queue.Queue(maxsize=1)
+    known = KnownRFQSet()
+    logs: list[tuple[str, str, dict]] = []
+    pf = WSEventPrefilter(
+        q, known,
+        log_fn=lambda lvl, ev, **kw: logs.append((lvl, ev, kw)),
+        lifecycle_put_timeout_s=0.15,
+    )
+
+    # Normal case: quote_created / quote_accepted / quote_executed / unknown always enqueue.
+    for typ in ("quote_created", "quote_accepted", "quote_executed", "other_type"):
+        assert pf(typ, {"quote_id": f"q-{typ}"}, NOW) is True
+        got_typ, got_msg, _ = q.get_nowait()
+        assert got_typ == typ and got_msg["quote_id"] == f"q-{typ}"
+
+    # Queue full, consumer drains one slot before timeout -> quote_accepted succeeds.
+    q.put_nowait(("rfq_created", _nba_msg("blocker"), NOW))
+
+    def _free_slot():
+        time.sleep(0.03)
+        q.get_nowait()
+
+    t = threading.Thread(target=_free_slot)
+    t.start()
+    assert pf("quote_accepted", {"quote_id": "vq-1"}, NOW) is True
+    t.join()
+    got_typ, got_msg, _ = q.get_nowait()
+    assert got_typ == "quote_accepted" and got_msg["quote_id"] == "vq-1"
+    assert logs == []
+    assert pf.overflow_dropped == 0
+
+    # Queue stays full past timeout -> quote_executed drops, counts, and logs error.
+    q.put_nowait(("rfq_created", _nba_msg("blocker-2"), NOW))
+    assert pf("quote_executed", {"quote_id": "vq-2"}, NOW) is False
+    assert pf.overflow_dropped == 1
+    assert pf.total_dropped == 1
+    assert len(logs) == 1
+    assert logs[0][0] == "error" and logs[0][1] == "ws_queue_overflow_drop"
+    assert logs[0][2]["event_type"] == "quote_executed"
+
+
+def test_bounded_queue_drops_and_counts_rfq_created_overflow():
+    assert WS_EVENT_QUEUE_MAXSIZE == 20_000
+    q: queue.Queue = queue.Queue(maxsize=3)
+    pf = WSEventPrefilter(q, KnownRFQSet())
+
+    for i in range(5):
+        enqueued = pf("rfq_created", _nba_msg(f"nba-{i}"), NOW)
+        assert enqueued is (i < 3)
+
+    assert q.qsize() == 3
+    assert pf.overflow_dropped == 2
+    assert pf.prefilter_dropped == 0
+    assert pf.total_dropped == 2
+
+
+def test_known_rfq_set_is_bounded_fifo():
+    assert KNOWN_RFQ_LIMIT == 8192
+    known = KnownRFQSet(maxlen=3)
+    known.add("a")
+    known.add("b")
+    known.add("a")  # duplicate add must not evict or duplicate deque entry
+    known.add("c")
+    assert len(known) == 3
+    assert "a" in known and "b" in known and "c" in known
+
+    known.add("d")
+    assert len(known) == 3
+    assert "a" not in known
+    assert "b" in known and "c" in known and "d" in known
+
+
+def test_runner_records_nba_rfq_in_known_rfqs(tmp_path):
+    runner, journal, _transport = _make_harness(tmp_path, armed=False, tape_ts=NOW)
+    known = KnownRFQSet()
+    runner.known_rfqs = known
+
+    runner.handle_event("rfq_created", _nfl_msg("nfl-skip"), received_ts=NOW)
+    assert "nfl-skip" not in known
+
+    rfq_id = _live_rfq_id("rfq-track")
+    runner.handle_event("rfq_created", _nba_msg(rfq_id), received_ts=NOW)
+    assert rfq_id in known
+    journal.close()
+
+
+def test_minute_aggregation_drain_once_and_flush_to_funnel(tmp_path):
+    assert FUNNEL_FLUSH_INTERVAL_S == 5.0
+    m0 = int(NOW // 60) * 60
+    m1 = m0 + 60
+    q: queue.Queue = queue.Queue(maxsize=10)
+    pf = WSEventPrefilter(q, KnownRFQSet())
+
+    pf("rfq_created", _nfl_msg("nfl-a"), m0 + 1.0)
+    pf("rfq_created", _nfl_msg("nfl-b"), m0 + 59.0)
+    pf("rfq_created", {}, m0 + 10.0)
+    pf("rfq_created", _nfl_msg("nfl-c"), m1 + 2.0)
+
+    funnel = FunnelStore(str(tmp_path / "funnel.sqlite3"))
+    try:
+        # Periodic flush at m1 + 5s flushes only completed minute m0.
+        assert flush_prefilter_minutes(pf, funnel, now=m1 + 5.0, include_partial=False) is True
+        assert funnel.get_minute(m0) == {"minute_ts": m0, "non_nba_count": 2, "unparsed_count": 1}
+        assert funnel.get_minute(m1) is None
+
+        # Repeating flush does not double-count m0.
+        assert flush_prefilter_minutes(pf, funnel, now=m1 + 10.0, include_partial=False) is True
+        assert funnel.get_minute(m0) == {"minute_ts": m0, "non_nba_count": 2, "unparsed_count": 1}
+
+        # Shutdown flush with include_partial=True flushes m1 exactly once.
+        assert flush_prefilter_minutes(pf, funnel, now=m1 + 12.0, include_partial=True) is True
+        assert funnel.get_minute(m1) == {"minute_ts": m1, "non_nba_count": 1, "unparsed_count": 0}
+        assert pf.drain_minute_counts() == {}
+    finally:
+        funnel.close()
+
+
+def test_flush_prefilter_minutes_disables_on_error():
+    m0 = int(NOW // 60) * 60
+    q: queue.Queue = queue.Queue(maxsize=10)
+    pf = WSEventPrefilter(q, KnownRFQSet())
+    pf("rfq_created", _nfl_msg("nfl-err"), m0 + 1.0)
+
+    class _BrokenFunnel:
+        def bump_minute(self, *_a, **_kw):
+            raise RuntimeError("disk full")
+
+    logs: list[tuple[str, str, dict]] = []
+    enabled = flush_prefilter_minutes(
+        pf, _BrokenFunnel(), now=m0 + 65.0, include_partial=False,
+        log_fn=lambda lvl, ev, **kw: logs.append((lvl, ev, kw)),
+    )
+    assert enabled is False
+    assert len(logs) == 1
+    assert logs[0][0] == "warning" and logs[0][1] == "funnel_disabled"
+    assert logs[0][2]["op"] == "flush_prefilter_minutes"
+
