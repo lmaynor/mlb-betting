@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import queue
+import sqlite3
 import sys
 import threading
 import time
@@ -582,8 +583,19 @@ def test_prefilter_quote_lifecycle_events_enqueued_and_timeout_branch():
         lifecycle_put_timeout_s=0.15,
     )
 
-    # Normal case: quote_created / quote_accepted / quote_executed / unknown always enqueue.
-    for typ in ("quote_created", "quote_accepted", "quote_executed", "other_type"):
+    # quote_created is dropped at the pre-filter and counted separately (not in
+    # total_dropped or funnel minute counts).
+    assert pf("quote_created", {"quote_id": "q-created-1"}, NOW) is False
+    assert pf("quote_created", {"quote_id": "q-created-2"}, NOW) is False
+    assert q.empty()
+    assert pf.ignored_created == 2
+    assert pf.prefilter_dropped == 0
+    assert pf.overflow_dropped == 0
+    assert pf.total_dropped == 0
+    assert pf.drain_minute_counts() == {}
+
+    # Normal case: quote_accepted / quote_executed / unknown always enqueue.
+    for typ in ("quote_accepted", "quote_executed", "other_type"):
         assert pf(typ, {"quote_id": f"q-{typ}"}, NOW) is True
         got_typ, got_msg, _ = q.get_nowait()
         assert got_typ == typ and got_msg["quote_id"] == f"q-{typ}"
@@ -709,4 +721,75 @@ def test_flush_prefilter_minutes_disables_on_error():
     assert len(logs) == 1
     assert logs[0][0] == "warning" and logs[0][1] == "funnel_disabled"
     assert logs[0][2]["op"] == "flush_prefilter_minutes"
+
+
+def test_runner_flush_funnel_commits_deferred_writes(tmp_path):
+    funnel_path = str(tmp_path / "funnel.sqlite3")
+    funnel = FunnelStore(funnel_path, defer_commits=True)
+    runner, journal, _transport = _make_harness(tmp_path, armed=False, tape_ts=NOW, funnel=funnel)
+    reader = sqlite3.connect(funnel_path)
+    try:
+        rfq_id = _live_rfq_id("rfq-defer")
+        runner.handle_event("rfq_created", _nba_msg(rfq_id), received_ts=NOW)
+        assert reader.execute("SELECT 1 FROM funnel_rfqs WHERE rfq_id = ?", (rfq_id,)).fetchone() is None
+
+        assert runner.flush_funnel() is True
+        assert reader.execute("SELECT 1 FROM funnel_rfqs WHERE rfq_id = ?", (rfq_id,)).fetchone() is not None
+    finally:
+        reader.close()
+        funnel.close()
+        journal.close()
+
+
+def test_runner_flush_funnel_failure_disables_funnel_and_stops_flushes(tmp_path):
+    calls = {"flush": 0}
+
+    class _FailingFlushFunnel:
+        def flush(self):
+            calls["flush"] += 1
+            raise RuntimeError("io error")
+
+    logs: list[tuple[str, str, dict]] = []
+    runner, journal, _transport = _make_harness(
+        tmp_path, armed=False, tape_ts=NOW, funnel=_FailingFlushFunnel(),
+    )
+    runner._log = lambda lvl, ev, **kw: logs.append((lvl, ev, kw))
+    runner._funnel_state["r1"] = (NOW, [])
+    try:
+        assert runner.flush_funnel() is False
+        assert runner._funnel_enabled is False
+        assert runner._funnel_state == {}
+        assert calls["flush"] == 1
+        assert len(logs) == 1
+        assert logs[0][0] == "warning" and logs[0][1] == "funnel_disabled"
+        assert logs[0][2]["op"] == "flush"
+
+        # Subsequent calls are no-ops once disabled.
+        assert runner.flush_funnel() is False
+        assert calls["flush"] == 1
+    finally:
+        journal.close()
+
+
+def test_runner_flush_funnel_skipped_after_other_funnel_disable(tmp_path):
+    calls = {"flush": 0}
+
+    class _BrokenRecordFunnel:
+        def record_rfq(self, _rec):
+            raise RuntimeError("write failed")
+
+        def flush(self):
+            calls["flush"] += 1
+
+    runner, journal, _transport = _make_harness(
+        tmp_path, armed=False, tape_ts=NOW, funnel=_BrokenRecordFunnel(),
+    )
+    try:
+        rfq_id = _live_rfq_id("rfq-dis")
+        runner.handle_event("rfq_created", _nba_msg(rfq_id), received_ts=NOW)
+        assert runner._funnel_enabled is False
+        assert runner.flush_funnel() is False
+        assert calls["flush"] == 0
+    finally:
+        journal.close()
 

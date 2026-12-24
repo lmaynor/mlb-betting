@@ -164,8 +164,9 @@ def cross_game_flag(game_keys: Iterable[str | None], leg_count: int) -> int | No
 class FunnelStore:
     """Standalone SQLite WAL store for shadow NBA RFQ funnel observation."""
 
-    def __init__(self, path: str):
+    def __init__(self, path: str, defer_commits: bool = False):
         self.path = os.path.expanduser(path)
+        self._defer_commits = bool(defer_commits)
         parent = os.path.dirname(os.path.abspath(self.path))
         if parent:
             os.makedirs(parent, exist_ok=True)
@@ -175,6 +176,17 @@ class FunnelStore:
         with self._lock:
             self._conn.execute("PRAGMA journal_mode=WAL")
             self._conn.executescript(_SCHEMA)
+            self._conn.commit()
+
+    def _maybe_commit(self) -> None:
+        if not self._defer_commits:
+            self._conn.commit()
+
+    def flush(self) -> None:
+        """Commit any pending transaction when `defer_commits` is enabled."""
+        with self._lock:
+            if not self._defer_commits or not self._conn.in_transaction:
+                return
             self._conn.commit()
 
     def record_rfq(self, rec: dict) -> bool:
@@ -187,7 +199,7 @@ class FunnelStore:
                 f"INSERT OR IGNORE INTO funnel_rfqs ({cols_sql}) VALUES ({placeholders})",
                 values,
             )
-            self._conn.commit()
+            self._maybe_commit()
             return cur.rowcount > 0
 
     def update_decision(self, rfq_id: str, fields: dict) -> None:
@@ -202,7 +214,7 @@ class FunnelStore:
         params = [fields[c] for c in cols] + [rfq_id]
         with self._lock:
             self._conn.execute(f"UPDATE funnel_rfqs SET {assignments} WHERE rfq_id = ?", params)
-            self._conn.commit()
+            self._maybe_commit()
 
     def pending_samples(self, now: float) -> list[dict]:
         """Return rows with `samples_done < 3` whose next due sample time <= `now`,
@@ -236,7 +248,7 @@ class FunnelStore:
                 f"UPDATE funnel_rfqs SET {which} = ?, samples_done = samples_done + 1 WHERE rfq_id = ?",
                 (fair, rfq_id),
             )
-            self._conn.commit()
+            self._maybe_commit()
 
     def mark_deleted(self, rfq_id: str, ts: float) -> None:
         """Record the first `rfq_deleted` timestamp observed for a stored `rfq_id`."""
@@ -245,7 +257,7 @@ class FunnelStore:
                 "UPDATE funnel_rfqs SET deleted_ts = COALESCE(deleted_ts, ?) WHERE rfq_id = ?",
                 (ts, rfq_id),
             )
-            self._conn.commit()
+            self._maybe_commit()
 
     def bump_minute(self, minute_ts: int, non_nba: int = 0, unparsed: int = 0) -> None:
         """Increment per-minute skipped firehose counters."""
@@ -260,7 +272,7 @@ class FunnelStore:
                 """,
                 (int(minute_ts), int(non_nba), int(unparsed)),
             )
-            self._conn.commit()
+            self._maybe_commit()
 
     def get_rfq(self, rfq_id: str) -> dict | None:
         """Return a stored funnel row as a dict, or None if absent."""
@@ -281,6 +293,9 @@ class FunnelStore:
         return dict(row) if row is not None else None
 
     def close(self) -> None:
-        """Close the SQLite connection."""
+        """Flush any pending deferred writes and close the SQLite connection."""
         with self._lock:
-            self._conn.close()
+            try:
+                self.flush()
+            finally:
+                self._conn.close()

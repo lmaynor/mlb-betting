@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import sqlite3
 import sys
 
 import pytest
@@ -323,3 +324,67 @@ def test_runner_with_funnel_preserves_decision_and_logs_all_nba(tmp_path):
     funnel.close()
     j0.close()
     j1.close()
+
+
+def test_store_defer_commits_visibility_flush_and_close(tmp_path):
+    db_path = str(tmp_path / "funnel_defer.sqlite3")
+    store = FunnelStore(db_path, defer_commits=True)
+    reader = sqlite3.connect(db_path)
+    reader.row_factory = sqlite3.Row
+    try:
+        # Uncommitted insert/update/sample/delete/minute writes are visible on `store`
+        # immediately, but invisible to a second connection until flush().
+        assert store.record_rfq({"rfq_id": "d1", "first_seen_ts": 1000.0, "market_ticker": "M1"}) is True
+        store.update_decision("d1", {"decision_action": "QUOTE", "decision_reason": "QUOTE"})
+        store.record_sample("d1", "fair_t1", 0.72)
+        store.mark_deleted("d1", 1003.0)
+        store.bump_minute(960, non_nba=4, unparsed=1)
+
+        assert store.get_rfq("d1")["decision_action"] == "QUOTE"
+        assert store.get_rfq("d1")["samples_done"] == 1
+        assert store.get_minute(960) == {"minute_ts": 960, "non_nba_count": 4, "unparsed_count": 1}
+
+        assert reader.execute("SELECT * FROM funnel_rfqs WHERE rfq_id = 'd1'").fetchone() is None
+        assert reader.execute("SELECT * FROM funnel_minutes WHERE minute_ts = 960").fetchone() is None
+
+        # flush() commits everything atomically for the second connection.
+        store.flush()
+        row = reader.execute("SELECT * FROM funnel_rfqs WHERE rfq_id = 'd1'").fetchone()
+        assert row is not None
+        assert row["market_ticker"] == "M1"
+        assert row["decision_action"] == "QUOTE"
+        assert row["fair_t1"] == pytest.approx(0.72)
+        assert row["samples_done"] == 1
+        assert row["deleted_ts"] == pytest.approx(1003.0)
+        mrow = reader.execute("SELECT * FROM funnel_minutes WHERE minute_ts = 960").fetchone()
+        assert dict(mrow) == {"minute_ts": 960, "non_nba_count": 4, "unparsed_count": 1}
+
+        # No-op flush when nothing is pending.
+        store.flush()
+
+        # Writes pending at close() are flushed before the connection closes.
+        assert store.record_rfq({"rfq_id": "d2", "first_seen_ts": 1010.0, "market_ticker": "M2"}) is True
+        store.bump_minute(1020, non_nba=2)
+        assert reader.execute("SELECT * FROM funnel_rfqs WHERE rfq_id = 'd2'").fetchone() is None
+        assert reader.execute("SELECT * FROM funnel_minutes WHERE minute_ts = 1020").fetchone() is None
+
+        store.close()
+        assert reader.execute("SELECT market_ticker FROM funnel_rfqs WHERE rfq_id = 'd2'").fetchone()["market_ticker"] == "M2"
+        assert dict(reader.execute("SELECT * FROM funnel_minutes WHERE minute_ts = 1020").fetchone()) == {
+            "minute_ts": 1020, "non_nba_count": 2, "unparsed_count": 0,
+        }
+    finally:
+        reader.close()
+
+
+def test_store_defer_commits_false_flush_is_noop(tmp_path):
+    db_path = str(tmp_path / "funnel_immediate.sqlite3")
+    store = FunnelStore(db_path, defer_commits=False)
+    reader = sqlite3.connect(db_path)
+    try:
+        assert store.record_rfq({"rfq_id": "i1", "first_seen_ts": 1000.0}) is True
+        assert reader.execute("SELECT rfq_id FROM funnel_rfqs WHERE rfq_id = 'i1'").fetchone() is not None
+        store.flush()
+    finally:
+        store.close()
+        reader.close()

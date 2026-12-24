@@ -293,8 +293,9 @@ class WSEventPrefilter:
 
     Runs on the WS thread: drops non-NBA/unparsed `rfq_created` frames (aggregating
     per-minute counts in memory for periodic funnel flush), drops `rfq_deleted` for
-    unknown `rfq_id`s silently, and always enqueues quote-lifecycle and other event
-    types. Never touches SQLite or the Engine.
+    unknown `rfq_id`s silently, drops `quote_created` frames into their own counter,
+    and always enqueues `quote_accepted`/`quote_executed`, known `rfq_deleted`, and
+    other event types. Never touches SQLite or the Engine.
     """
 
     def __init__(
@@ -315,6 +316,7 @@ class WSEventPrefilter:
         self._minute_counts: dict[int, list[int]] = {}
         self._prefilter_dropped = 0
         self._overflow_dropped = 0
+        self._ignored_created = 0
 
     def _bump_drop_locked(self, minute_ts: int, *, non_nba: int = 0, unparsed: int = 0) -> None:
         self._prefilter_dropped += 1
@@ -352,9 +354,13 @@ class WSEventPrefilter:
                     self._prefilter_dropped += 1
                 return False
 
-        # Quote-lifecycle events (quote_created/quote_accepted/quote_executed),
-        # known rfq_deleted, and any other event types: always enqueue, never drop
-        # silently on overflow.
+        if typ == "quote_created":
+            with self._lock:
+                self._ignored_created += 1
+            return False
+
+        # Quote-lifecycle events (quote_accepted/quote_executed), known rfq_deleted,
+        # and any other event types: always enqueue, never drop silently on overflow.
         try:
             self._ev_queue.put_nowait((typ, msg, event_ts))
             return True
@@ -410,6 +416,11 @@ class WSEventPrefilter:
     def total_dropped(self) -> int:
         with self._lock:
             return self._prefilter_dropped + self._overflow_dropped
+
+    @property
+    def ignored_created(self) -> int:
+        with self._lock:
+            return self._ignored_created
 
 
 def flush_prefilter_minutes(
@@ -755,6 +766,17 @@ class ParticipationRunner:
             self.funnel.update_decision(rfq_id, fields)
         except Exception as exc:  # noqa: BLE001
             self._disable_funnel(exc, "update_decision")
+
+    def flush_funnel(self) -> bool:
+        """Commit any deferred funnel writes; disable funnel on failure."""
+        if not self._funnel_enabled or self.funnel is None:
+            return False
+        try:
+            self.funnel.flush()
+            return True
+        except Exception as exc:  # noqa: BLE001
+            self._disable_funnel(exc, "flush")
+            return False
 
     def funnel_sweep(self, now: float | None = None) -> int:
         """Sample basket NO fair from the tape for pending funnel rows."""
@@ -1316,7 +1338,7 @@ def main(argv: list[str] | None = None) -> int:
 
     funnel: FunnelStore | None = None
     try:
-        funnel = FunnelStore(funnel_path)
+        funnel = FunnelStore(funnel_path, defer_commits=True)
     except Exception as exc:  # noqa: BLE001
         logger.log("warning", "funnel_disabled", op="init", error_type=type(exc).__name__, detail=str(exc)[:200])
         funnel = None
@@ -1432,11 +1454,13 @@ def main(argv: list[str] | None = None) -> int:
             if now >= next_reconcile:
                 runner.reconcile_rest(now, ws_connects=stream.connects)
                 next_reconcile = now + REST_RECONCILE_INTERVAL_S
-            if funnel_flush_enabled and now >= next_funnel_flush:
+            if funnel_flush_enabled and runner._funnel_enabled and now >= next_funnel_flush:
                 funnel_flush_enabled = flush_prefilter_minutes(
                     prefilter, funnel, now=now, include_partial=False, log_fn=logger.log,
                 )
                 next_funnel_flush = now + FUNNEL_FLUSH_INTERVAL_S
+            if funnel_flush_enabled:
+                runner.flush_funnel()
             if status_enabled and now >= next_status:
                 try:
                     write_status_file(status_path, {
@@ -1451,6 +1475,7 @@ def main(argv: list[str] | None = None) -> int:
                         "rfqs_seen": runner.counters["rfqs_seen"],
                         "queue_depth": ev_queue.qsize(),
                         "ws_dropped": prefilter.total_dropped,
+                        "ws_ignored_created": prefilter.ignored_created,
                         "killed": journal.killed,
                         "kill_reason": journal.kill_reason,
                     })
@@ -1481,10 +1506,12 @@ def main(argv: list[str] | None = None) -> int:
             logger.log("error", "shutdown_cancel_error", error_type=type(exc).__name__)
         stream.stop()
         espn.stop()
-        if funnel_flush_enabled and funnel is not None:
+        if funnel_flush_enabled and runner._funnel_enabled and funnel is not None:
             funnel_flush_enabled = flush_prefilter_minutes(
                 prefilter, funnel, now=time.time(), include_partial=True, log_fn=logger.log,
             )
+        if funnel_flush_enabled:
+            runner.flush_funnel()
         if funnel is not None:
             try:
                 funnel.close()
