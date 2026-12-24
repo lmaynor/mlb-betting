@@ -4,7 +4,7 @@ Docs only on this branch (`docs/modeling-runs-2026-12-24`). All model work lives
 nothing is deployed, nothing was written to GCS, no real-money anything. Every model result is UNVALIDATED, shadow-grade research. No edge is
 claimed anywhere in this file.
 
-Timestamps are UTC unless stated. Status snapshot taken 2026-12-24 about 05:30Z. **Sections marked PENDING (3 and 5) were still running when this was
+Timestamps are UTC unless stated. Status snapshot taken 2026-12-24 about 05:30Z. **Section 3 (E1) was still running when this was
 written; see "How to finish this document" at the bottom.**
 
 ## 0. Where things stand (one table)
@@ -13,7 +13,7 @@ written; see "How to finish this document" at the bottom.**
 |---|---|---|---|
 | NFL fringe E1 walk-forward (MOD-04e) | none yet (research branch to be created from `origin/main` when results exist) | RUNNING locally, 2024 season, family 2 of 8 (`rec_yds`) at week 16 | Progress read from the log; no result yet |
 | NBA period lines v2 (MOD-13 refit) | `research/mod-nba-per-v2` @ `a365c8fb` | DONE: PARTIAL, not better than v1 | Branch, file scope and report text checked; grading NOT re-run |
-| NBA blocks v3 (MOD-29 refit) | `research/mod-nba-blk-v3` @ `e0e8677c` | PENDING: preregistration committed, build in progress | Branch seen on origin; no results |
+| NBA blocks v3 (MOD-29 refit) | `research/mod-nba-blk-v3` @ `06390742` | DONE: PARTIAL, unchanged from v1 and v2 (blend weight c* 0.11 vs 0.15 floor) | Branch, file scope and report verdict checked; grading NOT re-run |
 | CBB props extension (assists, threes, steals, blocks) | `research/mod-cbb-props-extension` @ `fe5d7ca7` | DONE: assists KILL, threes KILL, steals and blocks PROBABILITY-ONLY PASS (price bar ungradeable) | Branch, file scope, report verdict table and Action Network prefixes checked; grading NOT re-run |
 | Docs catch-up (CONTEXT.md sections 29-30 + handoff) | `docs/context-handoff-catchup-2026-12-23`, PR #509 | OPEN, unmerged; one red `test` check unrelated to the diff (section 7) | Checked |
 
@@ -110,20 +110,40 @@ I did not re-run the grading. Numbers below are the agent's.
   python beezy-ops/mod-per-v2/code/build_v2.py` (about 75 s), then `pull_prices.py` and `witness_v2.py`; tests with
   `python -m pytest beezy-ops/mod-per-v2/tests` (9 pass per the agent).
 
-## 5. NBA blocks v3 (MOD-BLK-v3, refit of MOD-29) -- PENDING
+## 5. NBA blocks v3 (MOD-BLK-v3, refit of MOD-29) -- DONE (agent report; branch checked)
 
-Branch `research/mod-nba-blk-v3`. At snapshot only the preregistration (`e0e8677c`, `beezy-ops/mod-blk-v3/PREREGISTRATION.md`) was pushed; the
-agent had read no v3 number when it wrote it. From the preregistration (my reading, not a result):
+Branch `research/mod-nba-blk-v3`, head `0639074294faa190be994109fe7a95c7289ce6e8`, four commits (preregistration `e0e8677c` first, then code
+`91b35a66`, graded results `143326c3`, kill-ledger row and log `06390742`). I checked that the diff is confined to `beezy-ops/mod-blk-v3/` and that
+the branch `BUILD-REPORT.md` verdict matches the agent's message. I did not re-run the grading. Numbers below are the agent's.
 
-- v1 and v2 both PARTIAL: every probability bar passes; the failed bar is the blend weight (c* = 0.11 in v1, 0.10 in v2, floor 0.15).
-  v2 showed that recalibrating the priced slice (slope 0.748 to 0.937, ECE 0.0406 to 0.0196) did not move c*.
-- Hypothesis: the model is less discriminating than consensus on the priced K>=3 slice (priced log-loss 0.6566 vs 0.6449), and the blend share
-  is set by that gap, not by calibration. Two named causes: (i) one global spread shrink (s = 0.765) for all players, versus an
-  evidence-weighted per-player shrink (the structural analog of what fixed MOD-28 STL-v2); (ii) no matchup volume term (opponent two-point
-  attempts per game as the pace-inclusive, block-relevant measure).
-- **Result: PENDING.** When the agent reports, record verdict (PASS / PARTIAL / KILL / BLOCKED), the five bar values vs thresholds, holdout n,
-  variants tried versus the pre-registered count, and the pushed sha. If the frames could not be rebuilt the agent was told to write
-  `beezy-ops/mod-blk-v3/BLOCKED.md` rather than substitute data.
+- **Verdict: PARTIAL, unchanged from v1 and v2.** Every probability bar passes; the blend witness fails: c* = 0.11 (P(c* > 0) = 0.993,
+  n = 14,638) against the 0.15 floor. c* sits between 0.10 and 0.12 for every variant and stage form (bootstrap 5th percentile for the shipped
+  variant: 0.04).
+- **Bars for the shipped variant AB** (holdout from 2024-10-01, expected minutes >= 20, population n = 38,022): ECE 0.0036 (< 0.028) pass; slope
+  0.987 ([0.85, 1.15]) pass; bias -0.23pp (|.| < 1.25pp) pass; dispersion IQR at line 0.5 of 0.234 (>= 0.16) pass; blend witness fail.
+- **Preregistration:** committed before any v3 model was fit, bars unchanged. Hypothesis: blend weight is capped by discrimination on the priced
+  slice, not by calibration. Two changes: (1) per-player evidence-weighted shrink (the STL-v2 analog); (2) an opponent two-point-attempt volume
+  multiplier from the duck02 tables. Variants tried: 3 (A = change 1, B = change 2, AB = both, AB named as shipped in advance) plus a control. No
+  extras, nothing re-tuned afterwards, no variant reached 0.15, so no multiple-testing penalty applies to the verdict.
+- **Findings.** Change 1 chose no evidence weighting: the preregistered grid (which nests the constant shrink) picked k = 0 and reproduced v1's fit
+  (s 0.765, alpha 0.075) with zero fit log-likelihood gain, so STL-v2's lever does not exist for blocks. Change 2 is real on the fit window
+  (gamma 1.04, fit log-likelihood gain +42.9) but nearly inert out of time: holdout paired difference -0.0001 +/- 0.0001, and it widened the priced
+  bias from -1.44pp to -1.71pp. Priced slice log-loss 0.65635 (model) vs 0.64494 (consensus): gap 0.0114 vs v2's 0.0117.
+- **Conclusion (agent's):** the information-bound reading from v2 holds for the third time. The remaining routes are data builds, not refits: the
+  rim vs jumper channel split via an ESPN-to-NBA id bridge, and the lone-big lineup anchor. Recommendation: stop refitting blocks; only a new data
+  build changes the answer.
+- **Data and controls.** Frames rebuilt from GCS (`desktop-mirror/mod48-inputs/` for `player_game_repaired` and `team_game`; priors, T1 and T2
+  re-derived with the repo's own stage code; the blocks price frame re-extracted from the BettingPros blocks library with `extract_bp.py` unchanged).
+  The rebuilt frame and fit match v1 exactly on every extraction coverage count, r_pop 0.7388, fit row count, fitted (s, alpha), priced join
+  (64,602) and K>=3 holdout n (14,638). In-run controls reproduce v1 (c* 0.11, consensus log-loss 0.64494, model 0.66127 vs 0.66128 published) and v2
+  (c* 0.10, slope 0.937, bias -1.44pp). Population n (38,022) exceeds v1's 34,035 because the trunk includes the 2026-27 extension, as the STL-v2
+  build did; the priced sets are identical to v1 and v2.
+- **Could not verify (agent's):** the rebuilt T2 table byte for byte against the VM's (the mirrored `t2_new_*` files are another lane's variant:
+  w_competitive and sd_comp match, mu_comp does not), so the end-to-end controls are the evidence. The graded priced parquet is not committed
+  (`*.parquet` is gitignored). `kill_ledger_row.json` and `build.log` are gitignored too and were force-added, following v1's ledger precedent.
+- Tests: 7 offline tests pass (agent). Reproduce: command block at the end of `BUILD-REPORT.md` (`rebuild_trunk.py`, `build_price_frame.py`,
+  `build.py`, then `pytest ../tests`); about 6 minutes, peak 435 MB, `OMP_NUM_THREADS=2`. The agent used its own venv (`venv3` in the scratchpad)
+  and did not modify the shared one.
 
 ## 6. CBB props extension (assists, threes made, steals, blocks) -- DONE (agent report; branch checked)
 
@@ -241,5 +261,5 @@ diff. Fixing it is a separate concern (its own PR); not started.
 
 ## How to finish this document
 
-Replace each PENDING block in sections 3 and 5 with the verdict from the branch's own `BUILD-REPORT.md` (and `wf.json` for E1) and change the
+Replace the PENDING block in section 3 with the verdict from the branch's own `BUILD-REPORT.md` (and `wf.json` for E1) and change the
 table in section 0. Keep agent-reported numbers labelled as such until you have re-run them.
