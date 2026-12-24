@@ -15,7 +15,9 @@ if _REPO_ROOT not in sys.path:
 import candidate as cand                                           # noqa: E402
 from consensus_tape import TapeConsensus                           # noqa: E402
 from engine import ENABLE_ENV_FLAG, Engine                         # noqa: E402
-from journal import Journal, Q_EXPIRED                             # noqa: E402
+from fee_reconcile import FeeReconciler                          # noqa: E402
+from funnel import FunnelStore                                     # noqa: E402
+from journal import Journal, Q_CANCEL_PENDING, Q_EXPIRED           # noqa: E402
 from kalshi_transport import KalshiRFQTransport                    # noqa: E402
 from mlb.execution.kalshi.client import KalshiAPIError             # noqa: E402
 from mlb.execution.kalshi.espn_tipoff import (                     # noqa: E402
@@ -23,7 +25,7 @@ from mlb.execution.kalshi.espn_tipoff import (                     # noqa: E402
 )
 from runner import (                                             # noqa: E402
     ESPN_HEADERS, ParticipationRunner, RateLimitStop,
-    bb_event_to_game_key, fetch_espn_json,
+    bb_event_to_game_key, fetch_espn_json, write_status_file,
 )
 
 # 2026-12-23T23:00:00Z = 1798066800.0 (games tip at 23:30Z = +30 min)
@@ -107,22 +109,37 @@ def _rfq_msg(rfq_id: str, *, same_game: bool = False, allowed_leg_misses: int = 
     }
 
 
-def _make_harness(tmp_path, *, armed: bool = True, tape_ts: float = NOW, p1: float = 0.50, p2: float = 0.50):
+def _make_harness(
+    tmp_path,
+    *,
+    armed: bool = True,
+    tape_ts: float = NOW,
+    p1: float = 0.50,
+    p2: float = 0.50,
+    client=None,
+    funnel=None,
+    fee_reconciler=None,
+    clock=None,
+):
     tape_path = tmp_path / "tape.jsonl"
     _write_tape(tape_path, tape_ts, p1=p1, p2=p2)
     tape = TapeConsensus(str(tape_path))
     journal = Journal(str(tmp_path / "journal.sqlite3"))
     transport = FakeTransport()
     env = {ENABLE_ENV_FLAG: "1"} if armed else {}
-    engine = Engine(journal, transport=transport, armed=armed, env=env, clock=lambda: NOW)
+    clk = (lambda: NOW) if clock is None else clock
+    engine = Engine(journal, transport=transport, armed=armed, env=env, clock=clk)
     snap = _espn_snap()
     runner = ParticipationRunner(
         engine=engine,
         journal=journal,
         tape=tape,
         espn_state=lambda: snap,
+        client=client,
         transport=transport,
-        clock=lambda: NOW,
+        clock=clk,
+        funnel=funnel,
+        fee_reconciler=fee_reconciler,
     )
     return runner, journal, transport
 
@@ -293,3 +310,183 @@ def test_espn_fetcher_user_agent_has_no_email(monkeypatch):
     assert captured["ua"] == "Beezy Research (beezy.fyi)"
     assert "@" not in captured["ua"]
     assert captured["timeout"] == 15.0
+
+
+def test_feeless_execution_with_reconciler_pauses_cancels_and_reconciles(tmp_path):
+    clock = [NOW]
+
+    class _FakeClient:
+        def __init__(self):
+            self.rows = []
+
+        def get_quotes(self, status=None):
+            assert status == "executed"
+            return self.rows
+
+    client = _FakeClient()
+    funnel = FunnelStore(str(tmp_path / "funnel.sqlite3"))
+    runner, journal, transport = _make_harness(
+        tmp_path, armed=True, tape_ts=NOW, client=client, funnel=funnel, clock=lambda: clock[0]
+    )
+    reconciler = FeeReconciler(journal, runner.cfg, deadline_sec=300.0, attempt_interval_sec=5.0, clock=lambda: clock[0])
+    runner.fee_reconciler = reconciler
+
+    rfq1 = _live_rfq_id("rfq-p1")
+    rfq2 = _live_rfq_id("rfq-p2")
+    runner.handle_event("rfq_created", _rfq_msg(rfq1), received_ts=NOW)
+    runner.handle_event("rfq_created", _rfq_msg(rfq2), received_ts=NOW)
+    decisions_before_pause = journal.count_decisions()
+
+    res = runner.handle_event("quote_executed", {
+        "quote_id": f"vq-{rfq1}",
+        "order_id": "ord-nofee",
+        "accepted_side": "no",
+        "no_bid_dollars": "0.7500",
+        "contracts_accepted_fp": "1.00",
+    }, received_ts=NOW)
+    assert res == "PAUSED_FEE_RECONCILIATION"
+    assert not journal.killed
+    assert journal.positions() == []
+    assert reconciler.paused
+    assert f"vq-{rfq2}" in transport.deleted
+    assert journal.quote_for_rfq(rfq2)["state"] == Q_CANCEL_PENDING
+
+    # While paused, rfq_created does not reach engine, but funnel still records it.
+    rfq3 = _live_rfq_id("rfq-p3")
+    assert runner.handle_event("rfq_created", _rfq_msg(rfq3), received_ts=NOW) is None
+    assert journal.count_decisions() == decisions_before_pause
+    assert funnel.get_rfq(rfq3) is not None
+    elig3 = json.loads(funnel.get_rfq(rfq3)["eligibility_json"])
+    assert {"check": "fee_pause", "result": "paused_fee_reconciliation"} in elig3
+
+    # Reconcile sweep finds fee -> delivers execution, clears pause, journals fee_reconciled.
+    client.rows = [{
+        "id": f"vq-{rfq1}",
+        "order_id": "ord-nofee",
+        "accepted_side": "no",
+        "no_bid_dollars": "0.7500",
+        "contracts_accepted_fp": "1.00",
+        "fee_dollars": "0.0132",
+    }]
+    clock[0] = NOW + 5.0
+    assert runner.fee_reconcile_sweep(clock[0]) == 1
+    assert not reconciler.paused
+    assert not journal.killed
+    positions = journal.positions()
+    assert len(positions) == 1
+    assert positions[0]["fee_actual"] == pytest.approx(0.0132)
+    ev = journal._c.execute(
+        "SELECT COUNT(*) AS n FROM events WHERE kind='fee_reconciled'"
+    ).fetchone()["n"]
+    assert ev == 1
+
+    funnel.close()
+    journal.close()
+
+
+def test_feeless_execution_deadline_trips_kill(tmp_path):
+    clock = [NOW]
+
+    class _EmptyClient:
+        def get_quotes(self, status=None):
+            return []
+
+    runner, journal, _transport = _make_harness(
+        tmp_path, armed=True, tape_ts=NOW, client=_EmptyClient(), clock=lambda: clock[0]
+    )
+    reconciler = FeeReconciler(journal, runner.cfg, deadline_sec=300.0, attempt_interval_sec=5.0, clock=lambda: clock[0])
+    runner.fee_reconciler = reconciler
+
+    rfq_id = _live_rfq_id("rfq-dl")
+    runner.handle_event("rfq_created", _rfq_msg(rfq_id), received_ts=NOW)
+    assert runner.handle_event("quote_executed", {
+        "quote_id": f"vq-{rfq_id}",
+        "order_id": "ord-dl",
+        "accepted_side": "no",
+        "no_bid_dollars": "0.7500",
+        "contracts_accepted_fp": "1.00",
+    }, received_ts=NOW) == "PAUSED_FEE_RECONCILIATION"
+    assert not journal.killed
+
+    clock[0] = NOW + 301.0
+    assert runner.fee_reconcile_sweep(clock[0]) == 1
+    assert journal.killed
+    assert not reconciler.paused
+    ev = journal._c.execute(
+        "SELECT COUNT(*) AS n FROM events WHERE kind='fee_reconciliation_failed'"
+    ).fetchone()["n"]
+    assert ev == 1
+    journal.close()
+
+
+def test_unarmed_runner_with_reconciler_keeps_immediate_kill(tmp_path):
+    runner, journal, _transport = _make_harness(tmp_path, armed=False, tape_ts=NOW)
+    runner.fee_reconciler = FeeReconciler(journal, runner.cfg)
+    rfq_id = _live_rfq_id("rfq-unarm")
+    runner.handle_event("rfq_created", _rfq_msg(rfq_id), received_ts=NOW)
+    q = journal.quote_for_rfq(rfq_id)
+    journal.set_quote_state(q["quote_id"], "sent", NOW, venue_quote_id=f"vq-{rfq_id}")
+    res = runner.handle_event("quote_executed", {
+        "quote_id": f"vq-{rfq_id}",
+        "order_id": "ord-u",
+        "accepted_side": "no",
+        "no_bid_dollars": "0.7500",
+        "contracts_accepted_fp": "1.00",
+    }, received_ts=NOW)
+    assert res == "STOP_FEE_UNREPORTED"
+    assert journal.killed
+    journal.close()
+
+
+def test_cancel_all_resting_does_not_trip_kill(tmp_path):
+    runner, journal, transport = _make_harness(tmp_path, armed=True, tape_ts=NOW)
+    rfq_id = _live_rfq_id("rfq-shut")
+    runner.handle_event("rfq_created", _rfq_msg(rfq_id), received_ts=NOW)
+    cancelled = runner.cancel_all_resting("runner_shutdown")
+    assert cancelled == 1
+    assert transport.deleted == [f"vq-{rfq_id}"]
+    assert journal.quote_for_rfq(rfq_id)["state"] == Q_CANCEL_PENDING
+    assert not journal.killed
+    journal.close()
+
+
+def test_write_status_file_atomic_json(tmp_path):
+    path = tmp_path / "runner_status.json"
+    payload = {
+        "ts": NOW,
+        "env": "production",
+        "mode": "observation",
+        "pid": 1234,
+        "ws_connects": 1,
+        "decisions_total": 5,
+        "quotes_sent": 2,
+        "executions": 0,
+        "rfqs_seen": 100,
+        "killed": False,
+        "kill_reason": None,
+    }
+    write_status_file(str(path), payload)
+    loaded = json.loads(path.read_text(encoding="utf-8"))
+    assert loaded == payload
+    assert not (tmp_path / "runner_status.json.tmp").exists()
+
+
+def test_log_throttle_non_nba_and_unknown_rfq_deleted(tmp_path):
+    logs: list[tuple[str, str, dict]] = []
+    runner, journal, _transport = _make_harness(tmp_path, armed=True, tape_ts=NOW)
+    runner._log = lambda level, event, **kw: logs.append((level, event, kw))
+
+    runner.handle_event("rfq_created", {
+        "id": "nfl-1",
+        "market_ticker": "KXMVECROSS-NFL",
+        "mve_selected_legs": [
+            {"event_ticker": "KXNFLGAME-26DEC23ABCD", "market_ticker": "NFL1", "side": "yes"},
+        ],
+        "contracts_fp": "1.00",
+    }, received_ts=NOW)
+    assert runner.counters["skipped_non_nba"] == 1
+    assert not any(ev == "rfq_skipped" for _lvl, ev, _kw in logs)
+
+    assert runner.handle_event("rfq_deleted", {"id": "unknown-rfq"}, received_ts=NOW) == "IGNORED"
+    assert not any(ev == "rfq_deleted" for _lvl, ev, _kw in logs)
+    journal.close()

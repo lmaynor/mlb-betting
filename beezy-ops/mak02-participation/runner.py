@@ -37,6 +37,11 @@ import candidate as cand                                         # noqa: E402
 import manifest                                                  # noqa: E402
 from consensus_tape import DEFAULT_TAPE_PATH, TapeConsensus      # noqa: E402
 from engine import ENABLE_ENV_FLAG, Engine                       # noqa: E402
+from fee_reconcile import FeeReconciler                          # noqa: E402
+from funnel import (                                             # noqa: E402
+    FunnelStore, SAMPLE_COLUMNS, band_hypothetical,
+    cross_game_flag, quantity_status_for, tts_bin,
+)
 from journal import (                                            # noqa: E402
     Journal, Q_ACCEPTED, Q_ACKED, Q_CANCELLED, Q_CANCEL_PENDING,
     Q_CONFIRMED, Q_DECLINED, Q_EXECUTED, Q_EXPIRED, Q_SEND_UNCERTAIN,
@@ -59,8 +64,15 @@ TAPE_POLL_INTERVAL_S = 0.25
 ESPN_POLL_INTERVAL_S = 15.0
 ENGINE_TICK_INTERVAL_S = 0.10
 FAIR_SWEEP_INTERVAL_S = 0.25
+FEE_RECONCILE_INTERVAL_S = 1.0
 REST_RECONCILE_INTERVAL_S = 5.0
+STATUS_INTERVAL_S = 15.0
 COUNTER_LOG_INTERVAL_S = 60.0
+# Cap the inner queue drain per outer loop iteration so sustained WS bursts
+# (~1,000+ events/sec) cannot starve periodic work (tape poll, engine.tick,
+# fair/funnel/fee sweeps, REST reconcile, heartbeat status write, counters).
+# The initial blocking ev_queue.get(timeout=...) does not count against this cap.
+DRAIN_MAX_EVENTS = 250
 ESPN_HEADERS = {
     "User-Agent": "Beezy Research (beezy.fyi)",
     "Accept": "application/json",
@@ -86,6 +98,20 @@ _RFQ_CACHE_LIMIT = 4096
 
 class RateLimitStop(RuntimeError):
     """Raised on any Kalshi HTTP 429; the runner hard-stops without retrying."""
+
+
+def write_status_file(path: str, payload: dict) -> None:
+    """Write runner heartbeat status JSON atomically via temp file + `os.replace`."""
+    abs_path = os.path.abspath(path)
+    parent = os.path.dirname(abs_path)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    tmp_path = f"{abs_path}.tmp"
+    with open(tmp_path, "w", encoding="utf-8") as fh:
+        json.dump(payload, fh, sort_keys=True, default=str)
+        fh.write("\n")
+        fh.flush()
+    os.replace(tmp_path, abs_path)
 
 
 class JsonLineLogger:
@@ -252,6 +278,8 @@ class ParticipationRunner:
         cfg: cand.CandidateConfig | None = None,
         log_fn: Callable[..., None] | None = None,
         clock: Callable[[], float] = time.time,
+        funnel: FunnelStore | None = None,
+        fee_reconciler: FeeReconciler | None = None,
     ):
         self.engine = engine
         self.journal = journal
@@ -263,6 +291,10 @@ class ParticipationRunner:
         self.cfg = cfg or engine.cfg
         self._log = log_fn if log_fn is not None else (lambda *a, **kw: None)
         self._clock = clock
+        self.funnel = funnel
+        self._funnel_enabled = funnel is not None
+        self._funnel_state: dict[str, tuple[float, list[dict]]] = {}
+        self.fee_reconciler = fee_reconciler
 
         # In-memory hot caches for the 3 s confirm window (no disk I/O on quote_accepted).
         self._rfq_leg_specs: dict[str, list[tuple[str, str, str]]] = {}
@@ -346,10 +378,197 @@ class ParticipationRunner:
         fair_now = cand.consensus_no_fair(stubs)
         return fair_now, inputs_fresh, game_ok
 
+    def _disable_funnel(self, exc: Exception, op: str) -> None:
+        if self._funnel_enabled:
+            self._funnel_enabled = False
+            self._funnel_state.clear()
+            try:
+                self._log(
+                    "warning", "funnel_disabled",
+                    op=op, error_type=type(exc).__name__, detail=str(exc)[:200],
+                )
+            except Exception:  # noqa: BLE001
+                pass
+
+    def _funnel_bump_minute(self, ts: float, *, non_nba: int = 0, unparsed: int = 0) -> None:
+        if not self._funnel_enabled or self.funnel is None:
+            return
+        try:
+            self.funnel.bump_minute(int(ts // 60) * 60, non_nba=non_nba, unparsed=unparsed)
+        except Exception as exc:  # noqa: BLE001
+            self._disable_funnel(exc, "bump_minute")
+
+    def _funnel_record_nba(
+        self,
+        parsed: dict,
+        raw_legs: list[dict],
+        snap,
+        received_ts: float | None,
+        entry_ts: float,
+        latency_base: float,
+    ) -> None:
+        if not self._funnel_enabled or self.funnel is None:
+            return
+        try:
+            rfq_id = parsed["rfq_id"]
+            contracts_raw = parsed["contracts"]
+            resolved_qty, qty_status = quantity_status_for(contracts_raw, parsed["target_cost_dollars"])
+            leg_count = len(raw_legs)
+            game_keys: list[str | None] = []
+            starts: list[float] = []
+            priced_legs: list[cand.LegInput] = []
+            book_counts: list[int] = []
+            for raw_leg in raw_legs:
+                ticker = raw_leg["market_ticker"]
+                side = raw_leg["side"]
+                detail = self.tape.leg_detail(ticker)
+                if detail is None:
+                    game_keys.append(None)
+                    continue
+                p_cons_yes, source_ts, bb_event, n_books = detail
+                gk = bb_event_to_game_key(bb_event)
+                game_keys.append(gk)
+                if gk and snap is not None:
+                    gs = snap.games.get(gk)
+                    if gs is not None and gs.start_ts is not None:
+                        starts.append(gs.start_ts)
+                book_counts.append(n_books)
+                priced_legs.append(cand.LegInput(
+                    ticker=ticker,
+                    side=side,
+                    sport="nba",
+                    game_key=gk or "",
+                    p_cons_yes=p_cons_yes,
+                    source_ts=source_ts,
+                    game_start_ts=0.0,
+                ))
+            cross_game = cross_game_flag(game_keys, leg_count)
+            earliest_start = min(starts) if starts else None
+            tts_sec = (earliest_start - entry_ts) if earliest_start is not None else None
+            coverage = 1 if (leg_count > 0 and len(priced_legs) == leg_count) else 0
+            min_books = min(book_counts) if coverage == 1 else None
+            fair_no = cand.consensus_no_fair(priced_legs) if coverage == 1 else None
+            hyp_price = (
+                cand.nearest_tick_ties_down(fair_no, self.cfg.tick)
+                if fair_no is not None else None
+            )
+            band_hyp = band_hypothetical(hyp_price, self.cfg)
+            elig = [
+                {"check": "sport", "result": "nba"},
+                {"check": "quantity", "result": qty_status, "value": resolved_qty},
+            ]
+            rec = {
+                "rfq_id": rfq_id,
+                "first_seen_ts": entry_ts,
+                "received_ts": received_ts,
+                "market_ticker": parsed["market_ticker"],
+                "contracts_raw": contracts_raw,
+                "resolved_quantity": resolved_qty,
+                "quantity_status": qty_status,
+                "leg_count": leg_count,
+                "legs_json": json.dumps(raw_legs),
+                "game_keys_json": json.dumps(game_keys),
+                "cross_game": cross_game,
+                "earliest_start_ts": earliest_start,
+                "time_to_start_sec": tts_sec,
+                "tts_bin": tts_bin(tts_sec),
+                "consensus_coverage": coverage,
+                "min_books": min_books,
+                "fair_no": fair_no,
+                "hypothetical_price": hyp_price,
+                "band_hypothetical": band_hyp,
+                "eligibility_json": json.dumps(elig),
+            }
+            inserted = self.funnel.record_rfq(rec)
+            if inserted:
+                self._funnel_state[rfq_id] = (latency_base, elig)
+        except Exception as exc:  # noqa: BLE001
+            self._disable_funnel(exc, "record_rfq")
+
+    def _funnel_finish(
+        self,
+        rfq_id: str,
+        eligibility_entry: dict | None,
+        decision: cand.Decision | None = None,
+        started: float | None = None,
+    ) -> None:
+        if not self._funnel_enabled or self.funnel is None:
+            self._funnel_state.pop(rfq_id, None)
+            return
+        try:
+            state = self._funnel_state.pop(rfq_id, None)
+            if state is None:
+                return
+            state_started, elig = state
+            if eligibility_entry is not None:
+                elig.append(eligibility_entry)
+            base_ts = state_started if state_started is not None else started
+            done_ts = self._clock()
+            latency_ms = max(0.0, (done_ts - base_ts) * 1000.0) if base_ts is not None else None
+            fields: dict = {
+                "eligibility_json": json.dumps(elig),
+                "decision_latency_ms": latency_ms,
+            }
+            if decision is not None:
+                fields["decision_action"] = decision.action
+                fields["decision_reason"] = decision.reason
+                fields["decision_arm"] = decision.arm
+                fields["decision_band"] = decision.band
+            self.funnel.update_decision(rfq_id, fields)
+        except Exception as exc:  # noqa: BLE001
+            self._disable_funnel(exc, "update_decision")
+
+    def funnel_sweep(self, now: float | None = None) -> int:
+        """Sample basket NO fair from the tape for pending funnel rows."""
+        if not self._funnel_enabled or self.funnel is None:
+            return 0
+        now = self._clock() if now is None else now
+        try:
+            pending = self.funnel.pending_samples(now)
+            recorded = 0
+            for row in pending:
+                samples_done = int(row.get("samples_done", 0))
+                if samples_done < 0 or samples_done >= len(SAMPLE_COLUMNS):
+                    continue
+                which = SAMPLE_COLUMNS[samples_done]
+                legs = json.loads(row.get("legs_json") or "[]")
+                stubs: list[cand.LegInput] = []
+                priceable = bool(legs)
+                for leg in legs:
+                    ticker = str(leg.get("market_ticker") or leg.get("ticker") or "")
+                    side = str(leg.get("side") or "").lower()
+                    tape_res = self.tape.leg(ticker)
+                    if tape_res is None:
+                        priceable = False
+                        break
+                    p_cons_yes, source_ts, _bb_event = tape_res
+                    stubs.append(cand.LegInput(
+                        ticker=ticker,
+                        side=side,
+                        sport="nba",
+                        game_key="",
+                        p_cons_yes=p_cons_yes,
+                        source_ts=source_ts,
+                        game_start_ts=0.0,
+                    ))
+                fair = cand.consensus_no_fair(stubs) if priceable else None
+                self.funnel.record_sample(row["rfq_id"], which, fair)
+                recorded += 1
+            return recorded
+        except Exception as exc:  # noqa: BLE001
+            self._disable_funnel(exc, "funnel_sweep")
+            return 0
+
     def handle_event(self, typ: str, msg: dict, received_ts: float | None = None):
         if typ == "rfq_created":
             return self.on_rfq_created(msg, received_ts=received_ts)
         if typ == "quote_accepted":
+            if self.fee_reconciler is not None and self.fee_reconciler.paused:
+                self._log(
+                    "info", "quote_accepted_paused",
+                    quote_id=str(msg.get("quote_id") or msg.get("id") or ""),
+                )
+                return "PAUSED"
             return self.on_quote_accepted(msg, received_ts=received_ts)
         if typ == "quote_executed":
             return self.on_quote_executed(msg, received_ts=received_ts)
@@ -358,9 +577,12 @@ class ParticipationRunner:
         return None
 
     def on_rfq_created(self, msg: dict, received_ts: float | None = None) -> cand.Decision | None:
+        entry_ts = self._clock()
+        latency_base = entry_ts if received_ts is None else received_ts
         self.counters["rfqs_seen"] += 1
         parsed = parse_rfq_msg(msg)
         if parsed is None:
+            self._funnel_bump_minute(entry_ts, unparsed=1)
             return None
         rfq_id = parsed["rfq_id"]
         self._cache_rfq(parsed)
@@ -368,10 +590,21 @@ class ParticipationRunner:
         raw_legs = parsed["legs"]
         if not raw_legs or any(not l["event_ticker"].startswith("KXNBA") for l in raw_legs):
             self.counters["skipped_non_nba"] += 1
-            self._log("debug", "rfq_skipped", rfq_id=rfq_id, action="SKIP", reason="NON_NBA")
+            self._funnel_bump_minute(entry_ts, non_nba=1)
             return None
 
         snap = self._espn_state()
+        self._funnel_record_nba(parsed, raw_legs, snap, received_ts, entry_ts, latency_base)
+
+        if self.fee_reconciler is not None and self.fee_reconciler.paused:
+            self._funnel_finish(
+                rfq_id,
+                {"check": "fee_pause", "result": "paused_fee_reconciliation"},
+                decision=None,
+                started=latency_base,
+            )
+            return None
+
         leg_inputs: list[cand.LegInput] = []
         leg_specs: list[tuple[str, str, str]] = []
         for raw_leg in raw_legs:
@@ -381,17 +614,35 @@ class ParticipationRunner:
             if tape_res is None:
                 self.counters["skipped_unmapped"] += 1
                 self._log("debug", "rfq_skipped", rfq_id=rfq_id, action="SKIP", reason="UNMAPPED_LEG", ticker=ticker)
+                self._funnel_finish(
+                    rfq_id,
+                    {"check": "runner_filter", "result": "UNMAPPED_LEG"},
+                    decision=None,
+                    started=latency_base,
+                )
                 return None
             p_cons_yes, source_ts, bb_event = tape_res
             game_key = bb_event_to_game_key(bb_event)
             if not game_key:
                 self.counters["skipped_unmapped"] += 1
                 self._log("debug", "rfq_skipped", rfq_id=rfq_id, action="SKIP", reason="BAD_GAME_KEY", bb_event=bb_event)
+                self._funnel_finish(
+                    rfq_id,
+                    {"check": "runner_filter", "result": "BAD_GAME_KEY"},
+                    decision=None,
+                    started=latency_base,
+                )
                 return None
             gs = snap.games.get(game_key) if snap is not None else None
             if gs is None:
                 self.counters["skipped_no_espn"] += 1
                 self._log("debug", "rfq_skipped", rfq_id=rfq_id, action="SKIP", reason="NO_ESPN_STATE", game_key=game_key)
+                self._funnel_finish(
+                    rfq_id,
+                    {"check": "runner_filter", "result": "NO_ESPN_STATE"},
+                    decision=None,
+                    started=latency_base,
+                )
                 return None
             leg_inputs.append(cand.LegInput(
                 ticker=ticker,
@@ -425,7 +676,168 @@ class ParticipationRunner:
         if q is not None and q["state"] in (Q_SENT, Q_ACKED, Q_SEND_UNCERTAIN):
             self.counters["quotes_sent"] += 1
         self._log("debug", "rfq_decision", rfq_id=rfq_id, action=decision.action, reason=decision.reason)
+        self._funnel_finish(
+            rfq_id,
+            {"check": "engine_decision", "result": decision.reason},
+            decision=decision,
+            started=latency_base,
+        )
         return decision
+
+    def deliver_execution(
+        self,
+        quote_row: dict,
+        fields: tuple[str, str, float, float, float | None],
+        now: float,
+        source: str,
+    ) -> str:
+        """Deliver an extracted execution to the Engine, or pause for fee reconciliation."""
+        venue_exec_id, side, price, quantity, fee_actual = fields
+        quote_id = quote_row["quote_id"]
+
+        if fee_actual is None and self.engine.armed and self.fee_reconciler is not None:
+            try:
+                entry = self.fee_reconciler.begin(quote_row, fields, now)
+                for rq in self.journal.quotes_in(_RESTING_STATES):
+                    if rq["quote_id"] == quote_id:
+                        continue
+                    self.engine.request_cancel(rq["quote_id"], "fee_reconciliation_pause", now=now)
+                self._log(
+                    "error", "fee_reconciliation_pause",
+                    quote_id=quote_id,
+                    rfq_id=quote_row.get("rfq_id"),
+                    source=source,
+                    fee_reserve=entry["fee_reserve"],
+                    loss_reserve=entry["loss_reserve"],
+                    deadline_ts=entry["deadline_ts"],
+                )
+                return "PAUSED_FEE_RECONCILIATION"
+            except Exception as exc:  # noqa: BLE001 -- fail closed into frozen kill
+                self._log(
+                    "error", "fee_reconciliation_pause_failed",
+                    quote_id=quote_id, source=source, error_type=type(exc).__name__,
+                )
+                res = self.engine.on_execution(
+                    quote_id, venue_exec_id, side, price, quantity, None, now=now
+                )
+                if self.journal.killed:
+                    self.fee_reconciler.clear()
+                return res
+
+        res = self.engine.on_execution(
+            quote_id, venue_exec_id, side, price, quantity, fee_actual, now=now
+        )
+        if res.startswith("pos:"):
+            self.counters["executions"] += 1
+        if self.journal.killed and self.fee_reconciler is not None:
+            self.fee_reconciler.clear()
+        return res
+
+    def fee_reconcile_sweep(self, now: float | None = None) -> int:
+        """Poll REST executed quotes to resolve pending fee-less executions."""
+        if self.fee_reconciler is None or not self.fee_reconciler.paused:
+            return 0
+        now = self._clock() if now is None else now
+        cache_loaded = False
+        load_error: Exception | None = None
+        rows_by_vid: dict[str, dict] = {}
+
+        def _load_executed() -> dict[str, dict]:
+            nonlocal cache_loaded, load_error
+            if cache_loaded:
+                if load_error is not None:
+                    raise load_error
+                return rows_by_vid
+            cache_loaded = True
+            if self.client is None or not hasattr(self.client, "get_quotes"):
+                return rows_by_vid
+            try:
+                rows = self.client.get_quotes(status="executed") or []
+            except KalshiAPIError as exc:
+                if exc.status == 429:
+                    self._log("error", "kalshi_429", error_type=type(exc).__name__, source="fee_reconcile")
+                    rl = RateLimitStop(f"Kalshi HTTP 429 during fee_reconcile: {exc}")
+                    load_error = rl
+                    raise rl from exc
+                load_error = exc
+                raise
+            except Exception as exc:  # noqa: BLE001
+                load_error = exc
+                raise
+            for row in rows:
+                if isinstance(row, dict):
+                    vid = str(row.get("id") or row.get("quote_id") or "")
+                    if vid:
+                        rows_by_vid[vid] = row
+            return rows_by_vid
+
+        def _fetch_fields(venue_quote_id: str | None):
+            if not venue_quote_id:
+                return None
+            by_vid = _load_executed()
+            row = by_vid.get(venue_quote_id)
+            if row is None:
+                return None
+            q_row = self._resolve_quote_by_venue_id(venue_quote_id)
+            if q_row is None:
+                return None
+            _vid, side, price, quantity, fee_actual = extract_execution_fields(
+                row, q_row, self._accepted_side.get(q_row["quote_id"])
+            )
+            return (side, price, quantity, fee_actual)
+
+        resolved = self.fee_reconciler.sweep(now, _fetch_fields)
+        for entry, outcome, fee in resolved:
+            quote_id = entry["quote_id"]
+            attempts_n = len(entry["attempts"])
+            if outcome == "reconciled":
+                delay_sec = max(0.0, now - entry["received_ts"])
+                self.journal.event(
+                    "fee_reconciled",
+                    quote_id,
+                    {"fee_actual": fee, "delay_sec": delay_sec, "attempts": attempts_n},
+                    now,
+                )
+                res = self.engine.on_execution(
+                    quote_id, entry["venue_execution_id"], entry["side"],
+                    entry["price"], entry["quantity"], fee, now=now,
+                )
+                if res.startswith("pos:"):
+                    self.counters["executions"] += 1
+                self._log(
+                    "info", "fee_reconciled",
+                    quote_id=quote_id, rfq_id=entry["rfq_id"], action=res,
+                    fee_actual=fee, delay_sec=delay_sec, attempts=attempts_n,
+                )
+            else:
+                self.journal.event(
+                    "fee_reconciliation_failed",
+                    quote_id,
+                    {"outcome": outcome, "attempts": attempts_n},
+                    now,
+                )
+                res = self.engine.on_execution(
+                    quote_id, entry["venue_execution_id"], entry["side"],
+                    entry["price"], entry["quantity"], None, now=now,
+                )
+                self._log(
+                    "error", "fee_reconciliation_failed",
+                    quote_id=quote_id, rfq_id=entry["rfq_id"],
+                    outcome=outcome, action=res, attempts=attempts_n,
+                )
+            if self.journal.killed:
+                self.fee_reconciler.clear()
+        return len(resolved)
+
+    def cancel_all_resting(self, reason: str, now: float | None = None) -> int:
+        """Cancel every resting quote without tripping the persistent kill switch."""
+        now = self._clock() if now is None else now
+        cancelled = 0
+        for q in self.journal.quotes_in(_RESTING_STATES):
+            res = self.engine.request_cancel(q["quote_id"], reason, now=now)
+            if res != "IGNORED":
+                cancelled += 1
+        return cancelled
 
     def on_quote_accepted(self, msg: dict, received_ts: float | None = None) -> str:
         # Time-critical path (3 s confirm window): no network calls, no extra file I/O.
@@ -450,14 +862,9 @@ class ParticipationRunner:
         if q is None:
             return "IGNORED"
         now = self._clock()
-        venue_exec_id, side, price, quantity, fee_actual = extract_execution_fields(
-            msg, q, self._accepted_side.get(q["quote_id"])
-        )
-        res = self.engine.on_execution(
-            q["quote_id"], venue_exec_id, side, price, quantity, fee_actual, now=now
-        )
-        if res.startswith("pos:"):
-            self.counters["executions"] += 1
+        fields = extract_execution_fields(msg, q, self._accepted_side.get(q["quote_id"]))
+        _venue_exec_id, side, price, quantity, fee_actual = fields
+        res = self.deliver_execution(q, fields, now, source="ws")
         self._log(
             "info", "quote_executed",
             rfq_id=q["rfq_id"], action=res, side=side, price=price,
@@ -470,8 +877,14 @@ class ParticipationRunner:
         if not rfq_id:
             return "IGNORED"
         now = self._clock()
+        if self._funnel_enabled and self.funnel is not None:
+            try:
+                self.funnel.mark_deleted(rfq_id, now)
+            except Exception as exc:  # noqa: BLE001
+                self._disable_funnel(exc, "mark_deleted")
         res = self.engine.on_rfq_deleted(rfq_id, now=now)
-        self._log("debug", "rfq_deleted", rfq_id=rfq_id, action=res)
+        if res != "IGNORED":
+            self._log("debug", "rfq_deleted", rfq_id=rfq_id, action=res)
         return res
 
     def fair_update_sweep(self, now: float | None = None) -> int:
@@ -551,14 +964,10 @@ class ParticipationRunner:
             elif status == "expired":
                 self.engine.on_rfq_deleted(q["rfq_id"], now=now)
             elif status == "executed":
-                venue_exec_id, side, price, quantity, fee_actual = extract_execution_fields(
+                fields = extract_execution_fields(
                     row, q, self._accepted_side.get(q["quote_id"])
                 )
-                res = self.engine.on_execution(
-                    q["quote_id"], venue_exec_id, side, price, quantity, fee_actual, now=now
-                )
-                if res.startswith("pos:"):
-                    self.counters["executions"] += 1
+                self.deliver_execution(q, fields, now, source="rest")
             else:
                 self._log("warning", "reconcile_ambiguous", rfq_id=q["rfq_id"], local_state=q["state"], venue_status=status)
 
@@ -574,6 +983,8 @@ def _build_parser() -> argparse.ArgumentParser:
                    help="Arm live quote sending; omit for observation mode.")
     p.add_argument("--journal", default=DEFAULT_JOURNAL_PATH,
                    help="SQLite journal path (outside repo).")
+    p.add_argument("--funnel", default=None,
+                   help="Shadow SQLite funnel path (default: funnel.sqlite3 next to journal).")
     p.add_argument("--tape", default=DEFAULT_TAPE_PATH,
                    help="BestBook live normalized JSONL tape path.")
     p.add_argument("--log", default=None,
@@ -600,11 +1011,16 @@ def _build_client(env: str, armed: bool, key_id: str, pem_bytes: bytes):
 def main(argv: list[str] | None = None) -> int:
     args = _build_parser().parse_args(argv)
     journal_path = os.path.expanduser(args.journal)
+    journal_dir = os.path.dirname(os.path.abspath(journal_path))
+    funnel_path = os.path.expanduser(args.funnel) if args.funnel else os.path.join(
+        journal_dir, "funnel.sqlite3"
+    )
+    status_path = os.path.join(journal_dir, "runner_status.json")
     tape_path = os.path.expanduser(args.tape)
     log_path = os.path.expanduser(args.log) if args.log else os.path.join(
-        os.path.dirname(os.path.abspath(journal_path)), "runner.log"
+        journal_dir, "runner.log"
     )
-    os.makedirs(os.path.dirname(os.path.abspath(journal_path)), exist_ok=True)
+    os.makedirs(journal_dir, exist_ok=True)
     logger = JsonLineLogger(log_path)
 
     # (1) Verify frozen manifest before anything else.
@@ -657,6 +1073,14 @@ def main(argv: list[str] | None = None) -> int:
     espn.poll_once()
     espn.start()
 
+    funnel: FunnelStore | None = None
+    try:
+        funnel = FunnelStore(funnel_path)
+    except Exception as exc:  # noqa: BLE001
+        logger.log("warning", "funnel_disabled", op="init", error_type=type(exc).__name__, detail=str(exc)[:200])
+        funnel = None
+    fee_reconciler = FeeReconciler(journal, cfg)
+
     runner = ParticipationRunner(
         engine=engine,
         journal=journal,
@@ -667,6 +1091,8 @@ def main(argv: list[str] | None = None) -> int:
         rfq_cache=rfq_cache,
         cfg=cfg,
         log_fn=logger.log,
+        funnel=funnel,
+        fee_reconciler=fee_reconciler,
     )
 
     # (6) Startup summary.
@@ -710,8 +1136,11 @@ def main(argv: list[str] | None = None) -> int:
     next_tape = now + TAPE_POLL_INTERVAL_S
     next_tick = now + ENGINE_TICK_INTERVAL_S
     next_fair = now + FAIR_SWEEP_INTERVAL_S
+    next_fee_reconcile = now + FEE_RECONCILE_INTERVAL_S
     next_reconcile = now + REST_RECONCILE_INTERVAL_S
+    next_status = now + STATUS_INTERVAL_S
     next_counters = now + COUNTER_LOG_INTERVAL_S
+    status_enabled = True
     exit_code = 0
 
     try:
@@ -719,13 +1148,15 @@ def main(argv: list[str] | None = None) -> int:
             try:
                 typ, msg, recv_ts = ev_queue.get(timeout=0.02)
                 runner.handle_event(typ, msg, received_ts=recv_ts)
-                # Drain any backlog promptly.
-                while not stop_requested:
+                # Drain up to DRAIN_MAX_EVENTS additional queued events (initial get() not counted).
+                drained = 0
+                while not stop_requested and drained < DRAIN_MAX_EVENTS:
                     try:
                         typ, msg, recv_ts = ev_queue.get_nowait()
                     except queue.Empty:
                         break
                     runner.handle_event(typ, msg, received_ts=recv_ts)
+                    drained += 1
             except queue.Empty:
                 pass
 
@@ -739,10 +1170,36 @@ def main(argv: list[str] | None = None) -> int:
                 next_tick = now + ENGINE_TICK_INTERVAL_S
             if now >= next_fair:
                 runner.fair_update_sweep(now)
+                runner.funnel_sweep(now)
                 next_fair = now + FAIR_SWEEP_INTERVAL_S
+            if now >= next_fee_reconcile:
+                runner.fee_reconcile_sweep(now)
+                next_fee_reconcile = now + FEE_RECONCILE_INTERVAL_S
             if now >= next_reconcile:
                 runner.reconcile_rest(now, ws_connects=stream.connects)
                 next_reconcile = now + REST_RECONCILE_INTERVAL_S
+            if status_enabled and now >= next_status:
+                try:
+                    write_status_file(status_path, {
+                        "ts": round(now, 4),
+                        "env": args.env,
+                        "mode": "armed" if engine.armed else "observation",
+                        "pid": os.getpid(),
+                        "ws_connects": stream.connects,
+                        "decisions_total": journal.count_decisions(),
+                        "quotes_sent": runner.counters["quotes_sent"],
+                        "executions": runner.counters["executions"],
+                        "rfqs_seen": runner.counters["rfqs_seen"],
+                        "killed": journal.killed,
+                        "kill_reason": journal.kill_reason,
+                    })
+                except Exception as exc:  # noqa: BLE001
+                    status_enabled = False
+                    logger.log(
+                        "warning", "status_file_disabled",
+                        error_type=type(exc).__name__, detail=str(exc)[:200],
+                    )
+                next_status = now + STATUS_INTERVAL_S
             if now >= next_counters:
                 runner.log_counters(ws_connects=stream.connects)
                 next_counters = now + COUNTER_LOG_INTERVAL_S
@@ -757,11 +1214,17 @@ def main(argv: list[str] | None = None) -> int:
     finally:
         try:
             if stop_requested:
-                engine.kill("runner shutdown")
+                n = runner.cancel_all_resting("runner_shutdown")
+                logger.log("info", "shutdown_cancel_sweep", cancelled=n)
         except Exception as exc:  # noqa: BLE001
-            logger.log("error", "shutdown_kill_error", error_type=type(exc).__name__)
+            logger.log("error", "shutdown_cancel_error", error_type=type(exc).__name__)
         stream.stop()
         espn.stop()
+        if funnel is not None:
+            try:
+                funnel.close()
+            except Exception as exc:  # noqa: BLE001
+                logger.log("warning", "funnel_close_error", error_type=type(exc).__name__)
         journal.close()
         logger.log("info", "shutdown", exit_code=exit_code, ws_connects=stream.connects, **runner.counters)
         logger.close()

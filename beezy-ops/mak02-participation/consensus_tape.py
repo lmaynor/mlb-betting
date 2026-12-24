@@ -253,7 +253,7 @@ class TapeConsensus:
             return 0
         return self._read_from(self._offset, skip_first_partial=False)
 
-    def _direct_leg(self, ticker: str) -> tuple[float, float, str] | None:
+    def _direct_leg(self, ticker: str) -> tuple[float, float, str, int] | None:
         books = self._by_tk.get(ticker)
         if not books:
             return None
@@ -289,7 +289,7 @@ class TapeConsensus:
                 best_event_t = n.t
         if len(fairs) < MIN_CONTRIBUTING_BOOKS:
             return None
-        return float(statistics.median(fairs)), float(source_ts), best_event
+        return float(statistics.median(fairs)), float(source_ts), best_event, len(fairs)
 
     def _complement_for(self, ticker: str) -> tuple[str, str] | None:
         bb_event = self._tk_event.get(ticker)
@@ -314,7 +314,7 @@ class TapeConsensus:
             return None
         return comp, bb_event
 
-    def _complement_leg(self, ticker: str) -> tuple[float, float, str] | None:
+    def _complement_leg(self, ticker: str) -> tuple[float, float, str, int] | None:
         info = self._complement_for(ticker)
         if info is None:
             return None
@@ -350,16 +350,26 @@ class TapeConsensus:
                 source_ts = pair_t
         if len(fairs) < MIN_CONTRIBUTING_BOOKS:
             return None
-        return float(statistics.median(fairs)), float(source_ts), bb_event
+        return float(statistics.median(fairs)), float(source_ts), bb_event, len(fairs)
+
+    def leg_detail(self, ticker: str) -> tuple[float, float, str, int] | None:
+        """Return `(p_cons_yes, source_ts, bb_event, n_books)` for `ticker`, or `None` if
+        fewer than 2 valid non-excluded books contribute. Prefers the direct two-sided form;
+        falls back to complement pairing within the same `bb_event` for single-sided winner
+        tickers."""
+        direct = self._direct_leg(ticker)
+        if direct is not None:
+            return direct
+        return self._complement_leg(ticker)
 
     def leg(self, ticker: str) -> tuple[float, float, str] | None:
         """Return `(p_cons_yes, source_ts, bb_event)` for `ticker`, or `None` if fewer than
         2 valid non-excluded books contribute. Prefers the direct two-sided form; falls back
         to complement pairing within the same `bb_event` for single-sided winner tickers."""
-        direct = self._direct_leg(ticker)
-        if direct is not None:
-            return direct
-        return self._complement_leg(ticker)
+        detail = self.leg_detail(ticker)
+        if detail is None:
+            return None
+        return detail[0], detail[1], detail[2]
 
     def player_for(self, ticker: str) -> str | None:
         """Return the latest non-empty player name seen for `ticker`, or `None`."""
