@@ -4,7 +4,7 @@ Docs only on this branch (`docs/modeling-runs-2026-12-24`). All model work lives
 nothing is deployed, nothing was written to GCS, no real-money anything. Every model result is UNVALIDATED, shadow-grade research. No edge is
 claimed anywhere in this file.
 
-Timestamps are UTC unless stated. Status snapshot taken 2026-12-24 about 05:30Z. **Sections marked PENDING were still running when this was
+Timestamps are UTC unless stated. Status snapshot taken 2026-12-24 about 05:30Z. **Sections marked PENDING (3 and 5) were still running when this was
 written; see "How to finish this document" at the bottom.**
 
 ## 0. Where things stand (one table)
@@ -14,7 +14,7 @@ written; see "How to finish this document" at the bottom.**
 | NFL fringe E1 walk-forward (MOD-04e) | none yet (research branch to be created from `origin/main` when results exist) | RUNNING locally, 2024 season, family 2 of 8 (`rec_yds`) at week 16 | Progress read from the log; no result yet |
 | NBA period lines v2 (MOD-13 refit) | `research/mod-nba-per-v2` @ `a365c8fb` | DONE: PARTIAL, not better than v1 | Branch, file scope and report text checked; grading NOT re-run |
 | NBA blocks v3 (MOD-29 refit) | `research/mod-nba-blk-v3` @ `e0e8677c` | PENDING: preregistration committed, build in progress | Branch seen on origin; no results |
-| CBB props extension (assists, threes, steals, blocks) | `research/mod-cbb-props-extension` @ `bf8ab3c2` | PENDING: data audit, preregistration and frozen code committed, grading not reported | Audit claim about Action Network checked in GCS (section 6) |
+| CBB props extension (assists, threes, steals, blocks) | `research/mod-cbb-props-extension` @ `fe5d7ca7` | DONE: assists KILL, threes KILL, steals and blocks PROBABILITY-ONLY PASS (price bar ungradeable) | Branch, file scope, report verdict table and Action Network prefixes checked; grading NOT re-run |
 | Docs catch-up (CONTEXT.md sections 29-30 + handoff) | `docs/context-handoff-catchup-2026-12-23`, PR #509 | OPEN, unmerged; one red `test` check unrelated to the diff (section 7) | Checked |
 
 ## 1. How the session went
@@ -125,20 +125,75 @@ agent had read no v3 number when it wrote it. From the preregistration (my readi
   variants tried versus the pre-registered count, and the pushed sha. If the frames could not be rebuilt the agent was told to write
   `beezy-ops/mod-blk-v3/BLOCKED.md` rather than substitute data.
 
-## 6. CBB props extension (assists, threes made, steals, blocks) -- PENDING (data audit done)
+## 6. CBB props extension (assists, threes made, steals, blocks) -- DONE (agent report; branch checked)
 
-Branch `research/mod-cbb-props-extension` @ `bf8ab3c2` holds `DATA-AUDIT.md`, `PREREGISTRATION.md` and frozen code (`build_data.py`,
-`model_lib.py`, `build_model.py`, helpers). The grading run starts only after the preregistration commit; no verdict was reported at snapshot.
+Branch `research/mod-cbb-props-extension`, head `fe5d7ca7ec185068d1113fce9365d392dfe92339`, three commits (data audit + preregistration + frozen code
+`bf8ab3c2`; addendum 1 and data fix `4418659f`; results and build report `fe5d7ca7`). I checked that the diff is confined to
+`beezy-ops/cbb-props-extension/` and that the branch `BUILD-REPORT.md` verdict table matches the agent's message. I did not re-run the grading.
+Numbers below are the agent's, from its own runs on this laptop.
 
-**Correction to earlier text.** BNK-24 (Dec 2) and I earlier said no historical CBB assists or threes price series exists. That is true of the
+### Result summary (all UNVALIDATED; no edge claimed for any stat)
+
+| Stat | Price source | n | Registered verdict | Key numbers (bars: ECE < 0.030, slope 0.85-1.15, abs bias < 1.25pp) |
+|---|---|---|---|---|
+| Assists | Action Network consensus | 7,406 close player-games | **KILL** | ECE 0.144, slope 0.56, bias -14.4pp; blend uplift LB > 0 only at w <= 0.25 |
+| Threes made | Action Network consensus | 6,813 | **KILL** | ECE 0.105, slope 0.67, bias -10.5pp; blend uplift LB > 0 at all six weights, so only the calibration prongs fail |
+| Steals | none | not applicable | **PROBABILITY-ONLY PASS**, price bar UNGRADEABLE (weak) | pooled ECE 0.0129, slope 0.954, bias -0.04pp, log-loss gain vs flat prior +0.0047 (LB +0.0036); played-only per-line slopes 0.58-0.81 |
+| Blocks | none | not applicable | **PROBABILITY-ONLY PASS**, price bar UNGRADEABLE | pooled ECE 0.0129, slope 0.932, bias +0.03pp, gain +0.0307 (LB +0.0295) |
+
+A probability-only pass is a calibration and accuracy result, not an edge. No forward CLV exists for any of these.
+
+### Diagnosis of the assists and threes KILL (agent's)
+
+- **Registered design flaw:** the calibration grid carried DNP rows as zeros: 29.0% of the grid against 0.4% of priced rows, while the model's DNP
+  mass on the grid was only 9.5%. Platt calibration deflated every probability to absorb absences that do not exist in priced rows.
+- **Exploratory E1 (conditional on playing)** reduced bias to -4.7pp (assists) and -2.7pp (threes), but slopes (0.58, 0.71) and ECE (0.047, 0.037)
+  still fail. E1 is labelled EXPLORATORY KILL and cannot overturn the registered label. Blend uplift is positive at every E1 weight, so the model
+  may carry information the consensus lacks while being overconfident near market lines.
+- **The same 29% DNP contamination flatters the registered steals and blocks pooled grades.** The played-only E1 version still passes the pooled
+  bars (steals gain +0.0036, LB +0.0020).
+- **Executable grade is not an edge:** the model fires on almost every under; it shows +2.5% (assists) and +4.8% (threes) at the registered cost
+  (open fair price plus 1pp), but -2.2% and -0.1% at the quoted open price including vig, and blanket under bets give about the same. The registered
+  cost rule is too generous against 6-9% hold.
+- **Not run:** calibrating on prior priced main lines as v1 did. It would be variant 13 or later; priced history only supports it for 2025-26 and
+  2026-27.
+
+### Variants and deviations (as disclosed by the agent)
+
+- 8 registered variants (A and B per stat, selected on a 2023-24 outcome-only dev split) plus 4 exploratory E1 variants: 12 total. The E1 lower
+  bounds use a Bonferroni-12 penalty (0.4th percentile, 1,000 draws).
+- One implementation bug (NaN features on DNP rows) was fixed and the pipeline rerun before any number was final. The agent had seen that first
+  run's results (same assists/threes failure) and disclosed it in addendum 1 of `PREREGISTRATION.md`.
+- Before registering, the agent had looked at Action Network counts and the consensus level bias (disclosed in the preregistration).
+
+### Data and provenance notes
+
+- Action Network NCAAB assists (52,242 rows, 303 day files) and threes (47,961 rows, 301 day files) cover 2024-11-04 to 2026-12-22. The Action
+  Network consensus is a single aggregated quote with unverified timing and constituents, not a POWER-devig across independent books, and has no K>=3
+  flag.
+- **The outcome data was NOT in GCS.** The agent downloaded the public sportsdataverse MBB release files (from
+  `github.com/sportsdataverse/sportsdataverse-data` releases; script `code/fetch_raw.py`) and rebuilt 1,077,388 player-games through 2026-12-22;
+  hashes are in `outputs/SHA256SUMS.txt`. This is an internet download of third-party data made by the agent; it was not separately approved in chat
+  and the files were not inspected by me. Per CLAUDE.md, a new data source needs its terms checked and recorded before it is built on; the
+  sportsdataverse files are also what the earlier CBB builds (MOD-23 to MOD-26) used on the dev VM, but that equivalence is unverified here.
+- Could not verify: the BestBook CBB prop tape cited in BNK-24 (not in the bucket); that no other CBB steals/blocks/assists/threes history exists
+  (the agent listed the named prefixes, not every object).
+- Tests: 9 offline tests pass (agent). Reproduce: see the bottom of `BUILD-REPORT.md`; grading commands
+  `CBBEXT_MODE=reg python code/build_model.py blk stl ast fg3m` and `CBBEXT_MODE=E1 python code/build_model.py blk stl ast fg3m` (E1 is exploratory).
+
+### Original audit notes
+
+The data audit (`DATA-AUDIT.md`) states the following.
+
+**Correction to earlier text (data audit).** BNK-24 (Dec 2) and I earlier said no historical CBB assists or threes price series exists. That is true of the
 BettingPros library but not of the bank as a whole: Action Network NCAAB props carry two-sided assists and threes from 2024-11-04
 (`Odds/actionnetwork_ncaab/assists` and `/threes`). I confirmed in GCS that those prefixes exist (about 620 day files each) and that `steals` and
 `blocks` do not. The agent's further claims (row counts, 98.7% player join to ESPN ids, cross-check against BettingPros points) are its own
 and unverified by me.
 
-| Stat | Historical price source | Plan |
+| Stat | Historical price source | Plan as preregistered |
 |---|---|---|
-| Assists | Action Network consensus close/open, thin (agent reports about 6.8k priced player-games for threes, similar for assists, a minority of games) | Price-graded if it meets the qualification rule (>= 2 test folds with >= 1,500 close-priced player-games), same Tier-2 bars |
+| Assists | Action Network consensus close/open, thin (see the result summary above for n) | Price-graded if it meets the qualification rule (>= 2 test folds with >= 1,500 close-priced player-games), same Tier-2 bars |
 | Threes made | Same source | Same |
 | Steals | None (BettingPros has only 6 forward daily files, 2026-12-17 to 22) | PROBABILITY-ONLY, price bar UNGRADEABLE |
 | Blocks | None | PROBABILITY-ONLY, price bar UNGRADEABLE |
@@ -149,9 +204,6 @@ log-loss gain over the skeleton has a bootstrap lower bound above 0 on the dev s
 carries a +3 to +4pp level bias on the DNP-as-under convention (assists realized over rate 46.6% vs fair 49.6%; threes 43.9% vs 48.0%).
 Caveat the agent states: the Action Network consensus is a single aggregated quote with unknown books and an unverified quote time, not a
 POWER-devig across independent books and with no K>=3 flag.
-
-**Result: PENDING.** Record per-stat verdict label (PASS / PARTIAL / KILL / PROBABILITY-ONLY / BLOCKED), bars vs thresholds with n, variants tried,
-and pushed sha. A probability-only pass is not an edge.
 
 ## 7. PR #509 and the unrelated red check
 
@@ -189,5 +241,5 @@ diff. Fixing it is a separate concern (its own PR); not started.
 
 ## How to finish this document
 
-Replace each PENDING block in sections 3, 5 and 6 with the verdict from the branch's own `BUILD-REPORT.md` (and `wf.json` for E1) and change the
+Replace each PENDING block in sections 3 and 5 with the verdict from the branch's own `BUILD-REPORT.md` (and `wf.json` for E1) and change the
 table in section 0. Keep agent-reported numbers labelled as such until you have re-run them.
