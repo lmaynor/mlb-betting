@@ -1,0 +1,11 @@
+{
+ "an_close_pts": 9055,
+ "joined_to_bp_consensus_close": 8959,
+ "same_line_rows": 6842,
+ "share_player_games_with_identical_line": 0.7637013059493247,
+ "same_line_dp_over_mean": 0.0012219707134081565,
+ "same_line_dp_over_mae": 0.0099480512839819,
+ "same_line_dp_over_p95_abs": 0.033706361783307756,
+ "corr_p": 0.8181057227885177,
+ "an_close_mean_hold": 0.06906436754115562
+}
