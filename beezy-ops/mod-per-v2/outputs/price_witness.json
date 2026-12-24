@@ -1,0 +1,46 @@
+{
+ "q1_spread": {
+  "matched": 0,
+  "note": "UNGRADEABLE-ON-PRICE: consensus() found no event with both home and away sides (single-sided feed, inconsistent line signs); same defect as v1. No spread price was fabricated."
+ },
+ "q1_total": {
+  "matched_games": 689,
+  "pushes_dropped": 1,
+  "market_LL_devigged": 0.6934937389485807,
+  "v1ref_v1_formula_LL": 0.720420749695046,
+  "v1ref_v1_formula_minus_market": 0.026927010746465307,
+  "v1ref_half_aware_LL": 0.717911532257164,
+  "v1ref_half_aware_minus_market": 0.02441779330858329,
+  "v2_v1_formula_LL": 0.7232630227128479,
+  "v2_v1_formula_minus_market": 0.02976928376426724,
+  "v2_half_aware_LL": 0.7189221063174853,
+  "v2_half_aware_minus_market": 0.025428367368904636,
+  "v2_minus_v1ref_LL_half_aware": 0.0010105740603214522,
+  "v2_minus_v1ref_CI95": [
+   -0.0030224572436810962,
+   0.004836235442117437
+  ]
+ },
+ "h1_spread": {
+  "matched": 0,
+  "note": "UNGRADEABLE-ON-PRICE: consensus() found no event with both home and away sides (single-sided feed, inconsistent line signs); same defect as v1. No spread price was fabricated."
+ },
+ "h1_total": {
+  "matched_games": 680,
+  "pushes_dropped": 10,
+  "market_LL_devigged": 0.6925334443399193,
+  "v1ref_v1_formula_LL": 0.7332120600297667,
+  "v1ref_v1_formula_minus_market": 0.04067861568984743,
+  "v1ref_half_aware_LL": 0.7313233176504992,
+  "v1ref_half_aware_minus_market": 0.038789873310579925,
+  "v2_v1_formula_LL": 0.7408559530133608,
+  "v2_v1_formula_minus_market": 0.048322508673441567,
+  "v2_half_aware_LL": 0.7380273942809508,
+  "v2_half_aware_minus_market": 0.04549394994103151,
+  "v2_minus_v1ref_LL_half_aware": 0.006704076630451505,
+  "v2_minus_v1ref_CI95": [
+   0.0026611236210089934,
+   0.011008285681728694
+  ]
+ }
+}
