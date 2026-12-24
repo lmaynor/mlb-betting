@@ -1,0 +1,51 @@
+loading...
+universe 119217 -> 118647 (quarantine 570, leak-dropped 0); 2022-10-18 .. 2026-12-01
+league fga2/team-game (fit window) 53.812; opp_z sd 0.0546
+r_pop 0.7388 (v1 published 0.7388); fit rows 55665 (v1 55,665)
+fitting variants on the fit window...
+  CTRL: s_max=0.765 k=0 alpha=0.075 gamma=0.0 (gamma LL gain 0.0) fit LL -44274.2
+  A: s_max=0.765 k=0 alpha=0.075 gamma=0.0 (gamma LL gain 0.0) fit LL -44274.2
+  B: s_max=0.765 k=0 alpha=0.075 gamma=1.04 (gamma LL gain 42.9) fit LL -44274.2
+  AB: s_max=0.765 k=0 alpha=0.075 gamma=1.04 (gamma LL gain 42.9) fit LL -44274.2
+  evidence-weighted minus nested constant fit LL: +0.0
+  ZINB CTRL: pi 0.01 gain 1.3 adopted False
+  ZINB A: pi 0.01 gain 1.3 adopted False
+  ZINB B: pi 0.01 gain 1.3 adopted False
+  ZINB AB: pi 0.01 gain 1.3 adopted False
+OOF calibration (5 game folds, per variant, per line)...
+  fold 0: CTRL s=0.765 k=0 a=0.07 g=0.0 | A s=0.835 k=3 a=0.075 g=0.0 | B s=0.765 k=0 a=0.07 g=0.92 | AB s=0.835 k=3 a=0.075 g=0.92
+  fold 1: CTRL s=0.765 k=0 a=0.085 g=0.0 | A s=0.765 k=0 a=0.085 g=0.0 | B s=0.765 k=0 a=0.085 g=0.98 | AB s=0.765 k=0 a=0.085 g=0.98
+  fold 2: CTRL s=0.77 k=0 a=0.075 g=0.0 | A s=0.77 k=0 a=0.075 g=0.0 | B s=0.77 k=0 a=0.075 g=1.06 | AB s=0.77 k=0 a=0.075 g=1.06
+  fold 3: CTRL s=0.765 k=0 a=0.07 g=0.0 | A s=0.765 k=0 a=0.07 g=0.0 | B s=0.765 k=0 a=0.07 g=1.12 | AB s=0.765 k=0 a=0.07 g=1.12
+  fold 4: CTRL s=0.77 k=0 a=0.075 g=0.0 | A s=0.845 k=3 a=0.085 g=0.0 | B s=0.77 k=0 a=0.075 g=1.06 | AB s=0.845 k=3 a=0.085 g=1.06
+  Beta line 0.5: CTRL a=-0.032 b=0.998 | A a=-0.033 b=0.992 | B a=-0.033 b=0.998 | AB a=-0.034 b=0.993
+  Beta line 1.5: CTRL a=0.105 b=1.099 | A a=0.101 b=1.096 | B a=0.101 b=1.099 | AB a=0.097 b=1.096
+  Beta line 2.5: CTRL a=0.342 b=1.161 | A a=0.328 b=1.155 | B a=0.339 b=1.163 | AB a=0.327 b=1.158
+grading holdout population...
+  CTRL: pooled LL 0.3476 slope 0.989 ECE 0.0024 bias -0.02pp IQR05 0.236 kappa 0.966
+  A: pooled LL 0.3476 slope 0.991 ECE 0.0024 bias -0.00pp IQR05 0.235 kappa 0.966
+  B: pooled LL 0.3475 slope 0.985 ECE 0.0036 bias -0.25pp IQR05 0.235 kappa 0.978
+  AB: pooled LL 0.3475 slope 0.987 ECE 0.0036 bias -0.23pp IQR05 0.234 kappa 0.978
+  A - CTRL pooled LL diff -0.00001 +/- 0.00000
+  B - CTRL pooled LL diff -0.00009 +/- 0.00011
+  AB - CTRL pooled LL diff -0.00010 +/- 0.00011
+priced join...
+priced join 64602/65005 = 0.994; by shift {0: 64602, -1: 0, 1: 0}
+priced rows: fit 29365 (k3 22261), holdout 35237 (k3 14638)
+  stage-2 CTRL: b0.5: a=-0.051 b=0.875 b1.5: a=+0.017 b=0.468 b2.5: a=+0.037 b=0.508
+  stage-2 A: b0.5: a=-0.050 b=0.880 b1.5: a=+0.018 b=0.470 b2.5: a=+0.043 b=0.510
+  stage-2 B: b0.5: a=-0.046 b=0.881 b1.5: a=+0.028 b=0.489 b2.5: a=+0.038 b=0.528
+  stage-2 AB: b0.5: a=-0.045 b=0.886 b1.5: a=+0.029 b=0.490 b2.5: a=+0.044 b=0.530
+  witness CTRL/stage1: c*=0.11 P=0.992 LL(model) 0.66127 LL(blend) 0.64471 LL(cons) 0.64494
+  witness CTRL/stage2: c*=0.10 P=0.972 LL(model) 0.65662 LL(blend) 0.64478 LL(cons) 0.64494
+  witness A/stage1: c*=0.11 P=0.990 LL(model) 0.66122 LL(blend) 0.64471 LL(cons) 0.64494
+  witness A/stage2: c*=0.10 P=0.968 LL(model) 0.65662 LL(blend) 0.64478 LL(cons) 0.64494
+  witness B/stage1: c*=0.12 P=0.996 LL(model) 0.66120 LL(blend) 0.64466 LL(cons) 0.64494
+  witness B/stage2: c*=0.11 P=0.993 LL(model) 0.65635 LL(blend) 0.64474 LL(cons) 0.64494
+  witness AB/stage1: c*=0.12 P=0.996 LL(model) 0.66115 LL(blend) 0.64466 LL(cons) 0.64494
+  witness AB/stage2: c*=0.11 P=0.993 LL(model) 0.65635 LL(blend) 0.64474 LL(cons) 0.64494
+  consensus K>=3: LL 0.64494 slope 0.926
+CONTROL (v1 form on rebuilt rows): stage1 c*=0.11 stage2 c*=0.10 -> reproduces v1/v2 range [0.08, 0.14]: True
+bars: {"ece": {"threshold": "< 0.028", "value": 0.0036303498783836433, "pass": true}, "slope": {"threshold": "[0.85, 1.15]", "value": 0.9872067824160466, "pass": true}, "bias": {"threshold": "|bias| < 1.25pp", "value": -0.0023306216043599507, "pass": true}, "dispersion_iqr_05": {"threshold": ">= 0.16", "value": 0.23375314086344004, "pass": true}, "blend": {"threshold": "c* >= 0.15, P(c*>0) >= 0.90, n >= 500", "c_star": 0.11, "p_gt_0": 0.993, "n": 14638, "pass": false}}
+verdict: PARTIAL
+wrote outputs; peak RSS MB: 434.6875
