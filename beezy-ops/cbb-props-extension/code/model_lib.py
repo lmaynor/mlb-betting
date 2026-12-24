@@ -6,6 +6,7 @@ from sklearn.linear_model import LogisticRegression
 
 LB_PCT = 1.25   # pre-registered: lower bounds are the 1.25th bootstrap percentile (Bonferroni over 4 stats)
 UB_PCT = 98.75
+BOOT_B = 400            # default bootstrap draws when a caller passes B=None
 
 
 def logit(p):
@@ -79,8 +80,9 @@ def ece(p, y, bins=10):
     return float(tot)
 
 
-def cluster_boot(diff, cluster, B=400, seed=7):
+def cluster_boot(diff, cluster, B=None, seed=7):
     """Mean of diff with a cluster bootstrap. Returns (mean, se, LB at LB_PCT, UB at UB_PCT)."""
+    B = BOOT_B if B is None else B
     diff = np.asarray(diff, float)
     codes, _ = pd.factorize(pd.Series(cluster))
     n = codes.max() + 1
@@ -95,8 +97,9 @@ def cluster_boot(diff, cluster, B=400, seed=7):
     return float(est), float(boots.std()), float(np.percentile(boots, LB_PCT)), float(np.percentile(boots, UB_PCT))
 
 
-def bias_ci(p, y, cluster, B=400, seed=11):
+def bias_ci(p, y, cluster, B=None, seed=11):
     """Bias in percentage points (mean p - mean y) with cluster bootstrap 95% interval."""
+    B = BOOT_B if B is None else B
     d = (np.asarray(p, float) - np.asarray(y, float)) * 100.0
     est, se, _, _ = cluster_boot(d, cluster, B, seed)
     codes, _ = pd.factorize(pd.Series(cluster))

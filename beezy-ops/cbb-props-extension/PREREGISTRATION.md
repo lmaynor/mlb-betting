@@ -85,3 +85,39 @@ it is reported as EXPLORATORY with the total variant count stated and is not eli
 No serving code, no GCS writes, no orders, no deploys. The AN milestone ladders (assists_milestone_Nplus etc.) are
 one-sided over prices and are not part of the grade. Steals/blocks forward price capture is listed as the next step, not
 built here.
+
+---
+
+# ADDENDUM 1 (written Dec 23, after the registered run; the registered results stay the registered verdicts)
+
+## What happened
+
+1. IMPLEMENTATION DEFECT, found and fixed before any registered number was final: the first data build returned NaN
+   pre-game features on every DNP row (cumsum over NaN), silently dropping all DNP rows from the outcome-only grid. Fixed in
+   build_data.py (zero-filled cumulative sums), data and models rebuilt; the first run's numbers were discarded. No design
+   or bar change. This is a bug rerun, not a variant.
+2. Registered run (8 candidates, test touched once per stat): steals PROBABILITY-ONLY PASS, blocks PROBABILITY-ONLY PASS,
+   assists KILL, threes KILL (Tier-2 prongs failed by a wide margin: bias -14.4pp and -10.5pp).
+3. Diagnosis (descriptive, before E1 below): the registered outcome-only grid includes DNP rows with y = 0 (MOD-23's
+   convention). On that grid, **29.0% of player-games with expected minutes >= 15 are DNP rows**, against **0.4%** DNP among
+   AN-priced player-games (books void DNP and post props on players who are expected to play), while the model's mean DNP
+   mass on the grid is only 9.5% (injured or inactive players keep a high trailing expected-minutes value). The
+   registered Platt layer therefore deflates every probability to absorb unforecastable absences that do not exist in the
+   priced population. This is a design flaw in my registered calibration population, not a model-skill measurement. It
+   also contaminates the steals/blocks probability-only populations (29% structural zeros), so their registered PASS is
+   reported with that caveat.
+
+## E1 (exploratory, registered here before it is run)
+
+E1 = the same models and the same code path, conditional on playing: the grid and the calibration pool use played player-games
+only (minutes > 0); the DNP mass is dropped from the raw probability (P(count > line | plays)); priced rows are played-only
+(a voided DNP bet is not a bet); everything else (A/B selection on 2023-24, flat-prior baseline, folds, bars, blend weights,
+executable rule) unchanged. Run for all four stats.
+- Variant count: 8 registered + 4 E1 = 12. Multiple-testing penalty for E1: Bonferroni over 12 (alpha 0.05/12), i.e. every
+  E1 lower bound is the 0.4th bootstrap percentile with 1,000 draws (vs the 1.25th with 400 for the registered run).
+- E1 cannot overturn the registered label. It is reported as "EXPLORATORY E1 <label> (12 variants, penalty applied)" next to the
+  registered label. Nothing about E1 is selectable after seeing it: this is the one and only follow-up run.
+- Additional descriptive (non-bar) items added to the executable grade in both modes: ROI at the QUOTED open price (vig
+  included: the AN over/under implied probabilities as published) next to the registered fair-plus-1pp cost rule, and a
+  blanket "bet every under / every over at the open" baseline, so a model "edge" can be separated from a market-wide
+  under effect and from the cost-rule generosity (AN opener hold is 6-9% vs the 1pp cost the registered rule assumes).

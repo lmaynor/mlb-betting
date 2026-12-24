@@ -120,11 +120,13 @@ def player_features(out, tf):
     g = out.groupby(["athlete_id", "season_label"], sort=False)
     out["n_prior_rows"] = g.cumcount()
     out["dnp_prior"] = g.dnp_flag.cumsum() - out.dnp_flag
-    pl = out.where(out.played)
+    # played-only values with zeros on DNP rows: cumsum over NaN rows would return NaN for the DNP row itself
     keys = [out.athlete_id, out.season_label]
-    out["sum_min_prior"] = pl.groupby(keys).minutes.cumsum() - pl.minutes.fillna(0)
+    pm = out.minutes.where(out.played, 0.0).fillna(0.0)
+    out["sum_min_prior"] = pm.groupby(keys).cumsum() - pm
     for c in STATS:
-        out[f"sum_{c}_prior"] = pl.groupby(keys)[c].cumsum() - pl[c].fillna(0)
+        pc_ = out[c].where(out.played, 0.0).fillna(0.0)
+        out[f"sum_{c}_prior"] = pc_.groupby(keys).cumsum() - pc_
     out["n_played_prior"] = out.groupby(keys).played.cumsum() - out.played
     out = out.join(pbase, on=["athlete_id", "season_label"])
     first = labels[0]

@@ -15,7 +15,7 @@ blocks have no historical price source anywhere.
 | Stat | Historical price source? | Source | Rows (close = consensus book 15; open = book 30) | Date span | Priced player-games (close pairs) | Verdict path |
 |---|---|---|---|---|---|---|
 | Assists | YES, thin | Odds/actionnetwork_ncaab/assists (2-sided O/U, one main line per player-game, AN consensus + opener + bet365/caesars/betmgm/fanduel in places) | 52,242 rows (consensus 15,196; open 19,402; bet365 13,188) in 303 day files | 2024-11-04 to 2026-12-22 | 1,753 (2024-25) + 4,076 (2025-26) + 1,616 (2026-27 YTD) = 7,445 after one-line dedupe and ESPN join (16,929 pairs incl. open) | price grade (Tier-2) |
-| Threes made | YES, thin | Odds/actionnetwork_ncaab/threes | 47,961 rows (consensus 13,979; open 17,920) in 301 day files | 2024-11-04 to 2026-12-22 | 1,652 + 3,687 + 1,497 = 6,836 (15,584 pairs incl. open) | price grade (Tier-2) |
+| Threes made | YES, thin | Odds/actionnetwork_ncaab/threes | 47,961 rows (consensus 13,958; open 17,920) in 301 day files | 2024-11-04 to 2026-12-22 | 1,652 + 3,687 + 1,497 = 6,836 (15,584 pairs incl. open) | price grade (Tier-2) |
 | Steals | NO | AN: not in verified_markets (41 markets: points, rebounds, assists, threes, PR, PA, milestones); BP library: no ncaab steals history, only 6 daily files 2026-12-17..22 (2,289 rows, 75 events, forward capture) | 0 historical | none | 0 | PROBABILITY-ONLY |
 | Blocks | NO | AN: not present; BP library: 6 daily files 2026-12-17..22 (642 rows, 53 events) | 0 historical | none | 0 | PROBABILITY-ONLY |
 

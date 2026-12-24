@@ -20,6 +20,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import model_lib  # noqa: E402
 from model_lib import (bias_ci, cluster_boot, ece, fit_dispersion, ll, p_over, platt_apply, platt_fit,  # noqa: E402
                        probonly_verdict, rung_grid, slope_of, tier2_verdict)
 
@@ -33,6 +34,12 @@ TEST_SEASONS = ["2024-25", "2025-26", "2026-27"]
 GRID_MIN_EXP = 15.0                              # outcome-only grid population: exp_min >= 15
 BLEND_W = [0.15, 0.20, 0.25, 0.30, 0.35, 0.40]
 PRICED = {"ast": "ast", "fg3m": "fg3m"}          # stats with a historical price source
+# MODE "reg": the registered design (DNP rows in the grid, y = 0). MODE "E1": the exploratory addendum
+# (conditional on playing: played-only grid and priced rows, DNP mass dropped, LB at 0.4th percentile, 1,000 draws).
+MODE = os.environ.get("CBBEXT_MODE", "reg")
+COND = MODE == "E1"
+if COND:
+    model_lib.LB_PCT, model_lib.UB_PCT, model_lib.BOOT_B = 0.4, 99.6, 1000
 
 
 def load():
@@ -51,11 +58,14 @@ def raw_probs(df, stat, r, r_pop, variant, line):
         mu = df.exp_min.to_numpy() * r_pop * df.game_pace_rel.to_numpy()
     else:
         mu = df[f"mu_{variant}"].to_numpy()
-    return p_over(mu, r, df.dnp_prob.to_numpy(), line)
+    return p_over(mu, r, 0.0 if COND else df.dnp_prob.to_numpy(), line)
 
 
 def make_grid(df, stat):
-    g = df[df.exp_min >= GRID_MIN_EXP].reset_index(drop=True)
+    g = df[df.exp_min >= GRID_MIN_EXP]
+    if COND:
+        g = g[g.played]
+    g = g.reset_index(drop=True)
     ridx, lines = rung_grid(g.mu_A.to_numpy())
     gg = g.iloc[ridx].reset_index(drop=True)
     gg["line"] = lines
@@ -164,7 +174,9 @@ def grade_priced(stat, df, grid, r, r_pop, winner, seasons, cal_pars):
     an = an.sort_values("dist").drop_duplicates(["game_id", "athlete_id", "snapshot"]).drop(columns="dist")
     an["y"] = np.where(an[stat] > an.line, 1.0, np.where(an[stat] < an.line, 0.0, np.nan))
     out["pushes_dropped_close"] = int(((an.snapshot == "close") & an.y.isna()).sum())
-    an["p_raw"] = p_over(an[f"mu_{winner}"].to_numpy(), r, an.dnp_prob.to_numpy(), an.line.to_numpy())
+    if COND:
+        an = an[an.played]
+    an["p_raw"] = p_over(an[f"mu_{winner}"].to_numpy(), r, 0.0 if COND else an.dnp_prob.to_numpy(), an.line.to_numpy())
     an["p_cal"] = np.nan
     for fold in TEST_SEASONS:
         m = (an.season_label == fold).to_numpy()
@@ -182,7 +194,7 @@ def grade_priced(stat, df, grid, r, r_pop, winner, seasons, cal_pars):
     blends = {}
     for w in BLEND_W:
         pb = w * pm + (1 - w) * pc
-        bg = cluster_boot(ll(pc, y) - ll(pb, y), cl, B=300)
+        bg = cluster_boot(ll(pc, y) - ll(pb, y), cl, B=None)
         blends[str(w)] = {"gain": bg[0], "LB": bg[2]}
     blk["blends"] = blends
     blk["per_fold"] = {}
@@ -207,24 +219,37 @@ def grade_priced(stat, df, grid, r, r_pop, winner, seasons, cal_pars):
     ex = {}
     for side in ["over", "under", "both"]:
         fires = []
+        q_over, q_under = o.over.to_numpy(), o.under.to_numpy()   # QUOTED implied probs (vig included)
         if side in ("over", "both"):
             price = po_ + 0.01
             f = (pm_ - price >= 0.025) & (po_ >= 0.15) & (po_ <= 0.85) & (price <= 0.97)
-            fires.append(pd.DataFrame({"pnl": np.where(yo[f] == 1, (1 - price[f]) / price[f], -1.0), "d": o.game_date.to_numpy()[f]}))
+            fires.append(pd.DataFrame({"pnl": np.where(yo[f] == 1, (1 - price[f]) / price[f], -1.0), "d": o.game_date.to_numpy()[f],
+                                       "pnl_q": np.where(yo[f] == 1, (1 - q_over[f]) / q_over[f], -1.0)}))
         if side in ("under", "both"):
             price = (1 - po_) + 0.01
             f = ((1 - pm_) - price >= 0.025) & (po_ >= 0.15) & (po_ <= 0.85) & (price <= 0.97)
-            fires.append(pd.DataFrame({"pnl": np.where(yo[f] == 0, (1 - price[f]) / price[f], -1.0), "d": o.game_date.to_numpy()[f]}))
+            fires.append(pd.DataFrame({"pnl": np.where(yo[f] == 0, (1 - price[f]) / price[f], -1.0), "d": o.game_date.to_numpy()[f],
+                                       "pnl_q": np.where(yo[f] == 0, (1 - q_under[f]) / q_under[f], -1.0)}))
         fx = pd.concat(fires, ignore_index=True)
         e = {"fires": int(len(fx))}
         if len(fx) >= 30:
-            cb = cluster_boot(fx.pnl.to_numpy(), fx.d.to_numpy(), B=400)
+            cb = cluster_boot(fx.pnl.to_numpy(), fx.d.to_numpy(), B=None)
             e.update({"ROI": float(fx.pnl.mean()), "ROI_LB": cb[2], "ROI_UB": cb[3],
-                      "z": float(fx.pnl.mean() / (fx.pnl.std(ddof=1) / np.sqrt(len(fx))))})
+                      "z": float(fx.pnl.mean() / (fx.pnl.std(ddof=1) / np.sqrt(len(fx)))),
+                      "ROI_at_quoted_price": float(fx.pnl_q.mean()),
+                      "ROI_at_quoted_price_CI": list(cluster_boot(fx.pnl_q.to_numpy(), fx.d.to_numpy(), B=None)[2:])})
         ex[side] = e
+    # descriptive baseline (not a model claim): bet EVERY under / every over at the open, open fair p in [0.15, 0.85]
+    inb = (po_ >= 0.15) & (po_ <= 0.85)
+    for side, win, qq, fair in [("all_under", yo == 0, o.under.to_numpy(), 1 - po_), ("all_over", yo == 1, o.over.to_numpy(), po_)]:
+        pf, pq = fair + 0.01, qq
+        pnl_f = np.where(win, (1 - pf) / pf, -1.0)[inb]
+        pnl_q = np.where(win, (1 - pq) / pq, -1.0)[inb]
+        ex[side] = {"n": int(inb.sum()), "ROI_fair_plus_1pp": float(pnl_f.mean()), "ROI_at_quoted_price": float(pnl_q.mean()),
+                    "ROI_quoted_CI": list(cluster_boot(pnl_q, o.game_date.to_numpy()[inb], B=None)[2:])}
     out["executable_vs_open"] = ex
     out["open_main_rows"] = int(len(o))
-    close.to_parquet(f"{OUT}/preds_priced_{stat}_close.parquet", index=False)
+    close.to_parquet(f"{OUT}/preds_priced_{stat}_close{'_E1' if COND else ''}.parquet", index=False)
     return out
 
 
@@ -232,7 +257,7 @@ if __name__ == "__main__":
     data = load()
     for stat in sys.argv[1:]:
         res = run_stat(stat, data)
-        json.dump(res, open(f"{OUT}/metrics_{stat}.json", "w"), indent=1, default=float)
+        json.dump(res, open(f"{OUT}/metrics_{'E1_' if COND else ''}{stat}.json", "w"), indent=1, default=float)
         print(stat, "winner", res["winner"], "| prob-only:", res["probability_only"]["verdict"])
         if "priced" in res:
             print(stat, "tier2:", res["priced"]["tier2_close_main_line"]["verdict"])
