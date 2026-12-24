@@ -314,3 +314,78 @@ def test_default_verify_restart_mismatched_pid_fails(tmp_path):
     assert facts["mode"] == "armed"
     assert facts["killed"] is False
     assert now[0] > 1002.0
+
+
+def test_monitor_only_absent_alerts_no_launch(tmp_path):
+    state_dir = tmp_path / "state"
+    pkg_dir = tmp_path / "pkg"
+    state_dir.mkdir()
+    pkg_dir.mkdir()
+    jpath = _make_journal(str(state_dir / "journal.sqlite3"))
+
+    launched = []
+    terminated = []
+    stdout = io.StringIO()
+    rc = hc.run_check(
+        state_dir=str(state_dir),
+        package_dir=str(pkg_dir),
+        journal_path=jpath,
+        now_fn=lambda: 8000.0,
+        cmdline_provider=lambda: {},
+        verify_manifest_fn=lambda _pkg: True,
+        launch_fn=lambda cmd, cwd: launched.append((cmd, cwd)),
+        terminate_fn=lambda pid: terminated.append(pid),
+        espn_fetcher=lambda _url: {"events": []},
+        stdout=stdout,
+        monitor_only=True,
+    )
+    assert rc == 0
+    assert launched == []
+    assert terminated == []
+    samples = _read_samples(str(state_dir))
+    assert samples[0]["state"] == "absent_down"
+    assert "runner_absent_monitor" in stdout.getvalue()
+
+
+def test_monitor_only_hung_alerts_no_terminate_no_launch(tmp_path):
+    state_dir = tmp_path / "state"
+    pkg_dir = tmp_path / "pkg"
+    state_dir.mkdir()
+    pkg_dir.mkdir()
+    jpath = _make_journal(str(state_dir / "journal.sqlite3"))
+    now = 9000.0
+    (state_dir / "runner_status.json").write_text(json.dumps({
+        "ts": now - 3600.0,
+        "env": "production",
+        "mode": "armed",
+        "pid": 4242,
+        "ws_connects": 1,
+        "decisions_total": 3,
+        "killed": False,
+        "kill_reason": None,
+    }))
+
+    launched = []
+    terminated = []
+    stdout = io.StringIO()
+    rc = hc.run_check(
+        state_dir=str(state_dir),
+        package_dir=str(pkg_dir),
+        journal_path=jpath,
+        now_fn=lambda: now,
+        cmdline_provider=lambda: {
+            4242: ["/home/hatch/workspace/.minutes-venv/bin/python", "runner.py", "--env", "production", "--arm"]
+        },
+        verify_manifest_fn=lambda _pkg: True,
+        launch_fn=lambda cmd, cwd: launched.append((cmd, cwd)),
+        terminate_fn=lambda pid: terminated.append(pid),
+        espn_fetcher=lambda _url: {"events": []},
+        stdout=stdout,
+        monitor_only=True,
+    )
+    assert rc == 0
+    assert launched == []
+    assert terminated == []
+    samples = _read_samples(str(state_dir))
+    assert samples[0]["state"] == "hung_down"
+    assert "runner_hung_monitor" in stdout.getvalue()

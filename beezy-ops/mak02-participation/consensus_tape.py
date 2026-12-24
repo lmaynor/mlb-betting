@@ -6,7 +6,7 @@ Reads the BestBook normalized append-only JSONL tape written by the running witn
 
 Warm-up policy:
     On construction, `TapeConsensus` warms its in-memory state from a bounded tail of the
-    current live segment (default: last 32 MB, `WARM_TAIL_BYTES`). This bounds startup time
+    current live segment (default: last 320 MB, `WARM_TAIL_BYTES`). This bounds startup time
     and memory while capturing the active slate's latest quotes. Subsequent `poll()` calls
     read strictly the bytes appended since the last committed newline offset, never
     re-reading the full file. If the file shrinks (truncation) or its `(st_dev, st_ino)`
@@ -62,7 +62,13 @@ from typing import Iterable
 import candidate as cand
 
 DEFAULT_TAPE_PATH = os.path.expanduser("~/workspace/beezy/live-odds-measurement/bestbook_books.jsonl")
-WARM_TAIL_BYTES = 32 * 1024 * 1024
+# 320 MB since 2026-12-24 (was 32 MB): the tape is multi-sport and appends
+# ~1 MB/min, so a 32 MB tail covers only minutes of flow and a restarted
+# runner indexed none of the next slate's NBA moneyline legs (every RFQ
+# skipped UNMAPPED_LEG after the move under the ops-223-runner systemd
+# service). 320 MB restores the warm state a long-lived runner accumulates
+# in memory; state kept is still only the latest row per (tk, book, side).
+WARM_TAIL_BYTES = 320 * 1024 * 1024
 EXCLUDED_BOOKS = frozenset({
     "kalshi", "consensus", "open",
     "dkp", "fliff", "sleeper", "underdog", "prizepicks", "dabble", "betr",

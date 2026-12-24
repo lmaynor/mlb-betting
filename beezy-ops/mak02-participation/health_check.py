@@ -11,6 +11,13 @@ Exit codes:
   3  campaign journal kill switch is active (NEVER restarts)
   4  frozen manifest verification failed (NEVER restarts)
   5  restart attempted and verification failed
+
+Monitor-only mode (`--monitor-only`, used by the cron since the runner moved
+under the ops-223-runner systemd service on 2026-12-24): the check keeps the
+kill-switch check, the heartbeat check, availability samples, and alerts, but
+NEVER terminates or launches the runner -- the service owns restarting. A dead
+or hung runner records an `absent_down`/`hung_down` sample and emits an alert
+line; exit code stays 0 so the alert line is the signal.
 """
 
 from __future__ import annotations
@@ -362,12 +369,30 @@ def build_restart_command(
     *,
     python_bin: str = DEFAULT_PYTHON_BIN,
 ) -> list[str]:
-    """Build the detached bash command matching the original lane launch."""
+    """Build the detached bash command matching the original lane launch.
+
+    The runner's stderr goes to a dedicated append-only error log
+    (`<state-dir>/runner_error.log`), separate from the stdout firehose:
+    a launch banner (UTC timestamp + runner PID) is appended before start
+    and an exit banner (UTC timestamp + exit code) when the runner exits
+    for any reason, so kill-class deaths (OOM/SIGKILL, exit 137) leave a
+    record even though the runner itself cannot log them.
+    """
     stdout_log = os.path.join(state_dir, "runner-stdout.log")
+    error_log = os.path.join(state_dir, "runner_error.log")
+    wrapper = (
+        f"{shlex.quote(python_bin)} runner.py --env production --arm "
+        f">> {shlex.quote(stdout_log)} 2>> {shlex.quote(error_log)} & "
+        f"pid=$!; "
+        f"echo \"=== runner launch $(date -u +%Y-%m-%dT%H:%M:%SZ) pid=$pid ===\" "
+        f">> {shlex.quote(error_log)}; "
+        f"wait $pid; ec=$?; "
+        f"echo \"=== runner exit $(date -u +%Y-%m-%dT%H:%M:%SZ) pid=$pid code=$ec ===\" "
+        f">> {shlex.quote(error_log)}"
+    )
     inner = (
         f"cd {shlex.quote(package_dir)} && "
-        f"setsid nohup {shlex.quote(python_bin)} runner.py --env production --arm "
-        f">> {shlex.quote(stdout_log)} 2>&1 < /dev/null &"
+        f"setsid nohup /bin/bash -c {shlex.quote(wrapper)} < /dev/null &"
     )
     return ["/bin/bash", "-c", inner]
 
@@ -493,8 +518,14 @@ def run_check(
     verify_restart_fn: Callable[..., tuple[bool, dict]] = default_verify_restart,
     espn_fetcher: Callable[[str], dict] = fetch_espn_json,
     stdout=None,
+    monitor_only: bool = False,
 ) -> int:
-    """Execute one health-check cycle (caller holds the flock)."""
+    """Execute one health-check cycle (caller holds the flock).
+
+    With `monitor_only=True` the cycle never terminates or launches the
+    runner (the systemd service owns restarting); a dead or hung runner is
+    recorded as an availability sample and alerted instead.
+    """
     out = sys.stdout if stdout is None else stdout
     state_dir = os.path.abspath(os.path.expanduser(state_dir))
     package_dir = os.path.abspath(os.path.expanduser(package_dir))
@@ -546,6 +577,26 @@ def run_check(
                     "decisions_total": hb.get("decisions_total") if isinstance(hb, dict) else None,
                     "ws_connects": hb.get("ws_connects") if isinstance(hb, dict) else None,
                 },
+            )
+            return 0
+
+        if monitor_only:
+            down_state = "hung_down" if pids else "absent_down"
+            avail.record_sample(
+                now,
+                down_state,
+                {
+                    "pids": pids,
+                    "status_ts": hb.get("ts") if isinstance(hb, dict) else None,
+                    "supervisor": "systemd:ops-223-runner",
+                },
+            )
+            _log(
+                "alert",
+                "runner_hung_monitor" if pids else "runner_absent_monitor",
+                ts=now,
+                pids=pids,
+                status_ts=hb.get("ts") if isinstance(hb, dict) else None,
             )
             return 0
 
@@ -614,6 +665,11 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument("--package-dir", default=HERE)
     p.add_argument("--journal", default=None)
     p.add_argument("--once", action="store_true", help="Run a single health check cycle.")
+    p.add_argument(
+        "--monitor-only",
+        action="store_true",
+        help="Never terminate or launch the runner; alert on a dead or hung runner instead (the systemd service owns restarting).",
+    )
     return p
 
 
@@ -638,6 +694,7 @@ def main(argv: list[str] | None = None) -> int:
                 state_dir=state_dir,
                 package_dir=package_dir,
                 journal_path=journal_path,
+                monitor_only=args.monitor_only,
             )
         finally:
             fcntl.flock(lock_fh.fileno(), fcntl.LOCK_UN)
