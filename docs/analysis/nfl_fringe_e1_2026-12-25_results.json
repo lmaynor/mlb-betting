@@ -1,0 +1,99 @@
+{
+  "engine_id": "mod04_nfl_gamescript_shadow_v1",
+  "seasons": [
+    2024,
+    2025
+  ],
+  "limit_weeks": null,
+  "n_folds": 36,
+  "families": {
+    "receptions": {
+      "market": "receptions",
+      "n": 6572,
+      "model_ll": 0.7358615329297469,
+      "market_ll": 0.6804889246371586,
+      "delta_ll": 0.05537260829258827,
+      "z": 9.57905618987625,
+      "slope": 0.19357977041679975,
+      "ece": 0.10635725932128452,
+      "xgb_ll": 0.7043081381501521
+    },
+    "rec_yds": {
+      "market": "receiving-yards",
+      "n": 6949,
+      "model_ll": 0.7549161418397833,
+      "market_ll": 0.6931060276915996,
+      "delta_ll": 0.06181011414818371,
+      "z": 10.834430025768937,
+      "slope": 0.0670160113730526,
+      "ece": 0.11671405174446083,
+      "xgb_ll": 0.717155843933043
+    },
+    "rush_attempts": {
+      "market": "rushing-attempts",
+      "n": 2772,
+      "model_ll": 0.7810818550213678,
+      "market_ll": 0.6881229393521205,
+      "delta_ll": 0.09295891566924742,
+      "z": 7.343538883945499,
+      "slope": 0.12930456712079327,
+      "ece": 0.12865645487510027,
+      "xgb_ll": 0.7404921733507961
+    },
+    "anytime_td": {
+      "market": "touchdown-scored",
+      "n": 0,
+      "model_ll": null,
+      "market_ll": null,
+      "delta_ll": null,
+      "z": null,
+      "slope": null,
+      "ece": null,
+      "xgb_ll": null
+    },
+    "pass_attempts": {
+      "market": "passing-attempts",
+      "n": 1064,
+      "model_ll": 0.7673782878541909,
+      "market_ll": 0.692698248519416,
+      "delta_ll": 0.07468003933477492,
+      "z": 4.8689880980157385,
+      "slope": 0.2264493162328589,
+      "ece": 0.1596972635974254,
+      "xgb_ll": 0.89837195459339
+    },
+    "pass_completions": {
+      "market": "passing-completions",
+      "n": 1063,
+      "model_ll": 0.7800069022676024,
+      "market_ll": 0.6911376261127082,
+      "delta_ll": 0.08886927615489414,
+      "z": 5.840966530760544,
+      "slope": 0.19334346236365516,
+      "ece": 0.17631007540703741,
+      "xgb_ll": 0.8768663205043572
+    },
+    "interceptions": {
+      "market": "interceptions",
+      "n": 1073,
+      "model_ll": 1.8632083682322063,
+      "market_ll": 0.684031705520382,
+      "delta_ll": 1.179176662711824,
+      "z": 20.05249810106791,
+      "slope": 1.4729784313392222,
+      "ece": 0.4597063099168945,
+      "xgb_ll": null
+    },
+    "rush_yds": {
+      "market": "rushing-yards",
+      "n": 3360,
+      "model_ll": 0.7570969716896985,
+      "market_ll": 0.6830416494089615,
+      "delta_ll": 0.0740553222807369,
+      "z": 7.3213076328205435,
+      "slope": 0.1778803410950891,
+      "ece": 0.1262432361131484,
+      "xgb_ll": 0.7681502482250474
+    }
+  }
+}
