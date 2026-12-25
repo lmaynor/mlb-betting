@@ -4,14 +4,13 @@ Docs only on this branch (`docs/modeling-runs-2026-12-24`). All model work lives
 nothing is deployed, nothing was written to GCS, no real-money anything. Every model result is UNVALIDATED, shadow-grade research. No edge is
 claimed anywhere in this file.
 
-Timestamps are UTC unless stated. Status snapshot taken 2026-12-24 about 05:30Z. **Section 3 (E1) was still running when this was
-written; see "How to finish this document" at the bottom.**
+Timestamps are UTC unless stated. Last updated 2026-12-25. **All four lanes have reported** (see section 0).
 
 ## 0. Where things stand (one table)
 
 | Lane | Branch | Status at snapshot | Verified by me? |
 |---|---|---|---|
-| NFL fringe E1 walk-forward (MOD-04e) | none yet (research branch to be created from `origin/main` when results exist) | RUNNING locally, 2024 season, family 2 of 8 (`rec_yds`) at week 16 | Progress read from the log; no result yet |
+| NFL fringe E1 walk-forward (MOD-04e) | `research/nfl-fringe-e1` (pushed, 1 commit) | DONE: model loses to the market on all 7 graded families; anytime TD ungraded (harness data gap) | Numbers read from the merged `wf_full.json` myself (I ran it); analysis in `docs/analysis/nfl_fringe_e1_2026-12-25.md` |
 | NBA period lines v2 (MOD-13 refit) | `research/mod-nba-per-v2` @ `a365c8fb` | DONE: PARTIAL, not better than v1 | Branch, file scope and report text checked; grading NOT re-run |
 | NBA blocks v3 (MOD-29 refit) | `research/mod-nba-blk-v3` @ `06390742` | DONE: PARTIAL, unchanged from v1 and v2 (blend weight c* 0.11 vs 0.15 floor) | Branch, file scope and report verdict checked; grading NOT re-run |
 | CBB props extension (assists, threes, steals, blocks) | `research/mod-cbb-props-extension` @ `fe5d7ca7` | DONE: assists KILL, threes KILL, steals and blocks PROBABILITY-ONLY PASS (price bar ungradeable) | Branch, file scope, report verdict table and Action Network prefixes checked; grading NOT re-run |
@@ -45,41 +44,32 @@ written; see "How to finish this document" at the bottom.**
   xgboost 3.5.0, scipy, scikit-learn, pyarrow, google-cloud-storage, pytest. The 11 `mod04e` unit tests pass in it. Details and commands:
   `docs/solutions/conventions/local-modeling-runs-python314-gcs.md`.
 
-## 3. NFL fringe E1 walk-forward (MOD-04 cluster e) -- PENDING
+## 3. NFL fringe E1 walk-forward (MOD-04 cluster e) -- DONE (run and read by me)
 
-**What it is.** The preregistered evaluation of the MOD-04e hierarchical game-script opportunity model (`nfl/mod04e/`) and the repo XGBoost
-benchmark (`nfl/models/props.py`) against the BettingPros consensus, over seasons 2024 and 2025. Harness: `scripts/mod04e_walkforward.py`.
-For each scored week it trains on the three prior seasons plus the weeks before it, and scores that week untouched.
+Branch `research/nfl-fringe-e1` (pushed; analysis `docs/analysis/nfl_fringe_e1_2026-12-25.md`, raw `..._results.json`). Harness unchanged:
+`scripts/mod04e_walkforward.py --seasons 2024,2025`, 36 weekly folds, train on three prior seasons plus earlier weeks, score the week untouched.
+Gate (preregistered): walk-forward log-loss beat over the market of at least +0.0050, raw slope in [0.75, 1.33], ECE <= 0.035; kill rule: if no
+family beats the market, NFL fringe is accepted as LEVEL-ONLY (c = 0.00) and NFL model building stops.
 
-**Why it matters.** The cluster (e) preregistration (in `beezy-ops/model-operationalization-log-2026-11-24.md`) sets the gate: walk-forward
-log-loss beat over the market of at least +0.0050 with raw slope in [0.75, 1.33] and ECE <= 0.035 promotes receptions and anytime TD to gated
-serving. If no family beats the market log-loss, NFL fringe is accepted as LEVEL-ONLY (c = 0.00) and NFL model building stops. Live forward
-evidence (>= 200 cleanly matched rows per family at >= 98% match) is a separate, still-unmet condition. The record shows the Nov 25 runs
-produced no verdict (empty log, relaunched); no result for E1 exists in the repo.
+**Result: the game-script model is worse than the BettingPros consensus on every graded family.** Log-loss gap (market minus model, negative =
+model worse): receptions -0.055, rec_yds -0.062, rush_attempts -0.093, pass_attempts -0.075, pass_completions -0.089, rush_yds -0.074,
+interceptions -1.18. Slopes 0.07 to 0.23 (interceptions 1.47), ECE 0.106 to 0.176 (interceptions 0.46); paired z 4.9 to 20.1. The XGBoost
+benchmark is also worse than the market on every family it covers. n per family: 6,572 receptions; 6,949 rec_yds; 2,772 rush_attempts;
+1,064 pass_attempts; 1,063 pass_completions; 1,073 interceptions; 3,360 rush_yds.
 
-**Prerequisites already met (cited from the preregistration, not re-run here).** MOD-03 outcome matching 99.28% (>= 98% bar); BettingPros span
-covers 2021 onward. The older Action Network NFL claim in BNK-11 was voided on Nov 16.
+**Anytime TD was not graded (0 rows).** In the BettingPros `touchdown-scored` files the `side` column holds the player's name instead of
+over/under or yes/no, so `consensus_from_bp` drops every row; the market also looks yes-only (line 1), so a de-vigged probability needs an assumed
+hold. Anytime TD was one of the two promotion candidates, so this is a real hole: it needs a harness change and a preregistered hold treatment
+before it can be graded.
 
-**How it was run here.**
+**Not settled:** whether the very low slopes are a modeling gap or a probability-construction problem at the line (no earlier E1 completed to
+compare against); the degenerate interceptions result (log-loss 1.86) deserves a look. The kill rule would stop NFL model building; that is the
+owner's call after those checks. No threshold, family list or gate was changed.
 
-```bash
-export MLB_GCS_BUCKET=concrete-crow-445205-m4-mlb-data
-PY=<scratchpad>/venv/bin/python
-A="--progress --feat-cache <dir>/feat_cache --cache-dir <dir>/bp_cache"
-$PY scripts/mod04e_walkforward.py --seasons 2024 $A --out wf2024.json --rows-out rows2024.jsonl
-$PY scripts/mod04e_walkforward.py --seasons 2025 $A --out wf2025.json --rows-out rows2025.jsonl
-$PY scripts/mod04e_walkforward.py --seasons 2024,2025 --merge-rows rows2024.jsonl,rows2025.jsonl --out wf.json
-```
-
-Wrapper and logs are in the session scratchpad `e1/` directory (`run_e1.sh`, `run2024.log`, `run2025.log`, `merge.log`). Feature building costs
-about 9 s per (season, week) on first use and is cached in `feat_cache`, so a restart resumes. A one-week smoke run (`--limit-weeks 1`) was started
-and stopped before it finished so the full run could own the feature cache; it is not evidence of anything.
-
-**Result: PENDING.** When `wf.json` exists, record here: per-family market log-loss, model log-loss, paired gain with CI, raw slope, ECE, n,
-and whether each family clears the +0.0050 / slope / ECE gate, plus whether the XGBoost benchmark beats the market. State the number of
-families tested (8) and that the gate was fixed in advance, so no multiple-testing penalty is added beyond the per-family reading the
-preregistration already specifies. Then write the verdict into `docs/analysis/` per CLAUDE.md. A null result is a valid deliverable and leaves
-the feature OFF.
+**Execution notes.** The first 2025 run crashed on a GCS read timeout after five families (so the first merged `wf.json` was incomplete and was
+not used). The remaining three families (`pass_completions`, `interceptions`, `rush_yds`) were rerun with `--families` and all row checkpoints
+merged into `wf_full.json`. About 3 hours of wall time on the laptop. No multiple-testing correction is needed (one model, gate fixed in advance,
+every graded family fails).
 
 ## 4. NBA period lines v2 (MOD-PER-v2, refit of MOD-13) -- DONE (agent report; branch checked)
 
@@ -251,15 +241,15 @@ diff. Fixing it is a separate concern (its own PR); not started.
 
 ## 10. Next steps
 
-1. Finish section 3 (E1 verdict) and write `docs/analysis/nfl_fringe_e1_<date>.md`; then, per outcome, either open the research PR with the
-   verdict or record the LEVEL-ONLY decision. One PR per sport: NFL separate from NBA separate from CBB.
+1. Decide on NFL fringe: accept LEVEL-ONLY per the kill rule, or first fix the anytime-TD data gap and look at the interceptions fit. Open the
+   research PR for `research/nfl-fringe-e1`. One PR per sport: NFL separate from NBA separate from CBB.
 2. Review the three agent branches (read their BUILD-REPORTs, re-run the cheap reproduce commands) before any PR; CLAUDE.md says an agent report is
    unverified until the branch is checked.
 3. Fix the `panel_fair` CI failure in its own PR so `main` is green again.
 4. Update `beezy-ops/WORKSTREAMS.md` registry rows (MOD-13/MOD-29 follow-ons, CBB props) after the branches land; the register was last
    updated Dec 3.
 
-## How to finish this document
+## Status of this document
 
-Replace the PENDING block in section 3 with the verdict from the branch's own `BUILD-REPORT.md` (and `wf.json` for E1) and change the
-table in section 0. Keep agent-reported numbers labelled as such until you have re-run them.
+All four model lanes have reported. Agent-reported numbers (sections 4 to 6) are labelled as such until re-run; the E1 numbers (section 3)
+were produced and read directly in this session.
