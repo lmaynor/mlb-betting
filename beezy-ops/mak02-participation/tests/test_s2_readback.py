@@ -1,0 +1,198 @@
+"""Tests for S2 read-back-and-delete, execution read-back check, and PROBE_PENDING wrapper."""
+
+from __future__ import annotations
+
+import pytest
+
+from engine import ENABLE_ENV_FLAG
+from journal import Journal, Q_CANCELLED, Q_CANCEL_PENDING, Q_EXECUTED
+from s2_config import S2Config
+from s2_decide import S2LegInput, S2RFQInput, S2_ABSTAIN, S2_QUOTE
+from s2_engine import (
+    PROBE_PENDING,
+    READBACK_BREACH,
+    READBACK_UNAVAILABLE,
+    S2Engine,
+    S2ProbePendingError,
+    S2TransportGuard,
+)
+
+NOW = 1798300000.0
+
+
+class _FakeReadbackTransport:
+    def __init__(self, readback_fn):
+        self.readback_fn = readback_fn
+        self.sent: list[tuple[str, str, str]] = []
+        self.deleted: list[str] = []
+        self.confirmed: list[tuple[str, str]] = []
+        self.last_429 = None
+
+    def send_quote(self, rfq_id: str, yes_bid: str, no_bid: str):
+        self.sent.append((rfq_id, yes_bid, no_bid))
+        return f"vq-{rfq_id}", 5.0
+
+    def get_quote(self, venue_quote_id: str):
+        return self.readback_fn(venue_quote_id)
+
+    def delete_quote(self, venue_quote_id: str):
+        self.deleted.append(venue_quote_id)
+
+    def confirm_quote(self, venue_quote_id: str, rfq_id: str):
+        self.confirmed.append((venue_quote_id, rfq_id))
+
+
+def _rfq(rfq_id: str, *, target_cost: float = 10.0) -> S2RFQInput:
+    # p1=0.70, p2=0.50 -> fair_no = 0.65 -> at $10 budget C_bound=29, WC=19.3119
+    return S2RFQInput(
+        rfq_id=rfq_id,
+        market_ticker="KXMVECROSS-S2",
+        legs=(
+            S2LegInput("L1", "yes", "nba", "nba:2026-12-26:CHI@MIA", 0.70, NOW, NOW + 3600, "pregame", n_books=3),
+            S2LegInput("L2", "yes", "nba", "nba:2026-12-26:POR@BOS", 0.50, NOW, NOW + 3600, "pregame", n_books=3),
+        ),
+        target_cost_dollars=target_cost,
+    )
+
+
+def _cfg() -> S2Config:
+    return S2Config(require_probe_confirmation=False)
+
+
+def test_probe_pending_marker_blocks_default_arm(tmp_path):
+    assert PROBE_PENDING is True
+    j = Journal(str(tmp_path / "j.sqlite3"))
+    t = _FakeReadbackTransport(lambda vid: {"id": vid, "no_contracts_fp": "28.00"})
+    with pytest.raises(S2ProbePendingError):
+        S2Engine(j, transport=t, armed=True, env={ENABLE_ENV_FLAG: "1"}, clock=lambda: NOW)
+    evs = j._c.execute("SELECT kind FROM events WHERE kind = 's2_arm_refused_probe_pending'").fetchall()
+    assert len(evs) == 1
+    j.close()
+
+
+def test_transport_guard_wraps_client_get_quote(tmp_path):
+    class _StubClient:
+        def __init__(self):
+            self.calls = []
+
+        def request(self, method, path, body=None, **kw):
+            self.calls.append((method, path))
+            return {"quote": {"id": "vq-1", "no_contracts_fp": "15.00"}}
+
+    class _BaseTransport:
+        def __init__(self):
+            self.client = _StubClient()
+            self.last_429 = None
+
+        def send_quote(self, rfq_id, y, n):
+            return "vq-1", 1.0
+
+        def delete_quote(self, vid):
+            pass
+
+        def confirm_quote(self, vid, rid):
+            pass
+
+    guard = S2TransportGuard(_BaseTransport(), clock=lambda: NOW)
+    assert guard.probe_pending is True
+    rb = guard.get_quote("vq-1")
+    assert rb == {"id": "vq-1", "no_contracts_fp": "15.00"}
+
+
+def test_readback_breach_deletes_quote_and_trips_integrity_halt(tmp_path):
+    j = Journal(str(tmp_path / "j.sqlite3"))
+    # C_bound = 29; venue returns 40 (> C_bound AND WC > $25)
+    t = _FakeReadbackTransport(lambda vid: {"id": vid, "no_contracts_fp": "40.00"})
+    eng = S2Engine(j, cfg=_cfg(), transport=t, armed=True, env={ENABLE_ENV_FLAG: "1"}, clock=lambda: NOW)
+
+    d = eng.process_rfq(_rfq("rfq-breach", target_cost=10.0), snapshot_ts=NOW, now=NOW)
+    assert d.action == S2_ABSTAIN
+    assert d.reason == READBACK_BREACH
+    assert t.deleted == ["vq-rfq-breach"]
+    assert j.get_quote("q:rfq-breach")["state"] == Q_CANCELLED
+    assert eng.integrity_halted is True
+    assert j.killed is True
+    assert eng.ledger.snapshot(NOW)["concurrent_wc"] == 0.0
+
+    # Integrity halt blocks further sends until operator clears it
+    d_blocked = eng.process_rfq(_rfq("rfq-after-halt"), snapshot_ts=NOW, now=NOW)
+    assert d_blocked.action == S2_ABSTAIN
+    assert len(t.sent) == 1
+
+    # Operator clearance recorded in journal
+    eng.clear_integrity_halt("luc", "verified test", now=NOW + 1.0)
+    assert eng.integrity_halted is False
+    evs = j._c.execute("SELECT kind FROM events WHERE kind = 's2_integrity_halt_cleared'").fetchall()
+    assert len(evs) == 1
+
+    eng.ledger.close()
+    j.close()
+
+
+def test_readback_unavailable_deletes_quote_and_never_rests(tmp_path):
+    j = Journal(str(tmp_path / "j.sqlite3"))
+
+    # Case 1: get_quote raises
+    def _boom(_vid):
+        raise TimeoutError("venue get_quote timeout")
+
+    t = _FakeReadbackTransport(_boom)
+    eng = S2Engine(j, cfg=_cfg(), transport=t, armed=True, env={ENABLE_ENV_FLAG: "1"}, clock=lambda: NOW)
+
+    d = eng.process_rfq(_rfq("rfq-unavail-1"), snapshot_ts=NOW, now=NOW)
+    assert d.action == S2_ABSTAIN
+    assert d.reason == READBACK_UNAVAILABLE
+    assert t.deleted == ["vq-rfq-unavail-1"]
+    assert j.get_quote("q:rfq-unavail-1")["state"] == Q_CANCELLED
+    assert eng.ledger.snapshot(NOW)["concurrent_wc"] == 0.0
+    assert eng.integrity_halted is False  # deleted cleanly, recorded READBACK_UNAVAILABLE
+
+    # Case 2: get_quote returns dict missing no_contracts_fp
+    t.readback_fn = lambda vid: {"id": vid, "status": "open"}
+    d2 = eng.process_rfq(_rfq("rfq-unavail-2"), snapshot_ts=NOW, now=NOW)
+    assert d2.reason == READBACK_UNAVAILABLE
+    assert "vq-rfq-unavail-2" in t.deleted
+    assert j.get_quote("q:rfq-unavail-2")["state"] == Q_CANCELLED
+
+    eng.ledger.close()
+    j.close()
+
+
+def test_executed_count_above_readback_triggers_integrity_halt(tmp_path):
+    j = Journal(str(tmp_path / "j.sqlite3"))
+    # Read-back verified 25 contracts (<= C_bound 29)
+    t = _FakeReadbackTransport(lambda vid: {"id": vid, "no_contracts_fp": "25.00"})
+    eng = S2Engine(j, cfg=_cfg(), transport=t, armed=True, env={ENABLE_ENV_FLAG: "1"}, clock=lambda: NOW)
+
+    d = eng.process_rfq(_rfq("rfq-over-exec"), snapshot_ts=NOW, now=NOW)
+    assert d.action == S2_QUOTE
+    res = eng.on_execution("q:rfq-over-exec", "vx-1", "no", 0.65, 26.0, 0.25, now=NOW + 1)
+    assert res == "STOP_EXECUTED_OVER_READBACK"
+    assert eng.integrity_halted is True
+    assert j.killed is True
+    eng.ledger.close()
+    j.close()
+
+
+def test_normal_path_books_fill_at_executed_count(tmp_path):
+    j = Journal(str(tmp_path / "j.sqlite3"))
+    # C_bound = 29, read-back = 28, executed = 27 (< read-back)
+    t = _FakeReadbackTransport(lambda vid: {"id": vid, "no_contracts_fp": "28.00"})
+    eng = S2Engine(j, cfg=_cfg(), transport=t, armed=True, env={ENABLE_ENV_FLAG: "1"}, clock=lambda: NOW)
+
+    d = eng.process_rfq(_rfq("rfq-ok"), snapshot_ts=NOW, now=NOW)
+    assert d.action == S2_QUOTE
+    assert eng.on_quote_accepted("q:rfq-ok", "no", 0.65, True, True, now=NOW + 0.5) == "CONFIRMED"
+    pos_id = eng.on_execution("q:rfq-ok", "vx-ok", "no", 0.65, 27.0, 0.43, now=NOW + 1.0)
+    assert pos_id.startswith("pos:")
+    pos = j.get_position(pos_id)
+    assert pos["quantity"] == pytest.approx(27.0)
+    assert j.get_quote("q:rfq-ok")["state"] == Q_EXECUTED
+
+    snap = eng.ledger.snapshot(NOW + 1.0)
+    expected_wc = round(27.0 * 0.65 + 0.43, 4)
+    assert snap["concurrent_wc"] == pytest.approx(expected_wc)
+    assert snap["fills_today"] == 1
+    assert eng.integrity_halted is False
+    eng.ledger.close()
+    j.close()

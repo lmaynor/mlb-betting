@@ -1,0 +1,808 @@
+"""
+OPS-226 S2 worst-case bound and durable atomic caps ledger (`s2_risk.py`).
+
+Implements:
+  * `fee_bound(count, price)`: reuses frozen `candidate.fee_max` by import; fails hard
+    on unknown/missing/non-finite fee inputs rather than defaulting to zero.
+  * `bound_contracts(target_cost, no_price)`: `C_bound = ceil(T / (1 - p))`.
+  * `worst_case(count, price)`: `count * price + fee_bound(count, price)`.
+  * `pre_quote_check(shape, T_or_C, price)`: checks shape validity and `WC <= $25.00`.
+  * `S2RiskLedger`: SQLite WAL store in S2's own state dir enforcing atomic
+    check-and-commit under a single `RLock` + `BEGIN IMMEDIATE` transaction for:
+      - per-quote cap ($25)
+      - concurrent open worst case ($200)
+      - per-game_key concurrent AND cumulative worst case ($100)
+      - active slate enforcement (one ET slate date at a time)
+      - daily settled P&L stop (-$50) and intraday settled-minus-open brake (-$100)
+      - daily fill budget (10 fills/day pacing stop)
+      - campaign envelope halt (cumulative net P&L <= -$500)
+      - durable integrity halt
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import os
+import sqlite3
+import threading
+import time
+from datetime import datetime
+from decimal import Decimal, ROUND_CEILING
+from typing import Iterable
+
+import candidate as cand
+from s2_config import (
+    S2Config,
+    default_s2_config,
+    s2_candidate_config,
+)
+
+EPS = 1e-9
+
+REJ_INTEGRITY_HALT = "REJ_S2_INTEGRITY_HALT"
+REJ_ENVELOPE_HALT = "REJ_S2_ENVELOPE_HALT"
+REJ_CLV_HALT = "REJ_S2_CLV_HALT"
+REJ_DAILY_FILL_BUDGET = "REJ_S2_DAILY_FILL_BUDGET"
+REJ_DAILY_SETTLED_STOP = "REJ_S2_DAILY_SETTLED_STOP"
+REJ_DAILY_INTRADAY_BRAKE = "REJ_S2_DAILY_INTRADAY_BRAKE"
+REJ_PER_QUOTE_CAP = "REJ_S2_PER_QUOTE_CAP"
+REJ_CONCURRENT_CAP = "REJ_S2_CONCURRENT_CAP"
+REJ_GAME_CONCURRENT_CAP = "REJ_S2_GAME_CONCURRENT_CAP"
+REJ_GAME_CUMULATIVE_CAP = "REJ_S2_GAME_CUMULATIVE_CAP"
+REJ_SLATE_ACTIVE = "REJ_S2_SLATE_ACTIVE"
+REJ_INVALID_INPUT = "REJ_S2_INVALID_INPUT"
+
+_BASE_CAND_CFG = s2_candidate_config()
+
+_SCHEMA = """
+CREATE TABLE IF NOT EXISTS risk_meta (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS risk_quotes (
+    quote_id TEXT PRIMARY KEY,
+    rfq_id TEXT NOT NULL UNIQUE,
+    event_date TEXT NOT NULL,
+    day_key TEXT NOT NULL,
+    games_json TEXT NOT NULL,
+    shape TEXT NOT NULL,
+    price REAL NOT NULL,
+    c_bound INTEGER NOT NULL,
+    readback_count INTEGER,
+    reserved_fee REAL NOT NULL,
+    reserved_wc REAL NOT NULL,
+    executed_qty REAL,
+    executed_fee REAL,
+    executed_wc REAL,
+    state TEXT NOT NULL,        -- reserved | open_position | settled | released
+    created_ts REAL NOT NULL,
+    updated_ts REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_risk_quotes_state ON risk_quotes(state);
+
+CREATE TABLE IF NOT EXISTS risk_positions (
+    position_id TEXT PRIMARY KEY,
+    quote_id TEXT NOT NULL,
+    rfq_id TEXT NOT NULL,
+    event_date TEXT NOT NULL,
+    fill_day TEXT NOT NULL,
+    games_json TEXT NOT NULL,
+    price REAL NOT NULL,
+    quantity REAL NOT NULL,
+    fee_actual REAL NOT NULL,
+    worst_case REAL NOT NULL,
+    state TEXT NOT NULL,        -- open | settled
+    outcome TEXT,
+    cashflow REAL,
+    settled_day TEXT,
+    created_ts REAL NOT NULL,
+    settled_ts REAL
+);
+CREATE INDEX IF NOT EXISTS ix_risk_positions_state ON risk_positions(state);
+CREATE INDEX IF NOT EXISTS ix_risk_positions_fill_day ON risk_positions(fill_day);
+CREATE INDEX IF NOT EXISTS ix_risk_positions_settled_day ON risk_positions(settled_day);
+"""
+
+
+def _et_day(ts: float) -> str:
+    return datetime.fromtimestamp(float(ts), cand.ET).date().isoformat()
+
+
+def _validate_positive_finite(name: str, val: float) -> float:
+    if val is None or isinstance(val, bool):
+        raise ValueError(f"{name} is missing or invalid: {val!r}")
+    f = float(val)
+    if not math.isfinite(f) or f <= 0.0:
+        raise ValueError(f"{name} must be finite and > 0, got {val!r}")
+    return f
+
+
+def _validate_price(price: float) -> float:
+    if price is None or isinstance(price, bool):
+        raise ValueError(f"price is missing or invalid: {price!r}")
+    p = float(price)
+    if not math.isfinite(p) or p <= 0.0 or p >= 1.0:
+        raise ValueError(f"price must be in (0, 1), got {price!r}")
+    return p
+
+
+def fee_bound(
+    count: float | int,
+    price: float,
+    cfg: S2Config | cand.CandidateConfig | None = None,
+) -> float:
+    """Estate's exact conservative fee expression imported from frozen `candidate.fee_max`.
+
+    Fails hard on unknown, missing, or non-finite inputs instead of defaulting to zero.
+    """
+    c_val = _validate_positive_finite("count", count)
+    p_val = _validate_price(price)
+    if cfg is None:
+        cand_cfg = _BASE_CAND_CFG
+    elif isinstance(cfg, S2Config):
+        cand_cfg = s2_candidate_config(cfg)
+    else:
+        cand_cfg = cfg
+    return float(cand.fee_max(c_val, p_val, cand_cfg))
+
+
+def bound_contracts(target_cost: float, no_price: float) -> int:
+    """Neon's planning contract bound: `C_bound = ceil(T / (1 - p))`.
+
+    Uses Decimal arithmetic so exact ratios (e.g. $10 / (1 - 0.80) = 50) do not
+    inflate by binary float noise.
+    """
+    t_val = _validate_positive_finite("target_cost", target_cost)
+    p_val = _validate_price(no_price)
+    t_dec = Decimal(str(t_val))
+    one_minus_p = Decimal("1") - Decimal(str(p_val))
+    if one_minus_p <= 0:
+        raise ValueError(f"invalid no_price={no_price!r}")
+    ratio = t_dec / one_minus_p
+    return int(ratio.to_integral_value(rounding=ROUND_CEILING))
+
+
+def worst_case(
+    count: float | int,
+    price: float,
+    cfg: S2Config | cand.CandidateConfig | None = None,
+) -> float:
+    """Worst-case exposure in dollars: `count * price + fee_bound(count, price)`."""
+    c_val = _validate_positive_finite("count", count)
+    p_val = _validate_price(price)
+    fb = fee_bound(c_val, p_val, cfg=cfg)
+    return round(c_val * p_val + fb, 4)
+
+
+def worst_case_with_fee(
+    count: float | int,
+    price: float,
+    fee_actual: float | None,
+    cfg: S2Config | cand.CandidateConfig | None = None,
+) -> float:
+    """Conservative worst-case exposure given an optional reported fee.
+
+    When `fee_actual` is None, falls back to `fee_bound(count, price)` (never 0).
+    """
+    c_val = _validate_positive_finite("count", count)
+    p_val = _validate_price(price)
+    if fee_actual is None:
+        eff_fee = fee_bound(c_val, p_val, cfg=cfg)
+    else:
+        if isinstance(fee_actual, bool):
+            raise ValueError(f"invalid fee_actual: {fee_actual!r}")
+        eff_fee = float(fee_actual)
+        if not math.isfinite(eff_fee) or eff_fee < 0.0:
+            raise ValueError(f"invalid fee_actual: {fee_actual!r}")
+    return round(c_val * p_val + eff_fee, 4)
+
+
+def pre_quote_check(
+    shape: str,
+    T_or_C: float | int,
+    price: float,
+    *,
+    cfg: S2Config | None = None,
+) -> tuple[bool, int, float]:
+    """Evaluate S2 pre-quote worst-case bound against the $25 per-quote cap.
+
+    Returns `(allowed, C_bound, WC)`:
+      * `shape == "target_cost"`: `C_bound = bound_contracts(T, price)`,
+        `WC = worst_case(C_bound, price)`, `allowed = (WC <= cap)`.
+      * `shape == "resolved"`: `C_bound = int(C)` (must be an integer in `2..25`),
+        `WC = worst_case(C_bound, price)`, `allowed = (2 <= C <= 25 and WC <= cap)`.
+    """
+    c = default_s2_config() if cfg is None else cfg
+    p_val = _validate_price(price)
+    if shape == "target_cost":
+        c_bound = bound_contracts(float(T_or_C), p_val)
+        wc = worst_case(c_bound, p_val, cfg=c)
+        return wc <= c.per_quote_cap + EPS, c_bound, wc
+    if shape == "resolved":
+        if T_or_C is None or isinstance(T_or_C, bool):
+            raise ValueError(f"resolved quantity missing/invalid: {T_or_C!r}")
+        q_f = float(T_or_C)
+        if not math.isfinite(q_f) or q_f <= 0.0 or abs(q_f - round(q_f)) > 1e-9:
+            return False, 0, 0.0
+        q_int = int(round(q_f))
+        wc = worst_case(q_int, p_val, cfg=c)
+        in_range = c.resolved_min_qty <= q_int <= c.resolved_max_qty
+        return in_range and (wc <= c.per_quote_cap + EPS), q_int, wc
+    raise ValueError(f"unknown S2 request shape {shape!r}")
+
+
+class S2RiskLedger:
+    """Durable SQLite WAL caps ledger for OPS-226 S2.
+
+    Every check-and-commit, read-back update, execution booking, settlement, and
+    release runs atomically under `self._lock` and an exclusive SQLite transaction.
+    """
+
+    def __init__(self, path: str, cfg: S2Config | None = None):
+        self.path = os.path.expanduser(path)
+        self.cfg = default_s2_config() if cfg is None else cfg
+        if self.path != ":memory:":
+            parent = os.path.dirname(os.path.abspath(self.path))
+            if parent:
+                os.makedirs(parent, exist_ok=True)
+        self._lock = threading.RLock()
+        self._conn = sqlite3.connect(self.path, check_same_thread=False)
+        self._conn.row_factory = sqlite3.Row
+        with self._lock:
+            self._conn.execute("PRAGMA journal_mode=WAL")
+            self._conn.executescript(_SCHEMA)
+            self._conn.commit()
+
+    def close(self) -> None:
+        with self._lock:
+            self._conn.close()
+
+    # ---- meta / halt state helpers --------------------------------------------------
+    def _meta_get_locked(self, key: str) -> str | None:
+        row = self._conn.execute("SELECT value FROM risk_meta WHERE key = ?", (key,)).fetchone()
+        return None if row is None else str(row["value"])
+
+    def _meta_set_locked(self, key: str, value: str) -> None:
+        self._conn.execute(
+            "INSERT INTO risk_meta (key, value) VALUES (?, ?) "
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            (key, value),
+        )
+
+    def _meta_del_locked(self, key: str) -> None:
+        self._conn.execute("DELETE FROM risk_meta WHERE key = ?", (key,))
+
+    @property
+    def integrity_halted(self) -> bool:
+        with self._lock:
+            return self._meta_get_locked("integrity_halt") is not None
+
+    @property
+    def integrity_halt_reason(self) -> str | None:
+        with self._lock:
+            return self._meta_get_locked("integrity_halt")
+
+    @property
+    def envelope_halted(self) -> bool:
+        with self._lock:
+            return self._meta_get_locked("envelope_halt") is not None
+
+    @property
+    def clv_halted(self) -> bool:
+        with self._lock:
+            return self._meta_get_locked("clv_halt") is not None
+
+    def trip_integrity_halt(self, reason: str) -> None:
+        with self._lock:
+            self._conn.execute("BEGIN IMMEDIATE")
+            try:
+                if self._meta_get_locked("integrity_halt") is None:
+                    self._meta_set_locked("integrity_halt", str(reason))
+                self._conn.commit()
+            except Exception:
+                self._conn.rollback()
+                raise
+
+    def clear_integrity_halt(self) -> None:
+        with self._lock:
+            self._conn.execute("BEGIN IMMEDIATE")
+            try:
+                self._meta_del_locked("integrity_halt")
+                self._conn.commit()
+            except Exception:
+                self._conn.rollback()
+                raise
+
+    def trip_clv_halt(self, reason: str) -> None:
+        with self._lock:
+            self._conn.execute("BEGIN IMMEDIATE")
+            try:
+                if self._meta_get_locked("clv_halt") is None:
+                    self._meta_set_locked("clv_halt", str(reason))
+                self._conn.commit()
+            except Exception:
+                self._conn.rollback()
+                raise
+
+    # ---- recomputed accounting views ------------------------------------------------
+    def _concurrent_exposure_locked(self) -> float:
+        q_sum = float(
+            self._conn.execute(
+                "SELECT COALESCE(SUM(reserved_wc), 0.0) FROM risk_quotes WHERE state = 'reserved'"
+            ).fetchone()[0]
+        )
+        p_sum = float(
+            self._conn.execute(
+                "SELECT COALESCE(SUM(worst_case), 0.0) FROM risk_positions WHERE state = 'open'"
+            ).fetchone()[0]
+        )
+        return round(q_sum + p_sum, 4)
+
+    def _open_positions_wc_locked(self) -> float:
+        p_sum = float(
+            self._conn.execute(
+                "SELECT COALESCE(SUM(worst_case), 0.0) FROM risk_positions WHERE state = 'open'"
+            ).fetchone()[0]
+        )
+        return round(p_sum, 4)
+
+    def _game_exposures_locked(self) -> tuple[dict[str, float], dict[str, float]]:
+        concurrent: dict[str, float] = {}
+        cumulative: dict[str, float] = {}
+        for row in self._conn.execute(
+            "SELECT games_json, reserved_wc FROM risk_quotes WHERE state = 'reserved'"
+        ).fetchall():
+            wc = float(row["reserved_wc"])
+            for g in json.loads(row["games_json"]):
+                concurrent[g] = concurrent.get(g, 0.0) + wc
+                cumulative[g] = cumulative.get(g, 0.0) + wc
+        for row in self._conn.execute(
+            "SELECT games_json, worst_case, state FROM risk_positions"
+        ).fetchall():
+            wc = float(row["worst_case"])
+            st = str(row["state"])
+            for g in json.loads(row["games_json"]):
+                cumulative[g] = cumulative.get(g, 0.0) + wc
+                if st == "open":
+                    concurrent[g] = concurrent.get(g, 0.0) + wc
+        return (
+            {g: round(v, 4) for g, v in concurrent.items()},
+            {g: round(v, 4) for g, v in cumulative.items()},
+        )
+
+    def _active_slates_locked(self) -> set[str]:
+        slates: set[str] = set()
+        for row in self._conn.execute(
+            "SELECT DISTINCT event_date FROM risk_quotes WHERE state = 'reserved'"
+        ).fetchall():
+            if row["event_date"]:
+                slates.add(str(row["event_date"]))
+        for row in self._conn.execute(
+            "SELECT DISTINCT event_date FROM risk_positions WHERE state = 'open'"
+        ).fetchall():
+            if row["event_date"]:
+                slates.add(str(row["event_date"]))
+        return slates
+
+    def _cumulative_net_pnl_locked(self) -> float:
+        val = float(
+            self._conn.execute(
+                "SELECT COALESCE(SUM(cashflow), 0.0) FROM risk_positions WHERE state = 'settled' AND cashflow IS NOT NULL"
+            ).fetchone()[0]
+        )
+        return round(val, 4)
+
+    def _daily_settled_pnl_locked(self, day_key: str) -> float:
+        val = float(
+            self._conn.execute(
+                "SELECT COALESCE(SUM(cashflow), 0.0) FROM risk_positions "
+                "WHERE state = 'settled' AND settled_day = ? AND cashflow IS NOT NULL",
+                (day_key,),
+            ).fetchone()[0]
+        )
+        return round(val, 4)
+
+    def _fills_on_day_locked(self, day_key: str) -> int:
+        return int(
+            self._conn.execute(
+                "SELECT COUNT(*) FROM risk_positions WHERE fill_day = ?",
+                (day_key,),
+            ).fetchone()[0]
+        )
+
+    def _evaluate_stops_locked(self, day_key: str) -> dict[str, str | None]:
+        net_pnl = self._cumulative_net_pnl_locked()
+        if net_pnl <= -self.cfg.envelope_max_net_loss + EPS:
+            if self._meta_get_locked("envelope_halt") is None:
+                self._meta_set_locked(
+                    "envelope_halt",
+                    f"cumulative net PnL {net_pnl:.2f} <= -{self.cfg.envelope_max_net_loss:.2f}",
+                )
+
+        settled_day = self._daily_settled_pnl_locked(day_key)
+        open_wc = self._open_positions_wc_locked()
+        intraday_pnl = round(settled_day - open_wc, 4)
+        fills_today = self._fills_on_day_locked(day_key)
+
+        if settled_day <= self.cfg.daily_settled_stop + EPS:
+            self._meta_set_locked(f"daily_settled_stop:{day_key}", f"{settled_day:.4f}")
+        if intraday_pnl <= self.cfg.daily_intraday_brake + EPS:
+            self._meta_set_locked(f"daily_intraday_brake:{day_key}", f"{intraday_pnl:.4f}")
+        if fills_today >= self.cfg.daily_fill_budget:
+            self._meta_set_locked(f"daily_fill_budget:{day_key}", str(fills_today))
+
+        return {
+            "integrity_halt": self._meta_get_locked("integrity_halt"),
+            "envelope_halt": self._meta_get_locked("envelope_halt"),
+            "clv_halt": self._meta_get_locked("clv_halt"),
+            "daily_settled_stop": self._meta_get_locked(f"daily_settled_stop:{day_key}"),
+            "daily_intraday_brake": self._meta_get_locked(f"daily_intraday_brake:{day_key}"),
+            "daily_fill_budget": self._meta_get_locked(f"daily_fill_budget:{day_key}"),
+        }
+
+    # ---- public read APIs -----------------------------------------------------------
+    def snapshot(self, now: float | None = None) -> dict:
+        day_key = _et_day(time.time() if now is None else now)
+        with self._lock:
+            g_conc, g_cum = self._game_exposures_locked()
+            settled_day = self._daily_settled_pnl_locked(day_key)
+            open_wc = self._open_positions_wc_locked()
+            return {
+                "day_key": day_key,
+                "concurrent_wc": self._concurrent_exposure_locked(),
+                "open_positions_wc": open_wc,
+                "game_concurrent_wc": g_conc,
+                "game_cumulative_wc": g_cum,
+                "cumulative_net_pnl": self._cumulative_net_pnl_locked(),
+                "daily_settled_pnl": settled_day,
+                "daily_intraday_pnl": round(settled_day - open_wc, 4),
+                "fills_today": self._fills_on_day_locked(day_key),
+                "active_slates": sorted(self._active_slates_locked()),
+                "integrity_halt": self._meta_get_locked("integrity_halt"),
+                "envelope_halt": self._meta_get_locked("envelope_halt"),
+                "clv_halt": self._meta_get_locked("clv_halt"),
+                "daily_settled_stopped": self._meta_get_locked(f"daily_settled_stop:{day_key}") is not None,
+                "daily_intraday_braked": self._meta_get_locked(f"daily_intraday_brake:{day_key}") is not None,
+                "daily_fill_budget_stopped": self._meta_get_locked(f"daily_fill_budget:{day_key}") is not None,
+            }
+
+    def fills_budget_stop_days(self) -> list[str]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT key FROM risk_meta WHERE key LIKE 'daily_fill_budget:%' ORDER BY key ASC"
+            ).fetchall()
+        return [str(r["key"]).split(":", 1)[1] for r in rows]
+
+    def _check_locked(
+        self,
+        *,
+        wc: float,
+        games: Iterable[str],
+        event_date: str,
+        day_key: str,
+    ) -> tuple[bool, str]:
+        stops = self._evaluate_stops_locked(day_key)
+        if stops["integrity_halt"] is not None:
+            return False, REJ_INTEGRITY_HALT
+        if stops["envelope_halt"] is not None:
+            return False, REJ_ENVELOPE_HALT
+        if stops["clv_halt"] is not None:
+            return False, REJ_CLV_HALT
+        if stops["daily_fill_budget"] is not None:
+            return False, REJ_DAILY_FILL_BUDGET
+        if stops["daily_settled_stop"] is not None:
+            return False, REJ_DAILY_SETTLED_STOP
+        if stops["daily_intraday_brake"] is not None:
+            return False, REJ_DAILY_INTRADAY_BRAKE
+
+        if wc > self.cfg.per_quote_cap + EPS:
+            return False, REJ_PER_QUOTE_CAP
+
+        for active_date in self._active_slates_locked():
+            if active_date != str(event_date):
+                return False, REJ_SLATE_ACTIVE
+
+        conc = self._concurrent_exposure_locked()
+        if conc + wc > self.cfg.concurrent_cap + EPS:
+            return False, REJ_CONCURRENT_CAP
+
+        g_conc, g_cum = self._game_exposures_locked()
+        for g in games:
+            if g_conc.get(g, 0.0) + wc > self.cfg.per_game_cap + EPS:
+                return False, REJ_GAME_CONCURRENT_CAP
+            if g_cum.get(g, 0.0) + wc > self.cfg.per_game_cap + EPS:
+                return False, REJ_GAME_CUMULATIVE_CAP
+
+        return True, ""
+
+    def check(
+        self,
+        *,
+        shape: str,
+        T_or_C: float | int,
+        price: float,
+        games: Iterable[str],
+        event_date: str,
+        now: float | None = None,
+    ) -> tuple[bool, str, int, float]:
+        """Pure atomic check under lock (for decision-time evaluation without committing)."""
+        cur_now = time.time() if now is None else float(now)
+        day_key = _et_day(cur_now)
+        try:
+            pq_ok, c_bound, wc = pre_quote_check(shape, T_or_C, price, cfg=self.cfg)
+        except ValueError:
+            return False, REJ_INVALID_INPUT, 0, 0.0
+        if not pq_ok:
+            return False, REJ_PER_QUOTE_CAP, c_bound, wc
+        with self._lock:
+            ok, reason = self._check_locked(
+                wc=wc,
+                games=list(games),
+                event_date=str(event_date),
+                day_key=day_key,
+            )
+        return ok, reason, c_bound, wc
+
+    def check_and_reserve(
+        self,
+        *,
+        quote_id: str,
+        rfq_id: str,
+        shape: str,
+        T_or_C: float | int,
+        price: float,
+        games: Iterable[str],
+        event_date: str,
+        now: float | None = None,
+    ) -> tuple[bool, str, int, float, float]:
+        """Atomically check all caps/stops and persist a quote reservation.
+
+        Returns `(allowed, reason, c_bound, reserved_fee, reserved_wc)`.
+        """
+        cur_now = time.time() if now is None else float(now)
+        day_key = _et_day(cur_now)
+        game_list = sorted({str(g) for g in games})
+        try:
+            pq_ok, c_bound, wc = pre_quote_check(shape, T_or_C, price, cfg=self.cfg)
+            res_fee = fee_bound(c_bound, price, cfg=self.cfg) if c_bound > 0 else 0.0
+        except ValueError:
+            return False, REJ_INVALID_INPUT, 0, 0.0, 0.0
+        if not pq_ok:
+            return False, REJ_PER_QUOTE_CAP, c_bound, res_fee, wc
+
+        with self._lock:
+            self._conn.execute("BEGIN IMMEDIATE")
+            try:
+                ok, reason = self._check_locked(
+                    wc=wc,
+                    games=game_list,
+                    event_date=str(event_date),
+                    day_key=day_key,
+                )
+                if not ok:
+                    self._conn.rollback()
+                    return False, reason, c_bound, res_fee, wc
+                self._conn.execute(
+                    """
+                    INSERT INTO risk_quotes (
+                        quote_id, rfq_id, event_date, day_key, games_json, shape,
+                        price, c_bound, reserved_fee, reserved_wc, state, created_ts, updated_ts
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'reserved', ?, ?)
+                    """,
+                    (
+                        str(quote_id),
+                        str(rfq_id),
+                        str(event_date),
+                        day_key,
+                        json.dumps(game_list),
+                        str(shape),
+                        float(price),
+                        int(c_bound),
+                        float(res_fee),
+                        float(wc),
+                        cur_now,
+                        cur_now,
+                    ),
+                )
+                self._conn.commit()
+                return True, "", c_bound, res_fee, wc
+            except Exception:
+                self._conn.rollback()
+                raise
+
+    def record_readback(self, quote_id: str, readback_count: int, now: float | None = None) -> None:
+        cur_now = time.time() if now is None else float(now)
+        with self._lock:
+            self._conn.execute("BEGIN IMMEDIATE")
+            try:
+                self._conn.execute(
+                    "UPDATE risk_quotes SET readback_count = ?, updated_ts = ? WHERE quote_id = ?",
+                    (int(readback_count), cur_now, str(quote_id)),
+                )
+                self._conn.commit()
+            except Exception:
+                self._conn.rollback()
+                raise
+
+    def release_quote(self, quote_id: str, now: float | None = None) -> bool:
+        cur_now = time.time() if now is None else float(now)
+        with self._lock:
+            self._conn.execute("BEGIN IMMEDIATE")
+            try:
+                cur = self._conn.execute(
+                    "UPDATE risk_quotes SET state = 'released', updated_ts = ? "
+                    "WHERE quote_id = ? AND state = 'reserved'",
+                    (cur_now, str(quote_id)),
+                )
+                self._conn.commit()
+                return cur.rowcount > 0
+            except Exception:
+                self._conn.rollback()
+                raise
+
+    def book_execution(
+        self,
+        *,
+        position_id: str,
+        quote_id: str,
+        quantity: float,
+        price: float,
+        fee_actual: float | None,
+        now: float | None = None,
+    ) -> dict:
+        """Atomically book an execution at `quantity` (`contracts_accepted_fp`), charging
+        concurrent and per-game ledgers at executed worst case and evaluating daily stops.
+        """
+        cur_now = time.time() if now is None else float(now)
+        day_key = _et_day(cur_now)
+        exec_wc = worst_case_with_fee(quantity, price, fee_actual, cfg=self.cfg)
+        eff_fee = fee_bound(quantity, price, cfg=self.cfg) if fee_actual is None else float(fee_actual)
+
+        with self._lock:
+            self._conn.execute("BEGIN IMMEDIATE")
+            try:
+                q_row = self._conn.execute(
+                    "SELECT * FROM risk_quotes WHERE quote_id = ?",
+                    (str(quote_id),),
+                ).fetchone()
+                if q_row is None:
+                    raise KeyError(f"unknown quote_id in S2RiskLedger: {quote_id!r}")
+                existing_pos = self._conn.execute(
+                    "SELECT position_id FROM risk_positions WHERE position_id = ?",
+                    (str(position_id),),
+                ).fetchone()
+                if existing_pos is not None:
+                    self._conn.commit()
+                    return {"duplicate": True, "stops": self._evaluate_stops_locked(day_key), "violations": []}
+
+                self._conn.execute(
+                    """
+                    UPDATE risk_quotes
+                    SET state = 'open_position', executed_qty = ?, executed_fee = ?,
+                        executed_wc = ?, updated_ts = ?
+                    WHERE quote_id = ?
+                    """,
+                    (float(quantity), float(eff_fee), float(exec_wc), cur_now, str(quote_id)),
+                )
+                self._conn.execute(
+                    """
+                    INSERT INTO risk_positions (
+                        position_id, quote_id, rfq_id, event_date, fill_day, games_json,
+                        price, quantity, fee_actual, worst_case, state, created_ts
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?)
+                    """,
+                    (
+                        str(position_id),
+                        str(quote_id),
+                        str(q_row["rfq_id"]),
+                        str(q_row["event_date"]),
+                        day_key,
+                        str(q_row["games_json"]),
+                        float(price),
+                        float(quantity),
+                        float(eff_fee),
+                        float(exec_wc),
+                        cur_now,
+                    ),
+                )
+                violations = self._audit_caps_locked()
+                if violations:
+                    self._meta_set_locked("integrity_halt", "; ".join(violations))
+                stops = self._evaluate_stops_locked(day_key)
+                fills_today = self._fills_on_day_locked(day_key)
+                self._conn.commit()
+                return {
+                    "duplicate": False,
+                    "executed_wc": exec_wc,
+                    "fills_today": fills_today,
+                    "stops": stops,
+                    "violations": violations,
+                }
+            except Exception:
+                self._conn.rollback()
+                raise
+
+    def settle_position(
+        self,
+        *,
+        position_id: str,
+        outcome: str,
+        cashflow: float,
+        now: float | None = None,
+    ) -> dict:
+        """Atomically settle a position, update daily/envelope stops, and return stop status."""
+        cur_now = time.time() if now is None else float(now)
+        day_key = _et_day(cur_now)
+        if cashflow is None or not math.isfinite(float(cashflow)):
+            raise ValueError(f"invalid cashflow: {cashflow!r}")
+
+        with self._lock:
+            self._conn.execute("BEGIN IMMEDIATE")
+            try:
+                p_row = self._conn.execute(
+                    "SELECT quote_id, state FROM risk_positions WHERE position_id = ?",
+                    (str(position_id),),
+                ).fetchone()
+                if p_row is None:
+                    raise KeyError(f"unknown position_id in S2RiskLedger: {position_id!r}")
+                if str(p_row["state"]) != "settled":
+                    self._conn.execute(
+                        """
+                        UPDATE risk_positions
+                        SET state = 'settled', outcome = ?, cashflow = ?,
+                            settled_day = ?, settled_ts = ?
+                        WHERE position_id = ?
+                        """,
+                        (str(outcome), float(cashflow), day_key, cur_now, str(position_id)),
+                    )
+                    self._conn.execute(
+                        "UPDATE risk_quotes SET state = 'settled', updated_ts = ? WHERE quote_id = ?",
+                        (cur_now, str(p_row["quote_id"])),
+                    )
+                stops = self._evaluate_stops_locked(day_key)
+                self._conn.commit()
+                return {
+                    "settled_day": day_key,
+                    "cumulative_net_pnl": self._cumulative_net_pnl_locked(),
+                    "daily_settled_pnl": self._daily_settled_pnl_locked(day_key),
+                    "stops": stops,
+                }
+            except Exception:
+                self._conn.rollback()
+                raise
+
+    def _audit_caps_locked(self) -> list[str]:
+        violations: list[str] = []
+        conc = self._concurrent_exposure_locked()
+        if conc > self.cfg.concurrent_cap + EPS:
+            violations.append(f"concurrent {conc:.4f} > {self.cfg.concurrent_cap:.2f}")
+        g_conc, g_cum = self._game_exposures_locked()
+        for g, v in g_conc.items():
+            if v > self.cfg.per_game_cap + EPS:
+                violations.append(f"game {g} concurrent {v:.4f} > {self.cfg.per_game_cap:.2f}")
+        for g, v in g_cum.items():
+            if v > self.cfg.per_game_cap + EPS:
+                violations.append(f"game {g} cumulative {v:.4f} > {self.cfg.per_game_cap:.2f}")
+        for row in self._conn.execute(
+            "SELECT quote_id, reserved_wc FROM risk_quotes WHERE state = 'reserved'"
+        ).fetchall():
+            if float(row["reserved_wc"]) > self.cfg.per_quote_cap + EPS:
+                violations.append(
+                    f"quote {row['quote_id']} reserved_wc {float(row['reserved_wc']):.4f} > {self.cfg.per_quote_cap:.2f}"
+                )
+        for row in self._conn.execute(
+            "SELECT position_id, worst_case FROM risk_positions WHERE state = 'open'"
+        ).fetchall():
+            if float(row["worst_case"]) > self.cfg.per_quote_cap + EPS:
+                violations.append(
+                    f"position {row['position_id']} worst_case {float(row['worst_case']):.4f} > {self.cfg.per_quote_cap:.2f}"
+                )
+        return violations
+
+    def audit_caps(self) -> list[str]:
+        with self._lock:
+            return self._audit_caps_locked()
