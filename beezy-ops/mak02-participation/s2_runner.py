@@ -136,6 +136,40 @@ from s2_engine import (                                            # noqa: E402
 )
 from secrets_loader import load_kalshi_credentials                 # noqa: E402
 
+# ESPN team-code aliases: the BestBook tape's bb_event codes and the ESPN
+# scoreboard's game keys disagree for a few NBA teams (tape NOP vs ESPN NO,
+# tape UTA vs ESPN UTAH). A leg whose game_key uses the tape code found no
+# ESPN game state at all (NO_ESPN_STATE) and killed every basket containing
+# it, even pregame. Lookups against the ESPN snapshot therefore try the
+# alias-substituted key as a fallback; the leg's own game_key (identity,
+# per-game caps, CLV) always stays on the tape-canonical code. Fail-closed:
+# if no alias variant resolves, the game state is genuinely unknown.
+_ESPN_TEAM_ALIASES: dict[str, str] = {"NOP": "NO", "UTA": "UTAH"}
+
+
+def _espn_game_state(snap, game_key: str):
+    """Return the ESPN GameState for `game_key`, trying team-code aliases."""
+    if snap is None or not game_key:
+        return None
+    gs = snap.games.get(game_key)
+    if gs is not None:
+        return gs
+    parts = game_key.split(":")
+    if len(parts) != 3 or "@" not in parts[2]:
+        return None
+    away, home = parts[2].split("@", 1)
+    away_variants = [away, _ESPN_TEAM_ALIASES.get(away, away)]
+    home_variants = [home, _ESPN_TEAM_ALIASES.get(home, home)]
+    for a in away_variants:
+        for h in home_variants:
+            if a == away and h == home:
+                continue
+            gs = snap.games.get(f"{parts[0]}:{parts[1]}:{a}@{h}")
+            if gs is not None:
+                return gs
+    return None
+
+
 CLV_SWEEP_INTERVAL_S = 15.0
 CLV_MISSING_PRINT_AGE_S = 120.0
 SETTLEMENT_POLL_INTERVAL_S = 15.0
@@ -303,7 +337,7 @@ class S2Runner(ParticipationRunner):
             if not game_key:
                 all_complete = False
                 continue
-            gs = snap.games.get(game_key) if snap is not None else None
+            gs = _espn_game_state(snap, game_key)
             start_ts = float(gs.start_ts) if (gs is not None and gs.start_ts) else None
             status = map_espn_status(gs.state) if gs is not None else "unknown"
             player_norm = self.tape.player_for(ticker)
@@ -444,6 +478,16 @@ class S2Runner(ParticipationRunner):
         built_legs, book_counts, all_complete = self._build_leg_inputs_partial(
             raw_legs, snap, now=entry_ts
         )
+        # The pricing snapshot for this decision is assembled HERE, at handler
+        # entry: legs are priced from the live tape and ESPN state as of now.
+        # The send-boundary freshness guard bounds snapshot-to-transmission
+        # latency, so snapshot_ts must be this assembly time -- NOT the RFQ's
+        # receipt time. With the decision queue running ~55 min behind the
+        # firehose, wiring receipt time here aborted every quote that passed
+        # the gates (3 of 3 sends on 2026-12-26, snapshot_latency 259s-2024s
+        # against a 250ms bound). Constituent freshness is enforced
+        # independently by the leg-age guard (max_leg_staleness_s) at send.
+        snapshot_ts = float(self._clock())
         games = tuple(sorted({l.game_key for l in built_legs if l.game_key}))
         starts = [float(l.game_start_ts) for l in built_legs if l.game_start_ts]
         minutes_out = ((min(starts) - entry_ts) / 60.0) if starts else None
@@ -538,7 +582,6 @@ class S2Runner(ParticipationRunner):
                 )
                 return d_kill
 
-        snapshot_ts = entry_ts if received_ts is None else float(received_ts)
         decision = self.engine.process_rfq(
             rfq_input,
             snapshot_ts=snapshot_ts,
@@ -726,7 +769,7 @@ class S2Runner(ParticipationRunner):
 
         for ticker, spec_side, game_key in specs:
             if game_ok:
-                gs = snap.games.get(game_key) if snap is not None else None
+                gs = _espn_game_state(snap, game_key)
                 if gs is None or str(gs.state).lower() != "pre":
                     game_ok = False
             cons = self.tape.leg_constituents(ticker)
@@ -1117,7 +1160,7 @@ class S2Runner(ParticipationRunner):
             game_key = leg["game_key"]
             event_id = leg.get("event_id") or normalize_event_id(game_key)
             start_ts = float(leg["start_ts"])
-            game = snap.games.get(game_key) if snap is not None else None
+            game = _espn_game_state(snap, game_key)
             started = (game is not None and str(game.state).lower() != "pre") or cur_now >= start_ts
 
             if not started:
