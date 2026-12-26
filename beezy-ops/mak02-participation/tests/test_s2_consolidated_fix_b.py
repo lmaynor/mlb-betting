@@ -217,6 +217,13 @@ def test_shared2_injected_queue_delay_declines_and_within_budget_confirms_and_mi
     assert res1 == "DECLINED"
     assert t.confirmed == []
     assert j.get_quote("q:r-qdelay")["state"] == Q_DECLINED
+    # R3 (c2): the decline reservation is held until venue terminal-state
+    # evidence; the venue still shows the quote open, so the hold processor
+    # sends a delete, and the next pass sees the cancellation and releases.
+    assert eng.ledger.snapshot(NOW)["concurrent_wc"] > 0.0
+    eng._process_decline_holds(NOW)
+    assert "vq-r-qdelay" in t.deleted
+    eng._process_decline_holds(NOW)
     assert eng.ledger.snapshot(NOW)["concurrent_wc"] == 0.0
     evs = j._c.execute("SELECT kind FROM events WHERE kind = 's2_confirm_deadline_expired'").fetchall()
     assert len(evs) == 1
@@ -239,6 +246,10 @@ def test_shared2_injected_queue_delay_declines_and_within_budget_confirms_and_mi
     res3 = runner.on_quote_accepted({"quote_id": "vq-r-no-anchor", "accepted_side": "no"}, received_ts=NOW)
     assert res3 == "DECLINED"
     assert j.get_quote("q:r-no-anchor")["state"] == Q_DECLINED
+    # R3 (c2): reservation held until venue terminal-state evidence.
+    assert eng.ledger.get_quote_row("q:r-no-anchor")["state"] == "reserved"
+    t.venue_quotes["vq-r-no-anchor"]["status"] = "cancelled"
+    eng._process_decline_holds(NOW)
     assert eng.ledger.get_quote_row("q:r-no-anchor")["state"] == "released"
     assert eng.ledger.snapshot(NOW)["concurrent_wc"] == pytest.approx(d2.worst_case)
     assert len(t.confirmed) == 1  # unchanged
@@ -332,7 +343,7 @@ def test_shared4_status_payload_includes_watchdog_note(tmp_path):
     j, _, eng, runner, _ = _setup_runner(tmp_path)
     st = runner.status_payload(NOW)
     assert st["independent_cancellation_watchdog"] == INDEPENDENT_CANCELLATION_WATCHDOG_NOTE
-    assert "REQUIRED_AT_SERVICE_INSTALL" in st["independent_cancellation_watchdog"]
+    assert "INSTALLED 2026-12-26" in st["independent_cancellation_watchdog"]
     eng.ledger.close()
     j.close()
 
@@ -975,7 +986,11 @@ def test_s2_code6_read_completeness_operating_days_and_safety_deadline_expired(t
     rep_safety = build_read(clv, j, operating_days=op_days)
     assert rep_safety["safety"]["confirm_deadline_expired"] == 1
     assert rep_safety["safety"]["missed_last_look_confirm_penalties"] == 1
-    assert rep_safety["safety"]["verdict"] == VERDICT_NOT_MET
+    # R3 (c3): the count is a labeled proxy; the venue-penalty criterion is
+    # inconclusive and the proxy alone no longer fails the safety verdict.
+    assert rep_safety["safety"]["missed_confirm_penalties_is_proxy"] is True
+    assert rep_safety["safety"]["missed_confirm_venue_penalty_criterion"] == "inconclusive"
+    assert rep_safety["safety"]["verdict"] != VERDICT_NOT_MET
 
     clv.close()
     j.close()

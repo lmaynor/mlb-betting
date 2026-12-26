@@ -781,7 +781,12 @@ class S2Runner(ParticipationRunner):
             if not leg_markets_ok:
                 return fair_now, True, game_ok, False, mkt_reason, False
             final_wall = max(now, float(self._clock()))
-            for qual in leg_books:
+            # Final-set recompute (R3 contained item): age revalidation may
+            # drop books, so the median, the adverse-move check, and the
+            # basket fair are all recomputed from the FINAL qualifying set,
+            # never carried over from the initial set.
+            final_stubs: list[cand.LegInput] = []
+            for (ticker, spec_side, game_key), qual in zip(specs, leg_books):
                 final_qual = [
                     b for b in qual
                     if 0.0 <= (final_wall - float(b["ts_a"])) <= max_age + 1e-9
@@ -794,6 +799,25 @@ class S2Runner(ParticipationRunner):
                 )
                 if (final_wall - final_freshest) > self.s2_cfg.last_look_window_s + 1e-9:
                     return fair_now, False, game_ok, False, "leg_stale_at_confirm", True
+                final_p_yes = float(statistics.median(float(b["fair"]) for b in final_qual))
+                sub_info = sub_probs.get(ticker)
+                if sub_info is None:
+                    return fair_now, False, game_ok, False, "leg_missing_submission", True
+                side, sub_p_yes = sub_info
+                sub_sel = sub_p_yes if side == "yes" else (1.0 - sub_p_yes)
+                cur_sel = final_p_yes if side == "yes" else (1.0 - final_p_yes)
+                if (cur_sel - sub_sel) > adverse_thresh + 1e-9:
+                    return fair_now, True, game_ok, True, "leg_adverse_move", True
+                final_stubs.append(cand.LegInput(
+                    ticker=ticker,
+                    side=spec_side,
+                    sport="nba",
+                    game_key=game_key,
+                    p_cons_yes=final_p_yes,
+                    source_ts=final_freshest,
+                    game_start_ts=0.0,
+                ))
+            fair_now = cand.consensus_no_fair(final_stubs)
         return fair_now, True, game_ok, False, None, True
 
     def on_quote_accepted(

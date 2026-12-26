@@ -97,7 +97,20 @@ def test_clean_synthetic_journal_100_fills_passes_all_verdicts(tmp_path):
     )
 
     op_days = [(BASE_DAY + timedelta(days=d)).date().isoformat() for d in range(10)]
-    rep = build_read(clv, j, now=BASE_DAY.timestamp() + 15 * 86400, operating_days=op_days)
+    # Venue-truth gate (evidence build): a complete, clean identifier-level
+    # reconciliation is now required for MET verdicts.
+    clean_vr = {
+        "complete": True,
+        "executions_total": 100,
+        "executions_matched": 100,
+        "unreconciled_execution_ids": [],
+        "discrepancies": [],
+        "venue_only_fills": [],
+    }
+    rep = build_read(
+        clv, j, now=BASE_DAY.timestamp() + 15 * 86400,
+        operating_days=op_days, venue_reconciliation=clean_vr,
+    )
     assert rep["completeness"]["completeness_ratio"] == pytest.approx(1.0)
     assert rep["projection_bar"]["verdict"] == VERDICT_MET
     assert rep["projection_bar"]["projected_monthly_net"] >= 250.0
@@ -180,7 +193,7 @@ def test_low_cluster_count_returns_inconclusive_on_clv_and_projection(tmp_path):
     j.close()
 
 
-def test_readback_breach_and_confirm_penalty_fail_integrity_and_safety(tmp_path):
+def test_readback_breach_fails_integrity_and_confirm_penalty_is_proxy(tmp_path):
     j = Journal(str(tmp_path / "j.sqlite3"))
     clv = S2ClvStore(str(tmp_path / "clv.sqlite3"))
     _seed_clean_fills(
@@ -193,8 +206,12 @@ def test_readback_breach_and_confirm_penalty_fail_integrity_and_safety(tmp_path)
     rep = build_read(clv, j, now=BASE_DAY.timestamp() + 6 * 86400)
     assert rep["integrity"]["readback_breaches"] == 1
     assert rep["integrity"]["verdict"] == VERDICT_NOT_MET
+    # R3 labeling: the confirm-failure count is a proxy; the venue-penalty
+    # criterion is inconclusive and the proxy alone no longer fails safety.
     assert rep["safety"]["missed_last_look_confirm_penalties"] == 1
-    assert rep["safety"]["verdict"] == VERDICT_NOT_MET
+    assert rep["safety"]["missed_confirm_penalties_is_proxy"] is True
+    assert rep["safety"]["missed_confirm_venue_penalty_criterion"] == "inconclusive"
+    assert rep["safety"]["verdict"] != VERDICT_NOT_MET
 
     clv.close()
     j.close()

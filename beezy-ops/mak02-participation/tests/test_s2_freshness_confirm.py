@@ -136,7 +136,12 @@ def test_confirm_deadline_expiring_during_hook_work_declines_before_confirm_call
     assert out == "DECLINED"
     assert t.confirmed == []
     assert j.get_quote("q:rfq-confirm-late")["state"] == Q_DECLINED
-    assert eng.ledger.snapshot(NOW + 1.0)["concurrent_wc"] == 0.0
+    # R3 (c2): the decline reservation is held; this fake's venue lookup
+    # returns no terminal status, so the hold processor fails closed and
+    # the reservation stays held (never released without venue evidence).
+    assert eng.ledger.snapshot(NOW + 1.0)["concurrent_wc"] > 0.0
+    eng._process_decline_holds(NOW + 1.0)
+    assert eng.ledger.snapshot(NOW + 1.0)["concurrent_wc"] > 0.0
     evs = j._c.execute("SELECT kind FROM events WHERE kind = 's2_confirm_deadline_expired'").fetchall()
     assert len(evs) == 1
     eng.ledger.close()

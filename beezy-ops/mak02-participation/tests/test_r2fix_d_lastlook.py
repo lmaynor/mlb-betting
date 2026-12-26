@@ -243,6 +243,11 @@ def test_r2fix_s2_last_look_event_mismatch_declines(tmp_path):
     q_row = j.get_quote("q:s2-ev-mis")
     assert q_row["state"] == Q_DECLINED
     assert q_row["note"] == "leg_event_mismatch"
+    # R3 (c2): the decline reservation is held until venue terminal-state
+    # evidence, then released by the decline-hold processor.
+    assert eng.ledger.snapshot(NOW)["concurrent_wc"] > 0.0
+    t.venue_quotes["vq-s2-ev-mis"]["status"] = "cancelled"
+    eng._process_decline_holds(NOW)
     assert eng.ledger.snapshot(NOW)["concurrent_wc"] == 0.0
     eng.ledger.close()
     j.close()
@@ -386,6 +391,10 @@ def test_r2fix_s2_tape_freshness_at_last_look(tmp_path):
     q_row = j.get_quote("q:s2-ll-stale")
     assert q_row["state"] == Q_DECLINED
     assert q_row["note"] == "leg_stale_at_confirm"
+    # R3 (c2): held until venue terminal-state evidence.
+    assert eng.ledger.snapshot(wall[0])["concurrent_wc"] > 0.0
+    t.venue_quotes["vq-s2-ll-stale"]["status"] = "cancelled"
+    eng._process_decline_holds(wall[0])
     assert eng.ledger.snapshot(wall[0])["concurrent_wc"] == 0.0
     eng.ledger.close()
     j.close()
@@ -409,6 +418,10 @@ def test_r2fix_s2_missing_receipt_anchor_fails_closed(tmp_path):
     q_row = j.get_quote("q:s2-no-anc")
     assert q_row["state"] == Q_DECLINED
     assert q_row["note"] == "confirm_anchor_unavailable"
+    # R3 (c2): held until venue terminal-state evidence.
+    assert eng.ledger.snapshot(NOW)["concurrent_wc"] > 0.0
+    t.venue_quotes["vq-s2-no-anc"]["status"] = "cancelled"
+    eng._process_decline_holds(NOW)
     assert eng.ledger.snapshot(NOW)["concurrent_wc"] == 0.0
     evs = j._c.execute(
         "SELECT payload_json FROM events WHERE kind = 's2_confirm_anchor_unavailable' AND ref = 's2-no-anc'"

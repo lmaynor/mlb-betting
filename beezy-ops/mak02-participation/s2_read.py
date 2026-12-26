@@ -29,9 +29,13 @@ PRESPECIFICATION OF STATISTICS (read-only over `S2ClvStore`, `Journal`, optional
    (`z in [-0.05, +0.01]`, plus wider sensitivity `[-0.10, +0.02]`).
 
 4. Safety:
-   Reports `cap_breaches` (count), `missed_last_look_confirm_penalties` (count),
-   and `largest_game_pnl` share (`<= 35%`, defined ONLY when `total_pnl > 0`, else
-   `UNDEFINED`).
+   Reports `cap_breaches` (count), `missed_last_look_confirm_penalties` (count of
+   internal confirm-failure/deadline events, labeled a proxy via
+   `missed_confirm_penalties_is_proxy: True`; the missed-confirm venue-penalty
+   criterion `missed_confirm_venue_penalty_criterion` is always `"inconclusive"`
+   because the venue penalty schedule is unmeasured, and the proxy count does
+   not by itself produce a MET / NOT MET safety verdict), and `largest_game_pnl`
+   share (`<= 35%`, defined ONLY when `total_pnl > 0`, else `UNDEFINED`).
 
 5. Integrity:
    Reports `unexplained_sends`, `readback_breaches`, `executed_over_readback`,
@@ -349,12 +353,24 @@ def compute_projection_bar(
     operating_days: Iterable[str] | None = None,
     journal: Journal | None = None,
     as_of: float | None = None,
+    venue_reconciliation: dict | None = None,
 ) -> dict:
     """Projected monthly net run-rate over prespecified operating days with clustered 95% CI."""
-    settled_valid = [
-        r for r in joined_info["records"]
-        if r["is_settled"] and r["print_status"] == PRINT_VALID
-    ]
+    # Venue-truth gate (R2/R3): settled fills the venue reconciliation could
+    # not verify are excluded from the projection and counted explicitly;
+    # they are never silently dropped and never counted as verified. Without
+    # a reconciliation input the projection cannot be MET or NOT MET.
+    vr = _venue_reconciliation_block(venue_reconciliation)
+    unreconciled_ids = set(vr["unreconciled_execution_ids"])
+    settled_valid = []
+    venue_unreconciled_settled_excluded = 0
+    for r in joined_info["records"]:
+        if not (r["is_settled"] and r["print_status"] == PRINT_VALID):
+            continue
+        if str(r["execution"]["execution_id"]) in unreconciled_ids:
+            venue_unreconciled_settled_excluded += 1
+            continue
+        settled_valid.append(r)
     op_info = _resolve_operating_days(operating_days, journal, as_of=as_of)
     op_days: list[str] | None = op_info["days"]
     op_source: str = op_info["source"]
@@ -431,9 +447,20 @@ def compute_projection_bar(
     else:
         verdict = VERDICT_NOT_MET
 
+    if (
+        verdict in (VERDICT_MET, VERDICT_NOT_MET)
+        and joined_info["executions_total"] > 0
+        and (vr["status"] == "unavailable" or not vr["complete"])
+    ):
+        verdict = VERDICT_INCONCLUSIVE
+        reason = "venue_reconciliation_unavailable"
+
     return {
         "verdict": verdict,
         "reason": reason,
+        "venue_reconciliation_status": vr["status"],
+        "venue_reconciliation_complete": vr["complete"],
+        "venue_unreconciled_settled_excluded": venue_unreconciled_settled_excluded,
         "denominator_settled_valid_fills": n_settled,
         "denominator_total_executions": joined_info["executions_total"],
         "unsettled_count": joined_info["unsettled"],
@@ -658,9 +685,13 @@ def compute_safety(
         lg_status = "UNDEFINED"
         passes_35pct = None
 
+    # Venue-penalty labeling (R3 contained item, mirroring S1's E4 fix): the
+    # internal confirm-failure/deadline event count is a PROXY, not a measured
+    # venue penalty (the demo probe could not measure the venue's maker-timeout
+    # penalty schedule). The missed-confirm venue-penalty criterion is always
+    # INCONCLUSIVE and contributes no MET / NOT MET verdict of its own.
     if (
         cap_breaches > 0
-        or missed_confirm_penalties > 0
         or (ratio is not None and ratio > LARGEST_GAME_CEILING + 1e-9)
     ):
         verdict = VERDICT_NOT_MET
@@ -678,6 +709,16 @@ def compute_safety(
         "verdict": verdict,
         "cap_breaches": cap_breaches,
         "missed_last_look_confirm_penalties": missed_confirm_penalties,
+        "missed_confirm_penalties_is_proxy": True,
+        "missed_confirm_venue_penalty_criterion": "inconclusive",
+        "venue_penalty": {
+            "criterion": "inconclusive",
+            "reason": "venue_penalty_measurement_unavailable",
+            "note": (
+                "internal confirm-failure and deadline events are a proxy count, "
+                "not a measured venue penalty"
+            ),
+        },
         "confirm_deadline_expired": confirm_deadline_expired,
         "largest_game_pnl": {
             "status": lg_status,
@@ -693,7 +734,39 @@ def compute_safety(
     }
 
 
-def compute_integrity(journal: Journal, joined_info: dict) -> dict:
+def _venue_reconciliation_block(venue_reconciliation: dict | None) -> dict:
+    """Normalize the identifier-level venue reconciliation input for the read."""
+    if venue_reconciliation is None:
+        return {
+            "status": "unavailable",
+            "reason": "venue_reconciliation_unavailable",
+            "complete": False,
+            "executions_total": None,
+            "executions_matched": None,
+            "unreconciled_execution_ids": [],
+            "discrepancies": [],
+            "venue_only_fills": [],
+        }
+    return {
+        "status": "provided",
+        "run_id": venue_reconciliation.get("run_id"),
+        "complete": bool(venue_reconciliation.get("complete")),
+        "executions_total": venue_reconciliation.get("executions_total"),
+        "executions_matched": venue_reconciliation.get("executions_matched"),
+        "unreconciled_execution_ids": list(
+            venue_reconciliation.get("unreconciled_execution_ids") or []
+        ),
+        "discrepancies": list(venue_reconciliation.get("discrepancies") or []),
+        "venue_only_fills": list(venue_reconciliation.get("venue_only_fills") or []),
+        "sections": venue_reconciliation.get("sections"),
+    }
+
+
+def compute_integrity(
+    journal: Journal,
+    joined_info: dict,
+    venue_reconciliation: dict | None = None,
+) -> dict:
     """Integrity verdict: unexplained sends, read-back breaches, completeness ratio."""
     with journal._lock:
         ev_rows = journal._c.execute(
@@ -719,6 +792,23 @@ def compute_integrity(journal: Journal, joined_info: dict) -> dict:
     else:
         verdict = VERDICT_MET
 
+    # Venue-truth gate (R2/R3): the read grades against the venue's own
+    # history, not only the arm's records. Identifier-level discrepancies are
+    # a hard failure; an unavailable or incomplete reconciliation, executions
+    # the venue history does not show, or unexplained venue fills on arm
+    # tickers cap the verdict at INCONCLUSIVE. Absence of a venue record is
+    # never treated as proof of absence.
+    vr = _venue_reconciliation_block(venue_reconciliation)
+    if vr["discrepancies"]:
+        verdict = VERDICT_NOT_MET
+    elif verdict == VERDICT_MET and (
+        vr["status"] == "unavailable"
+        or not vr["complete"]
+        or vr["unreconciled_execution_ids"]
+        or vr["venue_only_fills"]
+    ):
+        verdict = VERDICT_INCONCLUSIVE
+
     return {
         "verdict": verdict,
         "unexplained_sends": unexplained_sends,
@@ -732,6 +822,7 @@ def compute_integrity(journal: Journal, joined_info: dict) -> dict:
         "unreconciled_executions": joined_info["unreconciled"],
         "unmatched_executions": joined_info["unmatched_executions"],
         "orphan_positions": joined_info["orphan_positions"],
+        "venue_reconciliation": vr,
     }
 
 
@@ -789,16 +880,26 @@ def build_read(
     risk_ledger: S2RiskLedger | None = None,
     funnel_store=None,
     operating_days: Iterable[str] | None = None,
+    venue_reconciliation: dict | None = None,
 ) -> dict:
-    """Assemble the complete JSON-serializable OPS-226 S2 January 20 read."""
+    """Assemble the complete JSON-serializable OPS-226 S2 January 20 read.
+
+    `venue_reconciliation` is the summary dict produced by
+    `venue_reconcile.run_reconciliation`. Without it, the integrity verdict
+    and the projection bar are capped at INCONCLUSIVE: the read grades
+    against venue truth, not the arm's own records alone.
+    """
     as_of = time.time() if now is None else float(now)
     joined_info = _join_execution_records(clv_store, journal)
     projection_bar = compute_projection_bar(
-        joined_info, operating_days=operating_days, journal=journal, as_of=as_of
+        joined_info, operating_days=operating_days, journal=journal, as_of=as_of,
+        venue_reconciliation=venue_reconciliation,
     )
     adverse_selection = compute_adverse_selection(joined_info)
     safety = compute_safety(journal, joined_info, risk_ledger=risk_ledger)
-    integrity = compute_integrity(journal, joined_info)
+    integrity = compute_integrity(
+        journal, joined_info, venue_reconciliation=venue_reconciliation
+    )
     pacing_selectivity = compute_pacing_selectivity(
         journal, joined_info, risk_ledger=risk_ledger
     )
@@ -824,6 +925,7 @@ def build_read(
             "largest_game_ceiling": LARGEST_GAME_CEILING,
         },
         "completeness": {
+            "venue_reconciliation": _venue_reconciliation_block(venue_reconciliation),
             "executions_total": joined_info["executions_total"],
             "positions_total": joined_info["positions_total"],
             "matched_valid": joined_info["matched_valid"],

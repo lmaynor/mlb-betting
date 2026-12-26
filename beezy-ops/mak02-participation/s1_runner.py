@@ -1124,6 +1124,63 @@ class S1Runner(ParticipationRunner):
                     final_wall,
                 )
                 return fair_now, False, game_ok
+            # Final-set recompute (R3 contained item): the median and the
+            # adverse-move check are recomputed from the FINAL qualifying
+            # book set, not carried over from the initial set.
+            final_p_yes = float(statistics.median(float(b["fair"]) for b in final_qual))
+            ev["final_p_yes"] = final_p_yes
+            sub_info = sub_probs.get(ticker)
+            if sub_info is None:
+                self.journal.event(
+                    "s1_last_look",
+                    rfq_id,
+                    {
+                        "outcome": "decline",
+                        "reason": "leg_missing_submission",
+                        "ticker": ticker,
+                        "final_revalidation": True,
+                        "hook_duration_s": _hook_dur(),
+                        "ts": final_wall,
+                    },
+                    final_wall,
+                )
+                return fair_now, False, game_ok
+            side, sub_p_yes = sub_info
+            sub_sel = sub_p_yes if side == "yes" else (1.0 - sub_p_yes)
+            final_sel = final_p_yes if side == "yes" else (1.0 - final_p_yes)
+            final_move = final_sel - sub_sel
+            if final_move > 0.015 + 1e-9:
+                self._note_last_look_decline(q_row, "leg_adverse_move")
+                self.journal.event(
+                    "s1_last_look",
+                    rfq_id,
+                    {
+                        "outcome": "decline",
+                        "reason": "leg_adverse_move",
+                        "ticker": ticker,
+                        "move": round(final_move, 4),
+                        "final_revalidation": True,
+                        "hook_duration_s": _hook_dur(),
+                        "ts": final_wall,
+                    },
+                    final_wall,
+                )
+                return fair_now, False, game_ok
+
+        # Basket fair recomputed from the final qualifying sets.
+        final_stubs = [
+            cand.LegInput(
+                ticker=ev["ticker"],
+                side=spec_side,
+                sport="nba",
+                game_key=spec_game_key,
+                p_cons_yes=float(ev["final_p_yes"]),
+                source_ts=0.0,
+                game_start_ts=0.0,
+            )
+            for ev, (_tk, spec_side, spec_game_key) in zip(leg_evals, specs)
+        ]
+        fair_now = cand.consensus_no_fair(final_stubs)
 
         self.journal.event(
             "s1_last_look",

@@ -908,6 +908,27 @@ class S2Engine(Engine):
 
         self.journal.set_quote_state(quote_id, Q_ACCEPTED, cur_now)
 
+        # Confirm-latency instrumentation (R3 item 3): measurement only.
+        # Records socket-receipt -> handler and receipt -> confirm-call spans
+        # on every accept-path outcome so the deadline budget can be compared
+        # against measured live traffic. Never feeds a decision.
+        _handler_mono = float(self._mono_clock())
+        _latency_base = {
+            "quote_id": quote_id,
+            "receipt_to_handler_s": (
+                round(_handler_mono - float(receipt_mono), 6)
+                if receipt_mono is not None
+                else None
+            ),
+            "receipt_to_confirm_call_s": None,
+            "confirm_call_s": None,
+        }
+
+        def _emit_confirm_latency(outcome: str, **extra) -> None:
+            payload = {**_latency_base, "outcome": outcome}
+            payload.update(extra)
+            self.journal.event("s2_confirm_latency", q["rfq_id"], payload, cur_now)
+
         decline: str | None = None
         if not leg_markets_ok:
             decline = decline_reason or "leg_market_closed"
@@ -922,7 +943,8 @@ class S2Engine(Engine):
 
         if decline is not None:
             self.journal.set_quote_state(quote_id, Q_DECLINED, cur_now, note=decline)
-            self.ledger.release_quote(quote_id, now=cur_now)
+            self._hold_decline_reservation(quote_id, decline, cur_now)
+            _emit_confirm_latency("declined_last_look", decline_reason=decline)
             return "DECLINED"
 
         # Anchor deadline on monotonic receipt timestamp minus safety margin; fail closed if missing.
@@ -931,13 +953,14 @@ class S2Engine(Engine):
             self.journal.set_quote_state(
                 quote_id, Q_DECLINED, cur_now, note="confirm_anchor_unavailable"
             )
-            self.ledger.release_quote(quote_id, now=cur_now)
+            self._hold_decline_reservation(quote_id, "confirm_anchor_unavailable", cur_now)
             self.journal.event(
                 "s2_confirm_anchor_unavailable",
                 q["rfq_id"],
                 {"quote_id": quote_id},
                 cur_now,
             )
+            _emit_confirm_latency("declined_anchor_unavailable")
             return "DECLINED"
 
         effective_budget = max(0.0, self.s2_cfg.last_look_window_s - S2_CONFIRM_SAFETY_MARGIN_S)
@@ -948,46 +971,64 @@ class S2Engine(Engine):
             self.journal.set_quote_state(
                 quote_id, Q_DECLINED, cur_now, note="confirm_deadline_exceeded"
             )
-            self.ledger.release_quote(quote_id, now=cur_now)
+            self._hold_decline_reservation(quote_id, "confirm_deadline_exceeded", cur_now)
             self.journal.event(
                 "s2_confirm_deadline_expired",
                 q["rfq_id"],
                 {"quote_id": quote_id, "elapsed_s": round(elapsed_s, 6), "budget_s": effective_budget},
                 cur_now,
             )
+            _emit_confirm_latency("declined_deadline_exceeded", elapsed_s=round(elapsed_s, 6))
             return "DECLINED"
 
         if self.armed:
+            _call_start_mono = float(self._mono_clock())
+            if receipt_mono is not None:
+                _latency_base["receipt_to_confirm_call_s"] = round(
+                    _call_start_mono - float(receipt_mono), 6
+                )
             try:
                 self.transport.confirm_quote(
                     q["venue_quote_id"],
                     q["rfq_id"],
                     deadline_mono=deadline_mono,
                 )
+                _latency_base["confirm_call_s"] = round(
+                    float(self._mono_clock()) - _call_start_mono, 6
+                )
             except S2ConfirmDeadlineExpired as exc:
+                _latency_base["confirm_call_s"] = round(
+                    float(self._mono_clock()) - _call_start_mono, 6
+                )
                 self.journal.set_quote_state(
                     quote_id, Q_DECLINED, cur_now, note="confirm_deadline_exceeded"
                 )
-                self.ledger.release_quote(quote_id, now=cur_now)
+                self._hold_decline_reservation(quote_id, "confirm_deadline_exceeded", cur_now)
                 self.journal.event(
                     "s2_confirm_deadline_expired",
                     q["rfq_id"],
                     {"quote_id": quote_id, "detail": str(exc)},
                     cur_now,
                 )
+                _emit_confirm_latency("declined_deadline_exceeded_in_transport")
                 return "DECLINED"
             except Exception as exc:  # noqa: BLE001
+                _latency_base["confirm_call_s"] = round(
+                    float(self._mono_clock()) - _call_start_mono, 6
+                )
                 self.journal.event(
                     "s2_confirm_failed",
                     q["rfq_id"],
                     {"quote_id": quote_id, "error": repr(exc)},
                     cur_now,
                 )
+                _emit_confirm_latency("confirm_failed")
                 self.cancel_resting_on_stop("confirm_failed", now=cur_now)
                 self.journal.trip_kill(f"missed confirmation on {quote_id}: {exc!r}", cur_now)
                 return "STOP_CONFIRM_FAILED"
 
         self.journal.set_quote_state(quote_id, Q_CONFIRMED, cur_now)
+        _emit_confirm_latency("confirmed")
         return "CONFIRMED"
 
     def _book_into_ledger_safe(
@@ -1325,6 +1366,128 @@ class S2Engine(Engine):
         self.journal.meta_del(rounds_key)
         self.journal.meta_del(first_ts_key)
 
+    # ---- decline-reservation holds (R3 contained item) -------------------------
+    # A last-look decline is a LOCAL decision. The venue cancels a non-confirmed
+    # quote at acceptance + 3 s (demo probe Q4), but the reservation is NOT
+    # released at the local decline: it is held until venue terminal evidence
+    # (status cancelled/expired, a booked execution, or the standard two-round
+    # absent-proof spanning the 120 s grace) arrives in the recovery protocol.
+    DECLINE_HOLD_META_PREFIX = "s2_decline_hold:"
+
+    def _hold_decline_reservation(self, quote_id: str, decline_note: str, now: float) -> None:
+        self.journal.meta_set(f"{self.DECLINE_HOLD_META_PREFIX}{quote_id}", str(float(now)))
+        self.journal.event(
+            "s2_decline_reservation_held",
+            None,
+            {"quote_id": quote_id, "decline": decline_note},
+            now,
+        )
+
+    def _decline_held_quote_ids(self) -> list[str]:
+        with self.journal._lock:
+            rows = self.journal._c.execute(
+                "SELECT key FROM meta WHERE key LIKE ?",
+                (f"{self.DECLINE_HOLD_META_PREFIX}%",),
+            ).fetchall()
+        return [str(r[0])[len(self.DECLINE_HOLD_META_PREFIX):] for r in rows]
+
+    def _release_decline_hold(self, quote_id: str, evidence: str, now: float) -> None:
+        self.journal.meta_del(f"{self.DECLINE_HOLD_META_PREFIX}{quote_id}")
+        self._clear_absent_proof("s2_decline", quote_id)
+        self.ledger.release_quote(quote_id, now=now)
+        self.journal.event(
+            "s2_decline_reservation_released",
+            None,
+            {"quote_id": quote_id, "evidence": evidence},
+            now,
+        )
+
+    def _process_decline_holds(self, cur_now: float) -> tuple[int, float]:
+        """Resolve held decline reservations against venue evidence.
+
+        Returns (held_count, held_exposure). A hold is released ONLY on
+        terminal venue evidence; a still-open declined quote is deleted
+        (the venue should have auto-cancelled it at acceptance + 3 s) and
+        the hold persists until a later sweep confirms the terminal state.
+        """
+        held = 0
+        held_exposure = 0.0
+        for qid in self._decline_held_quote_ids():
+            q = self.journal.get_quote(qid)
+            if q is None:
+                # Journal row gone: nothing to hold against; drop the marker.
+                self.journal.meta_del(f"{self.DECLINE_HOLD_META_PREFIX}{qid}")
+                self._clear_absent_proof("s2_decline", qid)
+                continue
+            ok_lookup, v_row = self._venue_quote_lookup(q)
+            if ok_lookup and v_row is not None:
+                v_status = str(v_row.get("status") or "").lower()
+                if v_status == "executed":
+                    booked = self._book_venue_execution_row(q, v_row, cur_now)
+                    if booked is None:
+                        # Quote rows carry the executed count as
+                        # `no_contracts_fp` (probe Q1/Q2), which the generic
+                        # booking row parser does not read; book from the
+                        # read-back count before giving up.
+                        rb_h = _parse_no_contracts_fp(v_row)
+                        if rb_h is not None:
+                            fee_val = None
+                            for fk in ("fee_actual", "fee_dollars", "fee_cost", "fee"):
+                                if v_row.get(fk) is not None:
+                                    fee_val = float(v_row[fk])
+                                    break
+                            booked = self.on_execution(
+                                qid,
+                                str(v_row.get("order_id") or v_row.get("id") or q.get("venue_quote_id") or qid),
+                                str(v_row.get("accepted_side") or v_row.get("side") or "no").lower(),
+                                float(q["price"]),
+                                hundredths_to_contracts(rb_h),
+                                fee_val,
+                                now=cur_now,
+                            )
+                    if booked is not None:
+                        self.journal.event(
+                            "s2_decline_hold_executed_booked",
+                            q.get("rfq_id"),
+                            {"quote_id": qid, "venue_status": v_status},
+                            cur_now,
+                        )
+                        self.journal.meta_del(f"{self.DECLINE_HOLD_META_PREFIX}{qid}")
+                        self._clear_absent_proof("s2_decline", qid)
+                        continue
+                    # Booking failed: keep the hold (fall through to the
+                    # held accounting below) rather than dropping the
+                    # reservation with the execution unbooked.
+                if v_status in ("cancelled", "canceled", "expired"):
+                    self._release_decline_hold(qid, f"venue_status_{v_status}", cur_now)
+                    continue
+                if v_status == "open":
+                    vid = q.get("venue_quote_id")
+                    if vid:
+                        try:
+                            self.transport.delete_quote(str(vid))
+                            self.journal.event(
+                                "s2_decline_hold_delete_sent",
+                                None,
+                                {"quote_id": qid, "venue_quote_id": str(vid)},
+                                cur_now,
+                            )
+                        except Exception as exc:  # noqa: BLE001
+                            self.journal.event(
+                                "s2_decline_hold_delete_failed",
+                                None,
+                                {"quote_id": qid, "error": repr(exc)},
+                                cur_now,
+                            )
+            elif ok_lookup and v_row is None:
+                proof_met, _rounds, _elapsed = self._record_absent_round("s2_decline", qid, cur_now)
+                if proof_met:
+                    self._release_decline_hold(qid, "absent_proof", cur_now)
+                    continue
+            held += 1
+            held_exposure += float(q["reserved_exposure"])
+        return held, held_exposure
+
     def _record_absent_round(self, prefix: str, qid: str, now: float) -> tuple[bool, int, float]:
         """Record a clean absent venue lookup; return `(proof_met, rounds, elapsed_s)`."""
         rounds_key, first_ts_key = self._absent_proof_keys(prefix, qid)
@@ -1655,6 +1818,10 @@ class S2Engine(Engine):
             elif v_status == "executed":
                 self._book_venue_execution_row(q, v_row, cur_now)
 
+        # Step F2: Resolve decline-reservation holds against venue terminal
+        # evidence (a local decline never releases its own reservation).
+        decline_held_count, decline_held_exposure = self._process_decline_holds(cur_now)
+
         # Step G: Re-evaluate ledger stops & cancel resting if any stop is active
         stops = self.ledger.evaluate_stops(cur_now)
         if any(stops.get(k) is not None for k in (
@@ -1690,8 +1857,12 @@ class S2Engine(Engine):
             "counts_by_state": counts_by_state,
             "unresolved_count": unresolved_count,
             "unresolved_exposure": round(unresolved_exposure, 4),
+            "decline_held_count": decline_held_count,
+            "decline_held_exposure": round(decline_held_exposure, 4),
             "escalated": escalated,
-            "all_terminal": unresolved_count == 0 and orphan_flagged == 0,
+            "all_terminal": (
+                unresolved_count == 0 and orphan_flagged == 0 and decline_held_count == 0
+            ),
         }
 
     def recovery_protocol(self, now: float | None = None) -> dict:

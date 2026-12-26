@@ -516,7 +516,17 @@ def test_r2fix_f3_zero_fill_day_counts_and_slate_dates_not_unioned(tmp_path):
         cashflow=1.50,
     )
 
-    rep = build_read(clv, j, now=stop_ts)
+    # Venue-truth gate (evidence build): MET now requires a complete, clean
+    # identifier-level venue reconciliation input.
+    clean_vr = {
+        "complete": True,
+        "executions_total": 104,
+        "executions_matched": 104,
+        "unreconciled_execution_ids": [],
+        "discrepancies": [],
+        "venue_only_fills": [],
+    }
+    rep = build_read(clv, j, now=stop_ts, venue_reconciliation=clean_vr)
     pb = rep["projection_bar"]
     assert pb["verdict"] == VERDICT_MET
     assert pb["coverage_complete"] is True
