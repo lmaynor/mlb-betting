@@ -10,6 +10,7 @@ from s2_config import S2Config
 from s2_decide import S2LegInput, S2RFQInput, S2_ABSTAIN, S2_QUOTE
 from s2_engine import (
     PROBE_PENDING,
+    PROBE_PENDING_MARKERS,
     READBACK_BREACH,
     READBACK_UNAVAILABLE,
     S2Engine,
@@ -38,7 +39,7 @@ class _FakeReadbackTransport:
     def delete_quote(self, venue_quote_id: str):
         self.deleted.append(venue_quote_id)
 
-    def confirm_quote(self, venue_quote_id: str, rfq_id: str):
+    def confirm_quote(self, venue_quote_id: str, rfq_id: str, *, deadline_mono: float | None = None):
         self.confirmed.append((venue_quote_id, rfq_id))
 
 
@@ -59,14 +60,16 @@ def _cfg() -> S2Config:
     return S2Config(require_probe_confirmation=False)
 
 
-def test_probe_pending_marker_blocks_default_arm(tmp_path):
-    assert PROBE_PENDING is True
+def test_probe_markers_resolved_default_arm_not_refused(tmp_path):
+    assert PROBE_PENDING is False
+    assert PROBE_PENDING_MARKERS == {}
     j = Journal(str(tmp_path / "j.sqlite3"))
     t = _FakeReadbackTransport(lambda vid: {"id": vid, "no_contracts_fp": "28.00"})
-    with pytest.raises(S2ProbePendingError):
-        S2Engine(j, transport=t, armed=True, env={ENABLE_ENV_FLAG: "1"}, clock=lambda: NOW)
+    eng = S2Engine(j, transport=t, armed=True, env={ENABLE_ENV_FLAG: "1"}, clock=lambda: NOW)
+    assert eng.armed is True
     evs = j._c.execute("SELECT kind FROM events WHERE kind = 's2_arm_refused_probe_pending'").fetchall()
-    assert len(evs) == 1
+    assert len(evs) == 0
+    eng.ledger.close()
     j.close()
 
 
@@ -94,7 +97,8 @@ def test_transport_guard_wraps_client_get_quote(tmp_path):
             pass
 
     guard = S2TransportGuard(_BaseTransport(), clock=lambda: NOW)
-    assert guard.probe_pending is True
+    assert guard.probe_pending is False
+    assert guard.known_unknowns == ["maker_fee_schedule"]
     rb = guard.get_quote("vq-1")
     assert rb == {"id": "vq-1", "no_contracts_fp": "15.00"}
 
@@ -108,11 +112,18 @@ def test_readback_breach_deletes_quote_and_trips_integrity_halt(tmp_path):
     d = eng.process_rfq(_rfq("rfq-breach", target_cost=10.0), snapshot_ts=NOW, now=NOW)
     assert d.action == S2_ABSTAIN
     assert d.reason == READBACK_BREACH
-    assert t.deleted == ["vq-rfq-breach"]
-    assert j.get_quote("q:rfq-breach")["state"] == Q_CANCELLED
+    assert "vq-rfq-breach" in t.deleted
+    # Exposure is preserved in Q_CANCEL_PENDING until terminal venue evidence!
+    assert j.get_quote("q:rfq-breach")["state"] == Q_CANCEL_PENDING
     assert eng.integrity_halted is True
     assert j.killed is True
-    assert eng.ledger.snapshot(NOW)["concurrent_wc"] == 0.0
+    assert eng.ledger.snapshot(NOW)["concurrent_wc"] > 0.0
+
+    # Once venue confirms terminal cancelled status, recovery releases exposure
+    t.readback_fn = lambda vid: {"id": vid, "status": "cancelled", "no_contracts_fp": "40.00"}
+    eng.recovery_sweep(now=NOW + 0.5)
+    assert j.get_quote("q:rfq-breach")["state"] == Q_CANCELLED
+    assert eng.ledger.snapshot(NOW + 0.5)["concurrent_wc"] == 0.0
 
     # Integrity halt blocks further sends until operator clears it
     d_blocked = eng.process_rfq(_rfq("rfq-after-halt"), snapshot_ts=NOW, now=NOW)
@@ -143,8 +154,8 @@ def test_readback_unavailable_deletes_quote_and_never_rests(tmp_path):
     assert d.action == S2_ABSTAIN
     assert d.reason == READBACK_UNAVAILABLE
     assert t.deleted == ["vq-rfq-unavail-1"]
-    assert j.get_quote("q:rfq-unavail-1")["state"] == Q_CANCELLED
-    assert eng.ledger.snapshot(NOW)["concurrent_wc"] == 0.0
+    assert j.get_quote("q:rfq-unavail-1")["state"] == Q_CANCEL_PENDING
+    assert eng.ledger.snapshot(NOW)["concurrent_wc"] > 0.0
     assert eng.integrity_halted is False  # deleted cleanly, recorded READBACK_UNAVAILABLE
 
     # Case 2: get_quote returns dict missing no_contracts_fp
@@ -152,7 +163,14 @@ def test_readback_unavailable_deletes_quote_and_never_rests(tmp_path):
     d2 = eng.process_rfq(_rfq("rfq-unavail-2"), snapshot_ts=NOW, now=NOW)
     assert d2.reason == READBACK_UNAVAILABLE
     assert "vq-rfq-unavail-2" in t.deleted
+    assert j.get_quote("q:rfq-unavail-2")["state"] == Q_CANCEL_PENDING
+
+    # Terminal venue confirmation releases both
+    t.readback_fn = lambda vid: {"id": vid, "status": "cancelled"}
+    eng.recovery_sweep(now=NOW + 0.5)
+    assert j.get_quote("q:rfq-unavail-1")["state"] == Q_CANCELLED
     assert j.get_quote("q:rfq-unavail-2")["state"] == Q_CANCELLED
+    assert eng.ledger.snapshot(NOW + 0.5)["concurrent_wc"] == 0.0
 
     eng.ledger.close()
     j.close()
@@ -178,11 +196,14 @@ def test_normal_path_books_fill_at_executed_count(tmp_path):
     j = Journal(str(tmp_path / "j.sqlite3"))
     # C_bound = 29, read-back = 28, executed = 27 (< read-back)
     t = _FakeReadbackTransport(lambda vid: {"id": vid, "no_contracts_fp": "28.00"})
-    eng = S2Engine(j, cfg=_cfg(), transport=t, armed=True, env={ENABLE_ENV_FLAG: "1"}, clock=lambda: NOW)
+    eng = S2Engine(
+        j, cfg=_cfg(), transport=t, armed=True, env={ENABLE_ENV_FLAG: "1"},
+        clock=lambda: NOW, mono_clock=lambda: 100.2,
+    )
 
     d = eng.process_rfq(_rfq("rfq-ok"), snapshot_ts=NOW, now=NOW)
     assert d.action == S2_QUOTE
-    assert eng.on_quote_accepted("q:rfq-ok", "no", 0.65, True, True, now=NOW + 0.5) == "CONFIRMED"
+    assert eng.on_quote_accepted("q:rfq-ok", "no", 0.65, True, True, now=NOW + 0.5, receipt_mono=100.0) == "CONFIRMED"
     pos_id = eng.on_execution("q:rfq-ok", "vx-ok", "no", 0.65, 27.0, 0.43, now=NOW + 1.0)
     assert pos_id.startswith("pos:")
     pos = j.get_position(pos_id)

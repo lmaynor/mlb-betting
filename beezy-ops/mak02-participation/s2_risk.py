@@ -110,6 +110,32 @@ def _et_day(ts: float) -> str:
     return datetime.fromtimestamp(float(ts), cand.ET).date().isoformat()
 
 
+def contracts_to_hundredths(raw: object) -> int | None:
+    """Convert a positive finite contract count with <=2 decimal places to integer hundredths.
+
+    1.00 contract -> 100; 21.39 -> 2139. Rejects values with >2 decimal places (beyond
+    1e-9 tolerance), non-positive values, booleans, and non-finite inputs.
+    """
+    if raw is None or raw == "" or isinstance(raw, bool):
+        return None
+    try:
+        val = float(raw)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(val) or val <= 0.0:
+        return None
+    scaled = val * 100.0
+    rounded = round(scaled)
+    if abs(scaled - rounded) > 1e-9 or rounded <= 0:
+        return None
+    return int(rounded)
+
+
+def hundredths_to_contracts(hundredths: int) -> float:
+    """Convert integer hundredths back to an exact 2-decimal contract float."""
+    return round(int(hundredths) / 100.0, 2)
+
+
 def _validate_positive_finite(name: str, val: float) -> float:
     if val is None or isinstance(val, bool):
         raise ValueError(f"{name} is missing or invalid: {val!r}")
@@ -508,6 +534,10 @@ class S2RiskLedger:
         if conc + wc > self.cfg.concurrent_cap + EPS:
             return False, REJ_CONCURRENT_CAP
 
+        settled_net_loss = max(0.0, -self._cumulative_net_pnl_locked())
+        if settled_net_loss + conc + wc > self.cfg.envelope_max_net_loss + EPS:
+            return False, REJ_ENVELOPE_HALT
+
         g_conc, g_cum = self._game_exposures_locked()
         for g in games:
             if g_conc.get(g, 0.0) + wc > self.cfg.per_game_cap + EPS:
@@ -613,16 +643,113 @@ class S2RiskLedger:
                 self._conn.rollback()
                 raise
 
-    def record_readback(self, quote_id: str, readback_count: int, now: float | None = None) -> None:
+    def record_readback(self, quote_id: str, readback_hundredths: int, now: float | None = None) -> None:
+        """Persist venue read-back contract count as exact integer hundredths (e.g. 21.39 -> 2139)."""
+        if isinstance(readback_hundredths, bool) or not isinstance(readback_hundredths, int) or readback_hundredths <= 0:
+            raise ValueError(f"readback_hundredths must be a positive int, got {readback_hundredths!r}")
         cur_now = time.time() if now is None else float(now)
         with self._lock:
             self._conn.execute("BEGIN IMMEDIATE")
             try:
                 self._conn.execute(
                     "UPDATE risk_quotes SET readback_count = ?, updated_ts = ? WHERE quote_id = ?",
-                    (int(readback_count), cur_now, str(quote_id)),
+                    (int(readback_hundredths), cur_now, str(quote_id)),
                 )
                 self._conn.commit()
+            except Exception:
+                self._conn.rollback()
+                raise
+
+    def reserved_quotes(self) -> list[dict]:
+        """Return all `risk_quotes` currently in `'reserved'` state."""
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT * FROM risk_quotes WHERE state = 'reserved' ORDER BY created_ts ASC"
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def get_quote_row(self, quote_id: str) -> dict | None:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT * FROM risk_quotes WHERE quote_id = ?",
+                (str(quote_id),),
+            ).fetchone()
+        return dict(row) if row is not None else None
+
+    def get_position_row(self, position_id: str) -> dict | None:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT * FROM risk_positions WHERE position_id = ?",
+                (str(position_id),),
+            ).fetchone()
+        return dict(row) if row is not None else None
+
+    def ensure_quote_reservation_for_recovery(
+        self,
+        *,
+        quote_id: str,
+        rfq_id: str,
+        event_date: str,
+        games: Iterable[str],
+        shape: str,
+        price: float,
+        c_bound: int,
+        reserved_fee: float,
+        reserved_wc: float,
+        created_ts: float,
+        readback_hundredths: int | None = None,
+    ) -> None:
+        """Idempotently reconstruct a missing `risk_quotes` row during cross-store recovery."""
+        game_list = sorted({str(g) for g in games})
+        day_key = _et_day(created_ts)
+        with self._lock:
+            self._conn.execute("BEGIN IMMEDIATE")
+            try:
+                existing = self._conn.execute(
+                    "SELECT quote_id FROM risk_quotes WHERE quote_id = ?",
+                    (str(quote_id),),
+                ).fetchone()
+                if existing is None:
+                    self._conn.execute(
+                        """
+                        INSERT INTO risk_quotes (
+                            quote_id, rfq_id, event_date, day_key, games_json, shape,
+                            price, c_bound, readback_count, reserved_fee, reserved_wc,
+                            state, created_ts, updated_ts
+                        )
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'reserved', ?, ?)
+                        """,
+                        (
+                            str(quote_id),
+                            str(rfq_id),
+                            str(event_date),
+                            day_key,
+                            json.dumps(game_list),
+                            str(shape),
+                            float(price),
+                            int(c_bound),
+                            None if readback_hundredths is None else int(readback_hundredths),
+                            float(reserved_fee),
+                            float(reserved_wc),
+                            float(created_ts),
+                            float(created_ts),
+                        ),
+                    )
+                self._conn.commit()
+            except Exception:
+                self._conn.rollback()
+                raise
+
+    def evaluate_stops(self, now: float | None = None) -> dict[str, str | None]:
+        """Re-evaluate and persist all daily/envelope/integrity stop states."""
+        cur_now = time.time() if now is None else float(now)
+        day_key = _et_day(cur_now)
+        with self._lock:
+            self._conn.execute("BEGIN IMMEDIATE")
+            try:
+                stops = self._evaluate_stops_locked(day_key)
+                self._conn.commit()
+                return stops
             except Exception:
                 self._conn.rollback()
                 raise
@@ -658,8 +785,12 @@ class S2RiskLedger:
         """
         cur_now = time.time() if now is None else float(now)
         day_key = _et_day(cur_now)
-        exec_wc = worst_case_with_fee(quantity, price, fee_actual, cfg=self.cfg)
-        eff_fee = fee_bound(quantity, price, cfg=self.cfg) if fee_actual is None else float(fee_actual)
+        qty_hundredths = contracts_to_hundredths(quantity)
+        if qty_hundredths is None:
+            raise ValueError(f"invalid execution quantity (must be positive <= 2dp): {quantity!r}")
+        exact_qty = hundredths_to_contracts(qty_hundredths)
+        exec_wc = worst_case_with_fee(exact_qty, price, fee_actual, cfg=self.cfg)
+        eff_fee = fee_bound(exact_qty, price, cfg=self.cfg) if fee_actual is None else float(fee_actual)
 
         with self._lock:
             self._conn.execute("BEGIN IMMEDIATE")
@@ -685,7 +816,7 @@ class S2RiskLedger:
                         executed_wc = ?, updated_ts = ?
                     WHERE quote_id = ?
                     """,
-                    (float(quantity), float(eff_fee), float(exec_wc), cur_now, str(quote_id)),
+                    (float(exact_qty), float(eff_fee), float(exec_wc), cur_now, str(quote_id)),
                 )
                 self._conn.execute(
                     """
@@ -703,7 +834,7 @@ class S2RiskLedger:
                         day_key,
                         str(q_row["games_json"]),
                         float(price),
-                        float(quantity),
+                        float(exact_qty),
                         float(eff_fee),
                         float(exec_wc),
                         cur_now,

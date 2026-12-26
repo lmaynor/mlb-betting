@@ -5,6 +5,11 @@ halt wiring, and kill-recovery coordinator (`s2_engine.py`).
 Frozen base modules (`engine.py`, `candidate.py`, `journal.py`, `risk.py`,
 `kalshi_transport.py`, `manifest.py`, `settlement.py`) and all `s1_*.py` modules
 are untouched; S2 wraps/subclasses `Engine` and `KalshiRFQTransport` locally.
+
+Kalshi demo probe (2026-12-26) resolved the blocking PROBE_PENDING gates
+(`get_quote_readback_no_contracts_fp` and `target_cost_count_rounding`). The
+unmeasured `maker_fee_schedule` item remains a non-gating known-unknown reported
+in status while worst-case fee reserve stays at `candidate.fee_max` (`fee_rate=0.07`).
 """
 
 from __future__ import annotations
@@ -34,7 +39,13 @@ from journal import (
     Q_UNSENT,
     QUOTE_RESERVED_STATES,
 )
-from s2_config import S2Config, default_s2_config, s2_candidate_config, s2_risk_config
+from s2_config import (
+    S2_CONFIRM_SAFETY_MARGIN_S,
+    S2Config,
+    default_s2_config,
+    s2_candidate_config,
+    s2_risk_config,
+)
 from s2_decide import (
     S2Decision,
     S2RFQInput,
@@ -44,21 +55,41 @@ from s2_decide import (
     S2_QUOTES_STOPPED,
     decide_s2,
 )
-from s2_risk import S2RiskLedger, fee_bound, worst_case
+from s2_risk import (
+    S2RiskLedger,
+    contracts_to_hundredths,
+    fee_bound,
+    hundredths_to_contracts,
+    worst_case,
+)
 
-# PROBE_PENDING markers: demo probe has not yet confirmed these venue semantics.
-PROBE_PENDING = True
-PROBE_PENDING_MARKERS: dict[str, str] = {
+# PROBE_PENDING markers: all blocking probe gates are resolved (empty dict).
+PROBE_PENDING_MARKERS: dict[str, str] = {}
+PROBE_PENDING = False
+
+PROBE_CONFIRMED_MARKERS: dict[str, str] = {
     "get_quote_readback_no_contracts_fp": (
-        "PROBE_PENDING: demo probe has not verified that GET /communications/quotes/{id} "
-        "returns no_contracts_fp pre-acceptance on the real venue"
-    ),
-    "maker_fee_schedule": (
-        "PROBE_PENDING: demo probe has not verified the actual maker fee schedule; "
-        "using frozen candidate fee_max stand-in"
+        "CONFIRMED by Kalshi demo probe 2026-12-26 Q1/Q2: venue prints no_contracts_fp on "
+        "quote read-back before acceptance; executed count equaled read-back in all 5 probe "
+        "executions; exactly-one enforced end to end."
     ),
     "target_cost_count_rounding": (
-        "PROBE_PENDING: demo probe has not verified derived-count rounding and confirm discipline"
+        "CONFIRMED by Kalshi demo probe 2026-12-26 Q1/Q4: fee-inclusive derivation fits "
+        "trunc2(target / (p + 0.07*p*(1-p))) (3 of 4 cells exact, fourth 0.01 low, never "
+        "above); excludes-fees is exactly trunc2(target / p) with fee on top; planning "
+        "bound C_bound = ceil(T / (1 - p)) is conservative in both modes; read-back is the "
+        "authority; non-confirm cancels quote at exactly acceptance + 3.000 s with no "
+        "execution and no requester cost."
+    ),
+}
+
+KNOWN_UNKNOWN_MARKERS: dict[str, str] = {
+    "maker_fee_schedule": (
+        "KNOWN UNKNOWN (NOT measured by Kalshi demo probe 2026-12-26; demo counterparties "
+        "never filled us as maker): worst-case reserve continues at the probe's exact "
+        "taker-fee expression ceil_4dp(0.07 * C * p * (1 - p)) via candidate.fee_max at "
+        "fee_rate 0.07, which is conservative against the documented maker coefficient "
+        "0.035 (KXMVE, Jul 12, 2026 fee filing). Reported in runner status; does NOT gate arming."
     ),
 }
 
@@ -68,6 +99,16 @@ ENVELOPE_HALT_META_KEY = "s2_envelope_halt"
 READBACK_UNAVAILABLE = "READBACK_UNAVAILABLE"
 READBACK_BREACH = "READBACK_BREACH"
 SEND_FRESHNESS_ABORTED = "S2_SEND_FRESHNESS_ABORTED"
+
+# Unsent proof constants mirroring S1 (s1_runner.py): require >= 2 clean absent
+# venue lookups spanning >= 120s before releasing Q_SEND_UNCERTAIN as Q_UNSENT.
+SEND_UNCERTAIN_ABSENT_ROUNDS = 2
+SEND_UNCERTAIN_GRACE_S = 120.0
+
+# Kalshi market status vocabulary verified in mlb/execution/kalshi/client.py:196-203
+# (`get_markets(..., status="open")` filters `[m for m in ... if m.get("status") == "active"]`)
+# and test_s2_readback.py:155 (`{"id": vid, "status": "open"}`).
+OPEN_MARKET_STATUSES = frozenset({"open", "active"})
 
 
 class S2ProbePendingError(RuntimeError):
@@ -101,26 +142,21 @@ def _write_alert_file(state_dir: str | None, filename: str, payload: dict) -> No
 
 
 def _parse_no_contracts_fp(resp: object) -> int | None:
-    """Extract positive integer `no_contracts_fp` from a read-back quote payload."""
+    """Extract positive `no_contracts_fp` as exact integer hundredths (e.g. 21.39 -> 2139).
+
+    Rejects values with >2 decimal places (beyond 1e-9 tolerance), <= 0, or non-finite.
+    """
     if not isinstance(resp, dict):
         return None
     obj = resp.get("quote") if isinstance(resp.get("quote"), dict) else resp
-    raw = obj.get("no_contracts_fp")
-    if raw is None or raw == "" or isinstance(raw, bool):
-        return None
-    try:
-        val = float(raw)
-    except (TypeError, ValueError):
-        return None
-    if not math.isfinite(val) or val <= 0.0 or abs(val - round(val)) > 1e-6:
-        return None
-    return int(round(val))
+    return contracts_to_hundredths(obj.get("no_contracts_fp"))
 
 
 class S2TransportGuard:
     """S2 transport wrapper providing:
       * Send-boundary freshness + quote-stop enforcement (re-reading clock before send)
-      * `get_quote` read-back surface wrapping base transport/client (PROBE_PENDING)
+      * `get_quote` read-back surface wrapping base transport/client (probe-confirmed;
+        maker-fee schedule remains a non-gating known-unknown via `known_unknowns`)
       * Monotonic-clock deadline enforcement immediately before `confirm_quote`
     """
 
@@ -138,6 +174,7 @@ class S2TransportGuard:
         self._mono_clock = mono_clock
         self._stop_ts = self._cfg.quotes_stop_ts
         self.probe_pending = PROBE_PENDING
+        self.known_unknowns = sorted(KNOWN_UNKNOWN_MARKERS.keys())
 
     @property
     def last_429(self):
@@ -206,6 +243,13 @@ class S2TransportGuard:
                             return row
         return None
 
+    def has_quotes_surface(self) -> bool:
+        """Return True iff the wrapped transport or its client implements `get_quotes`."""
+        if hasattr(self._transport, "get_quotes") and callable(self._transport.get_quotes):
+            return True
+        client = getattr(self._transport, "client", None)
+        return bool(client is not None and hasattr(client, "get_quotes") and callable(client.get_quotes))
+
     def get_quotes(self, status: str = "open") -> list[dict]:
         if hasattr(self._transport, "get_quotes") and callable(self._transport.get_quotes):
             return self._transport.get_quotes(status=status)
@@ -213,6 +257,82 @@ class S2TransportGuard:
         if client is not None and hasattr(client, "get_quotes") and callable(client.get_quotes):
             return client.get_quotes(status=status) or []
         return []
+
+    def get_leg_market_status(self, ticker: str) -> dict | None:
+        """Fetch authoritative market lifecycle status for `ticker` via transport or client.
+
+        Returns `{"ticker", "status", "fetched_mono", "fetched_ts", "result", "close_time", "raw"}`
+        or `None` when unavailable.
+        """
+        mkt: dict | None = None
+        if hasattr(self._transport, "get_leg_market_status") and callable(self._transport.get_leg_market_status):
+            try:
+                res = self._transport.get_leg_market_status(ticker)
+            except Exception as exc:  # noqa: BLE001
+                self._note_429_if_needed(exc)
+                return None
+            if not isinstance(res, dict):
+                return None
+            if "fetched_mono" in res or "fetched_ts" in res:
+                return {
+                    "ticker": str(res.get("ticker") or ticker),
+                    "status": str(res.get("status") or "").lower(),
+                    "fetched_mono": float(res["fetched_mono"]) if res.get("fetched_mono") is not None else float(self._mono_clock()),
+                    "fetched_ts": float(res["fetched_ts"]) if res.get("fetched_ts") is not None else float(self._clock()),
+                    "result": res.get("result"),
+                    "close_time": res.get("close_time"),
+                    "raw": res.get("raw", res),
+                }
+            mkt = res
+        elif hasattr(self._transport, "get_market") and callable(self._transport.get_market):
+            try:
+                raw = self._transport.get_market(ticker)
+            except Exception as exc:  # noqa: BLE001
+                self._note_429_if_needed(exc)
+                return None
+            if isinstance(raw, dict):
+                mkt = raw.get("market") if isinstance(raw.get("market"), dict) else raw
+        else:
+            client = getattr(self._transport, "client", None)
+            if client is not None:
+                if hasattr(client, "get_market") and callable(client.get_market):
+                    try:
+                        raw = client.get_market(ticker)
+                    except Exception as exc:  # noqa: BLE001
+                        self._note_429_if_needed(exc)
+                        return None
+                    if isinstance(raw, dict):
+                        mkt = raw.get("market") if isinstance(raw.get("market"), dict) else raw
+                elif hasattr(client, "request") and callable(client.request):
+                    try:
+                        raw = client.request("GET", f"/markets/{ticker}")
+                    except Exception as exc:  # noqa: BLE001
+                        self._note_429_if_needed(exc)
+                        return None
+                    if isinstance(raw, dict):
+                        mkt = raw.get("market") if isinstance(raw.get("market"), dict) else raw
+
+        if not isinstance(mkt, dict):
+            return None
+        fetched_mono = (
+            float(mkt["fetched_mono"])
+            if mkt.get("fetched_mono") is not None
+            else float(self._mono_clock())
+        )
+        fetched_ts = (
+            float(mkt["fetched_ts"])
+            if mkt.get("fetched_ts") is not None
+            else float(self._clock())
+        )
+        return {
+            "ticker": str(mkt.get("ticker") or ticker),
+            "status": str(mkt.get("status") or "").lower(),
+            "fetched_mono": fetched_mono,
+            "fetched_ts": fetched_ts,
+            "result": mkt.get("result"),
+            "close_time": mkt.get("close_time") or mkt.get("expiration_time"),
+            "raw": mkt,
+        }
 
     def delete_quote(self, venue_quote_id: str):
         return self._transport.delete_quote(venue_quote_id)
@@ -314,6 +434,21 @@ class S2Engine(Engine):
 
         self._cancel_retry_counts: dict[str, int] = {}
         self._unresolved_first_seen: dict[str, float] = {}
+        self._in_recovery: bool = False
+        self._venue_reader = (
+            self.transport
+            if self.armed
+            else (
+                S2TransportGuard(
+                    transport,
+                    cfg=self.s2_cfg,
+                    clock=self._clock,
+                    mono_clock=self._mono_clock,
+                )
+                if transport is not None
+                else None
+            )
+        )
 
     # ---- durable halt helpers -------------------------------------------------------
     @property
@@ -340,6 +475,7 @@ class S2Engine(Engine):
             self.journal.meta_set(INTEGRITY_HALT_META_KEY, reason)
             self.journal.event("s2_integrity_halt", None, {"reason": reason}, cur_now)
         self.ledger.trip_integrity_halt(reason)
+        self.cancel_resting_on_stop(f"integrity:{reason}", now=cur_now)
         self._emit_halt_alert("integrity_halt", reason, cur_now)
         self.kill(f"integrity: {reason}", now=cur_now)
 
@@ -365,8 +501,44 @@ class S2Engine(Engine):
         if self.journal.meta_get(ENVELOPE_HALT_META_KEY) is None:
             self.journal.meta_set(ENVELOPE_HALT_META_KEY, reason)
             self.journal.event("s2_envelope_halt", None, {"reason": reason}, cur_now)
+        self.cancel_resting_on_stop(f"envelope:{reason}", now=cur_now)
         self._emit_halt_alert("envelope_halt", reason, cur_now)
         self.kill(f"envelope: {reason}", now=cur_now)
+
+    def cancel_resting_on_stop(self, reason: str, now: float | None = None) -> int:
+        """Idempotently request_cancel every resting quote when any stop/halt trips."""
+        cur_now = float(self._clock()) if now is None else float(now)
+        cancelled = 0
+        for q in self.journal.quotes_in((Q_SENT, Q_ACKED, Q_ACCEPTED, Q_CONFIRMED)):
+            if self.request_cancel(q["quote_id"], f"stop:{reason}", cur_now) != "IGNORED":
+                cancelled += 1
+        if cancelled > 0:
+            self.journal.event(
+                "s2_stop_cancel_resting",
+                None,
+                {"reason": str(reason), "cancelled": cancelled},
+                cur_now,
+            )
+        return cancelled
+
+    def _component_index_from_journal(self) -> cand.ComponentIndex:
+        """Rebuild ComponentIndex from registered components plus prior QUOTE decisions."""
+        index = cand.ComponentIndex.from_dict(self.journal.components())
+        with self.journal._lock:
+            rows = self.journal._c.execute(
+                "SELECT component_id, games_json FROM decisions WHERE action = ?",
+                (S2_QUOTE,),
+            ).fetchall()
+        for r in rows:
+            games = json.loads(r["games_json"] or "[]")
+            if not games:
+                continue
+            cid = r["component_id"] or cand.component_id_for(games)
+            if cid not in index._components:
+                gset = frozenset(games)
+                if not any(gset & cg for cg in index._components.values()):
+                    index._components[cid] = gset
+        return index
 
     # ---- decision & send path -------------------------------------------------------
     def _build_leg_dicts(self, legs: Sequence) -> list[dict]:
@@ -432,7 +604,15 @@ class S2Engine(Engine):
             self.journal.record_decision(d, leg_dicts, cur_now)
             return d
 
-        d = decide_s2(rfq, cur_now, self.s2_cfg, book_counts=book_counts, ledger=None)
+        comp_index = self._component_index_from_journal()
+        d = decide_s2(
+            rfq,
+            cur_now,
+            self.s2_cfg,
+            book_counts=book_counts,
+            ledger=None,
+            components=comp_index,
+        )
         if d.action != S2_QUOTE:
             self.journal.record_decision(d, leg_dicts, cur_now)
             return d
@@ -468,6 +648,8 @@ class S2Engine(Engine):
 
             d = dataclasses.replace(d, c_bound=c_bound, worst_case=res_wc)
             self.journal.record_decision(d, leg_dicts, cur_now)
+            if d.component_id is not None:
+                self.journal.register_component(d.component_id, d.component_games, decision_id, cur_now)
             self.journal.event(
                 "s2_decision_meta",
                 rfq.rfq_id,
@@ -603,9 +785,11 @@ class S2Engine(Engine):
         reason: str,
         now: float,
     ) -> None:
+        # Preserve exposure until terminal venue evidence (cancelled/expired/executed):
+        # keep quote in Q_CANCEL_PENDING and do NOT release risk reservation on delete call.
         try:
             self.transport.delete_quote(venue_quote_id)
-        except Exception as exc:  # noqa: BLE001 -- stays reserved until recovery confirms delete
+        except Exception as exc:  # noqa: BLE001 -- stays reserved until recovery confirms terminal state
             self.journal.set_quote_state(
                 quote_id,
                 Q_CANCEL_PENDING,
@@ -613,8 +797,12 @@ class S2Engine(Engine):
                 note=f"{reason}: delete failed: {exc!r}",
             )
             return
-        self.journal.set_quote_state(quote_id, Q_CANCELLED, now, note=reason)
-        self.ledger.release_quote(quote_id, now=now)
+        self.journal.set_quote_state(
+            quote_id,
+            Q_CANCEL_PENDING,
+            now,
+            note=f"{reason}: delete sent, awaiting terminal confirmation",
+        )
 
     def _verify_readback_or_delete(
         self,
@@ -638,8 +826,8 @@ class S2Engine(Engine):
             self._delete_after_readback_failure(quote_id, venue_quote_id, READBACK_UNAVAILABLE, now)
             return False, READBACK_UNAVAILABLE
 
-        rb_count = _parse_no_contracts_fp(rb_payload)
-        if rb_count is None:
+        rb_hundredths = _parse_no_contracts_fp(rb_payload)
+        if rb_hundredths is None:
             self.journal.event(
                 "s2_readback_unavailable",
                 rfq_id,
@@ -649,15 +837,18 @@ class S2Engine(Engine):
             self._delete_after_readback_failure(quote_id, venue_quote_id, READBACK_UNAVAILABLE, now)
             return False, READBACK_UNAVAILABLE
 
-        rb_wc = worst_case(rb_count, price, cfg=self.s2_cfg)
-        if rb_count > c_bound or rb_wc > self.s2_cfg.per_quote_cap + 1e-9:
+        c_bound_hundredths = int(c_bound) * 100
+        rb_contracts = hundredths_to_contracts(rb_hundredths)
+        rb_wc = worst_case(rb_contracts, price, cfg=self.s2_cfg)
+        if rb_hundredths > c_bound_hundredths or rb_wc > self.s2_cfg.per_quote_cap + 1e-9:
             self.journal.event(
                 "s2_readback_breach",
                 rfq_id,
                 {
                     "quote_id": quote_id,
                     "venue_quote_id": venue_quote_id,
-                    "readback_count": rb_count,
+                    "readback_count": rb_contracts,
+                    "readback_hundredths": rb_hundredths,
                     "c_bound": c_bound,
                     "readback_wc": rb_wc,
                     "per_quote_cap": self.s2_cfg.per_quote_cap,
@@ -666,19 +857,20 @@ class S2Engine(Engine):
             )
             self._delete_after_readback_failure(quote_id, venue_quote_id, READBACK_BREACH, now)
             self.trip_integrity_halt(
-                f"read-back breach on {quote_id}: count={rb_count} (bound={c_bound}), wc={rb_wc:.4f}",
+                f"read-back breach on {quote_id}: count={rb_contracts:.2f} (bound={c_bound}), wc={rb_wc:.4f}",
                 now=now,
             )
             return False, READBACK_BREACH
 
-        self.ledger.record_readback(quote_id, rb_count, now=now)
+        self.ledger.record_readback(quote_id, rb_hundredths, now=now)
         self.journal.event(
             "s2_readback_verified",
             rfq_id,
             {
                 "quote_id": quote_id,
                 "venue_quote_id": venue_quote_id,
-                "readback_count": rb_count,
+                "readback_count": rb_contracts,
+                "readback_hundredths": rb_hundredths,
                 "c_bound": c_bound,
                 "readback_wc": rb_wc,
             },
@@ -696,9 +888,11 @@ class S2Engine(Engine):
         game_ok: bool,
         now: float | None = None,
         *,
+        receipt_mono: float | None = None,
         accept_mono: float | None = None,
         adverse_move: bool = False,
         decline_reason: str | None = None,
+        leg_markets_ok: bool = True,
     ) -> str:
         """Last look (>1.5c adverse move or scratch declines) + monotonic confirm deadline."""
         cur_now = float(self._clock()) if now is None else float(now)
@@ -715,7 +909,9 @@ class S2Engine(Engine):
         self.journal.set_quote_state(quote_id, Q_ACCEPTED, cur_now)
 
         decline: str | None = None
-        if adverse_move:
+        if not leg_markets_ok:
+            decline = decline_reason or "leg_market_closed"
+        elif adverse_move:
             decline = decline_reason or "last_look_leg_adverse_move"
         elif fair_now is None or not inputs_fresh or not game_ok:
             decline = decline_reason or "last_look_inputs"
@@ -729,24 +925,37 @@ class S2Engine(Engine):
             self.ledger.release_quote(quote_id, now=cur_now)
             return "DECLINED"
 
-        # Re-check acceptance deadline with monotonic clock immediately before confirm call
-        deadline_mono: float | None = None
-        if accept_mono is not None:
-            deadline_mono = float(accept_mono) + self.s2_cfg.last_look_window_s
-            now_mono = float(self._mono_clock())
-            elapsed_s = now_mono - float(accept_mono)
-            if now_mono > deadline_mono + 1e-9:
-                self.journal.set_quote_state(
-                    quote_id, Q_DECLINED, cur_now, note="confirm_deadline_exceeded"
-                )
-                self.ledger.release_quote(quote_id, now=cur_now)
-                self.journal.event(
-                    "s2_confirm_deadline_expired",
-                    q["rfq_id"],
-                    {"quote_id": quote_id, "elapsed_s": round(elapsed_s, 6)},
-                    cur_now,
-                )
-                return "DECLINED"
+        # Anchor deadline on monotonic receipt timestamp minus safety margin; fail closed if missing.
+        anchor_mono = receipt_mono if receipt_mono is not None else accept_mono
+        if anchor_mono is None:
+            self.journal.set_quote_state(
+                quote_id, Q_DECLINED, cur_now, note="confirm_anchor_unavailable"
+            )
+            self.ledger.release_quote(quote_id, now=cur_now)
+            self.journal.event(
+                "s2_confirm_anchor_unavailable",
+                q["rfq_id"],
+                {"quote_id": quote_id},
+                cur_now,
+            )
+            return "DECLINED"
+
+        effective_budget = max(0.0, self.s2_cfg.last_look_window_s - S2_CONFIRM_SAFETY_MARGIN_S)
+        deadline_mono = float(anchor_mono) + effective_budget
+        now_mono = float(self._mono_clock())
+        elapsed_s = now_mono - float(anchor_mono)
+        if now_mono > deadline_mono + 1e-9:
+            self.journal.set_quote_state(
+                quote_id, Q_DECLINED, cur_now, note="confirm_deadline_exceeded"
+            )
+            self.ledger.release_quote(quote_id, now=cur_now)
+            self.journal.event(
+                "s2_confirm_deadline_expired",
+                q["rfq_id"],
+                {"quote_id": quote_id, "elapsed_s": round(elapsed_s, 6), "budget_s": effective_budget},
+                cur_now,
+            )
+            return "DECLINED"
 
         if self.armed:
             try:
@@ -774,11 +983,133 @@ class S2Engine(Engine):
                     {"quote_id": quote_id, "error": repr(exc)},
                     cur_now,
                 )
+                self.cancel_resting_on_stop("confirm_failed", now=cur_now)
                 self.journal.trip_kill(f"missed confirmation on {quote_id}: {exc!r}", cur_now)
                 return "STOP_CONFIRM_FAILED"
 
         self.journal.set_quote_state(quote_id, Q_CONFIRMED, cur_now)
         return "CONFIRMED"
+
+    def _book_into_ledger_safe(
+        self,
+        *,
+        position_id: str,
+        quote_row: dict,
+        quantity: float,
+        price: float,
+        fee_actual: float | None,
+        now: float,
+    ) -> dict | None:
+        """Book a real execution into `self.ledger`, reconstructing quote reservation if missing."""
+        quote_id = str(quote_row["quote_id"])
+        if self.ledger.get_quote_row(quote_id) is None:
+            dec = self.journal.decision_for_rfq(str(quote_row["rfq_id"]))
+            games = tuple((dec or {}).get("games") or ())
+            shape = "target_cost" if (dec and dec.get("resolved_quantity") is None) else "resolved"
+            c_bound = max(1, int(round(float(quote_row.get("quantity") or 1))))
+            self.ledger.ensure_quote_reservation_for_recovery(
+                quote_id=quote_id,
+                rfq_id=str(quote_row["rfq_id"]),
+                event_date=str(quote_row.get("event_date") or "1970-01-01"),
+                games=games,
+                shape=shape,
+                price=float(quote_row["price"]),
+                c_bound=c_bound,
+                reserved_fee=float(quote_row.get("reserved_fee") or 0.0),
+                reserved_wc=float(quote_row.get("reserved_exposure") or 0.0),
+                created_ts=float(quote_row.get("created_ts") or now),
+            )
+        qty_hundredths = contracts_to_hundredths(quantity)
+        book_qty = hundredths_to_contracts(qty_hundredths) if qty_hundredths is not None else float(quantity)
+        book_price = float(price) if (isinstance(price, (int, float)) and 0.0 < float(price) < 1.0) else float(quote_row["price"])
+        book_fee = fee_actual if (fee_actual is None or (isinstance(fee_actual, (int, float)) and float(fee_actual) >= 0.0)) else None
+        if book_qty <= 0.0 or not math.isfinite(book_qty):
+            return None
+        return self.ledger.book_execution(
+            position_id=position_id,
+            quote_id=quote_id,
+            quantity=book_qty,
+            price=book_price,
+            fee_actual=book_fee,
+            now=now,
+        )
+
+    def _check_execution_discrepancies(
+        self,
+        *,
+        quote_row: dict,
+        side: str,
+        price: float,
+        quantity: float,
+        fee_actual: float | None,
+        ledger_res: dict | None,
+        now: float,
+    ) -> str | None:
+        """Evaluate execution integrity checks and trip halts AFTER ledger booking."""
+        quote_id = str(quote_row["quote_id"])
+        rfq_id = str(quote_row["rfq_id"])
+        if side != "no":
+            self.trip_integrity_halt(
+                f"wrong-side execution on {quote_id}: side {side!r}",
+                now=now,
+            )
+            return "STOP_WRONG_SIDE"
+
+        rq = self.ledger.get_quote_row(quote_id)
+        rb_hundredths = None if rq is None else rq["readback_count"]
+        qty_hundredths = contracts_to_hundredths(quantity)
+        if rb_hundredths is None or qty_hundredths is None or qty_hundredths > int(rb_hundredths):
+            rb_contracts = hundredths_to_contracts(int(rb_hundredths)) if rb_hundredths is not None else None
+            self.journal.event(
+                "s2_executed_over_readback",
+                rfq_id,
+                {
+                    "quote_id": quote_id,
+                    "executed_qty": quantity,
+                    "executed_hundredths": qty_hundredths,
+                    "readback_count": rb_contracts,
+                    "readback_hundredths": rb_hundredths,
+                },
+                now,
+            )
+            self.trip_integrity_halt(
+                f"executed count {quantity} exceeds read-back {rb_contracts} on {quote_id}",
+                now=now,
+            )
+            return "STOP_EXECUTED_OVER_READBACK"
+
+        if abs(float(price) - float(quote_row["price"])) > 1e-9:
+            self.trip_integrity_halt(
+                f"unreconciled execution price on {quote_id}: {price} vs {quote_row['price']}",
+                now=now,
+            )
+            return "STOP_UNRECONCILED_PRICE"
+
+        if fee_actual is None:
+            self.cancel_resting_on_stop("fee_unreported", now=now)
+            self.journal.trip_kill(
+                f"fee unreported at execution on {quote_id}: unreconciled state",
+                now,
+            )
+            return "STOP_FEE_UNREPORTED"
+
+        exact_qty = hundredths_to_contracts(qty_hundredths)
+        fee_cap = fee_bound(exact_qty, price, self.s2_cfg)
+        if float(fee_actual) > fee_cap + 1e-9:
+            self.trip_integrity_halt(
+                f"fee beyond bound on {quote_id}: actual {fee_actual:.4f} > bound {fee_cap:.4f}",
+                now=now,
+            )
+            return "STOP_FEE_BREACH"
+
+        if ledger_res is not None and ledger_res.get("violations"):
+            self.trip_integrity_halt(
+                f"cap breach after execution on {quote_id}: {ledger_res['violations']}",
+                now=now,
+            )
+            return "STOP_CAP_BREACH"
+
+        return None
 
     def on_execution(
         self,
@@ -795,6 +1126,8 @@ class S2Engine(Engine):
         if q is None or q["state"] == Q_EXECUTED:
             return "IGNORED"
 
+        qty_hundredths = contracts_to_hundredths(quantity)
+        stored_qty = hundredths_to_contracts(qty_hundredths) if qty_hundredths is not None else float(quantity)
         execution_id = f"ex:{venue_execution_id or quote_id}"
         position_id = self.journal.record_execution(
             execution_id=execution_id,
@@ -802,88 +1135,34 @@ class S2Engine(Engine):
             venue_execution_id=venue_execution_id,
             side=side,
             price=price,
-            quantity=quantity,
+            quantity=stored_qty,
             fee_actual=fee_actual,
             ts=cur_now,
         )
         self.journal.set_quote_state(quote_id, Q_EXECUTED, cur_now)
 
-        if side != "no":
-            self.trip_integrity_halt(
-                f"wrong-side execution on {quote_id}: side {side!r}",
-                now=cur_now,
-            )
-            return "STOP_WRONG_SIDE"
-
-        with self.ledger._lock:
-            rq = self.ledger._conn.execute(
-                "SELECT readback_count, c_bound FROM risk_quotes WHERE quote_id = ?",
-                (str(quote_id),),
-            ).fetchone()
-        rb_count = None if rq is None else rq["readback_count"]
-        if rb_count is None or float(quantity) > float(rb_count) + 1e-9:
-            self.journal.event(
-                "s2_executed_over_readback",
-                q["rfq_id"],
-                {
-                    "quote_id": quote_id,
-                    "executed_qty": quantity,
-                    "readback_count": rb_count,
-                },
-                cur_now,
-            )
-            self.trip_integrity_halt(
-                f"executed count {quantity} exceeds read-back {rb_count} on {quote_id}",
-                now=cur_now,
-            )
-            return "STOP_EXECUTED_OVER_READBACK"
-
-        if abs(float(price) - float(q["price"])) > 1e-9:
-            self.trip_integrity_halt(
-                f"unreconciled execution price on {quote_id}: {price} vs {q['price']}",
-                now=cur_now,
-            )
-            return "STOP_UNRECONCILED_PRICE"
-
-        if fee_actual is None:
-            # Book conservative worst-case in ledger, then fail closed on unreported fee
-            self.ledger.book_execution(
-                position_id=position_id,
-                quote_id=quote_id,
-                quantity=quantity,
-                price=price,
-                fee_actual=None,
-                now=cur_now,
-            )
-            self.journal.trip_kill(
-                f"fee unreported at execution on {quote_id}: unreconciled state",
-                cur_now,
-            )
-            return "STOP_FEE_UNREPORTED"
-
-        fee_cap = fee_bound(quantity, price, self.s2_cfg)
-        if float(fee_actual) > fee_cap + 1e-9:
-            self.trip_integrity_halt(
-                f"fee beyond bound on {quote_id}: actual {fee_actual:.4f} > bound {fee_cap:.4f}",
-                now=cur_now,
-            )
-            return "STOP_FEE_BREACH"
-
-        res = self.ledger.book_execution(
+        # Book real execution into S2RiskLedger FIRST, before halting on discrepancies.
+        res = self._book_into_ledger_safe(
             position_id=position_id,
-            quote_id=quote_id,
-            quantity=quantity,
+            quote_row=q,
+            quantity=stored_qty,
             price=price,
             fee_actual=fee_actual,
             now=cur_now,
         )
-        if res["violations"]:
-            self.trip_integrity_halt(
-                f"cap breach after execution on {quote_id}: {res['violations']}",
-                now=cur_now,
-            )
-            return "STOP_CAP_BREACH"
+        stop_code = self._check_execution_discrepancies(
+            quote_row=q,
+            side=side,
+            price=price,
+            quantity=stored_qty,
+            fee_actual=fee_actual,
+            ledger_res=res,
+            now=cur_now,
+        )
+        if stop_code is not None:
+            return stop_code
 
+        assert res is not None
         stops = res["stops"]
         if stops.get("envelope_halt"):
             self.trip_envelope_halt(str(stops["envelope_halt"]), now=cur_now)
@@ -895,6 +1174,7 @@ class S2Engine(Engine):
                 {"fills_today": res["fills_today"]},
                 cur_now,
             )
+            self.cancel_resting_on_stop("daily_fill_budget", now=cur_now)
         if stops.get("daily_settled_stop") or stops.get("daily_intraday_brake"):
             self.journal.event("s2_daily_loss_stop", q["rfq_id"], stops, cur_now)
             _write_alert_file(
@@ -902,6 +1182,7 @@ class S2Engine(Engine):
                 "s2_daily_stop_alert.json",
                 {"ts": round(cur_now, 4), "stops": stops},
             )
+            self.cancel_resting_on_stop("daily_loss_stop", now=cur_now)
         return position_id
 
     def on_settlement(
@@ -930,6 +1211,7 @@ class S2Engine(Engine):
                 "s2_daily_stop_alert.json",
                 {"ts": round(cur_now, 4), "stops": stops},
             )
+            self.cancel_resting_on_stop("daily_loss_stop", now=cur_now)
         return res
 
     # ---- cancellation & expiry ------------------------------------------------------
@@ -961,27 +1243,36 @@ class S2Engine(Engine):
                 out.append(self.request_cancel(q["quote_id"], "lifetime_10s", cur_now))
         return out
 
-    # ---- kill & recovery coordinator ------------------------------------------------
+    # ---- kill & cross-store recovery coordinator ------------------------------------
     def _venue_quote_lookup(self, quote: dict) -> tuple[bool, dict | None]:
-        """Query venue for `quote` (`venue_quote_id` first, then `get_quotes` by rfq_id).
+        """Query venue for `quote` (`get_quotes` full scan, or `get_quote(vid)` when status present).
 
-        Returns `(query_succeeded, matching_venue_quote_dict_or_None)`.
+        Returns `(query_succeeded, matching_venue_quote_dict_or_None)`. Never returns
+        `(True, None)` unless a complete status scan succeeded without error.
         """
         vid = quote.get("venue_quote_id")
-        if vid and hasattr(self.transport, "get_quote"):
+        reader = self.transport if self.armed else getattr(self, "_venue_reader", None)
+        if reader is None:
+            return False, None
+        has_quotes = (
+            reader.has_quotes_surface()
+            if hasattr(reader, "has_quotes_surface")
+            else hasattr(reader, "get_quotes")
+        )
+        if vid and hasattr(reader, "get_quote"):
             try:
-                res = self.transport.get_quote(vid)
-                if isinstance(res, dict):
+                res = reader.get_quote(vid)
+                if isinstance(res, dict) and (res.get("status") is not None or not has_quotes):
                     return True, res
             except Exception:  # noqa: BLE001
                 pass
 
-        if hasattr(self.transport, "get_quotes"):
+        if has_quotes:
             rfq_id = str(quote.get("rfq_id") or "")
             seen_any_list = False
             for status in ("open", "executed", "cancelled", "expired"):
                 try:
-                    rows = self.transport.get_quotes(status=status) or []
+                    rows = reader.get_quotes(status=status) or []
                     seen_any_list = True
                 except Exception:  # noqa: BLE001
                     return False, None
@@ -999,25 +1290,269 @@ class S2Engine(Engine):
 
         return False, None
 
-    def recovery_sweep(self, now: float | None = None) -> dict:
-        """Kill-recovery coordinator:
-          1. Cancel any still-resting quotes (`Q_SENT`, `Q_ACKED`, `Q_ACCEPTED`, `Q_CONFIRMED`).
-          2. Retry deletes for `Q_CANCEL_PENDING` quotes and verify terminal status.
-          3. Resolve `Q_SEND_UNCERTAIN` quotes against venue records (cancel if open,
-             confirm terminal if cancelled/expired/absent, book if executed).
-          4. Track unresolved exposure, escalate if past retry/age budget, and persist
-             `kill_recovery_status.json` (plus `kill_recovery.json`).
-        """
-        cur_now = float(self._clock()) if now is None else float(now)
-        reason = self.journal.kill_reason or "kill_recovery"
+    def _book_venue_execution_row(self, q: dict, v_row: dict, now: float) -> str | None:
+        qid = str(q["quote_id"])
+        v_vid = str(v_row.get("id") or v_row.get("quote_id") or q.get("venue_quote_id") or "")
+        qty_hundredths = None
+        for k in ("contracts_accepted_fp", "executed_contracts_fp", "contracts_fp", "contracts", "count_fp", "count"):
+            if v_row.get(k) is not None:
+                qty_hundredths = contracts_to_hundredths(v_row[k])
+                if qty_hundredths is not None:
+                    break
+        if qty_hundredths is None:
+            return None
+        qty_val = hundredths_to_contracts(qty_hundredths)
+        fee_val = None
+        for fk in ("fee_actual", "fee_dollars", "fee_cost", "fee"):
+            if v_row.get(fk) is not None:
+                fee_val = float(v_row[fk])
+                break
+        return self.on_execution(
+            qid,
+            str(v_row.get("order_id") or v_row.get("execution_id") or v_vid or qid),
+            str(v_row.get("accepted_side") or v_row.get("side") or "no").lower(),
+            float(v_row.get("no_bid_dollars") or q["price"]),
+            qty_val,
+            fee_val,
+            now=now,
+        )
 
-        # Step 1: cancel resting quotes
+    def _absent_proof_keys(self, prefix: str, qid: str) -> tuple[str, str]:
+        return f"{prefix}_absent_rounds:{qid}", f"{prefix}_first_absent_ts:{qid}"
+
+    def _clear_absent_proof(self, prefix: str, qid: str) -> None:
+        rounds_key, first_ts_key = self._absent_proof_keys(prefix, qid)
+        self.journal.meta_del(rounds_key)
+        self.journal.meta_del(first_ts_key)
+
+    def _record_absent_round(self, prefix: str, qid: str, now: float) -> tuple[bool, int, float]:
+        """Record a clean absent venue lookup; return `(proof_met, rounds, elapsed_s)`."""
+        rounds_key, first_ts_key = self._absent_proof_keys(prefix, qid)
+        cur_rounds = int(self.journal.meta_get(rounds_key) or 0) + 1
+        first_absent_raw = self.journal.meta_get(first_ts_key)
+        if first_absent_raw is None:
+            first_absent_ts = now
+            self.journal.meta_set(first_ts_key, str(first_absent_ts))
+        else:
+            first_absent_ts = float(first_absent_raw)
+        self.journal.meta_set(rounds_key, str(cur_rounds))
+        elapsed_s = now - first_absent_ts
+        proof_met = (
+            cur_rounds >= SEND_UNCERTAIN_ABSENT_ROUNDS
+            and elapsed_s >= SEND_UNCERTAIN_GRACE_S - 1e-9
+        )
+        return proof_met, cur_rounds, elapsed_s
+
+    def _reconcile_cross_stores_and_venue(
+        self,
+        cur_now: float,
+        *,
+        cancel_resting: bool,
+        reason: str,
+    ) -> dict:
+        """Durable cross-store + venue recovery protocol."""
+        orphan_released = 0
+        orphan_flagged = 0
+        execs_booked = 0
+        settlements_synced = 0
         cancelled_now = 0
-        for q in self.journal.quotes_in((Q_SENT, Q_ACKED, Q_ACCEPTED, Q_CONFIRMED)):
-            if self.request_cancel(q["quote_id"], f"kill: {reason}", cur_now) != "IGNORED":
-                cancelled_now += 1
 
-        # Step 2: retry Q_CANCEL_PENDING
+        # Step A: Reconcile journal executions -> S2RiskLedger (book first, then halt on discrepancies)
+        with self.journal._lock:
+            j_execs = [dict(r) for r in self.journal._c.execute("SELECT * FROM executions ORDER BY ts ASC").fetchall()]
+            j_positions = {
+                str(r["position_id"]): dict(r)
+                for r in self.journal._c.execute("SELECT * FROM positions").fetchall()
+            }
+
+        for ex in j_execs:
+            exec_id = str(ex["execution_id"])
+            pos_id = f"pos:{exec_id}"
+            qid = str(ex["quote_id"])
+            q_row = self.journal.get_quote(qid)
+            if q_row is None:
+                continue
+            if q_row["state"] != Q_EXECUTED:
+                self.journal.set_quote_state(qid, Q_EXECUTED, cur_now, note="recovery_sync_executed")
+
+            if self.ledger.get_position_row(pos_id) is None:
+                res = self._book_into_ledger_safe(
+                    position_id=pos_id,
+                    quote_row=q_row,
+                    quantity=float(ex["quantity"]),
+                    price=float(ex["price"]),
+                    fee_actual=ex["fee_actual"],
+                    now=cur_now,
+                )
+                execs_booked += 1
+                self.journal.event(
+                    "s2_recovery_booked_execution",
+                    q_row["rfq_id"],
+                    {"position_id": pos_id, "quote_id": qid},
+                    cur_now,
+                )
+                self._check_execution_discrepancies(
+                    quote_row=q_row,
+                    side=str(ex["side"]),
+                    price=float(ex["price"]),
+                    quantity=float(ex["quantity"]),
+                    fee_actual=ex["fee_actual"],
+                    ledger_res=res,
+                    now=cur_now,
+                )
+            else:
+                # Already booked in ledger: ensure any missed discrepancy halt or stop was tripped
+                self._check_execution_discrepancies(
+                    quote_row=q_row,
+                    side=str(ex["side"]),
+                    price=float(ex["price"]),
+                    quantity=float(ex["quantity"]),
+                    fee_actual=ex["fee_actual"],
+                    ledger_res={"violations": self.ledger.audit_caps()},
+                    now=cur_now,
+                )
+
+            # Sync settled state if journal position already settled but ledger position still open
+            j_pos = j_positions.get(pos_id)
+            l_pos = self.ledger.get_position_row(pos_id)
+            if (
+                j_pos is not None
+                and j_pos.get("state") == "settled"
+                and j_pos.get("cashflow") is not None
+                and (l_pos is None or l_pos.get("state") != "settled")
+            ):
+                self.on_settlement(
+                    position_id=pos_id,
+                    outcome=str(j_pos.get("outcome") or "unresolved"),
+                    cashflow=float(j_pos["cashflow"]),
+                    now=cur_now,
+                )
+                settlements_synced += 1
+
+        # Also sync any ledger-level halts/violations back to journal
+        if self.ledger.integrity_halted and self.journal.meta_get(INTEGRITY_HALT_META_KEY) is None:
+            self.trip_integrity_halt(
+                self.ledger.integrity_halt_reason or "recovery_ledger_integrity_halt",
+                now=cur_now,
+            )
+        if self.ledger.envelope_halted and self.journal.meta_get(ENVELOPE_HALT_META_KEY) is None:
+            self.trip_envelope_halt("recovery_ledger_envelope_halt", now=cur_now)
+        if self.ledger.clv_halted and not self.journal.killed:
+            self.journal.trip_kill("recovery_ledger_clv_halt", cur_now)
+
+        # Step B: Reconcile orphan risk reservations (risk_quotes reserved with no journal quote)
+        # Release requires >= SEND_UNCERTAIN_ABSENT_ROUNDS clean absent lookups spanning
+        # >= SEND_UNCERTAIN_GRACE_S, matching Step F.
+        for rq in self.ledger.reserved_quotes():
+            qid = str(rq["quote_id"])
+            if self.journal.get_quote(qid) is not None:
+                continue
+            ok_lookup, v_row = self._venue_quote_lookup(
+                {"quote_id": qid, "rfq_id": rq["rfq_id"], "venue_quote_id": None}
+            )
+            if ok_lookup and v_row is None and self.journal.get_quote(qid) is None:
+                proof_met, cur_rounds, elapsed_s = self._record_absent_round("s2_orphan", qid, cur_now)
+                if proof_met:
+                    self.ledger.release_quote(qid, now=cur_now)
+                    self._clear_absent_proof("s2_orphan", qid)
+                    orphan_released += 1
+                    self.journal.event(
+                        "s2_orphan_reservation_released",
+                        str(rq["rfq_id"]),
+                        {"quote_id": qid, "rounds": cur_rounds, "elapsed": round(elapsed_s, 4)},
+                        cur_now,
+                    )
+                else:
+                    orphan_flagged += 1
+                    self.journal.event(
+                        "s2_orphan_reservation_kept",
+                        str(rq["rfq_id"]),
+                        {
+                            "quote_id": qid,
+                            "venue_lookup_ok": True,
+                            "venue_found": False,
+                            "rounds": cur_rounds,
+                            "elapsed": round(elapsed_s, 4),
+                        },
+                        cur_now,
+                    )
+            else:
+                if ok_lookup and v_row is not None:
+                    self._clear_absent_proof("s2_orphan", qid)
+                orphan_flagged += 1
+                self.journal.event(
+                    "s2_orphan_reservation_kept",
+                    str(rq["rfq_id"]),
+                    {"quote_id": qid, "venue_lookup_ok": ok_lookup, "venue_found": v_row is not None},
+                    cur_now,
+                )
+
+        # Step C: Cancel resting quotes if requested (kill/halt/stop)
+        if cancel_resting:
+            for q in self.journal.quotes_in((Q_SENT, Q_ACKED, Q_ACCEPTED, Q_CONFIRMED)):
+                if self.request_cancel(q["quote_id"], f"kill: {reason}", cur_now) != "IGNORED":
+                    cancelled_now += 1
+        else:
+            # Reconcile any resting quotes against venue records for missed fills/cancels/expiries
+            for q in self.journal.quotes_in((Q_SENT, Q_ACKED, Q_ACCEPTED, Q_CONFIRMED)):
+                ok_lookup, v_row = self._venue_quote_lookup(q)
+                if not ok_lookup or v_row is None:
+                    continue
+                v_status = str(v_row.get("status") or "").lower()
+                if v_status == "executed":
+                    self._book_venue_execution_row(q, v_row, cur_now)
+                elif v_status == "cancelled":
+                    self.journal.set_quote_state(str(q["quote_id"]), Q_CANCELLED, cur_now, note="recovery_venue_cancelled")
+                    self.ledger.release_quote(str(q["quote_id"]), now=cur_now)
+                elif v_status == "expired":
+                    self.journal.set_quote_state(str(q["quote_id"]), Q_EXPIRED, cur_now, note="recovery_venue_expired")
+                    self.ledger.release_quote(str(q["quote_id"]), now=cur_now)
+
+        # Step D: Resolve Q_INTENT (crash between persist_intent and send/mark_sent)
+        # Unsent proof requires >= SEND_UNCERTAIN_ABSENT_ROUNDS clean absent lookups
+        # spanning >= SEND_UNCERTAIN_GRACE_S, matching Step F.
+        for q in self.journal.quotes_in((Q_INTENT,)):
+            qid = str(q["quote_id"])
+            ok_lookup, v_row = self._venue_quote_lookup(q)
+            if not ok_lookup:
+                continue
+            if v_row is None:
+                proof_met, cur_rounds, elapsed_s = self._record_absent_round("s2_intent", qid, cur_now)
+                if proof_met:
+                    self.journal.set_quote_state(
+                        qid,
+                        Q_UNSENT,
+                        cur_now,
+                        note=f"recovery_intent_absent_on_venue(rounds={cur_rounds},elapsed={elapsed_s:.1f}s)",
+                    )
+                    self.ledger.release_quote(qid, now=cur_now)
+                    self._clear_absent_proof("s2_intent", qid)
+                else:
+                    self.journal.event(
+                        "s2_intent_absent_pending",
+                        str(q.get("rfq_id") or ""),
+                        {"quote_id": qid, "rounds": cur_rounds, "elapsed": round(elapsed_s, 4)},
+                        cur_now,
+                    )
+                continue
+            self._clear_absent_proof("s2_intent", qid)
+            v_vid = str(v_row.get("id") or v_row.get("quote_id") or "")
+            v_status = str(v_row.get("status") or "open").lower()
+            if v_status == "executed":
+                self._book_venue_execution_row(q, v_row, cur_now)
+            elif v_status == "cancelled":
+                self.journal.set_quote_state(qid, Q_CANCELLED, cur_now, note="recovery_intent_cancelled")
+                self.ledger.release_quote(qid, now=cur_now)
+            elif v_status == "expired":
+                self.journal.set_quote_state(qid, Q_EXPIRED, cur_now, note="recovery_intent_expired")
+                self.ledger.release_quote(qid, now=cur_now)
+            elif v_status == "open" and v_vid:
+                self.journal.mark_sent(qid, v_vid, cur_now)
+                if cancel_resting:
+                    if self.request_cancel(qid, f"kill: {reason}", cur_now) != "IGNORED":
+                        cancelled_now += 1
+
+        # Step E: Retry / resolve Q_CANCEL_PENDING (book if executed!)
         for q in self.journal.quotes_in((Q_CANCEL_PENDING,)):
             qid = str(q["quote_id"])
             vid = q.get("venue_quote_id")
@@ -1026,6 +1561,9 @@ class S2Engine(Engine):
             ok_lookup, v_row = self._venue_quote_lookup(q)
             if ok_lookup and v_row is not None:
                 v_status = str(v_row.get("status") or "").lower()
+                if v_status == "executed":
+                    self._book_venue_execution_row(q, v_row, cur_now)
+                    continue
                 if v_status == "cancelled":
                     self.journal.set_quote_state(qid, Q_CANCELLED, cur_now, note="recovery_venue_cancelled")
                     self.ledger.release_quote(qid, now=cur_now)
@@ -1045,32 +1583,46 @@ class S2Engine(Engine):
                     )
                     continue
 
-                # Re-check venue record after successful delete retry
                 ok_post, v_post = self._venue_quote_lookup(q)
-                if ok_post and (v_post is None or str(v_post.get("status") or "").lower() in ("cancelled", "")):
+                post_status = str(v_post.get("status") or "").lower() if v_post is not None else ""
+                if ok_post and v_post is not None and post_status == "executed":
+                    self._book_venue_execution_row(q, v_post, cur_now)
+                elif ok_post and (v_post is None or post_status == "cancelled"):
                     self.journal.set_quote_state(qid, Q_CANCELLED, cur_now, note="recovery_delete_confirmed")
                     self.ledger.release_quote(qid, now=cur_now)
-                elif ok_post and str(v_post.get("status") or "").lower() == "expired":
+                elif ok_post and post_status == "expired":
                     self.journal.set_quote_state(qid, Q_EXPIRED, cur_now, note="recovery_venue_expired")
                     self.ledger.release_quote(qid, now=cur_now)
-                elif not ok_post:
-                    self._cancel_retry_counts[qid] = self._cancel_retry_counts.get(qid, 0) + 1
                 else:
                     self._cancel_retry_counts[qid] = self._cancel_retry_counts.get(qid, 0) + 1
 
-        # Step 3: resolve Q_SEND_UNCERTAIN against venue records
+        # Step F: Resolve Q_SEND_UNCERTAIN against venue records
+        # Unsent proof requires >= SEND_UNCERTAIN_ABSENT_ROUNDS (2) clean absent rounds
+        # spanning >= SEND_UNCERTAIN_GRACE_S (120.0s), persisted durably in journal meta.
         for q in self.journal.quotes_in((Q_SEND_UNCERTAIN,)):
             qid = str(q["quote_id"])
             self._unresolved_first_seen.setdefault(qid, cur_now)
+
             ok_lookup, v_row = self._venue_quote_lookup(q)
             if not ok_lookup:
                 self._cancel_retry_counts[qid] = self._cancel_retry_counts.get(qid, 0) + 1
                 continue
+
             if v_row is None:
-                # Venue records cleanly confirmed absent
-                self.journal.set_quote_state(qid, Q_UNSENT, cur_now, note="recovery_send_absent_on_venue")
-                self.ledger.release_quote(qid, now=cur_now)
+                proof_met, cur_rounds, elapsed_absent_s = self._record_absent_round("s2_send_uncertain", qid, cur_now)
+                if proof_met:
+                    self.journal.set_quote_state(
+                        qid,
+                        Q_UNSENT,
+                        cur_now,
+                        note=f"recovery_send_absent_on_venue(rounds={cur_rounds},elapsed={elapsed_absent_s:.1f}s)",
+                    )
+                    self.ledger.release_quote(qid, now=cur_now)
+                    self._clear_absent_proof("s2_send_uncertain", qid)
                 continue
+
+            # Found on venue: clear durable absent counters
+            self._clear_absent_proof("s2_send_uncertain", qid)
             v_vid = str(v_row.get("id") or v_row.get("quote_id") or "")
             v_status = str(v_row.get("status") or "open").lower()
             if v_vid and not q.get("venue_quote_id"):
@@ -1092,34 +1644,26 @@ class S2Engine(Engine):
                         )
                         continue
                     ok_post, v_post = self._venue_quote_lookup({**q, "venue_quote_id": v_vid})
-                    if ok_post and (v_post is None or str(v_post.get("status") or "").lower() == "cancelled"):
+                    post_status = str(v_post.get("status") or "").lower() if v_post is not None else ""
+                    if ok_post and v_post is not None and post_status == "executed":
+                        self._book_venue_execution_row(q, v_post, cur_now)
+                    elif ok_post and (v_post is None or post_status == "cancelled"):
                         self.journal.set_quote_state(qid, Q_CANCELLED, cur_now, note="recovery_uncertain_cancelled")
                         self.ledger.release_quote(qid, now=cur_now)
                     else:
                         self.journal.set_quote_state(qid, Q_CANCEL_PENDING, cur_now, note="recovery_uncertain_cancel_sent")
             elif v_status == "executed":
-                qty_val = None
-                for k in ("contracts_accepted_fp", "executed_contracts_fp", "contracts_fp", "contracts"):
-                    if v_row.get(k) is not None:
-                        qty_val = float(v_row[k])
-                        break
-                if qty_val is not None:
-                    fee_val = None
-                    for fk in ("fee_actual", "fee_dollars", "fee_cost", "fee"):
-                        if v_row.get(fk) is not None:
-                            fee_val = float(v_row[fk])
-                            break
-                    self.on_execution(
-                        qid,
-                        str(v_row.get("order_id") or v_row.get("execution_id") or v_vid),
-                        str(v_row.get("accepted_side") or v_row.get("side") or "no").lower(),
-                        float(v_row.get("no_bid_dollars") or q["price"]),
-                        qty_val,
-                        fee_val,
-                        now=cur_now,
-                    )
+                self._book_venue_execution_row(q, v_row, cur_now)
 
-        # Step 4: compute exposure status & escalations
+        # Step G: Re-evaluate ledger stops & cancel resting if any stop is active
+        stops = self.ledger.evaluate_stops(cur_now)
+        if any(stops.get(k) is not None for k in (
+            "integrity_halt", "envelope_halt", "clv_halt",
+            "daily_settled_stop", "daily_intraday_brake", "daily_fill_budget",
+        )):
+            cancelled_now += self.cancel_resting_on_stop("recovery_stop_active", now=cur_now)
+
+        # Step H: Compute exposure status & escalations
         counts_by_state: dict[str, int] = {s: 0 for s in QUOTE_RESERVED_STATES}
         unresolved_exposure = 0.0
         escalated: list[str] = []
@@ -1134,30 +1678,68 @@ class S2Engine(Engine):
                 escalated.append(qid)
 
         unresolved_count = sum(counts_by_state.values())
-        status_payload = {
+        return {
             "ts": round(cur_now, 4),
             "killed": self.journal.killed,
             "reason": reason,
             "cancelled_this_sweep": cancelled_now,
+            "orphan_reservations_released": orphan_released,
+            "orphan_reservations_flagged": orphan_flagged,
+            "executions_booked": execs_booked,
+            "settlements_synced": settlements_synced,
             "counts_by_state": counts_by_state,
             "unresolved_count": unresolved_count,
             "unresolved_exposure": round(unresolved_exposure, 4),
             "escalated": escalated,
-            "all_terminal": unresolved_count == 0,
+            "all_terminal": unresolved_count == 0 and orphan_flagged == 0,
         }
-        _write_alert_file(self._state_dir, "kill_recovery_status.json", status_payload)
-        _write_alert_file(self._state_dir, "kill_recovery.json", status_payload)
-        if escalated:
-            self.journal.event(
-                "s2_kill_escalation",
-                None,
-                {"escalated": escalated, "unresolved_exposure": round(unresolved_exposure, 4)},
-                cur_now,
-            )
-            _write_alert_file(self._state_dir, "s2_kill_escalation_alert.json", status_payload)
 
-        self.journal.event("s2_kill_recovery_sweep", None, status_payload, cur_now)
-        return status_payload
+    def recovery_protocol(self, now: float | None = None) -> dict:
+        """Startup and periodic cross-store recovery protocol (no-op when clean)."""
+        cur_now = float(self._clock()) if now is None else float(now)
+        if self._in_recovery:
+            return {"ts": round(cur_now, 4), "in_progress": True}
+        self._in_recovery = True
+        try:
+            cancel_resting = bool(self.journal.killed or self.integrity_halted or self.ledger.envelope_halted or self.ledger.clv_halted)
+            reason = self.journal.kill_reason or "startup_recovery"
+            status_payload = self._reconcile_cross_stores_and_venue(
+                cur_now, cancel_resting=cancel_resting, reason=reason
+            )
+            self.journal.event("s2_recovery_protocol", None, status_payload, cur_now)
+            return status_payload
+        finally:
+            self._in_recovery = False
+
+    def recovery_sweep(self, now: float | None = None) -> dict:
+        """Kill-recovery coordinator: reconciles cross-stores + venue and persists recovery status."""
+        cur_now = float(self._clock()) if now is None else float(now)
+        if self._in_recovery:
+            return {"ts": round(cur_now, 4), "in_progress": True}
+        self._in_recovery = True
+        try:
+            reason = self.journal.kill_reason or "kill_recovery"
+            status_payload = self._reconcile_cross_stores_and_venue(
+                cur_now, cancel_resting=True, reason=reason
+            )
+            _write_alert_file(self._state_dir, "kill_recovery_status.json", status_payload)
+            _write_alert_file(self._state_dir, "kill_recovery.json", status_payload)
+            if status_payload["escalated"]:
+                self.journal.event(
+                    "s2_kill_escalation",
+                    None,
+                    {
+                        "escalated": status_payload["escalated"],
+                        "unresolved_exposure": status_payload["unresolved_exposure"],
+                    },
+                    cur_now,
+                )
+                _write_alert_file(self._state_dir, "s2_kill_escalation_alert.json", status_payload)
+
+            self.journal.event("s2_kill_recovery_sweep", None, status_payload, cur_now)
+            return status_payload
+        finally:
+            self._in_recovery = False
 
     def kill(self, reason: str, now: float | None = None) -> int:
         """Trip kill switch, cancel resting quotes, and run recovery sweep immediately."""
@@ -1165,4 +1747,4 @@ class S2Engine(Engine):
         self.journal.trip_kill(reason, cur_now)
         res = self.recovery_sweep(now=cur_now)
         self._emit_halt_alert("kill_halt", reason, cur_now, {"recovery": res})
-        return int(res["cancelled_this_sweep"])
+        return int(res.get("cancelled_this_sweep", 0))

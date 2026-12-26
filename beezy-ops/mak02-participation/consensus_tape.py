@@ -130,6 +130,8 @@ class TapeConsensus:
         self._ev_team_tk: dict[str, dict[str, str]] = {}
         # ticker -> latest non-empty bb_event
         self._tk_event: dict[str, str] = {}
+        # ticker -> timestamp of latest bb_event update
+        self._tk_event_ts: dict[str, float] = {}
         self._warm()
 
     def _reset_state(self) -> None:
@@ -138,6 +140,7 @@ class TapeConsensus:
         self._player_by_tk.clear()
         self._ev_team_tk.clear()
         self._tk_event.clear()
+        self._tk_event_ts.clear()
 
     def _warm(self) -> None:
         try:
@@ -192,20 +195,25 @@ class TapeConsensus:
         if sides is None:
             sides = {}
             books[book_s] = sides
-        sides[side] = _SideRow(
-            prob=prob,
-            t=t,
-            removed=removed,
-            is_placeholder_cap=placeholder,
-            bb_event=bb_event,
-        )
+        existing_row = sides.get(side)
+        if existing_row is None or t >= existing_row.t:
+            sides[side] = _SideRow(
+                prob=prob,
+                t=t,
+                removed=removed,
+                is_placeholder_cap=placeholder,
+                bb_event=bb_event,
+            )
         player = row.get("player")
         if player is not None:
             player_s = str(player).strip()
             if player_s:
                 self._player_by_tk[tk_s] = player_s
         if bb_event:
-            self._tk_event[tk_s] = bb_event
+            prev_ev_ts = self._tk_event_ts.get(tk_s)
+            if prev_ev_ts is None or t >= prev_ev_ts:
+                self._tk_event[tk_s] = bb_event
+                self._tk_event_ts[tk_s] = t
             teams = _parse_event_teams(bb_event)
             if teams is not None and "-" in tk_s:
                 suffix = tk_s.rsplit("-", 1)[-1].upper()
@@ -259,43 +267,17 @@ class TapeConsensus:
             return 0
         return self._read_from(self._offset, skip_first_partial=False)
 
+    @staticmethod
+    def _aggregate_from_constituents(cons: dict | None) -> tuple[float, float, str, int] | None:
+        if cons is None:
+            return None
+        books = cons["books"]
+        fairs = [float(b["fair"]) for b in books]
+        source_ts = max(max(float(b["ts_a"]), float(b["ts_b"])) for b in books)
+        return float(statistics.median(fairs)), float(source_ts), str(cons["bb_event"]), len(books)
+
     def _direct_leg(self, ticker: str) -> tuple[float, float, str, int] | None:
-        books = self._by_tk.get(ticker)
-        if not books:
-            return None
-        fairs: list[float] = []
-        source_ts = -1.0
-        best_event = ""
-        best_event_t = -1.0
-        for book, sides in books.items():
-            if book in EXCLUDED_BOOKS:
-                continue
-            y = sides.get("yes")
-            n = sides.get("no")
-            if y is None or n is None:
-                continue
-            if y.removed or n.removed:
-                continue
-            if y.is_placeholder_cap or n.is_placeholder_cap:
-                continue
-            if y.prob <= 0.0 or n.prob <= 0.0:
-                continue
-            denom = y.prob + n.prob
-            if denom < MIN_PAIR_SUM - 1e-12 or denom > MAX_PAIR_SUM + 1e-12:
-                continue
-            fairs.append(y.prob / denom)
-            pair_t = y.t if y.t >= n.t else n.t
-            if pair_t > source_ts:
-                source_ts = pair_t
-            if y.bb_event and y.t >= best_event_t:
-                best_event = y.bb_event
-                best_event_t = y.t
-            if n.bb_event and n.t >= best_event_t:
-                best_event = n.bb_event
-                best_event_t = n.t
-        if len(fairs) < MIN_CONTRIBUTING_BOOKS:
-            return None
-        return float(statistics.median(fairs)), float(source_ts), best_event, len(fairs)
+        return self._aggregate_from_constituents(self._direct_constituents(ticker))
 
     def _complement_for(self, ticker: str) -> tuple[str, str] | None:
         bb_event = self._tk_event.get(ticker)
@@ -321,42 +303,7 @@ class TapeConsensus:
         return comp, bb_event
 
     def _complement_leg(self, ticker: str) -> tuple[float, float, str, int] | None:
-        info = self._complement_for(ticker)
-        if info is None:
-            return None
-        comp_tk, bb_event = info
-        books_t = self._by_tk.get(ticker)
-        books_c = self._by_tk.get(comp_tk)
-        if not books_t or not books_c:
-            return None
-        fairs: list[float] = []
-        source_ts = -1.0
-        for book, sides_t in books_t.items():
-            if book in EXCLUDED_BOOKS:
-                continue
-            sides_c = books_c.get(book)
-            if sides_c is None:
-                continue
-            row_t = _winner_side_row(sides_t)
-            row_c = _winner_side_row(sides_c)
-            if row_t is None or row_c is None:
-                continue
-            if row_t.removed or row_c.removed:
-                continue
-            if row_t.is_placeholder_cap or row_c.is_placeholder_cap:
-                continue
-            if row_t.prob <= 0.0 or row_c.prob <= 0.0:
-                continue
-            denom = row_t.prob + row_c.prob
-            if denom < MIN_PAIR_SUM - 1e-12 or denom > MAX_PAIR_SUM + 1e-12:
-                continue
-            fairs.append(row_t.prob / denom)
-            pair_t = row_t.t if row_t.t >= row_c.t else row_c.t
-            if pair_t > source_ts:
-                source_ts = pair_t
-        if len(fairs) < MIN_CONTRIBUTING_BOOKS:
-            return None
-        return float(statistics.median(fairs)), float(source_ts), bb_event, len(fairs)
+        return self._aggregate_from_constituents(self._complement_constituents(ticker))
 
     def leg_detail(self, ticker: str) -> tuple[float, float, str, int] | None:
         """Return `(p_cons_yes, source_ts, bb_event, n_books)` for `ticker`, or `None` if
@@ -376,6 +323,99 @@ class TapeConsensus:
         if detail is None:
             return None
         return detail[0], detail[1], detail[2]
+
+    def _direct_constituents(self, ticker: str) -> dict | None:
+        books = self._by_tk.get(ticker)
+        if not books:
+            return None
+        book_rows: list[dict] = []
+        events: set[str] = set()
+        for book, sides in books.items():
+            if book in EXCLUDED_BOOKS:
+                continue
+            y = sides.get("yes")
+            n = sides.get("no")
+            if y is None or n is None:
+                continue
+            if y.removed or n.removed:
+                continue
+            if y.is_placeholder_cap or n.is_placeholder_cap:
+                continue
+            if y.prob <= 0.0 or n.prob <= 0.0:
+                continue
+            if not y.bb_event or not n.bb_event or y.bb_event != n.bb_event:
+                continue
+            denom = y.prob + n.prob
+            if denom < MIN_PAIR_SUM - 1e-12 or denom > MAX_PAIR_SUM + 1e-12:
+                continue
+            events.add(y.bb_event)
+            book_rows.append({
+                "book": book,
+                "fair": float(y.prob / denom),
+                "ts_a": float(y.t),
+                "ts_b": float(n.t),
+                "bb_event": y.bb_event,
+            })
+        if len(book_rows) < MIN_CONTRIBUTING_BOOKS or len(events) != 1:
+            return None
+        return {"path": "direct", "bb_event": next(iter(events)), "books": book_rows}
+
+    def _complement_constituents(self, ticker: str) -> dict | None:
+        info = self._complement_for(ticker)
+        if info is None:
+            return None
+        comp_tk, bb_event = info
+        books_t = self._by_tk.get(ticker)
+        books_c = self._by_tk.get(comp_tk)
+        if not books_t or not books_c:
+            return None
+        book_rows: list[dict] = []
+        events: set[str] = set()
+        for book, sides_t in books_t.items():
+            if book in EXCLUDED_BOOKS:
+                continue
+            sides_c = books_c.get(book)
+            if sides_c is None:
+                continue
+            row_t = _winner_side_row(sides_t)
+            row_c = _winner_side_row(sides_c)
+            if row_t is None or row_c is None:
+                continue
+            if row_t.removed or row_c.removed:
+                continue
+            if row_t.is_placeholder_cap or row_c.is_placeholder_cap:
+                continue
+            if row_t.prob <= 0.0 or row_c.prob <= 0.0:
+                continue
+            if not row_t.bb_event or not row_c.bb_event or row_t.bb_event != row_c.bb_event:
+                continue
+            denom = row_t.prob + row_c.prob
+            if denom < MIN_PAIR_SUM - 1e-12 or denom > MAX_PAIR_SUM + 1e-12:
+                continue
+            events.add(row_t.bb_event)
+            book_rows.append({
+                "book": book,
+                "fair": float(row_t.prob / denom),
+                "ts_a": float(row_t.t),
+                "ts_b": float(row_c.t),
+                "bb_event": row_t.bb_event,
+            })
+        if len(book_rows) < MIN_CONTRIBUTING_BOOKS or len(events) != 1:
+            return None
+        common_event = next(iter(events))
+        if common_event != bb_event:
+            return None
+        return {"path": "complement", "bb_event": common_event, "books": book_rows}
+
+    def leg_constituents(self, ticker: str) -> dict | None:
+        """Return constituent per-book rows for `ticker` under the existing inclusion rules:
+        `{"path": "direct"|"complement", "bb_event": str, "books": [{"book": str, "fair": float, "ts_a": float, "ts_b": float}, ...]}`
+        or `None` when fewer than `MIN_CONTRIBUTING_BOOKS` contribute. Purely additive.
+        """
+        direct = self._direct_constituents(ticker)
+        if direct is not None:
+            return direct
+        return self._complement_constituents(ticker)
 
     def player_for(self, ticker: str) -> str | None:
         """Return the latest non-empty player name seen for `ticker`, or `None`."""

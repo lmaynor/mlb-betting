@@ -300,3 +300,144 @@ def test_direct_two_sided_preferred_over_complement(tmp_path):
     p_yes, source_ts, _ev = tc.leg(tk_cle)
     assert p_yes == pytest.approx(0.70, abs=1e-12)
     assert source_ts == pytest.approx(50.0)
+
+
+def test_r3_f3_leg_constituents_mixed_fresh_stale_future(tmp_path):
+    tape_path = tmp_path / "tape.jsonl"
+    now = 1000.0
+    ev = "nba:2026-12-23-CLE-WAS"
+    # 4 direct books on TK_MIX:
+    #   dk: fresh both sides (0.50, t=995/990)
+    #   fd: fresh both sides (0.60, t=992/991)
+    #   mgm: one side stale (yes=995, no=200 -> 800s old)
+    #   brs: one side future (yes=1001, no=995)
+    rows = [
+        _row("TK_MIX", "dk", "yes", 0.50, 995.0, bb_event=ev),
+        _row("TK_MIX", "dk", "no", 0.50, 990.0, bb_event=ev),
+        _row("TK_MIX", "fd", "yes", 0.60, 992.0, bb_event=ev),
+        _row("TK_MIX", "fd", "no", 0.40, 991.0, bb_event=ev),
+        _row("TK_MIX", "mgm", "yes", 0.90, 995.0, bb_event=ev),
+        _row("TK_MIX", "mgm", "no", 0.10, 200.0, bb_event=ev),
+        _row("TK_MIX", "brs", "yes", 0.90, 1001.0, bb_event=ev),
+        _row("TK_MIX", "brs", "no", 0.10, 995.0, bb_event=ev),
+    ]
+    # Also complement-paired market with one stale side on one book:
+    tk_a = "KXNBAGAME-26DEC23CLEWAS-CLE"
+    tk_b = "KXNBAGAME-26DEC23CLEWAS-WAS"
+    rows.extend([
+        _row(tk_a, "dk", "yes", 0.60, 990.0, bb_event=ev),
+        _row(tk_b, "dk", "no", 0.40, 992.0, bb_event=ev),
+        _row(tk_a, "fd", "yes", 0.50, 991.0, bb_event=ev),
+        _row(tk_b, "fd", "no", 0.50, 993.0, bb_event=ev),
+        _row(tk_a, "mgm", "yes", 0.80, 995.0, bb_event=ev),
+        _row(tk_b, "mgm", "no", 0.20, 100.0, bb_event=ev),
+    ])
+    _write_rows(tape_path, rows)
+    tc = TapeConsensus(str(tape_path))
+
+    # Existing leg() still sees all 4 books and max ts = 1001.0 (control-arm untouched)
+    _, agg_ts, _ = tc.leg("TK_MIX")
+    assert agg_ts == pytest.approx(1001.0)
+
+    cons = tc.leg_constituents("TK_MIX")
+    assert cons is not None and cons["path"] == "direct" and cons["bb_event"] == ev
+    by_book = {b["book"]: b for b in cons["books"]}
+    assert set(by_book) == {"dk", "fd", "mgm", "brs"}
+    assert by_book["mgm"]["ts_a"] == 995.0 and by_book["mgm"]["ts_b"] == 200.0
+
+    # Qualify under 600s bound: mgm (no side 800s old) and brs (yes side future) excluded;
+    # median is over dk (0.50) and fd (0.60) only -> 0.55, conservative ts = 990.0
+    import statistics
+    qualifying = [
+        b for b in cons["books"]
+        if 0.0 <= now - b["ts_a"] <= 600.0 and 0.0 <= now - b["ts_b"] <= 600.0
+    ]
+    assert {b["book"] for b in qualifying} == {"dk", "fd"}
+    assert statistics.median(b["fair"] for b in qualifying) == pytest.approx(0.55)
+    assert min(min(b["ts_a"], b["ts_b"]) for b in qualifying) == pytest.approx(990.0)
+
+    # Complement leg_constituents
+    comp_cons = tc.leg_constituents(tk_a)
+    assert comp_cons is not None and comp_cons["path"] == "complement"
+    qual_c = [
+        b for b in comp_cons["books"]
+        if 0.0 <= now - b["ts_a"] <= 600.0 and 0.0 <= now - b["ts_b"] <= 600.0
+    ]
+    assert {b["book"] for b in qual_c} == {"dk", "fd"}
+    assert statistics.median(b["fair"] for b in qual_c) == pytest.approx(0.55)
+
+
+# --- R1 (consolidated Astra, Dec 26, 2026): event identity must never mix ---
+# The shared tape keys state by ticker; a reused ticker (same market on a later
+# date) must not let one book's pair from event A and another book's pair from
+# event B form a single consensus. Astra's prescribed measurement: replay
+# reused tickers and mixed-event, out-of-order updates.
+
+_E1 = "nba:2026-12-23-CHI-MIA"
+_E2 = "nba:2026-12-26-CHI-MIA"
+
+
+def test_r1fix_tape_mixed_events_across_books_rejected(tmp_path):
+    tape_path = tmp_path / "tape.jsonl"
+    rows = [
+        _row("TKRE", "dk", "yes", 0.60, 100.0, bb_event=_E1),
+        _row("TKRE", "dk", "no", 0.45, 101.0, bb_event=_E1),
+        _row("TKRE", "fd", "yes", 0.50, 200.0, bb_event=_E2),
+        _row("TKRE", "fd", "no", 0.50, 201.0, bb_event=_E2),
+    ]
+    _write_rows(tape_path, rows)
+    tc = TapeConsensus(str(tape_path))
+    assert tc.leg("TKRE") is None
+    assert tc.leg_constituents("TKRE") is None
+
+
+def test_r1fix_tape_split_event_within_book_excluded(tmp_path):
+    tape_path = tmp_path / "tape.jsonl"
+    rows = [
+        # dk's two sides belong to different events: the pair is not a pair.
+        _row("TKSP", "dk", "yes", 0.60, 100.0, bb_event=_E1),
+        _row("TKSP", "dk", "no", 0.45, 101.0, bb_event=_E2),
+        # fd and mgm are clean on E1 and must still form the consensus.
+        _row("TKSP", "fd", "yes", 0.50, 102.0, bb_event=_E1),
+        _row("TKSP", "fd", "no", 0.50, 103.0, bb_event=_E1),
+        _row("TKSP", "mgm", "yes", 0.66, 104.0, bb_event=_E1),
+        _row("TKSP", "mgm", "no", 0.44, 105.0, bb_event=_E1),
+    ]
+    _write_rows(tape_path, rows)
+    tc = TapeConsensus(str(tape_path))
+    res = tc.leg("TKSP")
+    assert res is not None
+    p_yes, _ts, bb_event = res
+    assert bb_event == _E1
+    # median over fd (0.50) and mgm (0.60) only; dk excluded.
+    assert p_yes == pytest.approx(0.55)
+    cons = tc.leg_constituents("TKSP")
+    assert cons is not None
+    assert {b["book"] for b in cons["books"]} == {"fd", "mgm"}
+    assert all(b["bb_event"] == _E1 for b in cons["books"])
+
+
+def test_r1fix_tape_out_of_order_replay_deterministic(tmp_path):
+    rows = [
+        _row("TKOO", "dk", "yes", 0.60, 100.0, bb_event=_E1),
+        _row("TKOO", "dk", "no", 0.45, 101.0, bb_event=_E1),
+        _row("TKOO", "fd", "yes", 0.50, 300.0, bb_event=_E2),
+        _row("TKOO", "fd", "no", 0.50, 301.0, bb_event=_E2),
+        _row("TKOO", "dk", "yes", 0.55, 400.0, bb_event=_E2),
+        _row("TKOO", "dk", "no", 0.50, 401.0, bb_event=_E2),
+        _row("TKOO", "fd", "yes", 0.52, 200.0, bb_event=_E1),
+        _row("TKOO", "fd", "no", 0.48, 201.0, bb_event=_E1),
+    ]
+    p1 = tmp_path / "tape1.jsonl"
+    p2 = tmp_path / "tape2.jsonl"
+    _write_rows(p1, rows)
+    _write_rows(p2, list(reversed(rows)))
+    tc1 = TapeConsensus(str(p1))
+    tc2 = TapeConsensus(str(p2))
+    leg1 = tc1.leg("TKOO")
+    leg2 = tc2.leg("TKOO")
+    # Latest-per-key state is E2 for both books regardless of arrival order,
+    # so both replays reconstruct the same single-event consensus.
+    assert leg1 is not None and leg2 is not None
+    assert leg1 == leg2
+    assert leg1[2] == _E2

@@ -7,6 +7,9 @@ Pure configuration and helper functions; shares no mutable state with the contro
 
 from __future__ import annotations
 
+import dataclasses
+import json
+import os
 from datetime import datetime, timezone
 
 import candidate as cand
@@ -14,10 +17,50 @@ from risk import RiskConfig
 
 S1_CANDIDATE_ID = "ops225_s1_wide_window_v1"
 S1_STATE_DIR = "~/workspace/beezy/mak02-participation-s1"
+S1_CONFIRM_SAFETY_MARGIN_S = 0.5
+# DECIDED (F11): exclusive upper bound -- no entry and no transmission at or after this instant.
 QUOTES_STOP_TS = datetime(2027, 1, 17, 23, 59, 0, tzinfo=timezone.utc).timestamp()
 
-# Defaults only; used solely to predict the control arm's split assignment, never to decide for S1.
-FROZEN_CFG = cand.CandidateConfig()
+
+if "MANIFEST_PATH" not in globals():
+    MANIFEST_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "manifest.json")
+
+
+def _load_frozen_cfg(manifest_path: str | None = None) -> cand.CandidateConfig:
+    """Load the control arm's pinned CandidateConfig from manifest.json.
+
+    Fails hard with RuntimeError on missing/unreadable manifest, invalid JSON,
+    missing payload.candidate_config, or missing split_salt / live_arm_fraction.
+    """
+    path = MANIFEST_PATH if manifest_path is None else manifest_path
+    try:
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+        if not isinstance(data, dict):
+            raise ValueError("manifest JSON root must be an object")
+        payload = data["payload"]
+        if not isinstance(payload, dict):
+            raise ValueError("manifest payload must be an object")
+        raw_cfg = payload["candidate_config"]
+        if not isinstance(raw_cfg, dict):
+            raise ValueError("manifest payload.candidate_config must be an object")
+        for required_key in ("split_salt", "live_arm_fraction"):
+            if required_key not in raw_cfg or raw_cfg[required_key] is None:
+                raise KeyError(f"candidate_config missing required field {required_key!r}")
+        valid_fields = {f.name for f in dataclasses.fields(cand.CandidateConfig)}
+        kwargs = {}
+        for k, v in raw_cfg.items():
+            if k not in valid_fields:
+                continue
+            kwargs[k] = tuple(v) if isinstance(v, list) else v
+        return cand.CandidateConfig(**kwargs)
+    except Exception as exc:
+        raise RuntimeError(f"failed to load FROZEN_CFG from {path!r}: {exc}") from exc
+
+
+# Pinned from manifest.json payload.candidate_config; used solely to predict the
+# control arm's split assignment, never to decide for S1.
+FROZEN_CFG = _load_frozen_cfg()
 
 
 def s1_candidate_config() -> cand.CandidateConfig:
@@ -57,12 +100,16 @@ def s1_candidate_config() -> cand.CandidateConfig:
 
 
 def s1_risk_config() -> RiskConfig:
-    """Return the preregistered RiskConfig for OPS-225 S1 ($5 per-game concurrent cap)."""
+    """Return the preregistered RiskConfig for OPS-225 S1.
+
+    `shared_component_cap` stays $10.00 (per game/player/component concurrent in the
+    base gate). The $5.00 per-game concurrent and cumulative limits live in `S1RiskGate`.
+    """
     return RiskConfig(
         max_loss_per_quote=1.00,
         max_concurrent_exposure=20.00,
         start_lock_concurrent=2.00,
-        shared_component_cap=5.00,
+        shared_component_cap=10.00,
         campaign_envelope=60.00,
         secondary_sub_envelope=10.00,
         secondary_max_concurrent=4.00,

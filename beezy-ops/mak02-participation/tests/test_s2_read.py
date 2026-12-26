@@ -96,7 +96,8 @@ def test_clean_synthetic_journal_100_fills_passes_all_verdicts(tmp_path):
         n_games=10,
     )
 
-    rep = build_read(clv, j, now=BASE_DAY.timestamp() + 15 * 86400)
+    op_days = [(BASE_DAY + timedelta(days=d)).date().isoformat() for d in range(10)]
+    rep = build_read(clv, j, now=BASE_DAY.timestamp() + 15 * 86400, operating_days=op_days)
     assert rep["completeness"]["completeness_ratio"] == pytest.approx(1.0)
     assert rep["projection_bar"]["verdict"] == VERDICT_MET
     assert rep["projection_bar"]["projected_monthly_net"] >= 250.0
@@ -125,7 +126,8 @@ def test_missing_print_or_quarantined_print_never_passes_returns_inconclusive(tm
         clv._conn.execute("DELETE FROM clv_prints WHERE rfq_id = 'rfq-1'")
         clv._conn.commit()
 
-    rep = build_read(clv, j, now=BASE_DAY.timestamp() + 15 * 86400)
+    op_days = [(BASE_DAY + timedelta(days=d)).date().isoformat() for d in range(10)]
+    rep = build_read(clv, j, now=BASE_DAY.timestamp() + 15 * 86400, operating_days=op_days)
     assert rep["completeness"]["completeness_ratio"] == pytest.approx(0.99)
     assert rep["completeness"]["unreconciled"] == 1
     assert rep["verdicts"]["projection_bar"] == VERDICT_INCONCLUSIVE
@@ -146,7 +148,8 @@ def test_under_100_fills_projection_bar_not_yet_evaluable_and_negative_pnl_undef
         cashflow_fn=lambda idx, d: -1.00,
     )
 
-    rep = build_read(clv, j, now=BASE_DAY.timestamp() + 10 * 86400)
+    op_days = [(BASE_DAY + timedelta(days=d)).date().isoformat() for d in range(6)]
+    rep = build_read(clv, j, now=BASE_DAY.timestamp() + 10 * 86400, operating_days=op_days)
     assert rep["projection_bar"]["verdict"] == VERDICT_NOT_YET_EVALUABLE
     assert rep["projection_bar"]["projected_monthly_net"] is not None
     assert rep["safety"]["largest_game_pnl"]["status"] == "UNDEFINED"

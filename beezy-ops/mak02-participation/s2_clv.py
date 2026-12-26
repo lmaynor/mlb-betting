@@ -27,6 +27,7 @@ Fixes all S1 Round-3 CLV integrity & close-observation blockers by design:
 
 from __future__ import annotations
 
+import math
 import os
 import sqlite3
 import threading
@@ -340,17 +341,49 @@ class S2ClvStore:
             return PRINT_UNRECONCILED, "missing_decision_evidence"
         dec_legs = dec_row["legs"]
 
+        qid_raw = print_row.get("quote_id")
+        if qid_raw is None or not str(qid_raw).strip():
+            return PRINT_QUARANTINED, "missing_quote_id"
+
+        qp_raw = print_row.get("quote_price")
+        if qp_raw is None or isinstance(qp_raw, bool) or (isinstance(qp_raw, str) and not qp_raw.strip()):
+            return PRINT_QUARANTINED, "missing_quote_price"
+        try:
+            qp_val = float(qp_raw)
+        except (TypeError, ValueError):
+            return PRINT_QUARANTINED, "invalid_quote_price"
+        if not math.isfinite(qp_val):
+            return PRINT_QUARANTINED, "invalid_quote_price"
+
+        band_raw = print_row.get("band")
+        if band_raw is None or not str(band_raw).strip():
+            return PRINT_QUARANTINED, "missing_band"
+
+        fair_raw = print_row.get("fair_no")
+        if fair_raw is None or isinstance(fair_raw, bool) or (isinstance(fair_raw, str) and not fair_raw.strip()):
+            return PRINT_QUARANTINED, "missing_fair_no"
+        try:
+            fair_val = float(fair_raw)
+        except (TypeError, ValueError):
+            return PRINT_QUARANTINED, "invalid_fair_no"
+        if not math.isfinite(fair_val):
+            return PRINT_QUARANTINED, "invalid_fair_no"
+
         if quote_row is not None:
-            if print_row.get("quote_id") is not None and str(print_row["quote_id"]) != str(quote_row["quote_id"]):
+            if str(qid_raw) != str(quote_row["quote_id"]):
                 return PRINT_QUARANTINED, "quote_id_mismatch"
-            if print_row.get("quote_price") is not None and abs(float(print_row["quote_price"]) - float(quote_row["price"])) > 1e-6:
+            if abs(qp_val - float(quote_row["price"])) > 1e-6:
                 return PRINT_QUARANTINED, "quote_price_mismatch"
-            if print_row.get("band") is not None and str(print_row["band"]) != str(quote_row["band"]):
+            if str(band_raw) != str(quote_row["band"]):
+                return PRINT_QUARANTINED, "band_mismatch"
+        else:
+            if dec_row.get("quote_price") is not None and abs(qp_val - float(dec_row["quote_price"])) > 1e-6:
+                return PRINT_QUARANTINED, "quote_price_mismatch"
+            if dec_row.get("band") is not None and str(band_raw) != str(dec_row["band"]):
                 return PRINT_QUARANTINED, "band_mismatch"
 
-        if dec_row.get("fair_no") is not None and print_row.get("fair_no") is not None:
-            if abs(float(print_row["fair_no"]) - float(dec_row["fair_no"])) > 1e-6:
-                return PRINT_QUARANTINED, "fair_no_mismatch"
+        if dec_row.get("fair_no") is not None and abs(fair_val - float(dec_row["fair_no"])) > 1e-6:
+            return PRINT_QUARANTINED, "fair_no_mismatch"
 
         if len(print_legs) != len(dec_legs):
             return PRINT_QUARANTINED, f"leg_count_mismatch:{len(print_legs)}!={len(dec_legs)}"
@@ -735,39 +768,60 @@ class S2ClvStore:
         *,
         min_fills: int = CLV_HALT_MIN_FILLS,
         threshold_cents: float = CLV_HALT_MEAN_C,
+        accumulated_fills: int | None = None,
     ) -> dict:
         """Evaluate the frozen CLV adverse-selection auto-halt rule.
 
-        Trips when `fills_fully_observed >= min_fills` (20) and `mean_leg_clv` over
-        fully observed non-quarantined (`VALID`) fills is `< threshold_cents / 100` (-1.5c).
-        Always reports all exclusion/missingness counts alongside the mean.
+        Triggers on `accumulated_fills >= min_fills` (default 20), regardless of how many
+        are fully observed. Computes mean over fully observed non-quarantined (`VALID`)
+        fills only and reports all exclusion/missingness counts. If the trigger count is
+        met with zero eligible fills, returns an integrity halt (`integrity_halt=True`).
         """
         acct = self.fills_accounting()
+        accumulated = (
+            acct["fills_total"]
+            if accumulated_fills is None
+            else max(acct["fills_total"], int(accumulated_fills))
+        )
+        eligible_fills = acct["fills_fully_observed"]
         mean_clv = acct["pooled_mean_fully_observed"]
         threshold = float(threshold_cents) / 100.0
-        tripped = (
-            acct["fills_fully_observed"] >= int(min_fills)
-            and mean_clv is not None
-            and mean_clv < threshold
-        )
+        excluded_not_fully_observed = max(0, accumulated - eligible_fills)
+
+        tripped = False
+        integrity_halt = False
         reason = None
-        if tripped:
-            reason = (
-                f"S2 CLV auto-halt: {acct['fills_fully_observed']} fully observed fills, "
-                f"mean leg CLV {mean_clv * 100.0:.3f}c < {threshold_cents:.2f}c "
-                f"(excluded_quarantine={acct['fills_excluded_quarantine']}, "
-                f"missing_closes={acct['fills_missing_closes']})"
-            )
+        if accumulated >= int(min_fills):
+            if eligible_fills <= 0 or mean_clv is None:
+                tripped = True
+                integrity_halt = True
+                reason = (
+                    f"clv_halt_integrity_no_eligible_mean: {accumulated} accumulated fills >= {min_fills}, "
+                    f"eligible_fills=0 (excluded_quarantine={acct['fills_excluded_quarantine']}, "
+                    f"unreconciled={acct['fills_unreconciled']}, missing_closes={acct['fills_missing_closes']})"
+                )
+            elif mean_clv < threshold:
+                tripped = True
+                reason = (
+                    f"S2 CLV auto-halt: {accumulated} accumulated fills ({eligible_fills} fully observed), "
+                    f"mean leg CLV {mean_clv * 100.0:.3f}c < {threshold_cents:.2f}c "
+                    f"(excluded_quarantine={acct['fills_excluded_quarantine']}, "
+                    f"unreconciled={acct['fills_unreconciled']}, missing_closes={acct['fills_missing_closes']})"
+                )
+
         return {
             "tripped": tripped,
+            "integrity_halt": integrity_halt,
             "reason": reason,
             "mean_leg_clv": mean_clv,
             "threshold": threshold,
+            "accumulated_fills": accumulated,
             "fills_total": acct["fills_total"],
-            "fills_fully_observed": acct["fills_fully_observed"],
+            "fills_fully_observed": eligible_fills,
             "fills_excluded_quarantine": acct["fills_excluded_quarantine"],
             "fills_unreconciled": acct["fills_unreconciled"],
             "fills_missing_closes": acct["fills_missing_closes"],
+            "fills_excluded_not_fully_observed": excluded_not_fully_observed,
         }
 
     def has_incomplete_filled_past_deadline(

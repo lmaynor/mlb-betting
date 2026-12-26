@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+import dataclasses
+import importlib
+import json
+import os
 from datetime import datetime, timezone
 
 import pytest
 
 import candidate as cand
+import s1_config
 from risk import RiskConfig
 from s1_config import (
     FROZEN_CFG,
@@ -24,7 +29,23 @@ def test_s1_constants_and_frozen_cfg():
     assert S1_CANDIDATE_ID == "ops225_s1_wide_window_v1"
     assert S1_STATE_DIR == "~/workspace/beezy/mak02-participation-s1"
     assert QUOTES_STOP_TS == datetime(2027, 1, 17, 23, 59, 0, tzinfo=timezone.utc).timestamp()
-    assert FROZEN_CFG == cand.CandidateConfig()
+
+    manifest_path = os.path.join(
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "manifest.json"
+    )
+    payload_cfg = json.loads(open(manifest_path, encoding="utf-8").read())["payload"]["candidate_config"]
+    assert FROZEN_CFG.split_salt == payload_cfg["split_salt"]
+    assert FROZEN_CFG.live_arm_fraction == payload_cfg["live_arm_fraction"]
+
+    valid = {f.name for f in dataclasses.fields(cand.CandidateConfig)}
+    manifest_cfg = cand.CandidateConfig(
+        **{k: (tuple(v) if isinstance(v, list) else v) for k, v in payload_cfg.items() if k in valid}
+    )
+    assert FROZEN_CFG == manifest_cfg
+    rfq_ids = [f"rfq-split-{i}" for i in range(25)]
+    assert [cand.split_arm(r, FROZEN_CFG) for r in rfq_ids] == [
+        cand.split_arm(r, manifest_cfg) for r in rfq_ids
+    ]
 
 
 def test_s1_candidate_config_exact_fields():
@@ -67,7 +88,7 @@ def test_s1_risk_config_exact_fields():
     assert rc.max_loss_per_quote == 1.00
     assert rc.max_concurrent_exposure == 20.00
     assert rc.start_lock_concurrent == 2.00
-    assert rc.shared_component_cap == 5.00
+    assert rc.shared_component_cap == 10.00
     assert rc.campaign_envelope == 60.00
     assert rc.secondary_sub_envelope == 10.00
     assert rc.secondary_max_concurrent == 4.00
@@ -105,3 +126,25 @@ def test_reserve_cents_boundaries(fair_no, minutes_out, expected):
 )
 def test_control_window_boundaries(minutes_out, expected):
     assert control_window(minutes_out) is expected
+
+
+def test_r3_f6_frozen_cfg_fails_hard_on_missing_or_invalid_manifest(tmp_path, monkeypatch):
+    # Nonexistent manifest file -> RuntimeError on reload
+    missing_path = tmp_path / "does_not_exist.json"
+    monkeypatch.setattr(s1_config, "MANIFEST_PATH", str(missing_path))
+    with pytest.raises(RuntimeError):
+        importlib.reload(s1_config)
+
+    # Malformed JSON -> RuntimeError on reload
+    bad_json = tmp_path / "bad.json"
+    bad_json.write_text("{not valid json", encoding="utf-8")
+    monkeypatch.setattr(s1_config, "MANIFEST_PATH", str(bad_json))
+    with pytest.raises(RuntimeError):
+        importlib.reload(s1_config)
+
+    # Missing split_salt / payload.candidate_config -> RuntimeError
+    incomplete = tmp_path / "incomplete.json"
+    incomplete.write_text(json.dumps({"payload": {"candidate_config": {"live_arm_fraction": 0.8}}}), encoding="utf-8")
+    monkeypatch.setattr(s1_config, "MANIFEST_PATH", str(incomplete))
+    with pytest.raises(RuntimeError):
+        importlib.reload(s1_config)

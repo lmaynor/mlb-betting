@@ -93,33 +93,34 @@ def test_failed_delete_and_send_uncertain_retried_to_terminal_and_escalated(tmp_
     # Kill runs initial sweep:
     # - q:r-fail-del fails delete -> Q_CANCEL_PENDING
     # - q:r-unc-open found open -> cancelled -> Q_CANCELLED
-    # - q:r-unc-absent confirmed absent -> Q_UNSENT
+    # - q:r-unc-absent: 1st absent round keeps Q_SEND_UNCERTAIN (needs >=2 rounds & >=120s)
     eng.kill("test_kill", now=NOW + 1.0)
     assert j.get_quote("q:r-fail-del")["state"] == Q_CANCEL_PENDING
     assert j.get_quote("q:r-unc-open")["state"] == Q_CANCELLED
-    assert j.get_quote("q:r-unc-absent")["state"] == Q_UNSENT
+    assert j.get_quote("q:r-unc-absent")["state"] == Q_SEND_UNCERTAIN
 
     status_file = tmp_path / "kill_recovery_status.json"
     assert status_file.exists()
     st1 = json.loads(status_file.read_text())
-    assert st1["unresolved_count"] == 1
+    assert st1["unresolved_count"] == 2
     assert st1["unresolved_exposure"] > 0.0
     assert st1["all_terminal"] is False
 
-    # Retry while delete still fails -> hits escalation at retry 2
+    # Retry while delete still fails -> hits escalation at retry 2; still < 120s for r-unc-absent
     eng.recovery_sweep(now=NOW + 2.0)
     st2 = eng.recovery_sweep(now=NOW + 3.0)
     assert "q:r-fail-del" in st2["escalated"]
     assert (tmp_path / "s2_kill_escalation_alert.json").exists()
 
-    # Now venue delete succeeds -> sweep moves q:r-fail-del to Q_CANCELLED and exposure to 0
+    # Now venue delete succeeds & >= 120s elapsed -> both reach terminal and exposure drops to 0
     t.fail_delete_ids.clear()
-    st3 = eng.recovery_sweep(now=NOW + 4.0)
+    st3 = eng.recovery_sweep(now=NOW + 125.0)
     assert j.get_quote("q:r-fail-del")["state"] == Q_CANCELLED
+    assert j.get_quote("q:r-unc-absent")["state"] == Q_UNSENT
     assert st3["unresolved_count"] == 0
     assert st3["unresolved_exposure"] == 0.0
     assert st3["all_terminal"] is True
-    assert eng.ledger.snapshot(NOW + 4.0)["concurrent_wc"] == 0.0
+    assert eng.ledger.snapshot(NOW + 125.0)["concurrent_wc"] == 0.0
 
     eng.ledger.close()
     j.close()

@@ -7,15 +7,18 @@ Shares the frozen admission/scheduling/funnel layer (`admission.py`, `funnel.py`
 `consensus_tape.py`, `runner.py` helpers) by import. Never touches control or S1
 state directories, and installs/starts NO systemd unit.
 
-Refuses to arm (fail hard, recorded) while any PROBE_PENDING gate is unconfirmed
-if `cfg.require_probe_confirmation` is True (default True).
+Kalshi demo probe (2026-12-26) resolved the blocking PROBE_PENDING gates;
+`maker_fee_schedule` remains a non-gating known-unknown reported in status
+(arming is no longer refused on probe grounds while `PROBE_PENDING` is False).
 """
 
 from __future__ import annotations
 
 import argparse
 import asyncio
+from datetime import datetime
 import json
+import math
 import os
 import queue
 import signal
@@ -24,6 +27,7 @@ import sys
 import threading
 import time
 from dataclasses import asdict
+from typing import Callable, Sequence
 
 _PKG_DIR = os.path.dirname(os.path.abspath(__file__))
 _REPO_ROOT = os.path.dirname(os.path.dirname(_PKG_DIR))
@@ -34,6 +38,7 @@ if _REPO_ROOT not in sys.path:
 
 import candidate as cand                                           # noqa: E402
 import manifest                                                    # noqa: E402
+import settlement                                                  # noqa: E402
 from admission import DeadlineEventQueue, GameScheduleCache        # noqa: E402
 from consensus_tape import DEFAULT_TAPE_PATH, TapeConsensus        # noqa: E402
 from engine import ENABLE_ENV_FLAG                                 # noqa: E402
@@ -41,6 +46,7 @@ from fee_reconcile import FeeReconciler                            # noqa: E402
 from funnel import FunnelStore, FunnelWriter                       # noqa: E402
 from journal import (                                              # noqa: E402
     Journal,
+    QUOTE_RESERVED_STATES,
     Q_CANCELLED,
     Q_CANCEL_PENDING,
     Q_DECLINED,
@@ -53,6 +59,7 @@ from journal import (                                              # noqa: E402
 )
 from kalshi_transport import KalshiRFQTransport                    # noqa: E402
 from mlb.execution.kalshi.client import (                          # noqa: E402
+    KalshiAPIError,
     PROD_QUOTES_ARM_ENV,
     load_private_key,
 )
@@ -118,6 +125,9 @@ from s2_decide import (                                            # noqa: E402
     S2_STALE_INPUT,
 )
 from s2_engine import (                                            # noqa: E402
+    KNOWN_UNKNOWN_MARKERS,
+    OPEN_MARKET_STATUSES,
+    PROBE_CONFIRMED_MARKERS,
     PROBE_PENDING,
     PROBE_PENDING_MARKERS,
     S2Engine,
@@ -128,7 +138,38 @@ from secrets_loader import load_kalshi_credentials                 # noqa: E402
 
 CLV_SWEEP_INTERVAL_S = 15.0
 CLV_MISSING_PRINT_AGE_S = 120.0
+SETTLEMENT_POLL_INTERVAL_S = 15.0
+RECOVERY_SWEEP_INTERVAL_S = 15.0
 DEFAULT_S2_JOURNAL_PATH = os.path.expanduser(os.path.join(S2_STATE_DIR, "journal.sqlite3"))
+
+# SHARED-4: Because the venue has no quote TTL, an in-process sweep cannot enforce expiry
+# if the runner process hangs or crashes. Service installation MUST register an independent
+# account-aware cancellation watchdog alongside the S2 runner.
+# INSTALLED 2026-12-26 (Luc's launch decision): the ttl-watchdog systemd service
+# is live, supervised by watchdog_service_guard.py + the ttl-watchdog-guard cron,
+# and watches this arm's journal (plus the control's and S1's) read-only.
+INDEPENDENT_CANCELLATION_WATCHDOG_NOTE = (
+    "INSTALLED 2026-12-26 — ttl-watchdog.service live (systemd + guard cron); "
+    "deletes this arm's quotes past TTL + grace if the runner is hung or down"
+)
+
+
+class S2PrefilterWrapper:
+    """Wrap `WSEventPrefilter` to stamp monotonic receipt time before enqueueing."""
+
+    def __init__(self, inner, mono_clock: Callable[[], float] = time.monotonic):
+        self._inner = inner
+        self._mono_clock = mono_clock
+
+    def __call__(self, typ: str, msg: dict, ts: float | None = None) -> bool:
+        receipt_mono = float(self._mono_clock())
+        if isinstance(msg, dict):
+            msg = dict(msg)
+            msg["_s2_receipt_mono"] = receipt_mono
+        return self._inner(typ, msg, ts)
+
+    def __getattr__(self, name: str):
+        return getattr(self._inner, name)
 
 _CLV_RECONCILE_STATES = (
     Q_SENT,
@@ -166,6 +207,39 @@ class S2Runner(ParticipationRunner):
         self._clv_close_incomplete = False
         self._accept_mono: dict[str, float] = {}
         self._pinned_constituents: dict[str, dict] = {}
+        self._recorded_operating_days: set[str] = set()
+
+    def handle_event(
+        self,
+        typ: str,
+        msg: dict,
+        received_ts: float | None = None,
+        admission: dict | None = None,
+        receipt_mono: float | None = None,
+    ):
+        """Extract monotonic receipt anchor from admission or message; never manufacture one."""
+        if receipt_mono is None and isinstance(admission, dict):
+            rm = admission.get("receipt_mono")
+            if rm is not None:
+                receipt_mono = float(rm)
+        if receipt_mono is None and isinstance(msg, dict):
+            rm = msg.get("_s2_receipt_mono")
+            if rm is not None:
+                receipt_mono = float(rm)
+
+        if typ == "quote_accepted":
+            if self.fee_reconciler is not None and self.fee_reconciler.paused:
+                self._log(
+                    "info", "quote_accepted_paused",
+                    quote_id=str(msg.get("quote_id") or msg.get("id") or ""),
+                )
+                return "PAUSED"
+            return self.on_quote_accepted(
+                msg,
+                received_ts=received_ts,
+                receipt_mono=receipt_mono,
+            )
+        return super().handle_event(typ, msg, received_ts=received_ts, admission=admission)
 
     def _qualify_constituents(
         self,
@@ -510,28 +584,145 @@ class S2Runner(ParticipationRunner):
         return decision
 
     # ---- last-look confirm path -----------------------------------------------------
+    def _lookup_leg_market_status(self, ticker: str) -> dict | None:
+        """Fetch authoritative leg-market status via transport/client, or None if unavailable."""
+        eng_t = getattr(self.engine, "transport", None)
+        if eng_t is not None and hasattr(eng_t, "get_leg_market_status") and callable(eng_t.get_leg_market_status):
+            return eng_t.get_leg_market_status(ticker)
+
+        t = self.transport
+        if t is not None and hasattr(t, "get_leg_market_status") and callable(t.get_leg_market_status):
+            try:
+                res = t.get_leg_market_status(ticker)
+                return res if isinstance(res, dict) else None
+            except Exception:  # noqa: BLE001
+                return None
+
+        mkt: dict | None = None
+        for obj in (t, getattr(t, "client", None), self.client):
+            if obj is None:
+                continue
+            if hasattr(obj, "get_market") and callable(obj.get_market):
+                try:
+                    raw = obj.get_market(ticker)
+                except Exception as exc:  # noqa: BLE001
+                    if hasattr(t, "_note_if_429"):
+                        t._note_if_429(exc)
+                    return None
+                if isinstance(raw, dict):
+                    mkt = raw.get("market") if isinstance(raw.get("market"), dict) else raw
+                    break
+            if hasattr(obj, "request") and callable(obj.request):
+                try:
+                    raw = obj.request("GET", f"/markets/{ticker}")
+                except Exception as exc:  # noqa: BLE001
+                    if hasattr(t, "_note_if_429"):
+                        t._note_if_429(exc)
+                    return None
+                if isinstance(raw, dict):
+                    mkt = raw.get("market") if isinstance(raw.get("market"), dict) else raw
+                    break
+
+        if not isinstance(mkt, dict):
+            return None
+        fetched_mono = (
+            float(mkt["fetched_mono"])
+            if mkt.get("fetched_mono") is not None
+            else float(self._mono_clock())
+        )
+        fetched_ts = (
+            float(mkt["fetched_ts"])
+            if mkt.get("fetched_ts") is not None
+            else float(self._clock())
+        )
+        return {
+            "ticker": str(mkt.get("ticker") or ticker),
+            "status": str(mkt.get("status") or "").lower(),
+            "fetched_mono": fetched_mono,
+            "fetched_ts": fetched_ts,
+            "result": mkt.get("result"),
+            "close_time": mkt.get("close_time") or mkt.get("expiration_time"),
+            "raw": mkt,
+        }
+
+    def _check_leg_markets_s2(self, tickers: Sequence[str], now: float) -> tuple[bool, str | None]:
+        """Require every leg market to have fresh authoritative status in OPEN_MARKET_STATUSES.
+
+        Samples clocks AFTER each poll, then takes one final clock sample across
+        all legs so earlier polls that aged out during later polls fail closed.
+        """
+        if not tickers:
+            return False, "leg_market_status_unavailable"
+        max_stale = self.s2_cfg.max_leg_staleness_s
+        polled: list[tuple[str, str, float | None, float | None]] = []
+        for ticker in tickers:
+            st = self._lookup_leg_market_status(ticker)
+            poll_wall = float(self._clock())
+            poll_mono = float(self._mono_clock())
+            if not isinstance(st, dict):
+                return False, "leg_market_status_unavailable"
+            fetched_ts_raw = st.get("fetched_ts")
+            fetched_mono_raw = st.get("fetched_mono")
+            if fetched_ts_raw is None and fetched_mono_raw is None:
+                return False, "leg_market_status_unavailable"
+            fetched_ts = float(fetched_ts_raw) if fetched_ts_raw is not None else None
+            fetched_mono = float(fetched_mono_raw) if fetched_mono_raw is not None else None
+            if fetched_ts is not None:
+                age_wall = poll_wall - fetched_ts
+                if not math.isfinite(age_wall) or age_wall < -1e-9 or age_wall > max_stale + 1e-9:
+                    return False, "leg_market_status_stale"
+            if fetched_mono is not None:
+                age_mono = poll_mono - fetched_mono
+                if not math.isfinite(age_mono) or age_mono < -1e-9 or age_mono > max_stale + 1e-9:
+                    return False, "leg_market_status_stale"
+            mkt_status = str(st.get("status") or "").lower()
+            if mkt_status not in OPEN_MARKET_STATUSES:
+                return False, "leg_market_closed"
+            polled.append((ticker, mkt_status, fetched_ts, fetched_mono))
+
+        final_wall = float(self._clock())
+        final_mono = float(self._mono_clock())
+        for _ticker, mkt_status, fetched_ts, fetched_mono in polled:
+            if fetched_ts is not None:
+                age_wall = final_wall - fetched_ts
+                if not math.isfinite(age_wall) or age_wall < -1e-9 or age_wall > max_stale + 1e-9:
+                    return False, "leg_market_status_stale"
+            if fetched_mono is not None:
+                age_mono = final_mono - fetched_mono
+                if not math.isfinite(age_mono) or age_mono < -1e-9 or age_mono > max_stale + 1e-9:
+                    return False, "leg_market_status_stale"
+            if mkt_status not in OPEN_MARKET_STATUSES:
+                return False, "leg_market_closed"
+        return True, None
+
     def _basket_state_for_rfq_s2(
         self,
         rfq_id: str,
         now: float,
-    ) -> tuple[float | None, bool, bool, bool, str | None]:
-        """Return `(fair_now, inputs_fresh, game_ok, adverse_move, decline_reason)`."""
+        *,
+        check_markets: bool = True,
+    ) -> tuple[float | None, bool, bool, bool, str | None, bool]:
+        """Return `(fair_now, inputs_fresh, game_ok, adverse_move, decline_reason, leg_markets_ok)`."""
         specs = self._leg_specs_for_rfq(rfq_id)
         decision = self.journal.decision_for_rfq(rfq_id)
         if not specs or decision is None or not decision.get("legs"):
-            return None, False, False, False, "missing_decision_or_specs"
+            return None, False, False, False, "missing_decision_or_specs", False
 
         sub_probs: dict[str, tuple[str, float]] = {}
+        sub_bb_events: dict[str, str] = {}
         for leg in decision["legs"]:
             tk = str(leg.get("ticker") or "")
             if tk:
                 sub_probs[tk] = (str(leg.get("side") or "").lower(), float(leg["p_cons_yes"]))
+                if leg.get("bb_event"):
+                    sub_bb_events[tk] = str(leg["bb_event"])
 
         snap = self._espn_state()
         game_ok = snap is not None
         max_age = self.s2_cfg.max_leg_staleness_s
         adverse_thresh = self.s2_cfg.last_look_adverse_c / 100.0
         stubs: list[cand.LegInput] = []
+        leg_books: list[list[dict]] = []
 
         for ticker, spec_side, game_key in specs:
             if game_ok:
@@ -540,27 +731,36 @@ class S2Runner(ParticipationRunner):
                     game_ok = False
             cons = self.tape.leg_constituents(ticker)
             if cons is None:
-                return None, False, False, False, "leg_market_gone"
+                return None, False, False, False, "leg_market_gone", False
+
+            saved_gk = game_key
+            if not saved_gk and ticker in sub_bb_events:
+                saved_gk = bb_event_to_game_key(sub_bb_events[ticker]) or ""
+            cons_bb_event = cons.get("bb_event") if isinstance(cons, dict) else None
+            cons_gk = bb_event_to_game_key(str(cons_bb_event)) if cons_bb_event else None
+            if not saved_gk or not cons_gk or cons_gk != saved_gk:
+                return None, False, False, False, "leg_event_mismatch", True
+
             qualifying = [
                 b for b in cons["books"]
                 if 0.0 <= (now - float(b["ts_a"])) <= max_age + 1e-9
                 and 0.0 <= (now - float(b["ts_b"])) <= max_age + 1e-9
             ]
             if len(qualifying) < self.s2_cfg.min_books_per_leg:
-                return None, False, False, False, "leg_insufficient_books"
+                return None, False, False, False, "leg_insufficient_books", False
             cur_p_yes = float(statistics.median(float(b["fair"]) for b in qualifying))
             freshest_ts = float(max(max(float(b["ts_a"]), float(b["ts_b"])) for b in qualifying))
             if (now - freshest_ts) > self.s2_cfg.last_look_window_s + 1e-9:
-                return None, False, game_ok, False, "leg_stale_at_confirm"
+                return None, False, game_ok, False, "leg_stale_at_confirm", False
 
             sub_info = sub_probs.get(ticker)
             if sub_info is None:
-                return None, False, game_ok, False, "leg_missing_submission"
+                return None, False, game_ok, False, "leg_missing_submission", False
             side, sub_p_yes = sub_info
             sub_sel = sub_p_yes if side == "yes" else (1.0 - sub_p_yes)
             cur_sel = cur_p_yes if side == "yes" else (1.0 - cur_p_yes)
             if (cur_sel - sub_sel) > adverse_thresh + 1e-9:
-                return None, True, game_ok, True, "leg_adverse_move"
+                return None, True, game_ok, True, "leg_adverse_move", True
 
             stubs.append(cand.LegInput(
                 ticker=ticker,
@@ -571,36 +771,247 @@ class S2Runner(ParticipationRunner):
                 source_ts=freshest_ts,
                 game_start_ts=0.0,
             ))
+            leg_books.append(qualifying)
 
         fair_now = cand.consensus_no_fair(stubs)
-        return fair_now, True, game_ok, False, None
+        if check_markets:
+            leg_markets_ok, mkt_reason = self._check_leg_markets_s2(
+                [ticker for ticker, _, _ in specs], now
+            )
+            if not leg_markets_ok:
+                return fair_now, True, game_ok, False, mkt_reason, False
+            final_wall = max(now, float(self._clock()))
+            for qual in leg_books:
+                final_qual = [
+                    b for b in qual
+                    if 0.0 <= (final_wall - float(b["ts_a"])) <= max_age + 1e-9
+                    and 0.0 <= (final_wall - float(b["ts_b"])) <= max_age + 1e-9
+                ]
+                if len(final_qual) < self.s2_cfg.min_books_per_leg:
+                    return fair_now, False, game_ok, False, "leg_insufficient_books", True
+                final_freshest = float(
+                    max(max(float(b["ts_a"]), float(b["ts_b"])) for b in final_qual)
+                )
+                if (final_wall - final_freshest) > self.s2_cfg.last_look_window_s + 1e-9:
+                    return fair_now, False, game_ok, False, "leg_stale_at_confirm", True
+        return fair_now, True, game_ok, False, None, True
 
-    def on_quote_accepted(self, msg: dict, received_ts: float | None = None) -> str:
-        accept_mono = float(self._mono_clock())
+    def on_quote_accepted(
+        self,
+        msg: dict,
+        received_ts: float | None = None,
+        receipt_mono: float | None = None,
+    ) -> str:
+        if receipt_mono is None and isinstance(msg, dict):
+            rm = msg.get("_s2_receipt_mono")
+            if rm is not None:
+                receipt_mono = float(rm)
         venue_quote_id = str(msg.get("quote_id") or msg.get("id") or "")
         q = self._resolve_quote_by_venue_id(venue_quote_id)
         if q is None:
             return "IGNORED"
         accepted_side = str(msg.get("accepted_side") or msg.get("side") or "").lower()
         self._accepted_side[q["quote_id"]] = accepted_side
-        now = float(self._clock()) if received_ts is None else float(received_ts)
+        last_look_wall = float(self._clock())
 
-        fair_now, inputs_fresh, game_ok, adverse_move, dec_reason = self._basket_state_for_rfq_s2(
-            q["rfq_id"], now
+        fair_now, inputs_fresh, game_ok, adverse_move, dec_reason, leg_markets_ok = (
+            self._basket_state_for_rfq_s2(q["rfq_id"], last_look_wall, check_markets=True)
         )
+        cur_now = float(self._clock())
         res = self.engine.on_quote_accepted(
             q["quote_id"],
             accepted_side,
             fair_now,
             inputs_fresh,
             game_ok,
-            now=now,
-            accept_mono=accept_mono,
+            now=cur_now,
+            receipt_mono=receipt_mono,
             adverse_move=adverse_move,
             decline_reason=dec_reason,
+            leg_markets_ok=leg_markets_ok,
         )
         self._check_429()
         return res
+
+    def fair_update_sweep(self, now: float | None = None) -> int:
+        """Push S2 qualified tape consensus fair updates to resting quotes."""
+        cur_now = float(self._clock()) if now is None else float(now)
+        updates = 0
+        for q in self.journal.quotes_in(_RESTING_STATES):
+            rfq_id = str(q["rfq_id"])
+            fair_now, _fresh, _game_ok, _adv, _reason, _mkts_ok = self._basket_state_for_rfq_s2(
+                rfq_id, cur_now, check_markets=False
+            )
+            if fair_now is None:
+                continue
+            last = self._last_fair_pushed.get(rfq_id)
+            if last is None or abs(fair_now - last) > 1e-12:
+                self._last_fair_pushed[rfq_id] = fair_now
+                self.engine.on_fair_update(rfq_id, fair_now, now=cur_now)
+                self._check_429()
+                updates += 1
+        return updates
+
+    def cancel_resting_on_stop(self, reason: str, now: float | None = None) -> int:
+        """Cancel all resting S2 quotes when a stop/halt trips."""
+        return self.engine.cancel_resting_on_stop(reason, now=now)
+
+    def record_operating_day_if_eligible(self, now: float | None = None) -> str | None:
+        """Record the ET day as an armed quoting-eligible operating day in the journal."""
+        cur_now = float(self._clock()) if now is None else float(now)
+        if not self.engine.armed:
+            return None
+        if (
+            self.journal.killed
+            or self.engine.integrity_halted
+            or self.engine.ledger.envelope_halted
+            or self.engine.ledger.clv_halted
+            or cur_now >= self.s2_cfg.quotes_stop_ts
+        ):
+            return None
+        day_str = datetime.fromtimestamp(cur_now, cand.ET).date().isoformat()
+        if day_str in self._recorded_operating_days:
+            return day_str
+        with self.journal._lock:
+            existing = self.journal._c.execute(
+                "SELECT 1 FROM events WHERE kind = 's2_operating_day' AND ref = ? LIMIT 1",
+                (day_str,),
+            ).fetchone()
+        if existing is None:
+            self.journal.event("s2_operating_day", day_str, {"day": day_str}, cur_now)
+        self._recorded_operating_days.add(day_str)
+        return day_str
+
+    def settlement_sweep(self, now: float | None = None) -> int:
+        """Poll venue settlements, settle & cash-reconcile journal positions, and wire into engine.on_settlement."""
+        cur_now = float(self._clock()) if now is None else float(now)
+        synced = 0
+
+        # 1. Sync any journal-settled positions not yet settled in S2RiskLedger
+        for p in self.journal.positions(state="settled"):
+            pos_id = str(p["position_id"])
+            l_pos = self.engine.ledger.get_position_row(pos_id)
+            if (l_pos is None or l_pos.get("state") != "settled") and p.get("cashflow") is not None:
+                if l_pos is None:
+                    q_row = self.journal.get_quote(str(p["quote_id"]))
+                    if q_row is not None:
+                        self.engine._book_into_ledger_safe(
+                            position_id=pos_id,
+                            quote_row=q_row,
+                            quantity=float(p["quantity"]),
+                            price=float(p["price"]),
+                            fee_actual=p["fee_actual"],
+                            now=cur_now,
+                        )
+                self.engine.on_settlement(
+                    position_id=pos_id,
+                    outcome=str(p.get("outcome") or "unresolved"),
+                    cashflow=float(p["cashflow"]),
+                    now=cur_now,
+                )
+                synced += 1
+
+        open_positions = self.journal.positions(state="open")
+        if not open_positions:
+            return synced
+
+        # 2. Poll authoritative venue settlements
+        getter = None
+        if self.client is not None and hasattr(self.client, "get_settlements") and callable(self.client.get_settlements):
+            getter = self.client.get_settlements
+        elif self.transport is not None and hasattr(self.transport, "get_settlements") and callable(self.transport.get_settlements):
+            getter = self.transport.get_settlements
+        if getter is None:
+            return synced
+
+        try:
+            settlements = getter() or []
+        except KalshiAPIError as exc:
+            if exc.status == 429:
+                self._log("error", "kalshi_429", error_type=type(exc).__name__, source="settlement_sweep")
+                raise RateLimitStop(f"Kalshi HTTP 429 during settlement_sweep: {exc}") from exc
+            self._log("warning", "settlement_poll_error", error_type=type(exc).__name__)
+            return synced
+        except Exception as exc:  # noqa: BLE001
+            self._log("warning", "settlement_poll_error", error_type=type(exc).__name__)
+            return synced
+
+        results_by_ticker: dict[str, str] = {}
+        direct_by_pos: dict[str, dict] = {}
+        for row in settlements:
+            if not isinstance(row, dict):
+                continue
+            if row.get("position_id") and row.get("outcome") in ("yes_win", "no_win") and row.get("cashflow") is not None:
+                direct_by_pos[str(row["position_id"])] = row
+            tk = row.get("ticker")
+            m_res = str(row.get("market_result") or "").lower()
+            if tk and m_res in ("yes", "no"):
+                results_by_ticker[str(tk)] = m_res
+
+        for p in open_positions:
+            pos_id = str(p["position_id"])
+            if pos_id in direct_by_pos:
+                row = direct_by_pos[pos_id]
+                outcome = str(row["outcome"])
+                cf = float(row["cashflow"])
+                self.journal.settle_position(pos_id, outcome, cf, cur_now)
+                settlement.reconcile_position(self.journal, pos_id, cur_now)
+                self.engine.on_settlement(position_id=pos_id, outcome=outcome, cashflow=cf, now=cur_now)
+                synced += 1
+                continue
+
+            if p.get("fee_actual") is None:
+                continue
+
+            q = self.journal.get_quote(str(p["quote_id"]))
+            if q is None:
+                continue
+            rfq_id = str(q["rfq_id"])
+            dec = self.journal.decision_for_rfq(rfq_id)
+            dec_legs = (dec or {}).get("legs") or []
+
+            settled_outcome: str | None = None
+            if dec_legs:
+                leg_tickers = [str(l["ticker"]) for l in dec_legs]
+                leg_outcomes: dict[str, bool | None] = {}
+                for leg in dec_legs:
+                    lt = str(leg["ticker"])
+                    ls = str(leg["side"]).lower()
+                    res = results_by_ticker.get(lt)
+                    if res in ("yes", "no"):
+                        leg_outcomes[lt] = (res == ls)
+                    else:
+                        leg_outcomes[lt] = None
+                out = settlement.reconstruct_and_settle(
+                    self.journal, pos_id, leg_outcomes, leg_tickers, cur_now
+                )
+                if out in ("yes_win", "no_win"):
+                    settled_outcome = out
+
+            if settled_outcome is None:
+                cached = self.rfq_cache.get(rfq_id) or {}
+                mkt_tk = str(cached.get("market_ticker") or "")
+                if mkt_tk and mkt_tk in results_by_ticker:
+                    yes_wins = results_by_ticker[mkt_tk] == "yes"
+                    cf = settlement.cashflow_for(
+                        float(p["price"]), float(p["quantity"]), float(p["fee_actual"]), yes_wins
+                    )
+                    settled_outcome = "yes_win" if yes_wins else "no_win"
+                    self.journal.settle_position(pos_id, settled_outcome, cf, cur_now)
+
+            if settled_outcome in ("yes_win", "no_win"):
+                settlement.reconcile_position(self.journal, pos_id, cur_now)
+                settled_p = self.journal.get_position(pos_id)
+                if settled_p is not None and settled_p.get("cashflow") is not None:
+                    self.engine.on_settlement(
+                        position_id=pos_id,
+                        outcome=settled_outcome,
+                        cashflow=float(settled_p["cashflow"]),
+                        now=cur_now,
+                    )
+                    synced += 1
+
+        return synced
 
     # ---- execution sync & CLV sweep -------------------------------------------------
     def _sync_clv_fills(self) -> None:
@@ -729,17 +1140,26 @@ class S2Runner(ParticipationRunner):
         if self.clv_store.has_incomplete_filled_past_deadline(cur_now, CLOSE_DEADLINE_S):
             self._clv_close_incomplete = True
 
+        with self.journal._lock:
+            n_positions = int(self.journal._c.execute("SELECT COUNT(*) FROM positions").fetchone()[0])
         halt_eval = self.clv_store.evaluate_auto_halt(
             min_fills=self.s2_cfg.clv_halt_min_fills,
             threshold_cents=self.s2_cfg.clv_halt_mean_c,
+            accumulated_fills=n_positions,
         )
         if halt_eval["tripped"] and not self._clv_halt_tripped:
             self._clv_halt_tripped = True
             self._clv_halt_reason = halt_eval["reason"]
-            self.engine.ledger.trip_clv_halt(str(halt_eval["reason"]))
-            self.journal.event("s2_clv_auto_halt", None, halt_eval, cur_now)
-            self.engine._emit_halt_alert("clv_halt", str(halt_eval["reason"]), cur_now, {"clv": halt_eval})
-            self.engine.kill(str(halt_eval["reason"]), now=cur_now)
+            reason_str = str(halt_eval["reason"])
+            if halt_eval.get("integrity_halt") or "integrity" in reason_str.lower():
+                self.journal.event("s2_clv_auto_halt", None, halt_eval, cur_now)
+                self.engine.trip_integrity_halt(reason_str, now=cur_now)
+            else:
+                self.engine.ledger.trip_clv_halt(reason_str)
+                self.journal.event("s2_clv_auto_halt", None, halt_eval, cur_now)
+                self.engine._emit_halt_alert("clv_halt", reason_str, cur_now, {"clv": halt_eval})
+                self.cancel_resting_on_stop(reason_str, now=cur_now)
+                self.engine.kill(reason_str, now=cur_now)
 
         return legs_closed
 
@@ -756,6 +1176,30 @@ class S2Runner(ParticipationRunner):
             }
         return self.engine.recovery_sweep(now=cur_now)
 
+    def periodic_recovery_sweep(self, now: float | None = None) -> dict:
+        """Run bounded cross-store recovery whenever killed or unresolved reserved states exist."""
+        cur_now = float(self._clock()) if now is None else float(now)
+        if self.journal.killed:
+            res = self.engine.recovery_sweep(now=cur_now)
+            self._check_429()
+            return res
+        has_reserved = bool(
+            self.journal.quotes_in(QUOTE_RESERVED_STATES)
+            or self.engine.ledger.reserved_quotes()
+        )
+        if not has_reserved:
+            return {
+                "ts": round(cur_now, 4),
+                "killed": False,
+                "reason": None,
+                "unresolved_count": 0,
+                "unresolved_exposure": 0.0,
+                "all_terminal": True,
+            }
+        res = self.engine.recovery_protocol(now=cur_now)
+        self._check_429()
+        return res
+
     def status_payload(self, now: float | None = None, *, ws_connects: int = 0) -> dict:
         cur_now = float(self._clock()) if now is None else float(now)
         return {
@@ -764,6 +1208,9 @@ class S2Runner(ParticipationRunner):
             "candidate_id": self.s2_cfg.candidate_id,
             "probe_pending": bool(PROBE_PENDING),
             "probe_pending_markers": sorted(PROBE_PENDING_MARKERS.keys()),
+            "probe_confirmed_markers": sorted(PROBE_CONFIRMED_MARKERS.keys()),
+            "known_unknowns": sorted(KNOWN_UNKNOWN_MARKERS.keys()),
+            "independent_cancellation_watchdog": INDEPENDENT_CANCELLATION_WATCHDOG_NOTE,
             "armed": bool(self.engine.armed),
             "ws_connects": ws_connects,
             "decisions_total": self.journal.count_decisions(),
@@ -778,6 +1225,304 @@ class S2Runner(ParticipationRunner):
             "killed": self.journal.killed,
             "kill_reason": self.journal.kill_reason,
         }
+
+
+def shutdown_cleanup(
+    runner: S2Runner,
+    *,
+    stream=None,
+    espn=None,
+    funnel=None,
+    clv_store=None,
+    prefilter=None,
+    metrics=None,
+    ev_queue=None,
+    logger=None,
+    clock: Callable[[], float] = time.time,
+    close_stores: bool = True,
+) -> dict:
+    """Cancel all resting quotes, attempt final reconciliation, and cleanly close S2 stores."""
+    end_now = float(clock())
+    cancelled = 0
+    try:
+        cancelled = runner.cancel_all_resting("runner_shutdown", now=end_now)
+        runner._log("info", "shutdown_cancel_sweep", cancelled=cancelled)
+    except Exception as exc:  # noqa: BLE001
+        runner._log(
+            "error", "shutdown_cancel_error",
+            error_type=type(exc).__name__, detail=str(exc)[:200],
+        )
+
+    try:
+        runner.reconcile_rest(end_now)
+    except Exception as exc:  # noqa: BLE001
+        runner._log("warning", "shutdown_reconcile_error", error_type=type(exc).__name__)
+
+    try:
+        runner.engine.recovery_protocol(end_now)
+    except Exception as exc:  # noqa: BLE001
+        runner._log("warning", "shutdown_recovery_error", error_type=type(exc).__name__)
+
+    if stream is not None:
+        try:
+            stream.stop()
+        except Exception:  # noqa: BLE001
+            pass
+    if espn is not None:
+        try:
+            espn.stop()
+        except Exception:  # noqa: BLE001
+            pass
+
+    if prefilter is not None and funnel is not None and runner._funnel_enabled:
+        flush_prefilter_minutes(
+            prefilter, funnel, now=end_now, include_partial=True, log_fn=runner._log,
+        )
+    if metrics is not None and prefilter is not None and funnel is not None and runner._funnel_enabled:
+        adm_counts = prefilter.drain_admission_counts(before_minute=None)
+        for m_ts, counts in sorted(adm_counts.items()):
+            metrics.record_admission_counts(m_ts, counts)
+        if ev_queue is not None:
+            cur_shed = getattr(ev_queue, "expired_shed", 0)
+            if cur_shed > 0:
+                metrics.record_expired(cur_shed)
+        for m_ts, payload in sorted(metrics.drain_minutes(before_minute=None).items()):
+            funnel.record_metrics(m_ts, payload)
+    runner.flush_funnel()
+
+    stop_day = datetime.fromtimestamp(end_now, cand.ET).date().isoformat()
+    try:
+        runner.journal.event(
+            "s2_runner_stop",
+            stop_day,
+            {"day": stop_day, "armed": bool(runner.engine.armed), "cancelled": cancelled},
+            end_now,
+        )
+    except Exception as exc:  # noqa: BLE001
+        runner._log("warning", "shutdown_stop_event_error", error_type=type(exc).__name__)
+
+    if close_stores:
+        if funnel is not None:
+            try:
+                funnel.close()
+            except Exception:  # noqa: BLE001
+                pass
+        if clv_store is not None:
+            try:
+                clv_store.close()
+            except Exception:  # noqa: BLE001
+                pass
+        runner.engine.ledger.close()
+        runner.journal.close()
+        if logger is not None:
+            logger.close()
+
+    return {"cancelled": cancelled, "ts": round(end_now, 4)}
+
+
+def run_s2_loop(
+    runner: S2Runner,
+    *,
+    ev_queue=None,
+    schedule_cache: GameScheduleCache | None = None,
+    espn_snapshot: Callable[[], object] | None = None,
+    prefilter=None,
+    funnel=None,
+    metrics: MetricsRecorder | None = None,
+    stream=None,
+    espn=None,
+    clv_store=None,
+    status_path: str | None = None,
+    logger=None,
+    stop_checker: Callable[[], bool] | None = None,
+    clock: Callable[[], float] = time.time,
+    max_iterations: int | None = None,
+    poll_timeout_s: float = 0.02,
+    close_stores_on_exit: bool = True,
+    run_startup_recovery: bool = True,
+    force_due_on_start: bool = False,
+) -> int:
+    """Testable S2 main event + sweep loop with bounded intervals and shutdown cleanup."""
+    now = float(clock())
+    start_day = datetime.fromtimestamp(now, cand.ET).date().isoformat()
+    runner.journal.event(
+        "s2_runner_start",
+        start_day,
+        {"day": start_day, "armed": bool(runner.engine.armed)},
+        now,
+    )
+    if run_startup_recovery:
+        runner.engine.recovery_protocol(now)
+
+    if force_due_on_start:
+        next_tape = now
+        next_sched_cache = now
+        next_tick = now
+        next_fair = now
+        next_fee_reconcile = now
+        next_reconcile = now
+        next_settlement = now
+        next_clv = now
+        next_recovery = now
+        next_funnel_flush = now
+        next_status = now
+        next_counters = now
+    else:
+        next_tape = now + TAPE_POLL_INTERVAL_S
+        next_sched_cache = now + SCHED_CACHE_REFRESH_INTERVAL_S
+        next_tick = now + ENGINE_TICK_INTERVAL_S
+        next_fair = now + FAIR_SWEEP_INTERVAL_S
+        next_fee_reconcile = now + FEE_RECONCILE_INTERVAL_S
+        next_reconcile = now + REST_RECONCILE_INTERVAL_S
+        next_settlement = now + SETTLEMENT_POLL_INTERVAL_S
+        next_clv = now + CLV_SWEEP_INTERVAL_S
+        next_recovery = now + RECOVERY_SWEEP_INTERVAL_S
+        next_funnel_flush = now + FUNNEL_FLUSH_INTERVAL_S
+        next_status = now + STATUS_INTERVAL_S
+        next_counters = now + COUNTER_LOG_INTERVAL_S
+
+    funnel_flush_enabled = funnel is not None
+    status_enabled = status_path is not None
+    last_expired_shed = 0
+    exit_code = 0
+    iterations = 0
+
+    def _drain_metrics(cur_now: float) -> None:
+        nonlocal last_expired_shed
+        if metrics is None:
+            return
+        if ev_queue is not None:
+            cur_shed = getattr(ev_queue, "expired_shed", 0)
+            delta = cur_shed - last_expired_shed
+            last_expired_shed = cur_shed
+            if delta > 0:
+                metrics.record_expired(delta)
+        before_minute = int(cur_now // 60) * 60
+        if prefilter is not None and hasattr(prefilter, "drain_admission_counts"):
+            adm_counts = prefilter.drain_admission_counts(before_minute=before_minute)
+            for m_ts, counts in sorted(adm_counts.items()):
+                metrics.record_admission_counts(m_ts, counts)
+        if funnel_flush_enabled and runner._funnel_enabled and funnel is not None:
+            for m_ts, payload in sorted(metrics.drain_minutes(before_minute=before_minute).items()):
+                funnel.record_metrics(m_ts, payload)
+
+    try:
+        while True:
+            if stop_checker is not None and stop_checker():
+                break
+            if max_iterations is not None and iterations >= max_iterations:
+                break
+            iterations += 1
+
+            if ev_queue is not None:
+                try:
+                    item = ev_queue.get(timeout=poll_timeout_s)
+                    typ, msg, recv_ts, meta = item
+                    runner.handle_event(typ, msg, received_ts=recv_ts, admission=meta or None)
+                    drained = 0
+                    while drained < DRAIN_MAX_EVENTS and not (stop_checker is not None and stop_checker()):
+                        try:
+                            typ, msg, recv_ts, meta = ev_queue.get(timeout=0)
+                        except queue.Empty:
+                            break
+                        runner.handle_event(typ, msg, received_ts=recv_ts, admission=meta or None)
+                        drained += 1
+                except queue.Empty:
+                    pass
+
+            now = float(clock())
+            ws_connects = int(getattr(stream, "connects", 0)) if stream is not None else 0
+            runner.record_operating_day_if_eligible(now)
+
+            if now >= next_tape:
+                if runner.tape is not None and hasattr(runner.tape, "poll"):
+                    runner.tape.poll()
+                next_tape = now + TAPE_POLL_INTERVAL_S
+
+            if now >= next_sched_cache:
+                if schedule_cache is not None and runner.tape is not None:
+                    snap_val = espn_snapshot() if espn_snapshot is not None else runner._espn_state()
+                    schedule_cache.update(build_schedule_mapping(runner.tape, snap_val))
+                next_sched_cache = now + SCHED_CACHE_REFRESH_INTERVAL_S
+
+            if now >= next_tick:
+                runner.engine.tick(now)
+                runner._check_429()
+                next_tick = now + ENGINE_TICK_INTERVAL_S
+
+            if now >= next_fair:
+                runner.fair_update_sweep(now)
+                runner.funnel_sweep(now)
+                next_fair = now + FAIR_SWEEP_INTERVAL_S
+
+            if now >= next_fee_reconcile:
+                runner.fee_reconcile_sweep(now)
+                next_fee_reconcile = now + FEE_RECONCILE_INTERVAL_S
+
+            if now >= next_reconcile:
+                runner.reconcile_rest(now, ws_connects=ws_connects)
+                next_reconcile = now + REST_RECONCILE_INTERVAL_S
+
+            if now >= next_settlement:
+                runner.settlement_sweep(now)
+                next_settlement = now + SETTLEMENT_POLL_INTERVAL_S
+
+            if now >= next_clv:
+                runner.clv_sweep(now)
+                next_clv = now + CLV_SWEEP_INTERVAL_S
+
+            if now >= next_recovery:
+                runner.periodic_recovery_sweep(now)
+                next_recovery = now + RECOVERY_SWEEP_INTERVAL_S
+
+            if funnel_flush_enabled and runner._funnel_enabled and now >= next_funnel_flush:
+                if prefilter is not None and hasattr(prefilter, "drain_minute_counts"):
+                    funnel_flush_enabled = flush_prefilter_minutes(
+                        prefilter, funnel, now=now, include_partial=False, log_fn=runner._log,
+                    )
+                _drain_metrics(now)
+                next_funnel_flush = now + FUNNEL_FLUSH_INTERVAL_S
+
+            if funnel_flush_enabled:
+                runner.flush_funnel()
+
+            if status_enabled and status_path is not None and now >= next_status:
+                try:
+                    write_status_file(status_path, runner.status_payload(now, ws_connects=ws_connects))
+                except Exception as exc:  # noqa: BLE001
+                    status_enabled = False
+                    runner._log(
+                        "warning", "status_file_disabled",
+                        error_type=type(exc).__name__, detail=str(exc)[:200],
+                    )
+                next_status = now + STATUS_INTERVAL_S
+
+            if now >= next_counters:
+                runner.log_counters(ws_connects=ws_connects)
+                next_counters = now + COUNTER_LOG_INTERVAL_S
+    except RateLimitStop:
+        exit_code = 2
+        try:
+            runner.engine.kill("kalshi_429", now=float(clock()))
+        except Exception as exc:  # noqa: BLE001
+            runner._log("error", "kill_error", error_type=type(exc).__name__)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        shutdown_cleanup(
+            runner,
+            stream=stream,
+            espn=espn,
+            funnel=funnel,
+            clv_store=clv_store,
+            prefilter=prefilter,
+            metrics=metrics,
+            ev_queue=ev_queue,
+            logger=logger,
+            clock=clock,
+            close_stores=close_stores_on_exit,
+        )
+    return exit_code
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -822,6 +1567,9 @@ def main(argv: list[str] | None = None, *, cfg: S2Config | None = None) -> int:
         "mode": "armed" if args.arm else "observation",
         "probe_pending": bool(PROBE_PENDING),
         "probe_pending_markers": sorted(PROBE_PENDING_MARKERS.keys()),
+        "probe_confirmed_markers": sorted(PROBE_CONFIRMED_MARKERS.keys()),
+        "known_unknowns": sorted(KNOWN_UNKNOWN_MARKERS.keys()),
+        "independent_cancellation_watchdog": INDEPENDENT_CANCELLATION_WATCHDOG_NOTE,
         "killed": journal.killed,
         "kill_reason": journal.kill_reason,
     })
@@ -859,6 +1607,8 @@ def main(argv: list[str] | None = None, *, cfg: S2Config | None = None) -> int:
             "mode": "killed_recovery",
             "probe_pending": bool(PROBE_PENDING),
             "probe_pending_markers": sorted(PROBE_PENDING_MARKERS.keys()),
+            "probe_confirmed_markers": sorted(PROBE_CONFIRMED_MARKERS.keys()),
+            "known_unknowns": sorted(KNOWN_UNKNOWN_MARKERS.keys()),
             "killed": True,
             "kill_reason": journal.kill_reason,
             "kill_recovery": recovery,
@@ -908,6 +1658,87 @@ def main(argv: list[str] | None = None, *, cfg: S2Config | None = None) -> int:
     client, ws_env = _build_client(args.env, bool(args.arm), key_id, pem_bytes)
     rfq_cache: dict[str, dict] = {}
     transport = KalshiRFQTransport(client, rfq_meta=rfq_cache.get)
+    # Run cross-store & venue recovery BEFORE arming/starting the live WS quoting loop.
+    pre_arm_engine = S2Engine(
+        journal,
+        cfg=s2_cfg,
+        transport=transport,
+        armed=False,
+        env=os.environ,
+        state_dir=journal_dir,
+    )
+    try:
+        pre_arm_recovery = pre_arm_engine.recovery_protocol(time.time())
+        pre_arm_killed = bool(journal.killed)
+        pre_arm_integrity_halted = bool(pre_arm_engine.integrity_halted)
+        pre_arm_envelope_halted = bool(
+            pre_arm_engine.ledger.envelope_halted or journal.meta_get("s2_envelope_halt")
+        )
+        pre_arm_clv_halted = bool(pre_arm_engine.ledger.clv_halted)
+        pre_arm_all_terminal = bool(pre_arm_recovery.get("all_terminal", False))
+    finally:
+        pre_arm_engine.ledger.close()
+
+    if pre_arm_killed or pre_arm_integrity_halted or pre_arm_envelope_halted or pre_arm_clv_halted:
+        write_status_file(status_path, {
+            "ts": round(time.time(), 4),
+            "arm": "ops226_s2",
+            "candidate_id": s2_cfg.candidate_id,
+            "env": args.env,
+            "mode": "halted_before_arm",
+            "armed": False,
+            "probe_pending": bool(PROBE_PENDING),
+            "probe_pending_markers": sorted(PROBE_PENDING_MARKERS.keys()),
+            "probe_confirmed_markers": sorted(PROBE_CONFIRMED_MARKERS.keys()),
+            "known_unknowns": sorted(KNOWN_UNKNOWN_MARKERS.keys()),
+            "killed": pre_arm_killed,
+            "kill_reason": journal.kill_reason,
+            "integrity_halted": pre_arm_integrity_halted,
+            "envelope_halted": pre_arm_envelope_halted,
+            "clv_halted": pre_arm_clv_halted,
+            "pre_arm_recovery": pre_arm_recovery,
+        })
+        logger.log("warning", "startup_recovery_halted_before_arm", recovery=pre_arm_recovery)
+        journal.close()
+        logger.close()
+        return 0
+
+    if not pre_arm_all_terminal:
+        unresolved_detail = {
+            "all_terminal": pre_arm_all_terminal,
+            "unresolved_count": pre_arm_recovery.get("unresolved_count"),
+            "unresolved_exposure": pre_arm_recovery.get("unresolved_exposure"),
+            "counts_by_state": pre_arm_recovery.get("counts_by_state"),
+            "orphan_reservations_flagged": pre_arm_recovery.get("orphan_reservations_flagged"),
+            "escalated": pre_arm_recovery.get("escalated"),
+            "recovery": pre_arm_recovery,
+        }
+        journal.event(
+            "s2_arm_blocked_unresolved_recovery",
+            None,
+            unresolved_detail,
+            time.time(),
+        )
+        write_status_file(status_path, {
+            "ts": round(time.time(), 4),
+            "arm": "ops226_s2",
+            "candidate_id": s2_cfg.candidate_id,
+            "env": args.env,
+            "mode": "arm_blocked_unresolved_recovery",
+            "armed": False,
+            "probe_pending": bool(PROBE_PENDING),
+            "probe_pending_markers": sorted(PROBE_PENDING_MARKERS.keys()),
+            "probe_confirmed_markers": sorted(PROBE_CONFIRMED_MARKERS.keys()),
+            "known_unknowns": sorted(KNOWN_UNKNOWN_MARKERS.keys()),
+            "killed": pre_arm_killed,
+            "kill_reason": journal.kill_reason,
+            "pre_arm_recovery": pre_arm_recovery,
+        })
+        logger.log("warning", "s2_arm_blocked_unresolved_recovery", **unresolved_detail)
+        journal.close()
+        logger.close()
+        return 0
+
     engine = S2Engine(
         journal,
         cfg=s2_cfg,
@@ -933,6 +1764,11 @@ def main(argv: list[str] | None = None, *, cfg: S2Config | None = None) -> int:
 
     clv_store = S2ClvStore(clv_path)
     cand_cfg = s2_candidate_config(s2_cfg)
+    known_rfqs = KnownRFQSet()
+    for q in journal.quotes_in(_RESTING_STATES):
+        if q.get("rfq_id"):
+            known_rfqs.add(str(q["rfq_id"]))
+
     runner = S2Runner(
         engine=engine,
         journal=journal,
@@ -946,7 +1782,7 @@ def main(argv: list[str] | None = None, *, cfg: S2Config | None = None) -> int:
         log_fn=logger.log,
         funnel=funnel,
         fee_reconciler=FeeReconciler(journal, cand_cfg),
-        known_rfqs=KnownRFQSet(),
+        known_rfqs=known_rfqs,
         metrics=MetricsRecorder(),
         funnel_retention=True,
         clv_store=clv_store,
@@ -955,13 +1791,14 @@ def main(argv: list[str] | None = None, *, cfg: S2Config | None = None) -> int:
     ev_queue = DeadlineEventQueue(maxsize=WS_EVENT_QUEUE_MAXSIZE)
     schedule_cache = GameScheduleCache()
     schedule_cache.update(build_schedule_mapping(tape, espn.snapshot()))
-    prefilter = WSEventPrefilter(
+    base_prefilter = WSEventPrefilter(
         ev_queue,
         runner.known_rfqs,
         log_fn=logger.log,
         schedule_cache=schedule_cache,
         admission_cfg=cand_cfg,
     )
+    prefilter = S2PrefilterWrapper(base_prefilter, mono_clock=runner._mono_clock)
     stream = KalshiRFQStream(ws_env, key_id, load_private_key(pem_bytes), prefilter)
     ws_thread = threading.Thread(
         target=lambda: asyncio.run(stream.run()), name="kalshi-rfq-ws-s2", daemon=True
@@ -976,37 +1813,22 @@ def main(argv: list[str] | None = None, *, cfg: S2Config | None = None) -> int:
 
     signal.signal(signal.SIGTERM, _handle_signal)
 
-    now = time.time()
-    next_tick = now + ENGINE_TICK_INTERVAL_S
-    next_clv = now + CLV_SWEEP_INTERVAL_S
-    next_status = now + STATUS_INTERVAL_S
-    try:
-        while not stop_requested:
-            try:
-                typ, msg, recv_ts, meta = ev_queue.get(timeout=0.02)
-                runner.handle_event(typ, msg, received_ts=recv_ts, admission=meta or None)
-            except queue.Empty:
-                pass
-            now = time.time()
-            if now >= next_tick:
-                engine.tick(now)
-                next_tick = now + ENGINE_TICK_INTERVAL_S
-            if now >= next_clv:
-                runner.clv_sweep(now)
-                next_clv = now + CLV_SWEEP_INTERVAL_S
-            if now >= next_status:
-                write_status_file(status_path, runner.status_payload(now, ws_connects=stream.connects))
-                next_status = now + STATUS_INTERVAL_S
-    finally:
-        stream.stop()
-        espn.stop()
-        if funnel is not None:
-            funnel.close()
-        clv_store.close()
-        engine.ledger.close()
-        journal.close()
-        logger.close()
-    return 0
+    return run_s2_loop(
+        runner,
+        ev_queue=ev_queue,
+        schedule_cache=schedule_cache,
+        espn_snapshot=espn.snapshot,
+        prefilter=base_prefilter,
+        funnel=funnel,
+        metrics=runner.metrics,
+        stream=stream,
+        espn=espn,
+        clv_store=clv_store,
+        status_path=status_path,
+        logger=logger,
+        stop_checker=lambda: stop_requested,
+        run_startup_recovery=False,
+    )
 
 
 if __name__ == "__main__":

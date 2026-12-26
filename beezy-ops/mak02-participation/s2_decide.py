@@ -23,8 +23,8 @@ from datetime import datetime
 from typing import Iterable
 
 import candidate as cand
-from s2_config import S2Config, default_s2_config, reserve_cents
-from s2_risk import S2RiskLedger, pre_quote_check
+from s2_config import S2Config, default_s2_config, reserve_cents, s2_candidate_config
+from s2_risk import S2RiskLedger, bound_contracts, pre_quote_check, worst_case
 
 # S2 decision / abstention reason codes
 S2_QUOTE = cand.QUOTE
@@ -45,7 +45,9 @@ S2_STALE_INPUT = "S2_ABSTAIN_STALE_INPUT"
 S2_BOOK_COUNT = "S2_ABSTAIN_BOOK_COUNT"
 S2_OUT_OF_BAND = "S2_ABSTAIN_OUT_OF_BAND"
 S2_PRICE_INVALID = "S2_ABSTAIN_PRICE_INVALID"
+S2_FEE_BOUND = cand.R_FEE_BOUND
 S2_PER_QUOTE_CAP = "S2_ABSTAIN_PER_QUOTE_CAP"
+S2_COMPONENT_BRIDGE = cand.R_COMPONENT_BRIDGE
 S2_LEG_BUILD_FAILED = "S2_LEG_BUILD_FAILED"
 S2_QUOTES_STOPPED = "S2_QUOTES_STOPPED"
 S2_KILLED = "S2_STOP_KILLED"
@@ -187,6 +189,7 @@ def decide_s2(
     *,
     book_counts: Iterable[int] | dict[str, int] | None = None,
     ledger: S2RiskLedger | None = None,
+    components: cand.ComponentIndex | None = None,
 ) -> S2Decision:
     """Native OPS-226 S2 decision path."""
     c = default_s2_config() if cfg is None else cfg
@@ -250,24 +253,25 @@ def decide_s2(
         if not math.isfinite(age) or age < 0.0 or age > c.max_leg_staleness_s + 1e-9:
             return abstain(S2_STALE_INPUT, shape=shape, target_cost_excludes_fees=excl_flag)
 
-    # Book count gate (>= min_books_per_leg = 3)
-    counts_resolved: list[int] = []
+    # Book count gate (>= min_books_per_leg = 3); fail closed on any missing count.
     if isinstance(book_counts, dict):
         for l in legs:
-            nb = book_counts.get(l.ticker)
-            if nb is None:
-                nb = getattr(l, "n_books", None)
-            if nb is None or int(nb) < c.min_books_per_leg:
+            if l.ticker not in book_counts:
                 return abstain(S2_BOOK_COUNT, shape=shape, target_cost_excludes_fees=excl_flag)
-            counts_resolved.append(int(nb))
+            nb = book_counts.get(l.ticker)
+            if nb is None or isinstance(nb, bool) or int(nb) < c.min_books_per_leg:
+                return abstain(S2_BOOK_COUNT, shape=shape, target_cost_excludes_fees=excl_flag)
     elif book_counts is not None:
         bc_list = list(book_counts)
-        if len(bc_list) != len(legs) or any(int(nb) < c.min_books_per_leg for nb in bc_list):
+        if len(bc_list) != len(legs) or any(
+            nb is None or isinstance(nb, bool) or int(nb) < c.min_books_per_leg
+            for nb in bc_list
+        ):
             return abstain(S2_BOOK_COUNT, shape=shape, target_cost_excludes_fees=excl_flag)
     else:
         for l in legs:
             nb = getattr(l, "n_books", None)
-            if nb is not None and int(nb) < c.min_books_per_leg:
+            if nb is None or isinstance(nb, bool) or int(nb) < c.min_books_per_leg:
                 return abstain(S2_BOOK_COUNT, shape=shape, target_cost_excludes_fees=excl_flag)
 
     # 3. Raw consensus NO fair and band classification on raw fair (primary ONLY)
@@ -307,8 +311,27 @@ def decide_s2(
             tick_delta=tick_delta,
         )
 
-    # 5. Pre-quote worst-case check (C_bound & WC <= $25.00)
+    # 5. Inherited fee + winning-payoff entry tests and S2 per-quote worst-case check
     assert t_or_c is not None and shape is not None
+    c_bound = bound_contracts(float(t_or_c), price) if shape == "target_cost" else int(round(float(t_or_c)))
+    wc = worst_case(c_bound, price, cfg=c)
+    cand_cfg = s2_candidate_config(c)
+    fee_ok, _fee_why = cand.fee_bound_ok(c_bound, price, cand_cfg)
+    if not fee_ok:
+        return abstain(
+            S2_FEE_BOUND,
+            shape=shape,
+            target_cost_excludes_fees=excl_flag,
+            band=band,
+            fair_no=fair_no,
+            reserve=reserve,
+            quote_price=price,
+            tick_delta=tick_delta,
+            c_bound=c_bound,
+            worst_case=wc,
+            resolved_quantity=float(c_bound) if shape == "resolved" else None,
+        )
+
     pq_ok, c_bound, wc = pre_quote_check(shape, t_or_c, price, cfg=c)
     if not pq_ok:
         return abstain(
@@ -324,6 +347,26 @@ def decide_s2(
             worst_case=wc,
             resolved_quantity=float(c_bound) if shape == "resolved" else None,
         )
+
+    # 5b. Inherited component-bridge rule (via frozen ComponentIndex when provided)
+    if components is not None:
+        comp_id, bridge = components.classify(games)
+        if bridge:
+            return abstain(
+                S2_COMPONENT_BRIDGE,
+                shape=shape,
+                target_cost_excludes_fees=excl_flag,
+                band=band,
+                fair_no=fair_no,
+                reserve=reserve,
+                quote_price=price,
+                tick_delta=tick_delta,
+                c_bound=c_bound,
+                worst_case=wc,
+                resolved_quantity=float(c_bound) if shape == "resolved" else None,
+            )
+    else:
+        comp_id = cand.component_id_for(games)
 
     # 6. Caps ledger check (when ledger provided)
     if ledger is not None:
@@ -350,7 +393,6 @@ def decide_s2(
                 resolved_quantity=float(c_bound) if shape == "resolved" else None,
             )
 
-    comp_id = cand.component_id_for(games)
     return S2Decision(
         action=S2_QUOTE,
         reason=S2_QUOTE,

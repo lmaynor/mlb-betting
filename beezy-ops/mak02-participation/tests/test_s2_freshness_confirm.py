@@ -35,8 +35,11 @@ class _RecordingTransport:
     def delete_quote(self, venue_quote_id: str):
         self.deleted.append(venue_quote_id)
 
-    def confirm_quote(self, venue_quote_id: str, rfq_id: str):
+    def confirm_quote(self, venue_quote_id: str, rfq_id: str, *, deadline_mono: float | None = None):
         self.confirmed.append((venue_quote_id, rfq_id))
+
+    def get_market(self, ticker: str):
+        return {"ticker": ticker, "status": "active"}
 
 
 def _cfg() -> S2Config:
@@ -198,14 +201,24 @@ def test_last_look_adverse_move_declines_via_runner_and_cap_never_declines(tmp_p
             fh.write(json.dumps({"tk": "L2", "book": book, "side": "no", "prob": 0.50, "t": NOW + 1.0, "bb_event": "nba:2026-12-26-POR-BOS", "period": "full", "removed": False, "is_placeholder_cap": False}) + "\n")
     tape.poll()
 
-    res1 = runner.on_quote_accepted({"quote_id": "vq-rfq-adv", "accepted_side": "no"}, received_ts=NOW + 1.0)
+    res1 = runner.handle_event(
+        "quote_accepted",
+        {"quote_id": "vq-rfq-adv", "accepted_side": "no"},
+        received_ts=NOW + 1.0,
+        receipt_mono=mono_now[0],
+    )
     assert res1 == "DECLINED"
     assert t.confirmed == []
 
     # Second quote: even if cap is near full, clean last-look ALWAYS confirms (caps never decline)
     d2 = runner.on_rfq_created({**msg1, "id": "rfq-clean"}, received_ts=NOW + 1.0)
     assert d2.action == S2_QUOTE
-    res2 = runner.on_quote_accepted({"quote_id": "vq-rfq-clean", "accepted_side": "no"}, received_ts=NOW + 1.0)
+    res2 = runner.handle_event(
+        "quote_accepted",
+        {"quote_id": "vq-rfq-clean", "accepted_side": "no"},
+        received_ts=NOW + 1.0,
+        receipt_mono=mono_now[0],
+    )
     assert res2 == "CONFIRMED"
     assert t.confirmed == [("vq-rfq-clean", "rfq-clean")]
     assert j.get_quote("q:rfq-clean")["state"] == Q_CONFIRMED

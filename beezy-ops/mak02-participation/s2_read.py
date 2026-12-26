@@ -48,7 +48,8 @@ import json
 import math
 import time
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timedelta
+from typing import Iterable
 
 import candidate as cand
 from journal import (
@@ -121,6 +122,8 @@ def _join_execution_records(clv_store: S2ClvStore, journal: Journal) -> dict:
     unreconciled = 0
     unmatched_exec = 0
     unsettled = 0
+    unreconciled_cash = 0
+    settled_reconciled_valid = 0
 
     for ex in executions:
         exec_id = str(ex["execution_id"])
@@ -162,6 +165,14 @@ def _join_execution_records(clv_store: S2ClvStore, journal: Journal) -> dict:
         )
         if not is_settled:
             unsettled += 1
+        is_cash_reconciled = (
+            pos is not None
+            and int(pos.get("reconciled") or 0) == 1
+        )
+        if not is_cash_reconciled:
+            unreconciled_cash += 1
+        if print_status == PRINT_VALID and is_settled and is_cash_reconciled:
+            settled_reconciled_valid += 1
 
         # Determine slate date from legs or quote event_date or execution ts
         slate_date = None
@@ -174,8 +185,9 @@ def _join_execution_records(clv_store: S2ClvStore, journal: Journal) -> dict:
                 slate_date = datetime.fromtimestamp(min(starts), cand.ET).date().isoformat()
         if slate_date is None and q is not None and q.get("event_date"):
             slate_date = str(q["event_date"])
+        exec_date = datetime.fromtimestamp(float(ex["ts"]), cand.ET).date().isoformat()
         if slate_date is None:
-            slate_date = datetime.fromtimestamp(float(ex["ts"]), cand.ET).date().isoformat()
+            slate_date = exec_date
 
         joined.append({
             "execution": ex,
@@ -186,7 +198,9 @@ def _join_execution_records(clv_store: S2ClvStore, journal: Journal) -> dict:
             "print_legs": p_legs,
             "print_status": print_status,
             "is_settled": is_settled,
+            "is_cash_reconciled": is_cash_reconciled,
             "slate_date": slate_date,
+            "exec_date": exec_date,
             "rfq_id": rfq_id,
         })
 
@@ -196,12 +210,14 @@ def _join_execution_records(clv_store: S2ClvStore, journal: Journal) -> dict:
 
     exec_total = len(executions)
     completeness_ratio = (
-        round(matched_valid / exec_total, 6) if exec_total > 0 else None
+        round(settled_reconciled_valid / exec_total, 6) if exec_total > 0 else None
     )
     completeness_ok = (
         exec_total > 0
         and matched_valid == exec_total
         and orphan_positions == 0
+        and unsettled == 0
+        and unreconciled_cash == 0
     )
 
     return {
@@ -214,6 +230,8 @@ def _join_execution_records(clv_store: S2ClvStore, journal: Journal) -> dict:
         "unreconciled": unreconciled,
         "unmatched_executions": unmatched_exec,
         "unsettled": unsettled,
+        "unreconciled_cash": unreconciled_cash,
+        "settled_reconciled_valid": settled_reconciled_valid,
         "completeness_ratio": completeness_ratio,
         "completeness_ok": completeness_ok,
         "quotes": quotes,
@@ -223,23 +241,156 @@ def _join_execution_records(clv_store: S2ClvStore, journal: Journal) -> dict:
     }
 
 
-def compute_projection_bar(joined_info: dict) -> dict:
-    """Projected monthly net run-rate on settled valid fills with clustered 95% CI."""
+def _resolve_operating_days(
+    operating_days: Iterable[str] | None,
+    journal: Journal | None,
+    *,
+    as_of: float | None = None,
+) -> dict:
+    """Resolve prespecified eligible operating days and coverage completeness.
+
+    When ``operating_days`` is omitted, resolves ``s2_operating_day`` events
+    bounded inside the arm's service-active window derived from the runner's
+    own ``s2_runner_start`` / ``s2_runner_stop`` journal events.
+    """
+    if operating_days is not None:
+        days = sorted({str(d).strip() for d in operating_days if str(d).strip()})
+        return {
+            "days": days,
+            "source": "param",
+            "coverage_complete": len(days) > 0,
+            "missing_dates": [],
+            "expected_days": len(days),
+            "window": None,
+        }
+    if journal is None:
+        return {
+            "days": None,
+            "source": "unknown",
+            "coverage_complete": False,
+            "missing_dates": [],
+            "expected_days": None,
+            "window": None,
+        }
+
+    with journal._lock:
+        op_rows = journal._c.execute(
+            "SELECT DISTINCT ref FROM events WHERE kind = 's2_operating_day' AND ref IS NOT NULL ORDER BY ref ASC"
+        ).fetchall()
+        win_rows = journal._c.execute(
+            "SELECT kind, ts, payload_json FROM events "
+            "WHERE kind IN ('s2_runner_start', 's2_runner_stop') ORDER BY ts ASC, id ASC"
+        ).fetchall()
+
+    recorded_days = sorted({str(r["ref"]).strip() for r in op_rows if r["ref"] and str(r["ref"]).strip()})
+    start_ts_list: list[float] = []
+    stop_ts_list: list[float] = []
+    for r in win_rows:
+        payload = json.loads(r["payload_json"] or "{}")
+        if payload.get("armed") is False:
+            continue
+        if r["kind"] == "s2_runner_start":
+            start_ts_list.append(float(r["ts"]))
+        elif r["kind"] == "s2_runner_stop":
+            stop_ts_list.append(float(r["ts"]))
+
+    if not start_ts_list:
+        return {
+            "days": None,
+            "source": "journal_missing_service_window" if recorded_days else "unknown",
+            "coverage_complete": False,
+            "missing_dates": [],
+            "expected_days": None,
+            "window": None,
+        }
+
+    win_start_ts = min(start_ts_list)
+    max_start_ts = max(start_ts_list)
+    max_stop_ts = max(stop_ts_list) if stop_ts_list else None
+    if max_stop_ts is not None and max_stop_ts >= max_start_ts:
+        win_end_ts = max_stop_ts
+        window_closed = True
+    else:
+        now_ts = time.time() if as_of is None else float(as_of)
+        effective_as_of = min(now_ts, QUOTES_STOP_TS) if max_start_ts < QUOTES_STOP_TS else now_ts
+        win_end_ts = max(max_start_ts, effective_as_of)
+        window_closed = False
+
+    start_date = datetime.fromtimestamp(win_start_ts, cand.ET).date()
+    end_date = datetime.fromtimestamp(win_end_ts, cand.ET).date()
+    expected_dates: list[str] = []
+    cur_d = start_date
+    while cur_d <= end_date:
+        expected_dates.append(cur_d.isoformat())
+        cur_d += timedelta(days=1)
+
+    recorded_set = set(recorded_days)
+    days_in_window = [d for d in expected_dates if d in recorded_set]
+    missing_dates = [d for d in expected_dates if d not in recorded_set]
+    coverage_complete = len(missing_dates) == 0 and len(days_in_window) > 0
+    return {
+        "days": days_in_window,
+        "source": "journal_service_window",
+        "coverage_complete": coverage_complete,
+        "missing_dates": missing_dates,
+        "expected_days": len(expected_dates),
+        "window": {
+            "start_date": start_date.isoformat(),
+            "end_date": end_date.isoformat(),
+            "expected_days": len(expected_dates),
+            "closed": window_closed,
+        },
+    }
+
+
+def compute_projection_bar(
+    joined_info: dict,
+    *,
+    operating_days: Iterable[str] | None = None,
+    journal: Journal | None = None,
+    as_of: float | None = None,
+) -> dict:
+    """Projected monthly net run-rate over prespecified operating days with clustered 95% CI."""
     settled_valid = [
         r for r in joined_info["records"]
         if r["is_settled"] and r["print_status"] == PRINT_VALID
     ]
-    by_date: dict[str, list[float]] = defaultdict(list)
+    op_info = _resolve_operating_days(operating_days, journal, as_of=as_of)
+    op_days: list[str] | None = op_info["days"]
+    op_source: str = op_info["source"]
+    coverage_complete: bool = bool(op_info["coverage_complete"])
+    missing_dates: list[str] = list(op_info["missing_dates"])
+
+    by_exec_date_fills: dict[str, list[float]] = defaultdict(list)
+    by_slate_date_fills: dict[str, list[float]] = defaultdict(list)
     for r in settled_valid:
-        by_date[r["slate_date"]].append(float(r["position"]["cashflow"]))
+        cf = float(r["position"]["cashflow"])
+        ex_d = r.get("exec_date") or r["slate_date"]
+        by_exec_date_fills[ex_d].append(cf)
+        by_slate_date_fills[r["slate_date"]].append(cf)
 
     n_settled = len(settled_valid)
-    g_count = len(by_date)
-    daily_totals = [sum(cfs) for _, cfs in sorted(by_date.items())]
-    total_pnl = sum(daily_totals)
+    distinct_slate_dates = len(by_slate_date_fills)
+    if op_days is not None:
+        op_set = set(op_days)
+        unrecorded_exec_days = sorted(d for d in by_exec_date_fills if d not in op_set)
+        if unrecorded_exec_days:
+            missing_dates = sorted(set(missing_dates) | set(unrecorded_exec_days))
+            coverage_complete = False
+        # Slate dates are NOT unioned into operating days; zero-fill recorded days still count.
+        by_date_totals = {d: sum(by_exec_date_fills.get(d, ())) for d in op_days}
+        zero_fill_days = sum(1 for d in op_days if d not in by_exec_date_fills)
+    else:
+        by_date_totals = {d: sum(cfs) for d, cfs in by_slate_date_fills.items()}
+        zero_fill_days = None
+
+    g_count = len(by_date_totals)
+    daily_totals = [by_date_totals[d] for d in sorted(by_date_totals.keys())]
+    total_pnl = sum(float(r["position"]["cashflow"]) for r in settled_valid)
+    window_pnl = sum(daily_totals)
 
     if g_count >= 1:
-        mean_daily = total_pnl / g_count
+        mean_daily = window_pnl / g_count
         projected_monthly = round(mean_daily * 30.0, 4)
     else:
         mean_daily = None
@@ -260,12 +411,21 @@ def compute_projection_bar(joined_info: dict) -> dict:
 
     low_cluster_count = g_count < LOW_CLUSTER_THRESHOLD
 
-    if joined_info["executions_total"] == 0 or not joined_info["completeness_ok"]:
+    reason: str | None = None
+    if not coverage_complete or op_days is None:
         verdict = VERDICT_INCONCLUSIVE
+        reason = "operating_day_coverage_incomplete"
+    elif joined_info["executions_total"] == 0:
+        verdict = VERDICT_INCONCLUSIVE
+        reason = "no_executions"
+    elif not joined_info["completeness_ok"] or joined_info["unsettled"] > 0:
+        verdict = VERDICT_INCONCLUSIVE
+        reason = "completeness_incomplete"
     elif n_settled < PROJECTION_MIN_FILLS:
         verdict = VERDICT_NOT_YET_EVALUABLE
     elif ci_95_monthly is None or low_cluster_count:
         verdict = VERDICT_INCONCLUSIVE
+        reason = "low_cluster_count"
     elif projected_monthly is not None and projected_monthly >= PROJECTION_MONTHLY_BAR - 1e-9 and ci_95_monthly[0] > 0.0:
         verdict = VERDICT_MET
     else:
@@ -273,10 +433,19 @@ def compute_projection_bar(joined_info: dict) -> dict:
 
     return {
         "verdict": verdict,
+        "reason": reason,
         "denominator_settled_valid_fills": n_settled,
         "denominator_total_executions": joined_info["executions_total"],
         "unsettled_count": joined_info["unsettled"],
-        "distinct_slate_dates": g_count,
+        "distinct_slate_dates": distinct_slate_dates,
+        "operating_days_count": g_count if op_days is not None else None,
+        "expected_operating_days_count": op_info["expected_days"],
+        "operating_days_source": op_source,
+        "operating_days": list(op_days) if op_days is not None else None,
+        "missing_operating_days": missing_dates,
+        "coverage_complete": coverage_complete,
+        "service_active_window": op_info["window"],
+        "zero_fill_operating_days": zero_fill_days,
         "low_cluster_count": low_cluster_count,
         "total_settled_pnl": round(total_pnl, 4),
         "mean_daily_pnl": round(mean_daily, 4) if mean_daily is not None else None,
@@ -418,16 +587,30 @@ def compute_safety(
     """Safety verdict: cap breaches, missed confirm penalties, and largest-game PnL share."""
     with journal._lock:
         ev_rows = journal._c.execute(
-            "SELECT kind, payload_json FROM events WHERE kind IN ('kill_tripped', 's2_integrity_halt', 's2_confirm_failed')"
+            """
+            SELECT kind, payload_json
+            FROM events
+            WHERE kind IN (
+                'kill_tripped',
+                's2_integrity_halt',
+                's2_confirm_failed',
+                's2_confirm_deadline_expired',
+                's2_confirm_anchor_unavailable'
+            )
+            """
         ).fetchall()
 
     cap_breaches = 0
     missed_confirm_penalties = 0
+    confirm_deadline_expired = 0
     for r in ev_rows:
         kind = str(r["kind"])
         payload = json.loads(r["payload_json"] or "{}")
         reason = str(payload.get("reason") or "").lower()
         if kind == "s2_confirm_failed":
+            missed_confirm_penalties += 1
+        elif kind in ("s2_confirm_deadline_expired", "s2_confirm_anchor_unavailable"):
+            confirm_deadline_expired += 1
             missed_confirm_penalties += 1
         elif kind == "kill_tripped":
             if "cap breach" in reason:
@@ -495,6 +678,7 @@ def compute_safety(
         "verdict": verdict,
         "cap_breaches": cap_breaches,
         "missed_last_look_confirm_penalties": missed_confirm_penalties,
+        "confirm_deadline_expired": confirm_deadline_expired,
         "largest_game_pnl": {
             "status": lg_status,
             "total_pnl": total_pnl_r,
@@ -604,11 +788,14 @@ def build_read(
     *,
     risk_ledger: S2RiskLedger | None = None,
     funnel_store=None,
+    operating_days: Iterable[str] | None = None,
 ) -> dict:
     """Assemble the complete JSON-serializable OPS-226 S2 January 20 read."""
     as_of = time.time() if now is None else float(now)
     joined_info = _join_execution_records(clv_store, journal)
-    projection_bar = compute_projection_bar(joined_info)
+    projection_bar = compute_projection_bar(
+        joined_info, operating_days=operating_days, journal=journal, as_of=as_of
+    )
     adverse_selection = compute_adverse_selection(joined_info)
     safety = compute_safety(journal, joined_info, risk_ledger=risk_ledger)
     integrity = compute_integrity(journal, joined_info)
@@ -645,6 +832,7 @@ def build_read(
             "unmatched_executions": joined_info["unmatched_executions"],
             "orphan_positions": joined_info["orphan_positions"],
             "unsettled": joined_info["unsettled"],
+            "unreconciled_cash": joined_info["unreconciled_cash"],
             "completeness_ratio": joined_info["completeness_ratio"],
             "completeness_ok": joined_info["completeness_ok"],
         },

@@ -67,7 +67,9 @@ def test_frozen_manifest_hashes_and_no_cross_arm_references():
     assert manifest.verify() is True
     pkg_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     s2_files = sorted(glob.glob(os.path.join(pkg_dir, "s2_*.py")))
-    assert len(s2_files) == 7
+    # 7 build modules + s2_service_guard.py (launch-day service guard,
+    # added 2026-12-26 under Luc's launch decision).
+    assert len(s2_files) == 8
     assert S2_STATE_DIR == "~/workspace/beezy/mak02-participation-s2"
 
     for path in s2_files:
@@ -165,21 +167,29 @@ def test_s2_fault_kills_only_s2_and_never_touches_control_or_s1_journals(tmp_pat
     ctrl_j.close()
 
 
-def test_runner_refuses_to_arm_when_probe_pending_and_writes_status(tmp_path):
-    assert PROBE_PENDING is True
+def test_runner_status_reports_probe_resolution_and_known_unknowns(tmp_path, monkeypatch):
+    assert PROBE_PENDING is False
+    monkeypatch.setattr(
+        s2_runner,
+        "load_kalshi_credentials",
+        lambda _env: (_ for _ in ()).throw(RuntimeError("no network creds in test")),
+    )
     j_path = tmp_path / "s2_arm_test" / "journal.sqlite3"
-    rc = s2_runner.main(["--env", "demo", "--arm", "--journal", str(j_path)])
+    rc = s2_runner.main(["--env", "demo", "--journal", str(j_path)])
     assert rc == 1
 
     status_path = tmp_path / "s2_arm_test" / "runner_status.json"
     assert status_path.exists()
     st = json.loads(status_path.read_text())
-    assert st["probe_pending"] is True
-
-    alert_path = tmp_path / "s2_arm_test" / "s2_arm_refused_probe_pending.json"
-    assert alert_path.exists()
+    assert st["probe_pending"] is False
+    assert st["probe_pending_markers"] == []
+    assert st["known_unknowns"] == ["maker_fee_schedule"]
+    assert sorted(st["probe_confirmed_markers"]) == [
+        "get_quote_readback_no_contracts_fp",
+        "target_cost_count_rounding",
+    ]
 
     j = Journal(str(j_path))
     evs = j._c.execute("SELECT kind FROM events WHERE kind = 's2_arm_refused_probe_pending'").fetchall()
-    assert len(evs) == 1
+    assert len(evs) == 0
     j.close()
