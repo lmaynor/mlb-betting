@@ -9,9 +9,11 @@ from __future__ import annotations
 
 import json
 import os
+import queue
 import sqlite3
 import threading
-from typing import Iterable
+import time
+from typing import Callable, Iterable
 
 import candidate as cand
 
@@ -45,6 +47,7 @@ CREATE TABLE IF NOT EXISTS funnel_rfqs (
     decision_arm TEXT,
     decision_band TEXT,
     decision_latency_ms REAL,
+    audit_sample INTEGER NOT NULL DEFAULT 0,
     fair_t1 REAL,
     fair_t5 REAL,
     fair_t10 REAL,
@@ -57,6 +60,21 @@ CREATE TABLE IF NOT EXISTS funnel_minutes (
     minute_ts INTEGER PRIMARY KEY,
     non_nba_count INTEGER NOT NULL DEFAULT 0,
     unparsed_count INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS funnel_class_counts (
+    minute_ts INTEGER NOT NULL,
+    cross_game INTEGER NOT NULL,
+    quantity_class TEXT NOT NULL,
+    coverage INTEGER NOT NULL,
+    band_class TEXT NOT NULL,
+    n INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (minute_ts, cross_game, quantity_class, coverage, band_class)
+);
+
+CREATE TABLE IF NOT EXISTS runner_metrics (
+    minute_ts INTEGER PRIMARY KEY,
+    payload_json TEXT NOT NULL
 );
 """
 
@@ -86,6 +104,7 @@ _RECORD_COLUMNS = (
     "decision_arm",
     "decision_band",
     "decision_latency_ms",
+    "audit_sample",
 )
 
 _UPDATABLE_COLUMNS = frozenset({
@@ -161,6 +180,27 @@ def cross_game_flag(game_keys: Iterable[str | None], leg_count: int) -> int | No
     return None
 
 
+def quantity_class(resolved_quantity: float | None) -> str:
+    """Bucket `resolved_quantity` into retention/funnel quantity classes."""
+    if resolved_quantity is None:
+        return "unknown"
+    q = float(resolved_quantity)
+    if q == 1.0:
+        return "one"
+    if q > 1.0:
+        return "larger"
+    return "other"
+
+
+def retention_protected(rec: dict) -> bool:
+    """Return True for rows kept verbatim by funnel retention (candidate flow & selection cohort)."""
+    return (
+        rec.get("cross_game") == 1
+        and rec.get("consensus_coverage") == 1
+        and rec.get("band_hypothetical") is not None
+    )
+
+
 class FunnelStore:
     """Standalone SQLite WAL store for shadow NBA RFQ funnel observation."""
 
@@ -176,6 +216,11 @@ class FunnelStore:
         with self._lock:
             self._conn.execute("PRAGMA journal_mode=WAL")
             self._conn.executescript(_SCHEMA)
+            cols = {r[1] for r in self._conn.execute("PRAGMA table_info(funnel_rfqs)").fetchall()}
+            if "audit_sample" not in cols:
+                self._conn.execute(
+                    "ALTER TABLE funnel_rfqs ADD COLUMN audit_sample INTEGER NOT NULL DEFAULT 0"
+                )
             self._conn.commit()
 
     def _maybe_commit(self) -> None:
@@ -191,7 +236,12 @@ class FunnelStore:
 
     def record_rfq(self, rec: dict) -> bool:
         """Insert a new funnel RFQ row (`INSERT OR IGNORE`); return False if duplicate."""
-        values = tuple(rec.get(col) for col in _RECORD_COLUMNS)
+        values = tuple(
+            (0 if rec.get(col) is None else int(bool(rec.get(col))))
+            if col == "audit_sample"
+            else rec.get(col)
+            for col in _RECORD_COLUMNS
+        )
         placeholders = ",".join("?" for _ in _RECORD_COLUMNS)
         cols_sql = ",".join(_RECORD_COLUMNS)
         with self._lock:
@@ -274,6 +324,68 @@ class FunnelStore:
             )
             self._maybe_commit()
 
+    def bump_class_count(
+        self,
+        minute_ts: int,
+        cross_game: int,
+        quantity_class: str,
+        coverage: int,
+        band_class: str,
+        n: int = 1,
+    ) -> None:
+        """Increment per-minute retention counter for non-protected NBA RFQs."""
+        with self._lock:
+            self._conn.execute(
+                """
+                INSERT INTO funnel_class_counts
+                    (minute_ts, cross_game, quantity_class, coverage, band_class, n)
+                VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT(minute_ts, cross_game, quantity_class, coverage, band_class)
+                DO UPDATE SET n = n + excluded.n
+                """,
+                (
+                    int(minute_ts),
+                    int(cross_game),
+                    str(quantity_class),
+                    int(coverage),
+                    str(band_class),
+                    int(n),
+                ),
+            )
+            self._maybe_commit()
+
+    def record_metrics(self, minute_ts: int, payload: dict) -> None:
+        """Persist one completed minute of runner metrics JSON."""
+        with self._lock:
+            self._conn.execute(
+                "INSERT OR REPLACE INTO runner_metrics (minute_ts, payload_json) VALUES (?, ?)",
+                (int(minute_ts), json.dumps(payload, sort_keys=True)),
+            )
+            self._maybe_commit()
+
+    def class_count_totals(self) -> list[dict]:
+        """Return aggregated retention counters summed across all minutes."""
+        with self._lock:
+            rows = self._conn.execute(
+                """
+                SELECT cross_game, quantity_class, coverage, band_class, SUM(n) AS n
+                FROM funnel_class_counts
+                GROUP BY 1, 2, 3, 4
+                """
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def metrics_rows(self) -> list[dict]:
+        """Return all persisted `runner_metrics` rows ordered by `minute_ts`."""
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT minute_ts, payload_json FROM runner_metrics ORDER BY minute_ts"
+            ).fetchall()
+        return [
+            {"minute_ts": int(r["minute_ts"]), "payload": json.loads(r["payload_json"])}
+            for r in rows
+        ]
+
     def get_rfq(self, rfq_id: str) -> dict | None:
         """Return a stored funnel row as a dict, or None if absent."""
         with self._lock:
@@ -299,3 +411,243 @@ class FunnelStore:
                 self.flush()
             finally:
                 self._conn.close()
+
+
+_WRITER_COMMIT_INTERVAL_S = 1.0
+_WRITER_COMMIT_OPS = 1000
+
+
+class FunnelWriter:
+    """Async single-writer wrapper keeping all FunnelStore writes off the decision path.
+
+    Wraps a `FunnelStore` constructed with `defer_commits=True`. All write methods
+    enqueue non-blocking FIFO ops and never raise; on queue overflow or store failure,
+    subsequent ops are discarded and counted in `dropped_ops` while keeping producers
+    unblocked.
+    """
+
+    def __init__(
+        self,
+        store: FunnelStore,
+        *,
+        maxsize: int = 50_000,
+        on_error: Callable[[Exception], None] | None = None,
+    ):
+        self._store = store
+        self._on_error = on_error
+        self._queue: queue.Queue = queue.Queue(maxsize=int(maxsize))
+        self._state_lock = threading.Lock()
+        self._failed: Exception | None = None
+        self._error_reported = False
+        self._dropped_ops = 0
+        self._last_enqueued_kind: str | None = None
+        self._closed = False
+        self._thread = threading.Thread(
+            target=self._loop, name="funnel-writer", daemon=True
+        )
+        self._thread.start()
+
+    @property
+    def failed(self) -> Exception | None:
+        with self._state_lock:
+            return self._failed
+
+    @property
+    def dropped_ops(self) -> int:
+        with self._state_lock:
+            return self._dropped_ops
+
+    @property
+    def healthy(self) -> bool:
+        return self.failed is None
+
+    def _record_failure(self, exc: Exception) -> None:
+        report = False
+        with self._state_lock:
+            if self._failed is None:
+                self._failed = exc
+            if not self._error_reported:
+                self._error_reported = True
+                report = True
+        if report and self._on_error is not None:
+            try:
+                self._on_error(exc)
+            except Exception:  # noqa: BLE001
+                pass
+
+    def _enqueue(self, op: str, args: tuple) -> bool:
+        with self._state_lock:
+            if self._closed or self._failed is not None:
+                self._dropped_ops += 1
+                return False
+            try:
+                self._queue.put_nowait((op, args))
+                self._last_enqueued_kind = op
+                return True
+            except queue.Full:
+                self._dropped_ops += 1
+                return False
+
+    def _loop(self) -> None:
+        ops_since_commit = 0
+        last_commit_mono = time.monotonic()
+
+        def _commit_if_needed(force: bool = False) -> None:
+            nonlocal ops_since_commit, last_commit_mono
+            if self.failed is not None:
+                return
+            now_m = time.monotonic()
+            if (
+                force
+                or self._queue.empty()
+                or ops_since_commit >= _WRITER_COMMIT_OPS
+                or (now_m - last_commit_mono) >= _WRITER_COMMIT_INTERVAL_S
+            ):
+                try:
+                    self._store.flush()
+                    ops_since_commit = 0
+                    last_commit_mono = now_m
+                except Exception as exc:  # noqa: BLE001
+                    self._record_failure(exc)
+
+        while True:
+            try:
+                op, args = self._queue.get(timeout=0.25)
+            except queue.Empty:
+                if ops_since_commit > 0:
+                    _commit_if_needed(force=True)
+                continue
+
+            if op == "stop":
+                _commit_if_needed(force=True)
+                return
+
+            if op == "barrier":
+                (ev,) = args
+                _commit_if_needed(force=True)
+                ev.set()
+                continue
+
+            if op == "flush":
+                _commit_if_needed(force=True)
+                continue
+
+            if self.failed is not None:
+                with self._state_lock:
+                    self._dropped_ops += 1
+                continue
+
+            try:
+                if op == "record_rfq":
+                    self._store.record_rfq(*args)
+                elif op == "update_decision":
+                    self._store.update_decision(*args)
+                elif op == "record_sample":
+                    self._store.record_sample(*args)
+                elif op == "mark_deleted":
+                    self._store.mark_deleted(*args)
+                elif op == "bump_minute":
+                    self._store.bump_minute(*args)
+                elif op == "bump_class_count":
+                    self._store.bump_class_count(*args)
+                elif op == "record_metrics":
+                    self._store.record_metrics(*args)
+                ops_since_commit += 1
+            except Exception as exc:  # noqa: BLE001
+                self._record_failure(exc)
+                with self._state_lock:
+                    self._dropped_ops += 1
+                continue
+
+            _commit_if_needed(force=False)
+
+    # ---- non-blocking write methods ----
+    def record_rfq(self, rec: dict) -> bool:
+        return self._enqueue("record_rfq", (dict(rec),))
+
+    def update_decision(self, rfq_id: str, fields: dict) -> None:
+        self._enqueue("update_decision", (rfq_id, dict(fields)))
+
+    def record_sample(self, rfq_id: str, which: str, fair: float | None) -> None:
+        self._enqueue("record_sample", (rfq_id, which, fair))
+
+    def mark_deleted(self, rfq_id: str, ts: float) -> None:
+        self._enqueue("mark_deleted", (rfq_id, ts))
+
+    def bump_minute(self, minute_ts: int, non_nba: int = 0, unparsed: int = 0) -> None:
+        self._enqueue("bump_minute", (minute_ts, non_nba, unparsed))
+
+    def bump_class_count(
+        self,
+        minute_ts: int,
+        cross_game: int,
+        quantity_class: str,
+        coverage: int,
+        band_class: str,
+        n: int = 1,
+    ) -> None:
+        self._enqueue(
+            "bump_class_count",
+            (minute_ts, cross_game, quantity_class, coverage, band_class, n),
+        )
+
+    def record_metrics(self, minute_ts: int, payload: dict) -> None:
+        self._enqueue("record_metrics", (minute_ts, dict(payload)))
+
+    # ---- read delegates ----
+    def pending_samples(self, now: float) -> list[dict]:
+        return self._store.pending_samples(now)
+
+    def get_rfq(self, rfq_id: str) -> dict | None:
+        return self._store.get_rfq(rfq_id)
+
+    def get_minute(self, minute_ts: int) -> dict | None:
+        return self._store.get_minute(minute_ts)
+
+    def class_count_totals(self) -> list[dict]:
+        return self._store.class_count_totals()
+
+    def metrics_rows(self) -> list[dict]:
+        return self._store.metrics_rows()
+
+    # ---- lifecycle ----
+    def flush(self) -> None:
+        """Enqueue a coalesced commit op without blocking."""
+        with self._state_lock:
+            if self._closed or self._failed is not None:
+                return
+            if self._last_enqueued_kind == "flush":
+                return
+            try:
+                self._queue.put_nowait(("flush", ()))
+                self._last_enqueued_kind = "flush"
+            except queue.Full:
+                self._dropped_ops += 1
+
+    def flush_wait(self, timeout: float = 10.0) -> bool:
+        """Enqueue a commit barrier and wait up to `timeout` seconds for completion."""
+        ev = threading.Event()
+        end = time.monotonic() + float(timeout)
+        try:
+            self._queue.put(("barrier", (ev,)), timeout=max(0.0, end - time.monotonic()))
+        except queue.Full:
+            return False
+        remaining = max(0.0, end - time.monotonic())
+        return ev.wait(timeout=remaining)
+
+    def close(self, timeout: float = 10.0) -> None:
+        """Drain queued writes, flush, stop writer thread, and close the store. Idempotent."""
+        with self._state_lock:
+            if self._closed:
+                return
+            self._closed = True
+        end = time.monotonic() + float(timeout)
+        if self._thread.is_alive():
+            self.flush_wait(timeout=max(0.0, end - time.monotonic()))
+            try:
+                self._queue.put(("stop", ()), timeout=max(0.0, end - time.monotonic()))
+            except queue.Full:
+                pass
+            self._thread.join(timeout=max(0.0, end - time.monotonic()))
+        if not self._thread.is_alive():
+            self._store.close()

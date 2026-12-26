@@ -381,6 +381,10 @@ class TapeConsensus:
         """Return the latest non-empty player name seen for `ticker`, or `None`."""
         return self._player_by_tk.get(ticker)
 
+    def ticker_game_keys(self) -> dict[str, str]:
+        """Return a shallow copy of the observed `ticker -> bb_event` mapping."""
+        return dict(self._tk_event)
+
     def fair_no_for_legs(self, leg_specs: Iterable) -> float | None:
         """Compute current consensus NO fair for a basket using `candidate.consensus_no_fair`.
 

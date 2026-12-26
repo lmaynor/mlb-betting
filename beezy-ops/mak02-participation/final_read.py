@@ -335,6 +335,7 @@ def compute_funnel(j_conn: sqlite3.Connection, funnel_path: str | None) -> dict:
     last_count: int | None = None
     if funnel_available:
         f_conn = open_sqlite_ro(funnel_path)  # type: ignore[arg-type]
+        cc_rows: list[dict] = []
         try:
             f_rows = [dict(r) for r in f_conn.execute("SELECT * FROM funnel_rfqs").fetchall()]
             try:
@@ -347,15 +348,55 @@ def compute_funnel(j_conn: sqlite3.Connection, funnel_path: str | None) -> dict:
                     unparsed_skipped = int(m_row["unparsed"])
             except sqlite3.OperationalError:
                 pass
+            try:
+                cc_rows = [
+                    dict(r) for r in f_conn.execute(
+                        "SELECT cross_game, quantity_class, coverage, band_class, SUM(n) AS n "
+                        "FROM funnel_class_counts GROUP BY 1, 2, 3, 4"
+                    ).fetchall()
+                ]
+            except sqlite3.OperationalError:
+                pass
         finally:
             f_conn.close()
 
+        cc_total = sum(int(r["n"]) for r in cc_rows)
+        cc_cross = sum(int(r["n"]) for r in cc_rows if int(r["cross_game"]) == 1)
+
+        def _cc_qty(cls: str) -> int:
+            return sum(
+                int(r["n"]) for r in cc_rows
+                if int(r["cross_game"]) == 1 and r["quantity_class"] == cls
+            )
+
+        cc_cov_one = sum(
+            int(r["n"]) for r in cc_rows
+            if int(r["cross_game"]) == 1
+            and r["quantity_class"] == "one"
+            and int(r["coverage"]) == 1
+        )
+
+        def _cc_band(band: str) -> int:
+            return sum(
+                int(r["n"]) for r in cc_rows
+                if int(r["cross_game"]) == 1
+                and r["quantity_class"] == "one"
+                and int(r["coverage"]) == 1
+                and r["band_class"] == band
+            )
+
         nba_rows = f_rows
-        observed = len(nba_rows) + non_nba_skipped + unparsed_skipped
+        nba_count = len(nba_rows) + cc_total
+        observed = nba_count + non_nba_skipped + unparsed_skipped
         if non_nba_skipped or unparsed_skipped:
             notes.append(
                 "observed_unique_rfqs includes funnel_minutes non_nba/unparsed counters "
                 "(not deduplicated by rfq_id)"
+            )
+        if cc_total:
+            notes.append(
+                "funnel stages combine stored funnel_rfqs rows with funnel_class_counts "
+                "retention counters (bulk non-candidate flow is counted, not row-stored)"
             )
         cross_rows = [r for r in nba_rows if r.get("cross_game") == 1]
         q_one = [r for r in cross_rows if r.get("resolved_quantity") is not None and float(r["resolved_quantity"]) == 1.0]
@@ -365,25 +406,32 @@ def compute_funnel(j_conn: sqlite3.Connection, funnel_path: str | None) -> dict:
             r for r in cross_rows
             if r.get("resolved_quantity") is not None and float(r["resolved_quantity"]) < 1.0
         ]
+        cross_count = len(cross_rows) + cc_cross
+        q_one_count = len(q_one) + _cc_qty("one")
         quantity_breakdown = {
-            "quantity_one": len(q_one),
-            "quantity_larger": len(q_larger),
-            "quantity_unknown": len(q_unknown),
-            "quantity_other": len(q_other),
+            "quantity_one": q_one_count,
+            "quantity_larger": len(q_larger) + _cc_qty("larger"),
+            "quantity_unknown": len(q_unknown) + _cc_qty("unknown"),
+            "quantity_other": len(q_other) + _cc_qty("other"),
         }
         cov_rows = [r for r in q_one if r.get("consensus_coverage") == 1]
+        cov_count = len(cov_rows) + cc_cov_one
         band_rows = [r for r in cov_rows if r.get("band_hypothetical") in ("primary", "secondary")]
+        in_band_by_band = _band_counts(band_rows)
+        in_band_by_band["primary"] += _cc_band("primary")
+        in_band_by_band["secondary"] += _cc_band("secondary")
+        in_band_count = len(band_rows) + _cc_band("primary") + _cc_band("secondary")
         dec_rows = [r for r in band_rows if r.get("decision_action") is not None]
         live_rows = [r for r in dec_rows if r.get("decision_arm") == "live"]
         ctrl_rows = [r for r in dec_rows if r.get("decision_arm") == "control"]
 
         stages.append(_stage("observed_unique_rfqs", observed, None))
-        stages.append(_stage("nba_scoped", len(nba_rows), observed))
-        stages.append(_stage("cross_game", len(cross_rows), len(nba_rows)))
-        stages.append(_stage("quantity_one", len(q_one), len(cross_rows), breakdown=quantity_breakdown))
-        stages.append(_stage("consensus_coverage", len(cov_rows), len(q_one)))
-        stages.append(_stage("in_band", len(band_rows), len(cov_rows), by_band=_band_counts(band_rows)))
-        stages.append(_stage("engine_decision_exists", len(dec_rows), len(band_rows), by_band=_band_counts(dec_rows)))
+        stages.append(_stage("nba_scoped", nba_count, observed))
+        stages.append(_stage("cross_game", cross_count, nba_count))
+        stages.append(_stage("quantity_one", q_one_count, cross_count, breakdown=quantity_breakdown))
+        stages.append(_stage("consensus_coverage", cov_count, q_one_count))
+        stages.append(_stage("in_band", in_band_count, cov_count, by_band=in_band_by_band))
+        stages.append(_stage("engine_decision_exists", len(dec_rows), in_band_count, by_band=_band_counts(dec_rows)))
         stages.append(_stage("decision_arm_live", len(live_rows), len(dec_rows), by_band=_band_counts(live_rows)))
         stages.append(_stage("decision_arm_control", len(ctrl_rows), len(dec_rows), by_band=_band_counts(ctrl_rows)))
         last_count = len(live_rows)

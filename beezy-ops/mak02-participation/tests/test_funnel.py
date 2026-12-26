@@ -17,7 +17,7 @@ import candidate as cand                                           # noqa: E402
 from consensus_tape import TapeConsensus                           # noqa: E402
 from engine import ENABLE_ENV_FLAG, Engine                         # noqa: E402
 from funnel import (                                               # noqa: E402
-    FunnelStore, band_hypothetical, cross_game_flag,
+    FunnelStore, FunnelWriter, band_hypothetical, cross_game_flag,
     quantity_status_for, tts_bin,
 )
 from journal import Journal                                        # noqa: E402
@@ -388,3 +388,52 @@ def test_store_defer_commits_false_flush_is_noop(tmp_path):
     finally:
         store.close()
         reader.close()
+
+
+def test_funnel_writer_ordering_and_error_handling(tmp_path):
+    store = FunnelStore(str(tmp_path / "fw_ok.sqlite3"), defer_commits=True)
+    writer = FunnelWriter(store)
+    try:
+        assert writer.record_rfq({"rfq_id": "w1", "first_seen_ts": 1000.0, "market_ticker": "M1"}) is True
+        writer.update_decision("w1", {"decision_action": "QUOTE", "decision_reason": "QUOTE"})
+        assert writer.flush_wait(timeout=5.0) is True
+        row = writer.get_rfq("w1")
+        assert row is not None
+        assert row["market_ticker"] == "M1"
+        assert row["decision_action"] == "QUOTE"
+        assert writer.healthy is True
+    finally:
+        writer.close()
+
+    # Failing store: failed set, dropped_ops grows, record_rfq does not raise.
+    bad_store = FunnelStore(str(tmp_path / "fw_bad.sqlite3"), defer_commits=True)
+    errors: list[Exception] = []
+
+    def _boom(_rec):
+        raise RuntimeError("write exploded")
+
+    bad_store.record_rfq = _boom
+    bad_writer = FunnelWriter(bad_store, on_error=errors.append)
+    try:
+        assert bad_writer.record_rfq({"rfq_id": "b1", "first_seen_ts": 1000.0}) is True
+        assert bad_writer.flush_wait(timeout=5.0) is True
+        assert bad_writer.failed is not None
+        assert bad_writer.healthy is False
+        assert len(errors) == 1
+        assert bad_writer.dropped_ops >= 1
+        # Further writes drop silently and never raise.
+        assert bad_writer.record_rfq({"rfq_id": "b2", "first_seen_ts": 1001.0}) is False
+        assert bad_writer.dropped_ops >= 2
+    finally:
+        bad_writer.close()
+
+
+def test_audit_sample_column_round_trip(tmp_path):
+    store = FunnelStore(str(tmp_path / "audit.sqlite3"))
+    try:
+        assert store.record_rfq({"rfq_id": "a0", "first_seen_ts": 1000.0}) is True
+        assert store.record_rfq({"rfq_id": "a1", "first_seen_ts": 1001.0, "audit_sample": 1}) is True
+        assert store.get_rfq("a0")["audit_sample"] == 0
+        assert store.get_rfq("a1")["audit_sample"] == 1
+    finally:
+        store.close()

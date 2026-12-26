@@ -20,7 +20,7 @@ import candidate as cand                                           # noqa: E402
 from consensus_tape import TapeConsensus                           # noqa: E402
 from engine import ENABLE_ENV_FLAG, Engine                         # noqa: E402
 from fee_reconcile import FeeReconciler                          # noqa: E402
-from funnel import FunnelStore                                     # noqa: E402
+from funnel import FunnelStore, FunnelWriter                       # noqa: E402
 from journal import Journal, Q_CANCEL_PENDING, Q_EXPIRED           # noqa: E402
 from kalshi_transport import KalshiRFQTransport                    # noqa: E402
 from mlb.execution.kalshi.client import KalshiAPIError             # noqa: E402
@@ -790,6 +790,187 @@ def test_runner_flush_funnel_skipped_after_other_funnel_disable(tmp_path):
         assert runner._funnel_enabled is False
         assert runner.flush_funnel() is False
         assert calls["flush"] == 0
+    finally:
+        journal.close()
+
+
+# ---- Dec 25 Astra fix package: admission prefilter, FunnelWriter parity, retention, metrics ----
+
+def test_prefilter_admission_excludes_and_samples(tmp_path):
+    import admission as adm
+
+    cfg = cand.CandidateConfig()
+    cache = adm.GameScheduleCache({
+        "LEG_IN": ("g1", NOW + 1800.0),
+        "LEG_IN2": ("g2", NOW + 1800.0),
+        "LEG_DEAD": ("g3", NOW + 300.0),
+        "LEG_EARLY": ("g4", NOW + 7200.0),
+    })
+    dq = adm.DeadlineEventQueue(maxsize=10, clock=lambda: NOW)
+    pf = WSEventPrefilter(
+        dq, KnownRFQSet(), schedule_cache=cache, admission_cfg=cfg, audit_rate=0.0,
+    )
+    m0 = int(NOW // 60) * 60
+
+    # Same-game RFQ excluded and NOT in queue
+    assert pf("rfq_created", _rfq_msg("sg-1", same_game=True), NOW) is False
+    # Timing-dead excluded
+    assert pf("rfq_created", {
+        "id": "dead-1",
+        "mve_selected_legs": [
+            {"event_ticker": "KXNBAGAME-A", "market_ticker": "LEG_DEAD", "side": "yes"},
+            {"event_ticker": "KXNBAGAME-B", "market_ticker": "LEG_IN2", "side": "yes"},
+        ],
+    }, NOW) is False
+    # Too-early admitted
+    assert pf("rfq_created", {
+        "id": "early-1",
+        "mve_selected_legs": [
+            {"event_ticker": "KXNBAGAME-C", "market_ticker": "LEG_EARLY", "side": "yes"},
+            {"event_ticker": "KXNBAGAME-D", "market_ticker": "LEG_IN2", "side": "yes"},
+        ],
+    }, NOW) is True
+
+    assert dq.qsize() == 1
+    typ, msg, _ts, meta = dq.get(timeout=0)
+    assert typ == "rfq_created" and msg["id"] == "early-1"
+    assert meta["sampled"] is False
+    assert meta["would_exclude"] is None
+
+    adm_counts = pf.drain_admission_counts()
+    assert adm_counts[m0]["excluded_same_game"] == 1
+    assert adm_counts[m0]["excluded_timing_dead"] == 1
+    assert adm_counts[m0]["admitted_class0"] == 1
+
+    # Forced audit sampling (audit_rate=1.0) admits would-exclude RFQ with would_exclude in meta
+    pf_s = WSEventPrefilter(
+        dq, KnownRFQSet(), schedule_cache=cache, admission_cfg=cfg, audit_rate=1.0,
+    )
+    assert pf_s("rfq_created", _rfq_msg("sg-sampled", same_game=True), NOW) is True
+    typ_s, msg_s, _ts_s, meta_s = dq.get(timeout=0)
+    assert typ_s == "rfq_created" and msg_s["id"] == "sg-sampled"
+    assert meta_s["sampled"] is True
+    assert meta_s["would_exclude"] == "same_game"
+    assert pf_s.drain_admission_counts()[m0]["audit_would_exclude_admitted"] == 1
+
+
+def test_funnel_off_path_parity_and_error_disable(tmp_path):
+    seq = [
+        _rfq_msg(_live_rfq_id("par-ok")),
+        _rfq_msg(_live_rfq_id("par-sg"), same_game=True),
+        _rfq_msg(_live_rfq_id("par-ok2")),
+    ]
+
+    def _run_seq(sub: str, funnel_obj):
+        sub_dir = tmp_path / sub
+        sub_dir.mkdir()
+        runner, journal, _transport = _make_harness(sub_dir, armed=False, tape_ts=NOW, funnel=funnel_obj)
+        for msg in seq:
+            runner.handle_event("rfq_created", msg, received_ts=NOW)
+        rows = [
+            (r["rfq_id"], r["action"], r["reason"])
+            for r in journal._c.execute("SELECT rfq_id, action, reason FROM decisions ORDER BY decision_id").fetchall()
+        ]
+        return runner, journal, rows
+
+    # 1. funnel=None
+    _r0, j0, dec0 = _run_seq("none", None)
+    j0.close()
+
+    # 2. FunnelWriter(normal store)
+    s1 = FunnelStore(str(tmp_path / "f1.sqlite3"), defer_commits=True)
+    w1 = FunnelWriter(s1)
+    _r1, j1, dec1 = _run_seq("normal", w1)
+    w1.close()
+    j1.close()
+
+    # 3. FunnelWriter(stalled store)
+    s2 = FunnelStore(str(tmp_path / "f2.sqlite3"), defer_commits=True)
+    w2 = FunnelWriter(s2)
+    blocker = threading.Event()
+    s2.record_rfq = lambda _rec: blocker.wait()
+    _r2, j2, dec2 = _run_seq("stalled", w2)
+    j2.close()
+    # Unblock and close cleanly so worker thread exits
+    blocker.set()
+    w2.close(timeout=5.0)
+
+    assert dec0 == dec1 == dec2
+
+    # 4. FunnelWriter whose store raises on every op
+    s3 = FunnelStore(str(tmp_path / "f3.sqlite3"), defer_commits=True)
+
+    def _boom(*_a, **_kw):
+        raise RuntimeError("disk boom")
+
+    s3.record_rfq = _boom
+    w3 = FunnelWriter(s3)
+    r3, j3, dec3 = _run_seq("error", w3)
+    assert dec3 == dec0
+    assert w3.flush_wait(timeout=5.0) is True
+    assert r3.flush_funnel() is False
+    assert r3._funnel_enabled is False
+    assert w3.failed is not None
+    w3.close(timeout=5.0)
+    j3.close()
+
+
+def test_runner_funnel_retention_counts_bulk_and_stores_protected(tmp_path):
+    store = FunnelStore(str(tmp_path / "funnel.sqlite3"))
+    runner, journal, _transport = _make_harness(tmp_path, armed=False, tape_ts=NOW, funnel=store)
+    runner.funnel_retention = True
+    try:
+        # Protected RFQ (cross-game, covered, in-band) leaves a full row.
+        prot_id = _live_rfq_id("ret-prot")
+        runner.handle_event("rfq_created", _rfq_msg(prot_id), received_ts=NOW)
+        assert store.get_rfq(prot_id) is not None
+
+        # Bulk RFQ (coverage=0 due to unmapped leg) leaves NO row and one class-count bump.
+        bulk_msg = {
+            "id": "ret-bulk",
+            "market_ticker": "KXMVECROSS-BULK",
+            "mve_selected_legs": [
+                {"event_ticker": "KXNBAGAME-26DEC23CHIMIA", "market_ticker": "LEG1", "side": "yes"},
+                {"event_ticker": "KXNBAGAME-26DEC23PORBOS", "market_ticker": "UNMAPPED", "side": "yes"},
+            ],
+            "contracts_fp": "1.00",
+        }
+        runner.handle_event("rfq_created", bulk_msg, received_ts=NOW)
+        assert store.get_rfq("ret-bulk") is None
+        totals = store.class_count_totals()
+        assert len(totals) == 1
+        assert totals[0]["coverage"] == 0
+        assert totals[0]["n"] == 1
+    finally:
+        store.close()
+        journal.close()
+
+
+def test_metrics_recorder_valid_and_late_decisions(tmp_path):
+    from runner import MetricsRecorder
+
+    clock = [NOW]
+    metrics = MetricsRecorder(clock=lambda: clock[0])
+    runner, journal, _transport = _make_harness(
+        tmp_path, armed=False, tape_ts=NOW, clock=lambda: clock[0],
+    )
+    runner.metrics = metrics
+    try:
+        rfq_valid = _live_rfq_id("met-valid")
+        runner.handle_event("rfq_created", _rfq_msg(rfq_valid), received_ts=NOW)
+        snap = metrics.snapshot()
+        assert snap["current_hour"]["decisions"] >= 1
+        assert snap["current_hour"]["distinct_valid"] >= 1
+        assert snap["current_hour"]["late"] == 0
+
+        # Move clock past deadline (TIP - 600 = NOW + 1200) -> decision counts as late, not valid.
+        clock[0] = TIP - 300.0
+        rfq_late = _live_rfq_id("met-late")
+        runner.handle_event("rfq_created", _rfq_msg(rfq_late), received_ts=clock[0])
+        snap2 = metrics.snapshot()
+        assert snap2["current_hour"]["decisions"] == 2
+        assert snap2["current_hour"]["distinct_valid"] == 1
+        assert snap2["current_hour"]["late"] == 1
     finally:
         journal.close()
 

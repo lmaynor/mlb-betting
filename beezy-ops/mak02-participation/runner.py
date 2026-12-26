@@ -36,12 +36,17 @@ if _REPO_ROOT not in sys.path:
 
 import candidate as cand                                         # noqa: E402
 import manifest                                                  # noqa: E402
+from admission import (                                          # noqa: E402
+    AUDIT_SAMPLE_RATE, DeadlineEventQueue, GameScheduleCache,
+    audit_sample_selected, classify_admission,
+)
 from consensus_tape import DEFAULT_TAPE_PATH, TapeConsensus      # noqa: E402
 from engine import ENABLE_ENV_FLAG, Engine                       # noqa: E402
 from fee_reconcile import FeeReconciler                          # noqa: E402
 from funnel import (                                             # noqa: E402
-    FunnelStore, SAMPLE_COLUMNS, band_hypothetical,
-    cross_game_flag, quantity_status_for, tts_bin,
+    FunnelStore, FunnelWriter, SAMPLE_COLUMNS, band_hypothetical,
+    cross_game_flag, quantity_class, quantity_status_for,
+    retention_protected, tts_bin,
 )
 from journal import (                                            # noqa: E402
     Journal, Q_ACCEPTED, Q_ACKED, Q_CANCELLED, Q_CANCEL_PENDING,
@@ -68,6 +73,7 @@ FAIR_SWEEP_INTERVAL_S = 0.25
 FEE_RECONCILE_INTERVAL_S = 1.0
 REST_RECONCILE_INTERVAL_S = 5.0
 FUNNEL_FLUSH_INTERVAL_S = 5.0
+SCHED_CACHE_REFRESH_INTERVAL_S = 5.0
 STATUS_INTERVAL_S = 15.0
 COUNTER_LOG_INTERVAL_S = 60.0
 # Cap the inner queue drain per outer loop iteration so sustained WS bursts
@@ -107,6 +113,16 @@ _QTY_KEYS = (
     "contracts_accepted_fp", "executed_contracts_fp",
     "contracts_fp", "contracts", "count_fp", "count",
 )
+_POST_GATES = frozenset({
+    cand.R_SLATE,
+    cand.R_QUANTITY,
+    cand.R_QUANTITY_UNKNOWN,
+    cand.R_BAND,
+    cand.R_FEE_BOUND,
+    cand.R_PER_QUOTE_LOSS,
+    cand.R_COMPONENT_BRIDGE,
+    cand.R_COMPONENT_CAP,
+})
 _RFQ_CACHE_LIMIT = 4096
 
 
@@ -129,14 +145,46 @@ def write_status_file(path: str, payload: dict) -> None:
 
 
 class JsonLineLogger:
-    """Append JSON lines to stdout and an optional log file (never logs credentials)."""
+    """Append JSON lines to stdout and an optional rotating log file (never logs credentials)."""
 
-    def __init__(self, log_path: str | None = None, stream=None):
+    def __init__(
+        self,
+        log_path: str | None = None,
+        stream=None,
+        *,
+        max_bytes: int = 32 * 1024 * 1024,
+        backups: int = 2,
+    ):
         self._stream = sys.stdout if stream is None else stream
+        self._log_path = log_path
+        self._max_bytes = int(max_bytes)
+        self._backups = int(backups)
         self._fh = None
+        self._fh_size = 0
         if log_path:
             os.makedirs(os.path.dirname(os.path.abspath(log_path)), exist_ok=True)
             self._fh = open(log_path, "a", encoding="utf-8")
+            self._fh_size = os.fstat(self._fh.fileno()).st_size
+
+    def _rotate(self) -> None:
+        if self._fh is not None:
+            self._fh.close()
+            self._fh = None
+        if not self._log_path:
+            return
+        if self._backups > 0:
+            oldest = f"{self._log_path}.{self._backups}"
+            if os.path.exists(oldest):
+                os.remove(oldest)
+            for idx in range(self._backups - 1, 0, -1):
+                src = f"{self._log_path}.{idx}"
+                dst = f"{self._log_path}.{idx + 1}"
+                if os.path.exists(src):
+                    os.replace(src, dst)
+            if os.path.exists(self._log_path):
+                os.replace(self._log_path, f"{self._log_path}.1")
+        self._fh = open(self._log_path, "a", encoding="utf-8")
+        self._fh_size = os.fstat(self._fh.fileno()).st_size
 
     def log(self, level: str, event: str, **fields) -> None:
         rec = {
@@ -145,17 +193,22 @@ class JsonLineLogger:
             "event": event,
         }
         rec.update(fields)
-        line = json.dumps(rec, sort_keys=True, default=str)
-        self._stream.write(line + "\n")
+        line = json.dumps(rec, sort_keys=True, default=str) + "\n"
+        self._stream.write(line)
         self._stream.flush()
         if self._fh is not None:
-            self._fh.write(line + "\n")
+            line_bytes = len(line.encode("utf-8"))
+            if self._max_bytes > 0 and self._fh_size + line_bytes > self._max_bytes:
+                self._rotate()
+            self._fh.write(line)
             self._fh.flush()
+            self._fh_size += line_bytes
 
     def close(self) -> None:
         if self._fh is not None:
             self._fh.close()
             self._fh = None
+            self._fh_size = 0
 
 
 def _float_or_none(value) -> float | None:
@@ -188,6 +241,25 @@ def bb_event_to_game_key(bb_event: str) -> str | None:
     if not (len(yyyy) == 4 and len(mm) == 2 and len(dd) == 2 and away and home):
         return None
     return f"{sport.lower()}:{yyyy}-{mm}-{dd}:{away.upper()}@{home.upper()}"
+
+
+def build_schedule_mapping(
+    tape: TapeConsensus,
+    espn_snapshot,
+) -> dict[str, tuple[str, float]]:
+    """Build `market_ticker -> (game_key, start_ts)` from tape + ESPN snapshot."""
+    if espn_snapshot is None:
+        return {}
+    mapping: dict[str, tuple[str, float]] = {}
+    games = espn_snapshot.games
+    for ticker, bb_event in tape.ticker_game_keys().items():
+        gk = bb_event_to_game_key(bb_event)
+        if not gk:
+            continue
+        gs = games.get(gk)
+        if gs is not None and gs.start_ts:
+            mapping[ticker] = (gk, float(gs.start_ts))
+    return mapping
 
 
 def map_espn_status(raw_state: str | None) -> str:
@@ -288,6 +360,141 @@ class KnownRFQSet:
             return len(self._ids)
 
 
+class MetricsRecorder:
+    """Thread-safe per-minute and per-hour settling/admission/audit metrics."""
+
+    _CUM_KEYS = (
+        "expired_shed",
+        "excluded_same_game",
+        "excluded_timing_dead",
+        "audit_false_hard",
+        "audit_suspect",
+    )
+
+    def __init__(self, clock: Callable[[], float] = time.time):
+        self._clock = clock
+        self._lock = threading.Lock()
+        self._minutes: dict[int, dict[str, int]] = {}
+        self._hours: dict[int, dict] = {}
+        self._cum: dict[str, int] = {k: 0 for k in self._CUM_KEYS}
+
+    def _minute_bucket_locked(self, minute_ts: int) -> dict[str, int]:
+        b = self._minutes.get(minute_ts)
+        if b is None:
+            b = {}
+            self._minutes[minute_ts] = b
+        return b
+
+    def _hour_bucket_locked(self, hour_ts: int) -> dict:
+        b = self._hours.get(hour_ts)
+        if b is None:
+            b = {
+                "hour_ts": hour_ts,
+                "decisions": 0,
+                "valid_ids": set(),
+                "valid": 0,
+                "valid_unknown": 0,
+                "late": 0,
+            }
+            self._hours[hour_ts] = b
+        return b
+
+    def record_decision(self, rfq_id: str, ts: float, deadline: float | None) -> None:
+        minute_ts = int(ts // 60) * 60
+        hour_ts = int(ts // 3600) * 3600
+        with self._lock:
+            mb = self._minute_bucket_locked(minute_ts)
+            hb = self._hour_bucket_locked(hour_ts)
+            mb["decisions"] = mb.get("decisions", 0) + 1
+            hb["decisions"] += 1
+            if deadline is None:
+                mb["valid_unknown"] = mb.get("valid_unknown", 0) + 1
+                hb["valid_unknown"] += 1
+            elif ts <= deadline:
+                mb["valid"] = mb.get("valid", 0) + 1
+                hb["valid"] += 1
+                hb["valid_ids"].add(rfq_id)
+            else:
+                mb["late"] = mb.get("late", 0) + 1
+                hb["late"] += 1
+
+    def record_admission_counts(self, minute_ts: int, counts: dict[str, int]) -> None:
+        if not counts:
+            return
+        with self._lock:
+            mb = self._minute_bucket_locked(int(minute_ts))
+            for key, val in counts.items():
+                n = int(val)
+                if not n:
+                    continue
+                mb[key] = mb.get(key, 0) + n
+                if key in ("excluded_same_game", "excluded_timing_dead"):
+                    self._cum[key] += n
+
+    def record_expired(self, n: int) -> None:
+        count = int(n)
+        if count <= 0:
+            return
+        minute_ts = int(self._clock() // 60) * 60
+        with self._lock:
+            mb = self._minute_bucket_locked(minute_ts)
+            mb["expired_shed"] = mb.get("expired_shed", 0) + count
+            self._cum["expired_shed"] += count
+
+    def record_audit_false_exclusion(self, hard: bool) -> None:
+        minute_ts = int(self._clock() // 60) * 60
+        key = "audit_false_hard" if hard else "audit_suspect"
+        with self._lock:
+            mb = self._minute_bucket_locked(minute_ts)
+            mb[key] = mb.get(key, 0) + 1
+            self._cum[key] += 1
+
+    def drain_minutes(self, before_minute: int | None = None) -> dict[int, dict[str, int]]:
+        drained: dict[int, dict[str, int]] = {}
+        with self._lock:
+            if before_minute is None:
+                for minute_ts, payload in self._minutes.items():
+                    drained[minute_ts] = dict(payload)
+                self._minutes.clear()
+            else:
+                done_keys = [m for m in self._minutes if m < before_minute]
+                for minute_ts in done_keys:
+                    drained[minute_ts] = dict(self._minutes.pop(minute_ts))
+        return drained
+
+    def snapshot(self) -> dict:
+        now_hour = int(self._clock() // 3600) * 3600
+        prev_hour = now_hour - 3600
+
+        def _fmt_hour(h_ts: int) -> dict:
+            b = self._hours.get(h_ts)
+            if b is None:
+                return {
+                    "hour_ts": h_ts,
+                    "decisions": 0,
+                    "distinct_valid": 0,
+                    "valid": 0,
+                    "valid_unknown": 0,
+                    "late": 0,
+                }
+            return {
+                "hour_ts": h_ts,
+                "decisions": b["decisions"],
+                "distinct_valid": len(b["valid_ids"]),
+                "valid": b["valid"],
+                "valid_unknown": b["valid_unknown"],
+                "late": b["late"],
+            }
+
+        with self._lock:
+            out = {
+                "current_hour": _fmt_hour(now_hour),
+                "last_hour": _fmt_hour(prev_hour),
+            }
+            out.update(self._cum)
+            return out
+
+
 class WSEventPrefilter:
     """Socket-side pre-filter and bounded-queue producer for `KalshiRFQStream`.
 
@@ -295,25 +502,35 @@ class WSEventPrefilter:
     per-minute counts in memory for periodic funnel flush), drops `rfq_deleted` for
     unknown `rfq_id`s silently, drops `quote_created` frames into their own counter,
     and always enqueues `quote_accepted`/`quote_executed`, known `rfq_deleted`, and
-    other event types. Never touches SQLite or the Engine.
+    other event types. When given a `DeadlineEventQueue` and `admission_cfg`, also
+    applies the conservative pre-queue admission filter with deterministic audit
+    sampling. Never touches SQLite or the Engine.
     """
 
     def __init__(
         self,
-        ev_queue: queue.Queue,
+        ev_queue,
         known_rfqs: KnownRFQSet,
         *,
         log_fn: Callable[..., None] | None = None,
         clock: Callable[[], float] = time.time,
         lifecycle_put_timeout_s: float = WS_LIFECYCLE_PUT_TIMEOUT_S,
+        schedule_cache: GameScheduleCache | None = None,
+        admission_cfg: cand.CandidateConfig | None = None,
+        audit_rate: float = AUDIT_SAMPLE_RATE,
     ):
         self._ev_queue = ev_queue
         self._known_rfqs = known_rfqs
         self._log = log_fn if log_fn is not None else (lambda *a, **kw: None)
         self._clock = clock
         self._lifecycle_put_timeout_s = float(lifecycle_put_timeout_s)
+        self._schedule_cache = schedule_cache
+        self._admission_cfg = admission_cfg
+        self._audit_rate = float(audit_rate)
+        self._deadline_queue = hasattr(ev_queue, "put_rfq")
         self._lock = threading.Lock()
         self._minute_counts: dict[int, list[int]] = {}
+        self._admission_counts: dict[int, dict[str, int]] = {}
         self._prefilter_dropped = 0
         self._overflow_dropped = 0
         self._ignored_created = 0
@@ -327,6 +544,13 @@ class WSEventPrefilter:
             entry[0] += non_nba
             entry[1] += unparsed
 
+    def _bump_admission_locked(self, minute_ts: int, key: str, n: int = 1) -> None:
+        entry = self._admission_counts.get(minute_ts)
+        if entry is None:
+            self._admission_counts[minute_ts] = {key: n}
+        else:
+            entry[key] = entry.get(key, 0) + n
+
     def __call__(self, typ: str, msg: dict, ts: float | None = None) -> bool:
         event_ts = self._clock() if ts is None else ts
         if typ == "rfq_created":
@@ -339,13 +563,84 @@ class WSEventPrefilter:
                     else:
                         self._bump_drop_locked(minute_ts, non_nba=1)
                 return False
-            try:
-                self._ev_queue.put_nowait((typ, msg, event_ts))
+            if not self._deadline_queue:
+                try:
+                    self._ev_queue.put_nowait((typ, msg, event_ts))
+                    return True
+                except queue.Full:
+                    with self._lock:
+                        self._overflow_dropped += 1
+                    return False
+
+            if self._admission_cfg is None:
+                ok = self._ev_queue.put_rfq(
+                    (typ, msg, event_ts),
+                    klass=0,
+                    sort_key=event_ts,
+                    deadline=None,
+                    earliest_start=None,
+                    sampled=False,
+                    would_exclude=None,
+                    timeout=0.0,
+                )
+                if not ok:
+                    with self._lock:
+                        self._overflow_dropped += 1
+                    return False
                 return True
-            except queue.Full:
+
+            rfq_id = str(msg.get("id") or msg.get("rfq_id") or "").strip()
+            raw_legs = msg.get("mve_selected_legs") or msg.get("legs") or []
+            legs = [
+                {
+                    "event_ticker": str(item.get("event_ticker") or ""),
+                    "market_ticker": str(item.get("market_ticker") or item.get("ticker") or ""),
+                }
+                for item in raw_legs
+                if isinstance(item, dict)
+            ]
+            sampled = audit_sample_selected(rfq_id, self._audit_rate) if rfq_id else False
+            verdict = classify_admission(legs, self._schedule_cache, event_ts, self._admission_cfg)
+            minute_ts = int(event_ts // 60) * 60
+            if verdict.action == "exclude" and not sampled:
+                excl_key = (
+                    "excluded_same_game"
+                    if verdict.exclude_reason == "same_game"
+                    else "excluded_timing_dead"
+                )
                 with self._lock:
-                    self._overflow_dropped += 1
+                    self._bump_admission_locked(minute_ts, excl_key)
                 return False
+
+            would_exclude = (
+                verdict.exclude_reason
+                if (sampled and verdict.action == "exclude")
+                else None
+            )
+            ok = self._ev_queue.put_rfq(
+                (typ, msg, event_ts),
+                klass=verdict.klass,
+                sort_key=verdict.sort_key,
+                deadline=verdict.deadline,
+                earliest_start=verdict.earliest_start,
+                sampled=sampled,
+                would_exclude=would_exclude,
+                timeout=self._lifecycle_put_timeout_s if sampled else 0.0,
+            )
+            if ok:
+                with self._lock:
+                    if would_exclude is not None:
+                        self._bump_admission_locked(minute_ts, "audit_would_exclude_admitted")
+                    if not verdict.resolved:
+                        self._bump_admission_locked(minute_ts, "admitted_unknown")
+                    elif verdict.klass == 1:
+                        self._bump_admission_locked(minute_ts, "admitted_class1")
+                    else:
+                        self._bump_admission_locked(minute_ts, "admitted_class0")
+                return True
+            with self._lock:
+                self._overflow_dropped += 1
+            return False
 
         if typ == "rfq_deleted":
             rfq_id = str(msg.get("id") or msg.get("rfq_id") or "") if isinstance(msg, dict) else ""
@@ -361,6 +656,26 @@ class WSEventPrefilter:
 
         # Quote-lifecycle events (quote_accepted/quote_executed), known rfq_deleted,
         # and any other event types: always enqueue, never drop silently on overflow.
+        if self._deadline_queue:
+            if self._ev_queue.put_lifecycle((typ, msg, event_ts), timeout=0.0):
+                return True
+            if self._ev_queue.put_lifecycle(
+                (typ, msg, event_ts), timeout=self._lifecycle_put_timeout_s
+            ):
+                return True
+            with self._lock:
+                self._overflow_dropped += 1
+            try:
+                self._log(
+                    "error", "ws_queue_overflow_drop",
+                    event_type=typ,
+                    queue_maxsize=self._ev_queue.maxsize,
+                    timeout_s=self._lifecycle_put_timeout_s,
+                )
+            except Exception:  # noqa: BLE001
+                pass
+            return False
+
         try:
             self._ev_queue.put_nowait((typ, msg, event_ts))
             return True
@@ -400,6 +715,20 @@ class WSEventPrefilter:
                 for minute_ts in done_keys:
                     counts = self._minute_counts.pop(minute_ts)
                     drained[minute_ts] = (counts[0], counts[1])
+        return drained
+
+    def drain_admission_counts(self, *, before_minute: int | None = None) -> dict[int, dict[str, int]]:
+        """Atomically drain accumulated `{minute_ts: {counter_name: count}}` admission counts."""
+        drained: dict[int, dict[str, int]] = {}
+        with self._lock:
+            if before_minute is None:
+                for minute_ts, counts in self._admission_counts.items():
+                    drained[minute_ts] = dict(counts)
+                self._admission_counts.clear()
+            else:
+                done_keys = [m for m in self._admission_counts if m < before_minute]
+                for minute_ts in done_keys:
+                    drained[minute_ts] = dict(self._admission_counts.pop(minute_ts))
         return drained
 
     @property
@@ -525,9 +854,11 @@ class ParticipationRunner:
         cfg: cand.CandidateConfig | None = None,
         log_fn: Callable[..., None] | None = None,
         clock: Callable[[], float] = time.time,
-        funnel: FunnelStore | None = None,
+        funnel: FunnelStore | FunnelWriter | None = None,
         fee_reconciler: FeeReconciler | None = None,
         known_rfqs: KnownRFQSet | None = None,
+        metrics: MetricsRecorder | None = None,
+        funnel_retention: bool = False,
     ):
         self.engine = engine
         self.journal = journal
@@ -544,6 +875,8 @@ class ParticipationRunner:
         self._funnel_state: dict[str, tuple[float, list[dict]]] = {}
         self.fee_reconciler = fee_reconciler
         self.known_rfqs = known_rfqs
+        self.metrics = metrics
+        self.funnel_retention = bool(funnel_retention)
 
         # In-memory hot caches for the 3 s confirm window (no disk I/O on quote_accepted).
         self._rfq_leg_specs: dict[str, list[tuple[str, str, str]]] = {}
@@ -655,6 +988,7 @@ class ParticipationRunner:
         received_ts: float | None,
         entry_ts: float,
         latency_base: float,
+        admission: dict | None = None,
     ) -> None:
         if not self._funnel_enabled or self.funnel is None:
             return
@@ -702,10 +1036,18 @@ class ParticipationRunner:
                 if fair_no is not None else None
             )
             band_hyp = band_hypothetical(hyp_price, self.cfg)
+            sampled = bool((admission or {}).get("sampled"))
+            would_exclude = (admission or {}).get("would_exclude")
             elig = [
                 {"check": "sport", "result": "nba"},
                 {"check": "quantity", "result": qty_status, "value": resolved_qty},
             ]
+            if would_exclude:
+                elig.append({
+                    "check": "admission_filter",
+                    "result": f"would_exclude_{would_exclude}",
+                    "sampled": True,
+                })
             rec = {
                 "rfq_id": rfq_id,
                 "first_seen_ts": entry_ts,
@@ -727,7 +1069,17 @@ class ParticipationRunner:
                 "hypothetical_price": hyp_price,
                 "band_hypothetical": band_hyp,
                 "eligibility_json": json.dumps(elig),
+                "audit_sample": 1 if sampled else 0,
             }
+            if self.funnel_retention and not retention_protected(rec) and not sampled:
+                self.funnel.bump_class_count(
+                    int(entry_ts // 60) * 60,
+                    cross_game if cross_game is not None else -1,
+                    quantity_class(resolved_qty),
+                    coverage,
+                    band_hyp or "none",
+                )
+                return
             inserted = self.funnel.record_rfq(rec)
             if inserted:
                 self._funnel_state[rfq_id] = (latency_base, elig)
@@ -771,6 +1123,11 @@ class ParticipationRunner:
         """Commit any deferred funnel writes; disable funnel on failure."""
         if not self._funnel_enabled or self.funnel is None:
             return False
+        if isinstance(self.funnel, FunnelWriter):
+            self.funnel.flush()
+            if self.funnel.failed is not None and self._funnel_enabled:
+                self._disable_funnel(self.funnel.failed, "writer")
+            return self.funnel.failed is None
         try:
             self.funnel.flush()
             return True
@@ -819,9 +1176,15 @@ class ParticipationRunner:
             self._disable_funnel(exc, "funnel_sweep")
             return 0
 
-    def handle_event(self, typ: str, msg: dict, received_ts: float | None = None):
+    def handle_event(
+        self,
+        typ: str,
+        msg: dict,
+        received_ts: float | None = None,
+        admission: dict | None = None,
+    ):
         if typ == "rfq_created":
-            return self.on_rfq_created(msg, received_ts=received_ts)
+            return self.on_rfq_created(msg, received_ts=received_ts, admission=admission)
         if typ == "quote_accepted":
             if self.fee_reconciler is not None and self.fee_reconciler.paused:
                 self._log(
@@ -836,7 +1199,12 @@ class ParticipationRunner:
             return self.on_rfq_deleted(msg, received_ts=received_ts)
         return None
 
-    def on_rfq_created(self, msg: dict, received_ts: float | None = None) -> cand.Decision | None:
+    def on_rfq_created(
+        self,
+        msg: dict,
+        received_ts: float | None = None,
+        admission: dict | None = None,
+    ) -> cand.Decision | None:
         entry_ts = self._clock()
         latency_base = entry_ts if received_ts is None else received_ts
         self.counters["rfqs_seen"] += 1
@@ -857,7 +1225,10 @@ class ParticipationRunner:
             self.known_rfqs.add(rfq_id)
 
         snap = self._espn_state()
-        self._funnel_record_nba(parsed, raw_legs, snap, received_ts, entry_ts, latency_base)
+        self._funnel_record_nba(
+            parsed, raw_legs, snap, received_ts, entry_ts, latency_base,
+            admission=admission,
+        )
 
         if self.fee_reconciler is not None and self.fee_reconciler.paused:
             self._funnel_finish(
@@ -933,6 +1304,37 @@ class ParticipationRunner:
         snapshot_ts = now if received_ts is None else received_ts
         decision = self.engine.process_rfq(rfq_input, snapshot_ts=snapshot_ts, now=now)
         self._check_429()
+        if self.metrics is not None:
+            deadline = (
+                min(l.game_start_ts for l in leg_inputs) - self.cfg.timing_min_minutes * 60.0
+                if leg_inputs
+                else (admission or {}).get("deadline")
+            )
+            self.metrics.record_decision(rfq_id, now, deadline)
+        would_exclude = (admission or {}).get("would_exclude")
+        if would_exclude and decision is not None:
+            reason = decision.reason
+            hard = (decision.action != cand.ABSTAIN) or (reason in _POST_GATES)
+            suspect = (reason == cand.R_FRESHNESS)
+            if hard:
+                if self.metrics is not None:
+                    self.metrics.record_audit_false_exclusion(hard=True)
+                self._log(
+                    "error", "audit_false_exclusion",
+                    rfq_id=rfq_id,
+                    would_exclude=would_exclude,
+                    decision_reason=reason,
+                    decision_action=decision.action,
+                )
+            elif suspect:
+                if self.metrics is not None:
+                    self.metrics.record_audit_false_exclusion(hard=False)
+                self._log(
+                    "warning", "audit_false_exclusion_suspect",
+                    rfq_id=rfq_id,
+                    would_exclude=would_exclude,
+                    decision_reason=reason,
+                )
         if decision.reason == cand.R_FRESHNESS:
             self.counters["skipped_stale"] += 1
         q = self.journal.quote_for_rfq(rfq_id)
@@ -1284,12 +1686,15 @@ def main(argv: list[str] | None = None) -> int:
         journal_dir, "runner.log"
     )
     os.makedirs(journal_dir, exist_ok=True)
-    logger = JsonLineLogger(log_path)
+    log_stream = open(os.devnull, "w", encoding="utf-8") if log_path else None
+    logger = JsonLineLogger(log_path, stream=log_stream)
 
     # (1) Verify frozen manifest before anything else.
     if not manifest.verify():
         logger.log("error", "manifest_failed", message="MANIFEST DRIFT")
         logger.close()
+        if log_stream is not None:
+            log_stream.close()
         return 1
 
     # (2) Load credentials into memory only.
@@ -1298,6 +1703,8 @@ def main(argv: list[str] | None = None) -> int:
     except Exception as exc:  # noqa: BLE001
         logger.log("error", "credentials_failed", env=args.env, error_type=type(exc).__name__)
         logger.close()
+        if log_stream is not None:
+            log_stream.close()
         return 1
 
     # Open journal and check kill switch BEFORE arming.
@@ -1309,6 +1716,8 @@ def main(argv: list[str] | None = None) -> int:
         )
         journal.close()
         logger.close()
+        if log_stream is not None:
+            log_stream.close()
         return 0
 
     # (3) Set arm flags ONLY when explicitly armed.
@@ -1336,9 +1745,10 @@ def main(argv: list[str] | None = None) -> int:
     espn.poll_once()
     espn.start()
 
-    funnel: FunnelStore | None = None
+    funnel: FunnelWriter | None = None
     try:
-        funnel = FunnelStore(funnel_path, defer_commits=True)
+        funnel_store = FunnelStore(funnel_path, defer_commits=True)
+        funnel = FunnelWriter(funnel_store)
     except Exception as exc:  # noqa: BLE001
         logger.log("warning", "funnel_disabled", op="init", error_type=type(exc).__name__, detail=str(exc)[:200])
         funnel = None
@@ -1347,6 +1757,9 @@ def main(argv: list[str] | None = None) -> int:
     for q in journal.quotes_in(_RESTING_STATES):
         if q.get("rfq_id"):
             known_rfqs.add(str(q["rfq_id"]))
+    metrics = MetricsRecorder()
+    schedule_cache = GameScheduleCache()
+    schedule_cache.update(build_schedule_mapping(tape, espn.snapshot()))
 
     runner = ParticipationRunner(
         engine=engine,
@@ -1361,6 +1774,8 @@ def main(argv: list[str] | None = None) -> int:
         funnel=funnel,
         fee_reconciler=fee_reconciler,
         known_rfqs=known_rfqs,
+        metrics=metrics,
+        funnel_retention=True,
     )
 
     # (6) Startup summary.
@@ -1375,13 +1790,15 @@ def main(argv: list[str] | None = None) -> int:
         risk_config=risk_cfg.as_dict(),
     )
 
-    # WebSocket stream in a daemon thread feeding a bounded Queue via a
+    # WebSocket stream in a daemon thread feeding a bounded deadline queue via a
     # socket-side pre-filter (all Engine calls stay on the main thread).
-    ev_queue: queue.Queue = queue.Queue(maxsize=WS_EVENT_QUEUE_MAXSIZE)
+    ev_queue = DeadlineEventQueue(maxsize=WS_EVENT_QUEUE_MAXSIZE)
     prefilter = WSEventPrefilter(
         ev_queue,
         known_rfqs,
         log_fn=logger.log,
+        schedule_cache=schedule_cache,
+        admission_cfg=cfg,
     )
     private_key = load_private_key(pem_bytes)
     stream = KalshiRFQStream(
@@ -1413,25 +1830,43 @@ def main(argv: list[str] | None = None) -> int:
     next_fee_reconcile = now + FEE_RECONCILE_INTERVAL_S
     next_reconcile = now + REST_RECONCILE_INTERVAL_S
     next_funnel_flush = now + FUNNEL_FLUSH_INTERVAL_S
+    next_sched_cache = now + SCHED_CACHE_REFRESH_INTERVAL_S
     next_status = now + STATUS_INTERVAL_S
     next_counters = now + COUNTER_LOG_INTERVAL_S
     funnel_flush_enabled = funnel is not None
     status_enabled = True
+    last_expired_shed = 0
     exit_code = 0
+
+    def _drain_metrics_and_persist(cur_now: float, *, include_partial: bool) -> None:
+        nonlocal last_expired_shed
+        cur_shed = ev_queue.expired_shed
+        delta = cur_shed - last_expired_shed
+        last_expired_shed = cur_shed
+        if delta > 0:
+            metrics.record_expired(delta)
+        before_minute = None if include_partial else (int(cur_now // 60) * 60)
+        adm_counts = prefilter.drain_admission_counts(before_minute=before_minute)
+        for m_ts, counts in sorted(adm_counts.items()):
+            metrics.record_admission_counts(m_ts, counts)
+        if funnel_flush_enabled and runner._funnel_enabled and funnel is not None:
+            metric_minutes = metrics.drain_minutes(before_minute=before_minute)
+            for m_ts, payload in sorted(metric_minutes.items()):
+                funnel.record_metrics(m_ts, payload)
 
     try:
         while not stop_requested:
             try:
-                typ, msg, recv_ts = ev_queue.get(timeout=0.02)
-                runner.handle_event(typ, msg, received_ts=recv_ts)
+                typ, msg, recv_ts, meta = ev_queue.get(timeout=0.02)
+                runner.handle_event(typ, msg, received_ts=recv_ts, admission=meta or None)
                 # Drain up to DRAIN_MAX_EVENTS additional queued events (initial get() not counted).
                 drained = 0
                 while not stop_requested and drained < DRAIN_MAX_EVENTS:
                     try:
-                        typ, msg, recv_ts = ev_queue.get_nowait()
+                        typ, msg, recv_ts, meta = ev_queue.get(timeout=0)
                     except queue.Empty:
                         break
-                    runner.handle_event(typ, msg, received_ts=recv_ts)
+                    runner.handle_event(typ, msg, received_ts=recv_ts, admission=meta or None)
                     drained += 1
             except queue.Empty:
                 pass
@@ -1440,6 +1875,9 @@ def main(argv: list[str] | None = None) -> int:
             if now >= next_tape:
                 tape.poll()
                 next_tape = now + TAPE_POLL_INTERVAL_S
+            if now >= next_sched_cache:
+                schedule_cache.update(build_schedule_mapping(tape, espn.snapshot()))
+                next_sched_cache = now + SCHED_CACHE_REFRESH_INTERVAL_S
             if now >= next_tick:
                 engine.tick(now)
                 runner._check_429()
@@ -1458,6 +1896,7 @@ def main(argv: list[str] | None = None) -> int:
                 funnel_flush_enabled = flush_prefilter_minutes(
                     prefilter, funnel, now=now, include_partial=False, log_fn=logger.log,
                 )
+                _drain_metrics_and_persist(now, include_partial=False)
                 next_funnel_flush = now + FUNNEL_FLUSH_INTERVAL_S
             if funnel_flush_enabled:
                 runner.flush_funnel()
@@ -1476,6 +1915,7 @@ def main(argv: list[str] | None = None) -> int:
                         "queue_depth": ev_queue.qsize(),
                         "ws_dropped": prefilter.total_dropped,
                         "ws_ignored_created": prefilter.ignored_created,
+                        "settling": metrics.snapshot(),
                         "killed": journal.killed,
                         "kill_reason": journal.kill_reason,
                     })
@@ -1506,9 +1946,11 @@ def main(argv: list[str] | None = None) -> int:
             logger.log("error", "shutdown_cancel_error", error_type=type(exc).__name__)
         stream.stop()
         espn.stop()
+        end_now = time.time()
+        _drain_metrics_and_persist(end_now, include_partial=True)
         if funnel_flush_enabled and runner._funnel_enabled and funnel is not None:
             funnel_flush_enabled = flush_prefilter_minutes(
-                prefilter, funnel, now=time.time(), include_partial=True, log_fn=logger.log,
+                prefilter, funnel, now=end_now, include_partial=True, log_fn=logger.log,
             )
         if funnel_flush_enabled:
             runner.flush_funnel()
@@ -1520,6 +1962,8 @@ def main(argv: list[str] | None = None) -> int:
         journal.close()
         logger.log("info", "shutdown", exit_code=exit_code, ws_connects=stream.connects, **runner.counters)
         logger.close()
+        if log_stream is not None:
+            log_stream.close()
     return exit_code
 
 
