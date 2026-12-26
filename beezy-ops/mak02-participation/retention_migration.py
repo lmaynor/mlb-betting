@@ -91,7 +91,7 @@ def build_retained_db(old_path: str, new_path: str) -> dict:
         insert_sql = f"INSERT OR IGNORE INTO funnel_rfqs ({cols_sql}) VALUES ({placeholders})"
 
         old_agg = _empty_agg()
-        counters: dict[tuple[int, int, str, int, str], int] = defaultdict(int)
+        counters: dict[tuple[int, int, str, int, str, int, int], int] = defaultdict(int)
         batch: list[tuple] = []
         total_rows = 0
         protected_rows = 0
@@ -122,7 +122,10 @@ def build_retained_db(old_path: str, new_path: str) -> dict:
                     qcls = funnel.quantity_class(row.get("resolved_quantity"))
                     cov = int(row["consensus_coverage"]) if row.get("consensus_coverage") is not None else 0
                     band = row.get("band_hypothetical") or "none"
-                    counters[(minute_ts, cross, qcls, cov, band)] += 1
+                    has_tc = 1 if row.get("target_cost_dollars") is not None else 0
+                    raw_excl = row.get("target_cost_excludes_fees")
+                    excl = -1 if raw_excl is None else int(raw_excl)
+                    counters[(minute_ts, cross, qcls, cov, band, has_tc, excl)] += 1
 
             if len(batch) >= _BATCH_SIZE:
                 new_conn.executemany(insert_sql, batch)
@@ -169,15 +172,20 @@ def build_retained_db(old_path: str, new_path: str) -> dict:
         # Write accumulated class counters.
         if counters:
             cc_rows = [
-                (m_ts, cross, qcls, cov, band, n)
-                for (m_ts, cross, qcls, cov, band), n in sorted(counters.items())
+                (m_ts, cross, qcls, cov, band, has_tc, excl, n)
+                for (m_ts, cross, qcls, cov, band, has_tc, excl), n in sorted(counters.items())
             ]
             new_conn.executemany(
                 """
-                INSERT INTO funnel_class_counts
-                    (minute_ts, cross_game, quantity_class, coverage, band_class, n)
-                VALUES (?, ?, ?, ?, ?, ?)
-                ON CONFLICT(minute_ts, cross_game, quantity_class, coverage, band_class)
+                INSERT INTO funnel_class_counts (
+                    minute_ts, cross_game, quantity_class, coverage, band_class,
+                    has_target_cost, target_cost_excludes_fees, n
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(
+                    minute_ts, cross_game, quantity_class, coverage, band_class,
+                    has_target_cost, target_cost_excludes_fees
+                )
                 DO UPDATE SET n = n + excluded.n
                 """,
                 cc_rows,

@@ -52,7 +52,9 @@ CREATE TABLE IF NOT EXISTS funnel_rfqs (
     fair_t5 REAL,
     fair_t10 REAL,
     samples_done INTEGER NOT NULL DEFAULT 0,
-    deleted_ts REAL
+    deleted_ts REAL,
+    target_cost_dollars REAL,
+    target_cost_excludes_fees INTEGER
 );
 CREATE INDEX IF NOT EXISTS ix_funnel_pending ON funnel_rfqs(samples_done, first_seen_ts);
 
@@ -68,8 +70,13 @@ CREATE TABLE IF NOT EXISTS funnel_class_counts (
     quantity_class TEXT NOT NULL,
     coverage INTEGER NOT NULL,
     band_class TEXT NOT NULL,
+    has_target_cost INTEGER NOT NULL DEFAULT 0,
+    target_cost_excludes_fees INTEGER NOT NULL DEFAULT -1,
     n INTEGER NOT NULL DEFAULT 0,
-    PRIMARY KEY (minute_ts, cross_game, quantity_class, coverage, band_class)
+    PRIMARY KEY (
+        minute_ts, cross_game, quantity_class, coverage, band_class,
+        has_target_cost, target_cost_excludes_fees
+    )
 );
 
 CREATE TABLE IF NOT EXISTS runner_metrics (
@@ -105,6 +112,8 @@ _RECORD_COLUMNS = (
     "decision_band",
     "decision_latency_ms",
     "audit_sample",
+    "target_cost_dollars",
+    "target_cost_excludes_fees",
 )
 
 _UPDATABLE_COLUMNS = frozenset({
@@ -221,6 +230,52 @@ class FunnelStore:
                 self._conn.execute(
                     "ALTER TABLE funnel_rfqs ADD COLUMN audit_sample INTEGER NOT NULL DEFAULT 0"
                 )
+            if "target_cost_dollars" not in cols:
+                self._conn.execute(
+                    "ALTER TABLE funnel_rfqs ADD COLUMN target_cost_dollars REAL"
+                )
+            if "target_cost_excludes_fees" not in cols:
+                self._conn.execute(
+                    "ALTER TABLE funnel_rfqs ADD COLUMN target_cost_excludes_fees INTEGER"
+                )
+            cc_cols = {
+                r[1] for r in self._conn.execute("PRAGMA table_info(funnel_class_counts)").fetchall()
+            }
+            if "has_target_cost" not in cc_cols or "target_cost_excludes_fees" not in cc_cols:
+                has_tc_expr = "has_target_cost" if "has_target_cost" in cc_cols else "0"
+                excl_expr = "target_cost_excludes_fees" if "target_cost_excludes_fees" in cc_cols else "-1"
+                self._conn.execute("DROP TABLE IF EXISTS funnel_class_counts_new")
+                self._conn.execute(
+                    """
+                    CREATE TABLE funnel_class_counts_new (
+                        minute_ts INTEGER NOT NULL,
+                        cross_game INTEGER NOT NULL,
+                        quantity_class TEXT NOT NULL,
+                        coverage INTEGER NOT NULL,
+                        band_class TEXT NOT NULL,
+                        has_target_cost INTEGER NOT NULL DEFAULT 0,
+                        target_cost_excludes_fees INTEGER NOT NULL DEFAULT -1,
+                        n INTEGER NOT NULL DEFAULT 0,
+                        PRIMARY KEY (
+                            minute_ts, cross_game, quantity_class, coverage, band_class,
+                            has_target_cost, target_cost_excludes_fees
+                        )
+                    )
+                    """
+                )
+                self._conn.execute(
+                    f"""
+                    INSERT INTO funnel_class_counts_new (
+                        minute_ts, cross_game, quantity_class, coverage, band_class,
+                        has_target_cost, target_cost_excludes_fees, n
+                    )
+                    SELECT minute_ts, cross_game, quantity_class, coverage, band_class,
+                           {has_tc_expr}, {excl_expr}, n
+                    FROM funnel_class_counts
+                    """
+                )
+                self._conn.execute("DROP TABLE funnel_class_counts")
+                self._conn.execute("ALTER TABLE funnel_class_counts_new RENAME TO funnel_class_counts")
             self._conn.commit()
 
     def _maybe_commit(self) -> None:
@@ -332,15 +387,22 @@ class FunnelStore:
         coverage: int,
         band_class: str,
         n: int = 1,
+        has_target_cost: int = 0,
+        target_cost_excludes_fees: int = -1,
     ) -> None:
         """Increment per-minute retention counter for non-protected NBA RFQs."""
         with self._lock:
             self._conn.execute(
                 """
-                INSERT INTO funnel_class_counts
-                    (minute_ts, cross_game, quantity_class, coverage, band_class, n)
-                VALUES (?, ?, ?, ?, ?, ?)
-                ON CONFLICT(minute_ts, cross_game, quantity_class, coverage, band_class)
+                INSERT INTO funnel_class_counts (
+                    minute_ts, cross_game, quantity_class, coverage, band_class,
+                    has_target_cost, target_cost_excludes_fees, n
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(
+                    minute_ts, cross_game, quantity_class, coverage, band_class,
+                    has_target_cost, target_cost_excludes_fees
+                )
                 DO UPDATE SET n = n + excluded.n
                 """,
                 (
@@ -349,6 +411,8 @@ class FunnelStore:
                     str(quantity_class),
                     int(coverage),
                     str(band_class),
+                    int(has_target_cost),
+                    int(target_cost_excludes_fees),
                     int(n),
                 ),
             )
@@ -368,9 +432,10 @@ class FunnelStore:
         with self._lock:
             rows = self._conn.execute(
                 """
-                SELECT cross_game, quantity_class, coverage, band_class, SUM(n) AS n
+                SELECT cross_game, quantity_class, coverage, band_class,
+                       has_target_cost, target_cost_excludes_fees, SUM(n) AS n
                 FROM funnel_class_counts
-                GROUP BY 1, 2, 3, 4
+                GROUP BY 1, 2, 3, 4, 5, 6
                 """
             ).fetchall()
         return [dict(r) for r in rows]
@@ -585,10 +650,21 @@ class FunnelWriter:
         coverage: int,
         band_class: str,
         n: int = 1,
+        has_target_cost: int = 0,
+        target_cost_excludes_fees: int = -1,
     ) -> None:
         self._enqueue(
             "bump_class_count",
-            (minute_ts, cross_game, quantity_class, coverage, band_class, n),
+            (
+                minute_ts,
+                cross_game,
+                quantity_class,
+                coverage,
+                band_class,
+                n,
+                has_target_cost,
+                target_cost_excludes_fees,
+            ),
         )
 
     def record_metrics(self, minute_ts: int, payload: dict) -> None:

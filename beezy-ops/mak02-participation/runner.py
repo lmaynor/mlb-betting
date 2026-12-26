@@ -289,6 +289,13 @@ def parse_rfq_msg(msg: dict) -> dict | None:
         })
     contracts = _float_or_none(msg.get("contracts_fp", msg.get("contracts")))
     target_cost = _float_or_none(msg.get("target_cost_dollars"))
+    raw_excl = msg.get("target_cost_excludes_fees")
+    if isinstance(raw_excl, bool):
+        target_cost_excludes_fees = 1 if raw_excl else 0
+    elif isinstance(raw_excl, int):
+        target_cost_excludes_fees = raw_excl
+    else:
+        target_cost_excludes_fees = None
     allowed_leg_misses = _int_default(msg.get("allowed_leg_misses"), 0)
     return {
         "rfq_id": rfq_id,
@@ -296,6 +303,7 @@ def parse_rfq_msg(msg: dict) -> dict | None:
         "legs": legs,
         "contracts": contracts,
         "target_cost_dollars": target_cost,
+        "target_cost_excludes_fees": target_cost_excludes_fees,
         "allowed_leg_misses": allowed_leg_misses,
     }
 
@@ -1070,14 +1078,19 @@ class ParticipationRunner:
                 "band_hypothetical": band_hyp,
                 "eligibility_json": json.dumps(elig),
                 "audit_sample": 1 if sampled else 0,
+                "target_cost_dollars": parsed["target_cost_dollars"],
+                "target_cost_excludes_fees": parsed.get("target_cost_excludes_fees"),
             }
             if self.funnel_retention and not retention_protected(rec) and not sampled:
+                excl = parsed.get("target_cost_excludes_fees")
                 self.funnel.bump_class_count(
                     int(entry_ts // 60) * 60,
                     cross_game if cross_game is not None else -1,
                     quantity_class(resolved_qty),
                     coverage,
                     band_hyp or "none",
+                    has_target_cost=1 if parsed["target_cost_dollars"] is not None else 0,
+                    target_cost_excludes_fees=-1 if excl is None else int(excl),
                 )
                 return
             inserted = self.funnel.record_rfq(rec)
