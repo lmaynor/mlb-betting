@@ -454,8 +454,14 @@ class TapeConsensus:
         # identity key -> claiming ticker
         self._key_claims: dict[tuple, str] = {}
         self._poisoned_keys: set[tuple] = set()
-        # ticker -> resolved identity key (or None for a failed resolution)
-        self._resolve_cache: dict[str, tuple | None] = {}
+        # ticker -> (resolved identity key or None, keyed-rows generation at
+        # resolution time). A failed (None) resolution is only valid for the
+        # generation it was computed in: any newly keyed row may complete the
+        # identity, so a None from an older generation is recomputed on the
+        # next lookup instead of being cached for the life of the process
+        # (gate-integrity audit, Dec 26, 2026, decision item 2).
+        self._resolve_cache: dict[str, tuple[tuple | None, int]] = {}
+        self._keyed_generation = 0
         self.keying_stats: dict[str, int] = {}
         self.keying_unmatched_examples: list[str] = []
         self.keying_ambiguous_examples: list[str] = []
@@ -573,6 +579,7 @@ class TapeConsensus:
             if books is None:
                 books = {}
                 self._keyed[key] = books
+            self._keyed_generation += 1
             self._store_row(
                 books, book_s, side,
                 prob=prob, t=t, removed=removed, placeholder=placeholder,
@@ -736,16 +743,34 @@ class TapeConsensus:
         if len(examples) < 25 and ticker not in examples:
             examples.append(ticker)
 
+    def _needs_resolve(self, ticker: str) -> bool:
+        """True when a lazy keying-join resolution attempt is due for
+        `ticker`: never attempted, or the last attempt failed in an older
+        keyed-rows generation (new rows may have completed the identity
+        since; see the _resolve_cache note in __init__)."""
+        if ticker in self._by_tk:
+            return False
+        cached = self._resolve_cache.get(ticker)
+        if cached is None:
+            return True
+        result, gen = cached
+        return result is None and gen != self._keyed_generation
+
     def _try_resolve(self, ticker: str) -> tuple | None:
         """Resolve `ticker` against the keyed tickerless rows (see the module
         docstring). Returns the claimed identity key on an exact unique match,
-        else None; ambiguous and unmatched outcomes are counted. Results are
-        cached per ticker; a key claimed by a second distinct ticker is
-        poisoned and the first claim is revoked."""
-        if ticker in self._resolve_cache:
-            return self._resolve_cache[ticker]
+        else None; ambiguous and unmatched outcomes are counted. Successful
+        resolutions are cached per ticker; a key claimed by a second distinct
+        ticker is poisoned and the first claim is revoked. Failed resolutions
+        are cached only for the current keyed-rows generation: a ticker first
+        looked up before its tape rows arrive must resolve once they do."""
+        cached = self._resolve_cache.get(ticker)
+        if cached is not None:
+            result, gen = cached
+            if result is not None or gen == self._keyed_generation:
+                return result
         result = self._resolve_uncached(ticker)
-        self._resolve_cache[ticker] = result
+        self._resolve_cache[ticker] = (result, self._keyed_generation)
         return result
 
     def _poison_key(self, key: tuple) -> None:
@@ -758,7 +783,7 @@ class TapeConsensus:
                 self._tk_event.pop(owner, None)
                 self._tk_event_ts.pop(owner, None)
                 self._player_by_tk.pop(owner, None)
-            self._resolve_cache[owner] = None
+            self._resolve_cache[owner] = (None, self._keyed_generation)
         self._bump_keying("poisoned")
 
     def _resolve_uncached(self, ticker: str) -> tuple | None:
@@ -861,7 +886,7 @@ class TapeConsensus:
         comp = self._complement_leg(ticker)
         if comp is not None:
             return comp
-        if ticker not in self._by_tk and ticker not in self._resolve_cache:
+        if self._needs_resolve(ticker):
             self._try_resolve(ticker)
             direct = self._direct_leg(ticker)
             if direct is not None:
@@ -972,7 +997,7 @@ class TapeConsensus:
         comp = self._complement_constituents(ticker)
         if comp is not None:
             return comp
-        if ticker not in self._by_tk and ticker not in self._resolve_cache:
+        if self._needs_resolve(ticker):
             self._try_resolve(ticker)
             direct = self._direct_constituents(ticker)
             if direct is not None:
@@ -983,7 +1008,7 @@ class TapeConsensus:
     def player_for(self, ticker: str) -> str | None:
         """Return the latest non-empty player name seen for `ticker`, or `None`."""
         player = self._player_by_tk.get(ticker)
-        if player is None and ticker not in self._by_tk and ticker not in self._resolve_cache:
+        if player is None and self._needs_resolve(ticker):
             self._try_resolve(ticker)
             player = self._player_by_tk.get(ticker)
         return player

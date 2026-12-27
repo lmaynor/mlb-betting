@@ -190,6 +190,26 @@ def test_twin_arrival_order_cannot_defeat_revocation(tmp_path):
     assert report["poisoned_keys"] >= 1
 
 
+def test_negative_resolution_does_not_stick(tmp_path):
+    """Gate-integrity audit decision item 2 (Dec 26, 2026): a ticker first
+    looked up before its tape rows arrived was cached as unresolvable for
+    the life of the process. Replay of the audit's counterexample shape:
+    look the ticker up (None), poll its rows in, look it up again -- the
+    same reader must now resolve it, exactly as a fresh reader does."""
+    tape = tmp_path / "tape.jsonl"
+    _write(tape, _prop_rows("someone else", 9.5, EV_POR_WAS, t0=2000.0))
+    tc = TapeConsensus(str(tape), catalog_path="")
+    ticker = "KXNBAPTS-26DEC26PORWAS-PORDCLINGAN23-15"
+    assert tc.leg(ticker) is None  # rows not on the tape yet
+
+    _write(tape, _prop_rows("donovan clingan", 14.5, EV_POR_WAS, t0=2002.0), mode="a")
+    assert tc.poll() == 4
+    leg = tc.leg(ticker)
+    assert leg is not None
+    assert leg[0] == pytest.approx((0.55 / 1.05 + 0.52 / 1.04) / 2, abs=1e-9)
+    assert tc.player_for(ticker) == "donovan clingan"
+
+
 def test_strike_mismatch_stays_unmapped(tmp_path):
     tape = tmp_path / "tape.jsonl"
     rows = _prop_rows("donovan clingan", 22.5, EV_POR_WAS, t0=4000.0)
