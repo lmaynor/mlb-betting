@@ -999,7 +999,12 @@ class ParticipationRunner:
             if tape_res is None:
                 return None, False, False
             p_cons_yes, source_ts, _bb_event = tape_res
-            if now - source_ts > self.cfg.max_leg_input_age_sec + 1e-9:
+            # Two-sided, matching candidate.decide (audit decision item 7):
+            # a future source_ts is not fresh either.
+            if (
+                now - source_ts > self.cfg.max_leg_input_age_sec + 1e-9
+                or source_ts - now > 1e-9
+            ):
                 inputs_fresh = False
             if game_ok:
                 gs = _espn_game_state(snap, game_key)

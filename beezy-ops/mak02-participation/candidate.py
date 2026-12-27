@@ -297,8 +297,17 @@ def decide(rfq: RFQInput, now: float, cfg: CandidateConfig,
     event_date = next(iter(slate_dates))
 
     # Freshness at decision time (the engine re-checks at transmission: inputs must be
-    # <= 2 s old there too, and snapshot-to-transmission <= 250 ms).
-    if any(now - l.source_ts > cfg.max_leg_input_age_sec + 1e-9 for l in legs):
+    # <= 2 s old there too, and snapshot-to-transmission <= 250 ms). Two-sided since
+    # the Dec 26, 2026 gate-integrity audit (decision item 7; Luc authorized the fix
+    # Dec 26, 20:31 CT): the pre-fix check was one-sided, so a future source_ts
+    # yielded a negative age and passed -- a leg "from the future" was treated as
+    # fresh. S2's staleness checks are two-sided in all three of its places; this
+    # now matches: age must satisfy 0 <= age <= max_leg_input_age_sec.
+    if any(
+        now - l.source_ts > cfg.max_leg_input_age_sec + 1e-9
+        or l.source_ts - now > 1e-9
+        for l in legs
+    ):
         return abstain(R_FRESHNESS)
 
     # Quantity discipline.

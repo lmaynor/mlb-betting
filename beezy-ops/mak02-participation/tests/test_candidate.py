@@ -99,6 +99,15 @@ def test_stale_input_rejected():
     assert decide(rfq(legs=legs)).reason == cand.R_FRESHNESS
 
 
+def test_future_input_rejected():
+    """Gate-integrity audit decision item 7 (Dec 26, 2026): the freshness
+    check was one-sided -- a future source_ts yields a negative age and
+    passed as fresh. A leg timestamped in the future must abstain
+    R_FRESHNESS, matching S2's two-sided checks."""
+    legs = (leg("T1", game="g1", source_ts=NOW + 30.0), leg("T2", game="g2"))
+    assert decide(rfq(legs=legs)).reason == cand.R_FRESHNESS
+
+
 # ---- bands ----------------------------------------------------------------------------------
 def _two_leg_for_no_fair(joint_yes):
     """Two YES legs whose product is (approximately) the wanted joint YES probability."""
