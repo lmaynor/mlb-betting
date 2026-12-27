@@ -586,13 +586,25 @@ class TapeConsensus:
                     if names is None:
                         names = set()
                         self._keyed_names[name_slot] = names
-                    if player_s not in names:
-                        names.add(player_s)
-                        if len(names) > 1 and key in self._key_claims:
-                            # A second player with the same name-code in this
-                            # event: the claimed key can no longer be trusted
-                            # to be the claimed ticker's player.
-                            self._poison_key(key)
+                    names.add(player_s)
+                    if len(names) > 1:
+                        # Two players share this name-code in this event
+                        # (e.g. Amen / Ausar Thompson): NO key under the
+                        # slot can be attributed to one of them, whichever
+                        # line it is on and whichever twin's rows arrived
+                        # first. Poison every keyed key under the slot, not
+                        # just the key this row landed on. The pre-fix check
+                        # ran only when the second name was first added AND
+                        # only for that row's key, so a twin whose first
+                        # rows landed on a different line registered his
+                        # name without poisoning the claimed line, and his
+                        # later rows on the claimed line then overwrote
+                        # the first twin's book slots (gate-integrity
+                        # audit, Dec 26, 2026, decision item 1; Luc
+                        # authorized the fix Dec 26, 20:31 CT).
+                        for k in list(self._keyed):
+                            if (k[0], k[1], k[3]) == name_slot and k not in self._poisoned_keys:
+                                self._poison_key(k)
             stat = f"rows_keyed:{key[1]}:{key[2]}"
             self.keying_stats[stat] = self.keying_stats.get(stat, 0) + 1
             return True

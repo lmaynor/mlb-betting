@@ -151,6 +151,45 @@ def test_ambiguous_match_stays_unmapped(tmp_path):
     assert report["matched_by_class"] == {}
 
 
+def test_twin_arrival_order_cannot_defeat_revocation(tmp_path):
+    """Gate-integrity audit decision item 1 (Dec 26, 2026): the Thompson-twin
+    revocation was defeated by arrival order. Replay of the audit's traced
+    counterexample: Amen's ticker claims the 14.5 line; Ausar's first-ever
+    rows land on a DIFFERENT line (16.5), registering his name without
+    poisoning the claimed key; Ausar's later rows on the claimed line then
+    overwrote Amen's book slots and Amen's ticker priced off Ausar's quotes
+    (fair 0.5 in the reproduction). After the fix, the moment the second
+    twin's name registers anywhere under the shared name-code, every key
+    under the slot is poisoned: both tickers stay unmapped."""
+    tape = tmp_path / "tape.jsonl"
+    _write(tape, _prop_rows("amen thompson", 14.5, EV_HOU_DET, t0=3000.0))
+    tc = TapeConsensus(str(tape), catalog_path="")
+    amen = "KXNBAPTS-26DEC26HOUDET-HOUATHOMPSON9-15"
+    ausar = "KXNBAPTS-26DEC26HOUDET-DETATHOMPSON9-15"
+    leg = tc.leg(amen)
+    assert leg is not None
+    assert leg[0] == pytest.approx((0.55 / 1.05 + 0.52 / 1.04) / 2, abs=1e-9)
+
+    # Ausar's first rows land on a different line first.
+    _write(tape, _prop_rows("ausar thompson", 16.5, EV_HOU_DET, t0=3002.0), mode="a")
+    assert tc.poll() == 4
+    # Then Ausar's rows reach the claimed line, later timestamps, fair 0.5.
+    rows = []
+    for book in ("dk", "fd"):
+        rows.append(_krow(book, "yes", 0.50, 3004.0, bb_event=EV_HOU_DET,
+                          market="player_points", player="ausar thompson", line=14.5))
+        rows.append(_krow(book, "no", 0.50, 3004.0, bb_event=EV_HOU_DET,
+                          market="player_points", player="ausar thompson", line=14.5))
+    _write(tape, rows, mode="a")
+    assert tc.poll() == 4
+
+    assert tc.leg(amen) is None
+    assert tc.leg(ausar) is None
+    report = tc.keying_report()
+    assert report["poisoned"] >= 1
+    assert report["poisoned_keys"] >= 1
+
+
 def test_strike_mismatch_stays_unmapped(tmp_path):
     tape = tmp_path / "tape.jsonl"
     rows = _prop_rows("donovan clingan", 22.5, EV_POR_WAS, t0=4000.0)
