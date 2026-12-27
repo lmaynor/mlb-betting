@@ -195,6 +195,67 @@ def test_schedule_mapping_resolves_espn_alias_games(tmp_path):
     assert mapping["TK-UTA"] == ("nba:2026-12-26:IND@UTA", TIP)
 
 
+def test_alias_games_reach_the_engine_instead_of_no_espn_state(tmp_path):
+    """Gate-integrity audit decision item 5 (Dec 26, 2026): the frozen
+    control had no ESPN alias fallback at any lookup site, so every basket
+    touching a team whose tape code differs from ESPN's (NOP/NO, UTA/UTAH,
+    GSW/GS, NYK/NY, SAS/SA) died pre-engine as NO_ESPN_STATE -- 42,150
+    baskets on Dec 26 flow (41,086 NOP@BKN, 1,064 IND@UTA). A quotable
+    cross-game basket on NOP@BKN + IND@UTA legs, with ESPN keying its
+    snapshot NO@BKN / IND@UTAH, must now reach the engine and quote."""
+    tape_path = tmp_path / "tape.jsonl"
+    rows = []
+    for tk, ev in (
+        ("LEG1", "nba:2026-12-23-NOP-BKN"),
+        ("LEG2", "nba:2026-12-23-IND-UTA"),
+    ):
+        for book in ("dk", "fd"):
+            for side, p in (("yes", 0.50), ("no", 0.50)):
+                rows.append({
+                    "tk": tk, "book": book, "side": side, "prob": p,
+                    "t": NOW, "bb_event": ev, "period": "full",
+                    "removed": False, "is_placeholder_cap": False, "player": None,
+                })
+    with open(tape_path, "w", encoding="utf-8") as fh:
+        for r in rows:
+            fh.write(json.dumps(r) + "\n")
+    tape = TapeConsensus(str(tape_path))
+    journal = Journal(str(tmp_path / "journal.sqlite3"))
+    transport = FakeTransport()
+    engine = Engine(journal, transport=transport, armed=True,
+                    env={ENABLE_ENV_FLAG: "1"}, clock=lambda: NOW)
+    games = {
+        "nba:2026-12-23:NO@BKN": GameState(
+            "nba:2026-12-23:NO@BKN", "e1", TIP, "pre", "STATUS_SCHEDULED", "BKN", "NO"
+        ),
+        "nba:2026-12-23:IND@UTAH": GameState(
+            "nba:2026-12-23:IND@UTAH", "e2", TIP, "pre", "STATUS_SCHEDULED", "UTAH", "IND"
+        ),
+    }
+    snap = GameStateSnapshot(games=games, fetched_at=NOW)
+    runner = ParticipationRunner(
+        engine=engine, journal=journal, tape=tape,
+        espn_state=lambda: snap, client=None, transport=transport,
+        clock=lambda: NOW, funnel=None, fee_reconciler=None,
+    )
+    rfq_id = _live_rfq_id("rfq-alias")
+    msg = {
+        "id": rfq_id,
+        "market_ticker": "KXMVECROSS-TEST",
+        "mve_selected_legs": [
+            {"event_ticker": "KXNBAGAME-26DEC23NOPBKN", "market_ticker": "LEG1", "side": "yes"},
+            {"event_ticker": "KXNBAGAME-26DEC23INDUTA", "market_ticker": "LEG2", "side": "yes"},
+        ],
+        "contracts_fp": "1.00",
+        "allowed_leg_misses": 0,
+    }
+    d = runner.handle_event("rfq_created", msg, received_ts=NOW)
+    assert d is not None and d.action == cand.QUOTE
+    assert transport.sent == [(rfq_id, "0.0000", "0.7500")]
+    assert runner.counters["skipped_no_espn"] == 0
+    journal.close()
+
+
 def test_quotable_nba_cross_game_sends_one_quote_at_frozen_price(tmp_path):
     # p1=0.50, p2=0.50 -> fair NO = 1 - 0.25 = 0.75 (primary band)
     runner, journal, transport = _make_harness(tmp_path, armed=True, tape_ts=NOW, p1=0.50, p2=0.50)

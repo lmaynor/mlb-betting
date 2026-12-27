@@ -1002,7 +1002,7 @@ class ParticipationRunner:
             if now - source_ts > self.cfg.max_leg_input_age_sec + 1e-9:
                 inputs_fresh = False
             if game_ok:
-                gs = snap.games.get(game_key) if snap is not None else None
+                gs = _espn_game_state(snap, game_key)
                 if gs is None or str(gs.state).lower() != "pre":
                     game_ok = False
             stubs.append(cand.LegInput(
@@ -1069,7 +1069,7 @@ class ParticipationRunner:
                 gk = bb_event_to_game_key(bb_event)
                 game_keys.append(gk)
                 if gk and snap is not None:
-                    gs = snap.games.get(gk)
+                    gs = _espn_game_state(snap, gk)
                     if gs is not None and gs.start_ts is not None:
                         starts.append(gs.start_ts)
                 book_counts.append(n_books)
@@ -1329,7 +1329,7 @@ class ParticipationRunner:
                     started=latency_base,
                 )
                 return None
-            gs = snap.games.get(game_key) if snap is not None else None
+            gs = _espn_game_state(snap, game_key)
             if gs is None:
                 self.counters["skipped_no_espn"] += 1
                 self._log("debug", "rfq_skipped", rfq_id=rfq_id, action="SKIP", reason="NO_ESPN_STATE", game_key=game_key)
