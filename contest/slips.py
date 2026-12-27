@@ -211,8 +211,11 @@ def validate_slip(slip: Slip, rules: ContestRules, balance_cents: int, open_risk
         elif g.is_live:
             if not rules.live_enabled:
                 raise SlipError("GAME_CLOSED", f"betting on game {leg.game_id} is closed")
-            if slip.kind in ("teaser", "sgp"):
-                raise SlipError("LIVE_KIND", "in-play bets are straights and parlays")
+            if slip.kind == "teaser":
+                raise SlipError("LIVE_KIND", "teasers are not offered in play")
+            # An SGP rides this live branch like a parlay (OPS-229): each leg takes the live quote discipline
+            # below (live source, quote age, exact line/price), and the grouped ticket reprice after the loop
+            # re-quotes the correlated price off this same board and refuses PRICE_CHANGED on a move.
             if live_closed(g.period, g.clock_s, rules):
                 raise SlipError("GAME_CLOSED", f"betting on game {leg.game_id} is closed")
             if board is None:
