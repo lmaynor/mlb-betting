@@ -164,7 +164,12 @@ def test_target_cost_just_over_25_cap_rejected_and_excludes_fees_bounded():
     assert wc_over > 25.00
     assert ok_over is False
 
-    # Excludes-fees mode uses the exact same derived count and WC check in decide_s2
+    # Excludes-fees mode: the venue derives trunc2(T / p) with the fee on top
+    # (probe-measured), NOT the fee-inclusive count. This test previously
+    # asserted the excludes-fees count equals the fee-inclusive count (15.01 /
+    # 39.04); that assertion encoded the defect the Dec 26, 2026 gate-integrity
+    # audit proved (planning WC understated in excludes-fees mode) and is
+    # corrected here to the probe's derivation.
     # Choose legs with raw NO fair = 0.65 (e.g. p1=0.70, p2=0.50 -> 1 - 0.35 = 0.65)
     d_excl_fit = decide_s2(
         S2RFQInput(
@@ -177,7 +182,7 @@ def test_target_cost_just_over_25_cap_rejected_and_excludes_fees_bounded():
         NOW,
     )
     assert d_excl_fit.action == S2_QUOTE
-    assert d_excl_fit.c_bound == 15.01
+    assert d_excl_fit.c_bound == 15.38  # trunc2(10 / 0.65), fee charged on top
     assert d_excl_fit.target_cost_excludes_fees == 1
 
     d_excl_over = decide_s2(
@@ -192,7 +197,7 @@ def test_target_cost_just_over_25_cap_rejected_and_excludes_fees_bounded():
     )
     assert d_excl_over.action == S2_ABSTAIN
     assert d_excl_over.reason == S2_PER_QUOTE_CAP
-    assert d_excl_over.c_bound == 39.04
+    assert d_excl_over.c_bound == 40.00  # trunc2(26 / 0.65), fee charged on top
     assert d_excl_over.worst_case > 25.00
 
 

@@ -194,6 +194,8 @@ def venue_derived_count(
     target_cost: float,
     no_price: float,
     fee_rate: float = 0.07,
+    *,
+    excludes_fees: bool = False,
 ) -> float:
     """Venue-derived planning count for a target-cost quote (2-decimal float).
 
@@ -203,6 +205,18 @@ def venue_derived_count(
     fourth 0.01 low, never above). The fee term here is
     `max(fee_rate * p * (1 - p), FLAT_FEE_RESERVE_PER_CONTRACT)` to stay
     conservative against the probe's flat-$0.01-reserve account shape.
+
+    Excludes-fees mode (`target_cost_excludes_fees` set on the RFQ): the probe
+    measured the venue's derivation as exactly `trunc2(T / p)`, with the fee
+    charged on top of the budget. That count is LARGER than the fee-inclusive
+    count, and the worst case (`count * p + fee`) can exceed T itself, so the
+    planning count MUST branch on the flag: planning an excludes-fees request
+    with the fee-inclusive count understates the true worst case and can pass
+    the $25 cap gate for a quote whose venue-derived worst case breaches it
+    (gate-integrity audit, Dec 26, 2026: T=$25 at p=0.65 planned 37.54 /
+    $24.9989 fee-inclusive, but the venue derives 38.46 in excludes-fees mode
+    for a true worst case of $25.6115). The post-send read-back remains the
+    authority in both modes.
 
     Uses Decimal arithmetic so the truncation lands exactly on the venue's
     0.01 grid without binary float noise.
@@ -214,6 +228,9 @@ def venue_derived_count(
         raise ValueError(f"fee_rate must be in (0, 1), got {fee_rate!r}")
     t_dec = Decimal(str(t_val))
     p_dec = Decimal(str(p_val))
+    if excludes_fees:
+        ratio = t_dec / p_dec
+        return float(ratio.quantize(Decimal("0.01"), rounding=ROUND_DOWN))
     r_dec = Decimal(str(r_val))
     pct_reserve = r_dec * p_dec * (Decimal("1") - p_dec)
     fee_term = max(pct_reserve, Decimal(str(FLAT_FEE_RESERVE_PER_CONTRACT)))
@@ -225,6 +242,8 @@ def bound_contracts(
     target_cost: float,
     no_price: float,
     fee_rate: float = 0.07,
+    *,
+    excludes_fees: bool = False,
 ) -> float:
     """Planning contract count for a target-cost quote: the venue-derived count.
 
@@ -234,9 +253,12 @@ def bound_contracts(
     $25 per-quote cap itself is unchanged: it is tested against the worst case
     computed from this count, and the post-send read-back + delete-on-breach
     enforcement is unchanged and load-bearing, because this count is an
-    estimator of the venue's derivation, not a promise of it.
+    estimator of the venue's derivation, not a promise of it. The estimator
+    branches on the RFQ's `target_cost_excludes_fees` flag (`excludes_fees`),
+    because the venue's two derivations differ and the excludes-fees count is
+    the larger one.
     """
-    return venue_derived_count(target_cost, no_price, fee_rate=fee_rate)
+    return venue_derived_count(target_cost, no_price, fee_rate=fee_rate, excludes_fees=excludes_fees)
 
 
 def _count_for_store(count: float | int) -> int | float:
@@ -291,12 +313,14 @@ def pre_quote_check(
     price: float,
     *,
     cfg: S2Config | None = None,
+    excludes_fees: bool = False,
 ) -> tuple[bool, float, float]:
     """Evaluate S2 pre-quote worst-case bound against the $25 per-quote cap.
 
     Returns `(allowed, C_bound, WC)`:
       * `shape == "target_cost"`: `C_bound = bound_contracts(T, price)` (the
-        venue-derived count, a 2-decimal float since OPS-226 Amendment 1),
+        venue-derived count, a 2-decimal float since OPS-226 Amendment 1,
+        branching on `excludes_fees` per the RFQ's flag),
         `WC = worst_case(C_bound, price)`, `allowed = (WC <= cap)`.
       * `shape == "resolved"`: `C_bound = int(C)` (must be an integer in `2..25`),
         `WC = worst_case(C_bound, price)`, `allowed = (2 <= C <= 25 and WC <= cap)`.
@@ -304,7 +328,7 @@ def pre_quote_check(
     c = default_s2_config() if cfg is None else cfg
     p_val = _validate_price(price)
     if shape == "target_cost":
-        c_bound = bound_contracts(float(T_or_C), p_val, fee_rate=c.fee_rate)
+        c_bound = bound_contracts(float(T_or_C), p_val, fee_rate=c.fee_rate, excludes_fees=excludes_fees)
         wc = worst_case(c_bound, p_val, cfg=c)
         return wc <= c.per_quote_cap + EPS, c_bound, wc
     if shape == "resolved":
@@ -617,12 +641,13 @@ class S2RiskLedger:
         games: Iterable[str],
         event_date: str,
         now: float | None = None,
+        excludes_fees: bool = False,
     ) -> tuple[bool, str, float, float]:
         """Pure atomic check under lock (for decision-time evaluation without committing)."""
         cur_now = time.time() if now is None else float(now)
         day_key = _et_day(cur_now)
         try:
-            pq_ok, c_bound, wc = pre_quote_check(shape, T_or_C, price, cfg=self.cfg)
+            pq_ok, c_bound, wc = pre_quote_check(shape, T_or_C, price, cfg=self.cfg, excludes_fees=excludes_fees)
         except ValueError:
             return False, REJ_INVALID_INPUT, 0, 0.0
         if not pq_ok:
@@ -647,6 +672,7 @@ class S2RiskLedger:
         games: Iterable[str],
         event_date: str,
         now: float | None = None,
+        excludes_fees: bool = False,
     ) -> tuple[bool, str, float, float, float]:
         """Atomically check all caps/stops and persist a quote reservation.
 
@@ -656,7 +682,7 @@ class S2RiskLedger:
         day_key = _et_day(cur_now)
         game_list = sorted({str(g) for g in games})
         try:
-            pq_ok, c_bound, wc = pre_quote_check(shape, T_or_C, price, cfg=self.cfg)
+            pq_ok, c_bound, wc = pre_quote_check(shape, T_or_C, price, cfg=self.cfg, excludes_fees=excludes_fees)
             res_fee = fee_bound(c_bound, price, cfg=self.cfg) if c_bound > 0 else 0.0
         except ValueError:
             return False, REJ_INVALID_INPUT, 0, 0.0, 0.0

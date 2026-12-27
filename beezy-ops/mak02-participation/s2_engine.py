@@ -632,6 +632,7 @@ class S2Engine(Engine):
                 games=d.component_games,
                 event_date=d.event_date,
                 now=cur_now,
+                excludes_fees=(d.target_cost_excludes_fees == 1),
             )
             if not ok:
                 rej_d = dataclasses.replace(

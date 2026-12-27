@@ -313,7 +313,7 @@ def decide_s2(
 
     # 5. Inherited fee + winning-payoff entry tests and S2 per-quote worst-case check
     assert t_or_c is not None and shape is not None
-    c_bound = bound_contracts(float(t_or_c), price, fee_rate=c.fee_rate) if shape == "target_cost" else int(round(float(t_or_c)))
+    c_bound = bound_contracts(float(t_or_c), price, fee_rate=c.fee_rate, excludes_fees=(excl_flag == 1)) if shape == "target_cost" else int(round(float(t_or_c)))
     wc = worst_case(c_bound, price, cfg=c)
     cand_cfg = s2_candidate_config(c)
     fee_ok, _fee_why = cand.fee_bound_ok(c_bound, price, cand_cfg)
@@ -332,7 +332,7 @@ def decide_s2(
             resolved_quantity=float(c_bound) if shape == "resolved" else None,
         )
 
-    pq_ok, c_bound, wc = pre_quote_check(shape, t_or_c, price, cfg=c)
+    pq_ok, c_bound, wc = pre_quote_check(shape, t_or_c, price, cfg=c, excludes_fees=(excl_flag == 1))
     if not pq_ok:
         return abstain(
             S2_PER_QUOTE_CAP,
@@ -377,6 +377,7 @@ def decide_s2(
             games=games,
             event_date=event_date,
             now=now,
+            excludes_fees=(excl_flag == 1),
         )
         if not ok:
             return abstain(
