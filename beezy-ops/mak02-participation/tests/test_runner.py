@@ -266,6 +266,24 @@ def test_quotable_nba_cross_game_sends_one_quote_at_frozen_price(tmp_path):
     journal.close()
 
 
+def test_queue_lagged_rfq_still_transmits(tmp_path):
+    """Gate-integrity audit decision item 6 (Dec 26, 2026): the control's
+    send-freshness guard was wired to the RFQ's websocket receipt time, so
+    it measured receipt-to-decision latency (funnel median 17.7s) against
+    the 250ms snapshot-to-transmission bound -- any basket surviving the
+    gates after a queue lag would have been aborted as a stale snapshot.
+    The guard must measure from snapshot assembly (handler time). A
+    quotable basket received an hour before it is decided must transmit;
+    pre-fix, transport.sent stays empty and the quote is journaled
+    UNSENT with note snapshot_to_transmission_over_250ms."""
+    runner, journal, transport = _make_harness(tmp_path, armed=True, tape_ts=NOW, p1=0.50, p2=0.50)
+    rfq_id = _live_rfq_id("rfq-lag")
+    d = runner.handle_event("rfq_created", _rfq_msg(rfq_id), received_ts=NOW - 3600.0)
+    assert d is not None and d.action == cand.QUOTE
+    assert transport.sent == [(rfq_id, "0.0000", "0.7500")]
+    journal.close()
+
+
 def test_stale_leg_no_send(tmp_path):
     runner, journal, transport = _make_harness(tmp_path, armed=True, tape_ts=NOW - 5.0)
     rfq_id = _live_rfq_id("rfq-stale")

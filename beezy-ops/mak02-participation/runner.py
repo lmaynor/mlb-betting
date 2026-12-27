@@ -1363,7 +1363,21 @@ class ParticipationRunner:
             target_cost_dollars=parsed["target_cost_dollars"],
         )
         now = self._clock()
-        snapshot_ts = now if received_ts is None else received_ts
+        # The pricing snapshot for this decision was assembled in the leg
+        # loop directly above, at handler time: legs are priced from the
+        # live tape and ESPN state as of `now`. The engine's
+        # snapshot-to-transmission guard (250ms) bounds assembly-to-send
+        # latency, so snapshot_ts is this assembly time -- NOT the RFQ's
+        # websocket receipt time. The pre-fix wiring passed receipt time,
+        # so the guard measured receipt-to-decision latency (funnel median
+        # 17.7s, p95 94.6s) and would have aborted every quote the control
+        # ever produced as a "stale snapshot"; it never fired only because
+        # the control has never produced one (gate-integrity audit,
+        # Dec 26, 2026, decision item 6; the same defect S2 had fixed
+        # earlier that day). Constituent freshness is enforced
+        # independently by candidate.decide's leg-age check. Luc
+        # authorized the fix Dec 26, 20:31 CT.
+        snapshot_ts = now
         decision = self.engine.process_rfq(rfq_input, snapshot_ts=snapshot_ts, now=now)
         self._check_429()
         if self.metrics is not None:
