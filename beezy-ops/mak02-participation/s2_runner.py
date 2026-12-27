@@ -137,14 +137,26 @@ from s2_engine import (                                            # noqa: E402
 from secrets_loader import load_kalshi_credentials                 # noqa: E402
 
 # ESPN team-code aliases: the BestBook tape's bb_event codes and the ESPN
-# scoreboard's game keys disagree for a few NBA teams (tape NOP vs ESPN NO,
-# tape UTA vs ESPN UTAH). A leg whose game_key uses the tape code found no
-# ESPN game state at all (NO_ESPN_STATE) and killed every basket containing
-# it, even pregame. Lookups against the ESPN snapshot therefore try the
-# alias-substituted key as a fallback; the leg's own game_key (identity,
-# per-game caps, CLV) always stays on the tape-canonical code. Fail-closed:
-# if no alias variant resolves, the game state is genuinely unknown.
-_ESPN_TEAM_ALIASES: dict[str, str] = {"NOP": "NO", "UTA": "UTAH"}
+# scoreboard's game keys disagree for several NBA teams (tape NOP vs ESPN
+# NO, tape UTA vs ESPN UTAH, tape GSW vs ESPN GS, tape NYK vs ESPN NY,
+# tape SAS vs ESPN SA; tape WAS is handled by the poller's own alias map,
+# which also indexes ESPN's WSH games under WAS). A leg whose game_key
+# uses the tape code found no ESPN game state at all (NO_ESPN_STATE) and
+# killed every basket containing it, even pregame. Lookups against the
+# ESPN snapshot therefore try the alias-substituted key as a fallback;
+# the leg's own game_key (identity, per-game caps, CLV) always stays on
+# the tape-canonical code. Fail-closed: if no alias variant resolves, the
+# game state is genuinely unknown. The GSW/NYK/SAS entries were added by
+# the Dec 26, 2026 gate-integrity audit, which compared the tape's codes
+# against ESPN's actual Dec 26-27 scoreboard abbreviations and found the
+# original two-entry table incomplete.
+_ESPN_TEAM_ALIASES: dict[str, str] = {
+    "NOP": "NO",
+    "UTA": "UTAH",
+    "GSW": "GS",
+    "NYK": "NY",
+    "SAS": "SA",
+}
 
 
 def _espn_game_state(snap, game_key: str):

@@ -152,6 +152,35 @@ def test_alias_missing_espn_game_still_fails_closed(tmp_path):
     j.close()
 
 
+def test_alias_gsw_nyk_sas_legs_quote_with_espn_canonical_keys(tmp_path):
+    # Gate-integrity audit, Dec 26, 2026: the alias table from the first
+    # fix covered only NOP/UTA. ESPN's scoreboard also shortens the
+    # Warriors (GS), Knicks (NY), and Spurs (SA) against the tape's
+    # GSW / NYK / SAS, so every basket touching those teams died at leg
+    # build the same way. Tape events use GSW / NYK / SAS below; the ESPN
+    # snapshot is keyed GS / NY / SA (verified against ESPN's actual
+    # Dec 26-27 scoreboard abbreviations in the audit).
+    j, t, eng, runner = _setup(
+        tmp_path,
+        tape_games=(
+            ("L1", 0.70, "nba:2026-12-26-GSW-LAL"),
+            ("L2", 0.50, "nba:2026-12-26-NYK-SAS"),
+        ),
+        snap_games={
+            "nba:2026-12-26:GS@LAL": GameState("nba:2026-12-26:GS@LAL", "e1", TIP, "pre", "STATUS_SCHEDULED", "LAL", "GS"),
+            "nba:2026-12-26:NY@SA": GameState("nba:2026-12-26:NY@SA", "e2", TIP, "pre", "STATUS_SCHEDULED", "SA", "NY"),
+        },
+    )
+    d = runner.on_rfq_created(
+        _rfq("r-alias2", [("KXNBAGAME-26DEC26GSWLAL", "L1"), ("KXNBAGAME-26DEC26NYKSAS", "L2")]),
+        received_ts=NOW,
+    )
+    assert d.action == S2_QUOTE
+    assert [s[0] for s in t.sent] == ["r-alias2"]
+    eng.ledger.close()
+    j.close()
+
+
 def test_queue_lagged_rfq_still_transmits_quote(tmp_path):
     # RFQ received 55 min before the (fixed) decision clock: the old wiring
     # (snapshot_ts = received_ts) aborted this send on snapshot latency.
