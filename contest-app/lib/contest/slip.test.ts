@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test'
 import * as assert from 'node:assert/strict'
 import { SAMPLE_RULES } from './fixture'
-import { applyPickToggle, boostEligible, boostPills, deriveKind, effectiveKind, gameClosed, hasSameGameLegs, sameSelection, slipIssue, slipPillSummary, type SlipState } from './slip'
+import { applyPickToggle, boostEligible, boostPills, deriveKind, deriveSlipKind, effectiveKind, gameClosed, hasSameGameLegs, previewParlay, previewSgp, sameSelection, slipIssue, slipPillSummary, type SlipState } from './slip'
 import type { BoardGame, Pick } from './types'
 
 const p = (gameId: number, market: Pick['market'], side: Pick['side'], line: number | null = market === 'ml' ? null : market === 'total' ? 52.5 : -10.5): Pick => ({
@@ -296,5 +296,65 @@ describe('gameClosed market close rule (owner rule 2026-12-12, as amended)', () 
     const g: BoardGame = { ...mkGame(1), status: 'live', state: { homeScore: 7, awayScore: 3, detail: '5:00 - 1st Quarter', closed: false } }
     assert.deepEqual(gameClosed(g, KICK + 10 * 60_000, SAMPLE_RULES), { closed: true, reason: 'In play' })
     assert.deepEqual(gameClosed({ ...mkGame(1), status: 'final' }, KICK + 300 * 60_000, liveRules), { closed: true, reason: 'Final' })
+  })
+})
+
+describe('slip mode derivation (OPS-227: parlay is the 2+ default)', () => {
+  // The reported slip, Dec 26, 2026: a live MINN @ UCF game, away spread +7.5 (-113) and the under 26.5 (-105).
+  const liveGame: BoardGame = {
+    ...mkGame(7),
+    status: 'live',
+    spread: { line: -7.5, away: -113, home: -103 },
+    total: { line: 26.5, over: -115, under: -105 },
+    state: { homeScore: 10, awayScore: 7, detail: '5:00 - 3rd Quarter', closed: false },
+  }
+  const minnSpread: Pick = { gameId: 7, market: 'spread', side: 'away', line: 7.5, price: -113 }
+  const ucfUnder: Pick = { gameId: 7, market: 'total', side: 'under', line: 26.5, price: -105 }
+  const fresh = (picks: Pick[]): SlipState => ({ kind: 'straight', chosen: false, picks, teaserPoints: 6, robinSizes: [2], boost: false })
+
+  it('defaults a single pick to straight', () => {
+    assert.deepEqual(deriveSlipKind([minnSpread], fresh([minnSpread]), SAMPLE_RULES), { kind: 'straight', chosen: false })
+  })
+
+  it('defaults two cross-game picks to parlay', () => {
+    const two = [p(101, 'spread', 'home'), p(102, 'total', 'over')]
+    assert.deepEqual(deriveSlipKind(two, fresh(two), SAMPLE_RULES), { kind: 'parlay', chosen: false })
+  })
+
+  it('defaults a same-game pair to parlay, not sgp (the reported slip)', () => {
+    const two = [minnSpread, ucfUnder]
+    assert.deepEqual(deriveSlipKind(two, fresh(two), SAMPLE_RULES), { kind: 'parlay', chosen: false })
+  })
+
+  it('the parlay default is placeable on the live game where the old sgp default was refused', () => {
+    const byId = new Map([[liveGame.id, liveGame]])
+    const two = [minnSpread, ucfUnder]
+    assert.equal(slipIssue({ ...fresh(two), kind: 'sgp' }, 5000, 500_000, SAMPLE_RULES, byId), 'In-play bets are straights and parlays')
+    assert.equal(slipIssue({ ...fresh(two), kind: 'parlay' }, 5000, 500_000, SAMPLE_RULES, byId), null)
+  })
+
+  it('the parlay default prices the same-game pair exactly as the SGP path did', () => {
+    const byId = new Map([[liveGame.id, liveGame]])
+    const two = [minnSpread, ucfUnder]
+    assert.deepEqual(previewParlay(two, 5000, 0, byId, SAMPLE_RULES), previewSgp(two, liveGame, 5000, SAMPLE_RULES, 0))
+  })
+
+  it('keeps a manually chosen parlay when a third pick lands', () => {
+    const three = [minnSpread, ucfUnder, p(102, 'ml', 'away')]
+    const s: SlipState = { ...fresh(three), kind: 'parlay', chosen: true }
+    assert.deepEqual(deriveSlipKind(three, s, SAMPLE_RULES), { kind: 'parlay', chosen: true })
+  })
+
+  it('keeps a manually chosen SGP while the picks still form a valid pair', () => {
+    const swapped: Pick = { gameId: 7, market: 'spread', side: 'home', line: -7.5, price: -103 }
+    const two = [swapped, ucfUnder]
+    const s: SlipState = { ...fresh(two), kind: 'sgp', chosen: true }
+    assert.deepEqual(deriveSlipKind(two, s, SAMPLE_RULES), { kind: 'sgp', chosen: true })
+  })
+
+  it('still falls a chosen teaser back to parlay when a moneyline pick lands', () => {
+    const two = [p(101, 'spread', 'home'), p(102, 'ml', 'away')]
+    const s: SlipState = { ...fresh(two), kind: 'teaser', chosen: true }
+    assert.deepEqual(deriveSlipKind(two, s, SAMPLE_RULES), { kind: 'parlay', chosen: true })
   })
 })

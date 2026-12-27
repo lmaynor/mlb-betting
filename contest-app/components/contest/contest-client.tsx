@@ -14,9 +14,9 @@ import { formatAmericanOdds } from '@/lib/contest/format'
 import { applyAltToggle } from '@/lib/contest/ladder'
 import { nameKey, validateName } from '@/lib/contest/names'
 import { fmtMoney, parseDollars } from '@/lib/contest/odds'
-import { sgpPairOk, sgpPrice, ticketPrice } from '@/lib/contest/sgp'
+import { sgpPrice, ticketPrice } from '@/lib/contest/sgp'
 import {
-  applyPickToggle, boostEligible, combinations, effectiveKind, gameClosed, hasSameGameLegs, makePick, previewParlay, previewRobin, previewSgp, previewStraight, previewTeaser, robinCount, samePick, slipPillSummary, teaserPointOptions, teaserPrice, type SlipState,
+  applyPickToggle, boostEligible, combinations, deriveSlipKind, effectiveKind, gameClosed, hasSameGameLegs, makePick, previewParlay, previewRobin, previewSgp, previewStraight, previewTeaser, robinCount, samePick, slipPillSummary, teaserPointOptions, teaserPrice, type SlipState,
 } from '@/lib/contest/slip'
 import type { BetKind, ContestFeed, Pick, PlacedBet, Receipt } from '@/lib/contest/types'
 import { AccountSheet } from './account-sheet'
@@ -199,51 +199,25 @@ function ContestBody({
     return () => clearInterval(t)
   }, [live, placing, refresh])
 
-  const deriveSlipKind = useCallback(
-    (next: Pick[], s: SlipState): { kind: BetKind; chosen: boolean } => {
-      const distinct = new Set(next.map(x => x.gameId)).size
-      let kind: BetKind = 'straight'
-      let chosen = Boolean(s.chosen)
-      if (next.length <= 1) {
-        kind = 'straight'
-        chosen = false
-      } else if (next.length === 2 && distinct === 1 && rules.sgpEnabled && sgpPairOk(next)) {
-        kind = 'sgp'
-        chosen = false
-      } else {
-        if (chosen && (s.kind === 'parlay' || s.kind === 'teaser' || s.kind === 'round_robin')) {
-          if (s.kind === 'teaser' && (next.some(x => x.market === 'ml') || next.length > rules.teaserMaxLegs)) kind = 'parlay'
-          else if (s.kind === 'round_robin' && (next.length < rules.roundRobinMinPicks || next.length > rules.roundRobinMaxPicks)) kind = 'parlay'
-          else kind = s.kind
-        } else {
-          kind = 'parlay'
-          chosen = false
-        }
-      }
-      return { kind, chosen }
-    },
-    [rules.sgpEnabled, rules.teaserMaxLegs, rules.roundRobinMinPicks, rules.roundRobinMaxPicks],
-  )
-
   const toggle = useCallback((p: Pick) => {
     setReceipt(null)
     setMovedKeys(new Set())
     setSlip(s => {
       const next = applyPickToggle(s.picks, p, s.kind, rules.sgpEnabled)
-      const { kind, chosen } = deriveSlipKind(next, s)
+      const { kind, chosen } = deriveSlipKind(next, s, rules)
       return { ...s, kind, chosen, picks: next }
     })
-  }, [rules.sgpEnabled, deriveSlipKind])
+  }, [rules])
 
   const toggleAlt = useCallback((p: Pick) => {
     setReceipt(null)
     setMovedKeys(new Set())
     setSlip(s => {
       const next = applyAltToggle(s.picks, p, s.kind, rules.sgpEnabled)
-      const { kind, chosen } = deriveSlipKind(next, s)
+      const { kind, chosen } = deriveSlipKind(next, s, rules)
       return { ...s, kind, chosen, picks: next }
     })
-  }, [rules.sgpEnabled, deriveSlipKind])
+  }, [rules])
 
   const cashOut = useCallback((offers: { id: string; cents: number }[]): void | Promise<string | null> => {
     if (live) {
