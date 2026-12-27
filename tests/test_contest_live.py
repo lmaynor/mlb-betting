@@ -10,6 +10,7 @@ from contest.espn import parse_event
 from contest.odds import american_to_decimal, payout_cents
 from contest.rules import ContestRules
 from contest.schema import ensure_schema
+from contest.sgp import ticket_price
 from contest.slips import GameInfo, Leg, Quote, Slip, SlipError, validate_slip
 from contest.sync import sync_events
 from tests._contest_engine import make_engine
@@ -164,17 +165,30 @@ def test_live_bet_kinds_and_flag():
         (1, "total", "under"): Quote(47.5, -110, LIVE_AT - timedelta(seconds=10), source="kalshi-live"),
     }
 
-    # teaser with live leg -> LIVE_KIND
+    # teaser with live leg -> LIVE_KIND (teasers stay pregame-only)
     teaser = Slip("teaser", (Leg(1, "spread", "home", -3.5, -110, 6.0), Leg(2, "spread", "home", -7.0, -110, 6.0)), 10_000, "t1")
     with pytest.raises(SlipError) as e:
         validate_slip(teaser, RULES_LIVE, 500_000, 0, LIVE_AT, games, brd)
     assert e.value.code == "LIVE_KIND"
+    assert e.value.message == "teasers are not offered in play"
 
-    # sgp with live leg -> LIVE_KIND
-    sgp = Slip("sgp", (Leg(1, "spread", "home", -3.5, -110), Leg(1, "total", "over", 47.5, -110)), 10_000, "s1", ticket_price=260)
+    # sgp with live legs -> accepted at the board's own ticket price (OPS-229); a moved ticket price
+    # refuses PRICE_CHANGED carrying the current quote, exactly as a live grouped parlay does
+    sgp_legs = (Leg(1, "spread", "home", -3.5, -110), Leg(1, "total", "over", 47.5, -110))
+    tp = ticket_price(sgp_legs, brd, RULES_LIVE)
+    assert tp is not None
+    validate_slip(Slip("sgp", sgp_legs, 10_000, "s1", ticket_price=tp), RULES_LIVE, 500_000, 0, LIVE_AT, games, brd)
     with pytest.raises(SlipError) as e:
-        validate_slip(sgp, RULES_LIVE, 500_000, 0, LIVE_AT, games, brd)
-    assert e.value.code == "LIVE_KIND"
+        validate_slip(Slip("sgp", sgp_legs, 10_000, "s2", ticket_price=tp + 25), RULES_LIVE, 500_000, 0, LIVE_AT, games, brd)
+    assert e.value.code == "PRICE_CHANGED" and e.value.detail["ticket_price"] == tp
+
+    # a 3-leg same-game group on the live game travels as a grouped parlay, accepted at its ticket price
+    brd[(1, "ml", "home")] = Quote(None, -150, LIVE_AT - timedelta(seconds=10), source="kalshi-live")
+    brd[(1, "ml", "away")] = Quote(None, 130, LIVE_AT - timedelta(seconds=10), source="kalshi-live")
+    grp_legs = (Leg(1, "spread", "home", -3.5, -110), Leg(1, "ml", "home", None, -150), Leg(1, "total", "over", 47.5, -110))
+    tp3 = ticket_price(grp_legs, brd, RULES_LIVE)
+    assert tp3 is not None
+    validate_slip(Slip("parlay", grp_legs, 10_000, "g3", ticket_price=tp3), RULES_LIVE, 500_000, 0, LIVE_AT, games, brd)
 
     # parlay with one live leg + one pregame leg -> accepted
     parlay = Slip("parlay", (Leg(1, "spread", "home", -3.5, -110), Leg(2, "spread", "home", -7.0, -110)), 10_000, "p1")
@@ -185,6 +199,34 @@ def test_live_bet_kinds_and_flag():
     with pytest.raises(SlipError) as e:
         validate_slip(straight, RULES_OFF, 500_000, 0, LIVE_AT, games, brd)
     assert e.value.code == "GAME_CLOSED"
+
+
+# 5b. Live SGP end to end: placement phase + ticket price + group model, then settlement (OPS-229)
+def test_live_sgp_placement_phase_and_settlement(tmp_path):
+    eng, cid = _setup(tmp_path)
+    sync_events(eng, cid, [parse_event(_live_espn("401", period=3, clock_s=252.0))], LIVE_AT)
+    gid = store.games_of(eng, cid)[0]["id"]
+    at = LIVE_AT - timedelta(seconds=10)
+    brd = {
+        (gid, "spread", "home"): Quote(-3.5, -110, at, source="kalshi-live"),
+        (gid, "spread", "away"): Quote(3.5, -110, at, source="kalshi-live"),
+        (gid, "total", "over"): Quote(47.5, -110, at, source="kalshi-live"),
+        (gid, "total", "under"): Quote(47.5, -110, at, source="kalshi-live"),
+    }
+    store.write_quotes(eng, gid, {(m, s): q for (g, m, s), q in brd.items()}, at, source="kalshi-live")
+    legs = (Leg(gid, "spread", "home", -3.5, -110), Leg(gid, "total", "over", 47.5, -110))
+    tp = ticket_price(legs, brd, RULES_LIVE)
+    assert tp is not None
+    bet = store.place_bet(eng, cid, "u1", Slip("sgp", legs, 10_000, "sg1", ticket_price=tp), LIVE_AT, brd)
+    assert bet["kind"] == "sgp" and bet["phase"] == "live" and bet["ticket_price"] == tp
+    assert bet["group_model"] is not None
+    assert store.entry_of(eng, cid, "u1")["balance_cents"] == 490_000
+
+    store.settle_game(eng, gid, 35, 24, LIVE_AT + timedelta(hours=1))   # margin 11 covers -3.5; total 59 clears 47.5
+    assert store.bets_of(eng, cid, "u1")[0]["status"] == "won"
+    expected_bal = 490_000 + payout_cents(10_000, american_to_decimal(tp))
+    assert store.entry_of(eng, cid, "u1")["balance_cents"] == expected_bal
+    assert store.reconcile(eng, cid) == []
 
 
 # 6. Live pass via halftime_refresh
