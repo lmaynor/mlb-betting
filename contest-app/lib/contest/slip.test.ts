@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test'
 import * as assert from 'node:assert/strict'
 import { SAMPLE_RULES } from './fixture'
+import { ticketPrice } from './sgp'
 import { applyPickToggle, boostEligible, boostPills, deriveKind, deriveSlipKind, effectiveKind, gameClosed, hasSameGameLegs, previewParlay, previewSgp, sameSelection, slipIssue, slipPillSummary, type SlipState } from './slip'
 import type { BoardGame, Pick } from './types'
 
@@ -326,10 +327,9 @@ describe('slip mode derivation (OPS-227: parlay is the 2+ default)', () => {
     assert.deepEqual(deriveSlipKind(two, fresh(two), SAMPLE_RULES), { kind: 'parlay', chosen: false })
   })
 
-  it('the parlay default is placeable on the live game where the old sgp default was refused', () => {
+  it('the parlay default is placeable on the live game', () => {
     const byId = new Map([[liveGame.id, liveGame]])
     const two = [minnSpread, ucfUnder]
-    assert.equal(slipIssue({ ...fresh(two), kind: 'sgp' }, 5000, 500_000, SAMPLE_RULES, byId), 'In-play bets are straights and parlays')
     assert.equal(slipIssue({ ...fresh(two), kind: 'parlay' }, 5000, 500_000, SAMPLE_RULES, byId), null)
   })
 
@@ -356,5 +356,58 @@ describe('slip mode derivation (OPS-227: parlay is the 2+ default)', () => {
     const two = [p(101, 'spread', 'home'), p(102, 'ml', 'away')]
     const s: SlipState = { ...fresh(two), kind: 'teaser', chosen: true }
     assert.deepEqual(deriveSlipKind(two, s, SAMPLE_RULES), { kind: 'parlay', chosen: true })
+  })
+})
+
+describe('slip SGP in play (OPS-229: a chosen SGP is placeable live)', () => {
+  // Luc's slip from Dec 26, 2026, this time taken as the SGP it was priced as: a live MINN @ UCF game,
+  // away spread +7.5 (-113) and the under 26.5 (-105). OPS-227 made parlay the default for this pair;
+  // OPS-229 makes the SGP itself placeable in play when the player chooses it.
+  const liveGame: BoardGame = {
+    ...mkGame(7),
+    status: 'live',
+    spread: { line: -7.5, away: -113, home: -103 },
+    total: { line: 26.5, over: -115, under: -105 },
+    state: { homeScore: 10, awayScore: 7, detail: '5:00 - 3rd Quarter', closed: false },
+  }
+  const minnSpread: Pick = { gameId: 7, market: 'spread', side: 'away', line: 7.5, price: -113 }
+  const ucfUnder: Pick = { gameId: 7, market: 'total', side: 'under', line: 26.5, price: -105 }
+  const byId = new Map([[liveGame.id, liveGame]])
+  const mk = (kind: SlipState['kind'], picks: Pick[], chosen = true): SlipState => ({ kind, chosen, picks, teaserPoints: 6, robinSizes: [2], boost: false })
+
+  it('places the live pair as a chosen SGP, priced off the correlated ticket pricer', () => {
+    const s = mk('sgp', [minnSpread, ucfUnder])
+    assert.equal(slipIssue(s, 5000, 500_000, SAMPLE_RULES, byId), null)
+    const pv = previewSgp(s.picks, liveGame, 5000, SAMPLE_RULES)
+    assert.ok(pv != null && pv.payoutCents > pv.riskCents)
+  })
+
+  it('keeps parlay, not SGP, as the default for the same live pair (OPS-227 stands)', () => {
+    const s = mk('straight', [minnSpread, ucfUnder], false)
+    assert.deepEqual(deriveSlipKind(s.picks, s, SAMPLE_RULES), { kind: 'parlay', chosen: false })
+  })
+
+  it('still refuses a live teaser, with the corrected copy', () => {
+    const s = mk('teaser', [minnSpread, p(102, 'spread', 'home')])
+    assert.equal(slipIssue(s, 5000, 500_000, SAMPLE_RULES, byId), 'Teasers are not offered in play')
+  })
+
+  it('leaves a live straight and a live cross-game parlay untouched', () => {
+    assert.equal(slipIssue(mk('straight', [minnSpread]), 5000, 500_000, SAMPLE_RULES, byId), null)
+    const games = new Map([[liveGame.id, liveGame], [102, mkGame(102)]])
+    assert.equal(slipIssue(mk('parlay', [minnSpread, p(102, 'ml', 'away')]), 5000, 500_000, SAMPLE_RULES, games), null)
+  })
+
+  it('places a 3-leg same-game live ticket through the grouped parlay path at its ticket price', () => {
+    const mlAway: Pick = { gameId: 7, market: 'ml', side: 'away', line: null, price: 300 }
+    const three = [minnSpread, mlAway, ucfUnder]
+    assert.ok(ticketPrice(three, byId, SAMPLE_RULES) != null)
+    assert.equal(slipIssue(mk('parlay', three), 5000, 500_000, SAMPLE_RULES, byId), null)
+  })
+
+  it('leaves pregame SGP exactly as it was', () => {
+    const g = mkGame(101)
+    const pair: Pick[] = [p(101, 'spread', 'home'), p(101, 'total', 'over')]
+    assert.equal(slipIssue(mk('sgp', pair), 5000, 500_000, SAMPLE_RULES, new Map([[101, g]])), null)
   })
 })

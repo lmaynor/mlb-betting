@@ -85,7 +85,8 @@ export function effectiveKind(s: SlipState): BetKind {
  * player tapped Parlay by hand. In parlay state the same pair still prices off the correlated ticket price
  * (previewParlay / ticketPrice), exactly as the manual Parlay tap produced. A manually chosen mode is not fought:
  * a chosen parlay/teaser/round robin is kept (with the teaser/robin validity fallbacks to parlay), and a chosen
- * SGP survives pick changes while the picks still form a valid pair.
+ * SGP survives pick changes while the picks still form a valid pair. OPS-229 later made a chosen SGP placeable
+ * in play as well (slipIssue no longer refuses it live); the parlay default above stands as Luc set it.
  */
 export function deriveSlipKind(next: readonly Pick[], s: SlipState, rules: ContestRules): { kind: BetKind; chosen: boolean } {
   const distinct = new Set(next.map(x => x.gameId)).size
@@ -252,7 +253,7 @@ export function slipIssue(
     if (stake > rules.minStakeCents && stake * 10_000 > balance * rules.halftimeMaxStakeBp) return `Halftime max is ${rules.halftimeMaxStakeBp / 100}% of your bankroll`
   }
   const hasLive = s.picks.some(p => getGame(p.gameId)?.status === 'live')
-  if (hasLive && (s.kind === 'teaser' || s.kind === 'sgp')) return 'In-play bets are straights and parlays'
+  if (hasLive && s.kind === 'teaser') return 'Teasers are not offered in play'
   if (s.kind === 'straight') return perBet(stake * n)
   if (s.kind === 'sgp') {
     if (!rules.sgpEnabled) return 'Same-game parlays are off'
