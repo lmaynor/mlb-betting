@@ -1,5 +1,5 @@
 {
-  "manifest_hash": "1ecf0673c71a56950f2bcffe08cc656dc5d2be8b5dc94097f05af7fdf4116f89",
+  "manifest_hash": "41ca61c34adb9c6aba7674140f3e75791b1b12a26c047003e736ff513ed6a50c",
   "payload": {
     "candidate_config": {
       "ack_pause_after_ms": 500.0,
@@ -43,14 +43,14 @@
     },
     "candidate_id": "mak02_nearfair_participation_v1",
     "code_files_sha256": {
-      "candidate.py": "02dc6b76247d4aa508f224e0f2210a661ee3a047490c1a9ae219b171ba318a24",
+      "candidate.py": "c393afe2b43f9c454f29504e09facbd64bde13a84c15f3da0fdda095231ffd3a",
       "engine.py": "ba97063c3a3c04a868fab3262dc9c383a37b87329b678f9020dc651ab0bb7548",
       "journal.py": "ddddd3fba2fd8aaa7c0f759bd4c692b6127f8da28686847102d08faba61fa3d6",
       "manifest.py": "e1f0463a431948095ab97bdc342ec5e9fdc7e9c965dacc617a0282f7f6bd60a4",
       "risk.py": "2eaf919f121bad9fcbbfa1fa9b2533fc2662d4dc9a7ec44f5733e7e3e161255a",
       "settlement.py": "fbf05d9ff1c4620726c0c2f3069dfd5079ddf300e1da348f11bdcafc6beccc3b"
     },
-    "git_head_at_freeze": "9a954f1cbd5236cc8ce46d829dc4bb72c48a88d4",
+    "git_head_at_freeze": "08a9b09f140628f1bc6226ebe011f4bb0ed44b66",
     "risk_config": {
       "campaign_envelope": 60.0,
       "max_concurrent_exposure": 20.0,
