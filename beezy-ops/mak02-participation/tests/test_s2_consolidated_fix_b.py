@@ -153,7 +153,10 @@ def _snap(ts: float = NOW) -> GameStateSnapshot:
     )
 
 
-def _rfq_msg(rfq_id: str, *, target_cost: str = "5.00") -> dict:
+def _rfq_msg(rfq_id: str, *, target_cost: str = "10.00") -> dict:
+    # Default $10 budget: at the tape's fair 0.65 the venue-derived bound
+    # (Amendment 1) is 15.01, so the fake venue's default 15.00 readback
+    # verifies exactly as the venue's own derivation would produce.
     return {
         "id": rfq_id,
         "market_ticker": "KXMVECROSS-S2",
@@ -413,7 +416,7 @@ def test_s2_code1_loop_sweeps_fee_reconcile_settlement_and_shutdown_cancel(tmp_p
         S2RFQInput("r-shut", "MVE", (
             S2LegInput("L1", "yes", "nba", "nba:2026-12-26:CHI@MIA", 0.70, NOW, NOW + 3600, "pregame", n_books=3),
             S2LegInput("L2", "yes", "nba", "nba:2026-12-26:POR@BOS", 0.50, NOW, NOW + 3600, "pregame", n_books=3),
-        ), target_cost_dollars=5.0),
+        ), target_cost_dollars=10.0),
         snapshot_ts=NOW, now=NOW,
     )
     assert d_shut.action == S2_QUOTE
@@ -474,14 +477,15 @@ def test_s2_code2_fractional_probe_cells_preserved_end_to_end(tmp_path, cell):
         j, cfg=cfg, transport=t, armed=True, env={ENABLE_ENV_FLAG: "1"},
         clock=lambda: NOW, mono_clock=lambda: 100.0,
     )
-    # Target cost $36 at p=0.65 -> C_bound = ceil(36/0.35) = 103 (> all probe cells)
+    # Target cost $40 at p=0.65 -> venue-derived bound (Amendment 1) =
+    # trunc2(40 / 0.665925) = 60.06 (> all probe cells)
     rfq = S2RFQInput(
         f"r-{cell}", "KXMVECROSS-S2",
         (
             S2LegInput("L1", "yes", "nba", "nba:2026-12-26:CHI@MIA", 0.70, NOW, NOW + 3600, "pregame", n_books=3),
             S2LegInput("L2", "yes", "nba", "nba:2026-12-26:POR@BOS", 0.50, NOW, NOW + 3600, "pregame", n_books=3),
         ),
-        target_cost_dollars=36.0,
+        target_cost_dollars=40.0,
     )
     d = eng.process_rfq(rfq, snapshot_ts=NOW, now=NOW)
     assert d.action == S2_QUOTE
@@ -521,8 +525,9 @@ def test_s2_code2_fractional_breach_and_over_2dp_rejected(tmp_path):
     assert d1.reason == READBACK_UNAVAILABLE
     assert "vq-r-3dp" in t.deleted
 
-    # 29.01 vs c_bound=29 breaches and triggers integrity halt
-    t.readback_fp = "29.01"
+    # 15.02 vs venue-derived bound 15.01 breaches on count alone
+    # (WC ~ $10.00 <= $25) and triggers integrity halt
+    t.readback_fp = "15.02"
     rfq2 = S2RFQInput("r-frac-breach", "MVE", (
         S2LegInput("L1", "yes", "nba", "nba:2026-12-26:CHI@MIA", 0.70, NOW, NOW + 3600, "pregame", n_books=3),
         S2LegInput("L2", "yes", "nba", "nba:2026-12-26:POR@BOS", 0.50, NOW, NOW + 3600, "pregame", n_books=3),
@@ -581,26 +586,27 @@ def test_s2_code3_envelope_headroom_reserves_outstanding_wc_against_500(tmp_path
         )
 
     day_last = NOW + 10 * 86400
-    # Open a $19.99 worst-case position (475 + 19.99 = 494.99 <= 500)
+    # Open a $19.99 worst-case position (475 + 19.9978 = 494.9978 <= 500).
+    # Venue-derived basis (Amendment 1): T=$20 at 0.65 -> count 30.03, WC 19.9978.
     ok_open, _, _, _, _ = ledger.check_and_reserve(
-        quote_id="q-open", rfq_id="r-open", shape="target_cost", T_or_C=10.0,
+        quote_id="q-open", rfq_id="r-open", shape="target_cost", T_or_C=20.0,
         price=0.65, games=("ga", "gb"), event_date="2026-12-20", now=day_last,
     )
     assert ok_open is True
-    # Attempting another $10 reservation (475 + 19.31 + 19.31 > 500) MUST BE REJECTED with REJ_ENVELOPE_HALT!
+    # Attempting another $20 reservation (475 + 19.9978 + 19.9978 > 500) MUST BE REJECTED with REJ_ENVELOPE_HALT!
     ok_over, why_over, _, _, _ = ledger.check_and_reserve(
-        quote_id="q-over-env", rfq_id="r-over-env", shape="target_cost", T_or_C=10.0,
+        quote_id="q-over-env", rfq_id="r-over-env", shape="target_cost", T_or_C=20.0,
         price=0.65, games=("gc", "gd"), event_date="2026-12-20", now=day_last,
     )
     assert not ok_over and why_over == REJ_ENVELOPE_HALT
 
-    # A small reservation that fits inside remaining $5.68 headroom IS allowed (worst-case <= $500)
+    # A small reservation that fits inside remaining headroom IS allowed (worst-case <= $500)
     ok_small, _, _, _, small_wc = ledger.check_and_reserve(
         quote_id="q-fit", rfq_id="r-fit", shape="resolved", T_or_C=2,
         price=0.65, games=("ge", "gf"), event_date="2026-12-20", now=day_last,
     )
     assert ok_small is True
-    assert 475.0 + 19.3119 + small_wc <= 500.0 + 1e-6
+    assert 475.0 + 19.9978 + small_wc <= 500.0 + 1e-6
     ledger.close()
 
 
@@ -1073,7 +1079,7 @@ def test_s2_code6_auto_halt_accumulated_20_and_zero_eligible_integrity_halt(tmp_
 def test_s2_code6_readback_breach_race_execution_after_delete_is_booked(tmp_path):
     j = Journal(str(tmp_path / "j.sqlite3"))
     t = _FakeVenueTransport()
-    # C_bound = 29 at $10/0.65; venue returns 40.00 -> breach!
+    # Venue-derived bound = 15.01 at $10/0.65; venue returns 40.00 -> breach!
     # Simulate race where delete fails / acceptance lands on venue before delete completes.
     t.readback_fp = "40.00"
     t.fail_delete_ids.add("vq-r-race")

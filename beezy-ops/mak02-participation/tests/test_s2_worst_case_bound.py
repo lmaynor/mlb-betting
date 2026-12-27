@@ -125,41 +125,46 @@ def test_frozen_prereg_constants_and_strict_config_load(tmp_path):
 
 
 def test_worked_points_from_envelope_scope():
-    # $10 budget at p=0.65 -> C_bound = 29, WC ~ $19.30 (19.3119 with candidate fee_max)
+    # Worked points from the envelope scope, recomputed under the venue-derived
+    # bound basis (OPS-226 Amendment 1, Dec 26, 2026). Under the superseded
+    # ceil(T / (1 - p)) estimator these were 29 / $19.3119, 23 / ~$18.22,
+    # 15 / ~$9.99; the venue derivation sizes the count so WC lands at the budget.
+    # $10 budget at p=0.65 -> count = trunc2(10 / 0.665925) = 15.01, WC = 9.9956
     ok, c_bound, wc = pre_quote_check("target_cost", 10.0, 0.65)
     assert ok is True
-    assert c_bound == 29
-    assert wc == pytest.approx(29 * 0.65 + cand.fee_max(29, 0.65, s2_candidate_config()), abs=1e-4)
-    assert 19.20 <= wc <= 19.40
+    assert c_bound == 15.01
+    assert wc == pytest.approx(15.01 * 0.65 + cand.fee_max(15.01, 0.65, s2_candidate_config()), abs=1e-4)
+    assert 9.90 <= wc <= 10.10
 
-    # $5 budget at p=0.78 -> C_bound = 23, WC ~ $18.22
+    # $5 budget at p=0.78 -> count = trunc2(5 / 0.792012) = 6.31, WC = 4.9976
     ok2, c2, wc2 = pre_quote_check("target_cost", 5.0, 0.78)
     assert ok2 is True
-    assert c2 == 23
-    assert 18.10 <= wc2 <= 18.30
+    assert c2 == 6.31
+    assert 4.90 <= wc2 <= 5.10
 
-    # $5 budget at p=0.65 -> C_bound = 15, WC ~ $9.99
+    # $5 budget at p=0.65 -> count = trunc2(5 / 0.665925) = 7.50, WC = 4.9945
     ok3, c3, wc3 = pre_quote_check("target_cost", 5.0, 0.65)
     assert ok3 is True
-    assert c3 == 15
-    assert 9.90 <= wc3 <= 10.10
+    assert c3 == 7.50
+    assert 4.90 <= wc3 <= 5.10
 
 
 def test_target_cost_just_over_25_cap_rejected_and_excludes_fees_bounded():
-    # At p=0.65: C=37 -> 37*0.65 + fee(37,0.65) = 24.05 + 0.5893 = 24.6393 (<= 25)
-    # At p=0.65: C=38 -> 38*0.65 + fee(38,0.65) = 24.70 + 0.6052 = 25.3052 (> 25)
-    # Target budget T = 13.00 -> ceil(13.00 / 0.35) = 38 -> WC = 25.3052 > 25 -> REJECTED
-    ok_fit, c_fit, wc_fit = pre_quote_check("target_cost", 12.95, 0.65)
-    assert c_fit == 37
+    # Venue-derived basis (Amendment 1): at p=0.65 the derived count sizes WC
+    # to the budget, so the cap binds on budget, not on the old estimator.
+    # T = 24.90 -> count = 37.39 -> WC = 24.899 (<= 25) -> fits
+    # T = 26.00 -> count = 39.04 -> WC = 25.9978 (> 25) -> REJECTED
+    ok_fit, c_fit, wc_fit = pre_quote_check("target_cost", 24.90, 0.65)
+    assert c_fit == 37.39
     assert wc_fit <= 25.00
     assert ok_fit is True
 
-    ok_over, c_over, wc_over = pre_quote_check("target_cost", 13.00, 0.65)
-    assert c_over == 38
+    ok_over, c_over, wc_over = pre_quote_check("target_cost", 26.00, 0.65)
+    assert c_over == 39.04
     assert wc_over > 25.00
     assert ok_over is False
 
-    # Excludes-fees mode uses the exact same C_bound and WC check in decide_s2
+    # Excludes-fees mode uses the exact same derived count and WC check in decide_s2
     # Choose legs with raw NO fair = 0.65 (e.g. p1=0.70, p2=0.50 -> 1 - 0.35 = 0.65)
     d_excl_fit = decide_s2(
         S2RFQInput(
@@ -172,7 +177,7 @@ def test_target_cost_just_over_25_cap_rejected_and_excludes_fees_bounded():
         NOW,
     )
     assert d_excl_fit.action == S2_QUOTE
-    assert d_excl_fit.c_bound == 29
+    assert d_excl_fit.c_bound == 15.01
     assert d_excl_fit.target_cost_excludes_fees == 1
 
     d_excl_over = decide_s2(
@@ -180,14 +185,14 @@ def test_target_cost_just_over_25_cap_rejected_and_excludes_fees_bounded():
             "rfq-excl-over",
             "MVE",
             _legs(p1=0.70, p2=0.50),
-            target_cost_dollars=13.00,
+            target_cost_dollars=26.00,
             target_cost_excludes_fees=True,
         ),
         NOW,
     )
     assert d_excl_over.action == S2_ABSTAIN
     assert d_excl_over.reason == S2_PER_QUOTE_CAP
-    assert d_excl_over.c_bound == 38
+    assert d_excl_over.c_bound == 39.04
     assert d_excl_over.worst_case > 25.00
 
 

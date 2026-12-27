@@ -92,7 +92,7 @@ class S2Decision:
     reserve: float | None = None
     quote_price: float | None = None
     tick_delta: float | None = None
-    c_bound: int | None = None
+    c_bound: float | None = None
     worst_case: float | None = None
     component_games: tuple = ()
     component_id: str | None = None
@@ -313,7 +313,7 @@ def decide_s2(
 
     # 5. Inherited fee + winning-payoff entry tests and S2 per-quote worst-case check
     assert t_or_c is not None and shape is not None
-    c_bound = bound_contracts(float(t_or_c), price) if shape == "target_cost" else int(round(float(t_or_c)))
+    c_bound = bound_contracts(float(t_or_c), price, fee_rate=c.fee_rate) if shape == "target_cost" else int(round(float(t_or_c)))
     wc = worst_case(c_bound, price, cfg=c)
     cand_cfg = s2_candidate_config(c)
     fee_ok, _fee_why = cand.fee_bound_ok(c_bound, price, cand_cfg)

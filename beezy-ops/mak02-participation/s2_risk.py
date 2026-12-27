@@ -4,7 +4,12 @@ OPS-226 S2 worst-case bound and durable atomic caps ledger (`s2_risk.py`).
 Implements:
   * `fee_bound(count, price)`: reuses frozen `candidate.fee_max` by import; fails hard
     on unknown/missing/non-finite fee inputs rather than defaulting to zero.
-  * `bound_contracts(target_cost, no_price)`: `C_bound = ceil(T / (1 - p))`.
+  * `bound_contracts(target_cost, no_price)`: the venue-derived planning count
+    (OPS-226 Amendment 1, Dec 26, 2026): `trunc2(T / (p + fee_term))` with
+    `fee_term = max(fee_rate * p * (1 - p), $0.01)` per the demo probe's two
+    observed requester fee-reserve shapes. Supersedes Neon's original planning
+    bound `ceil(T / (1 - p))` as the estimator only; the $25 cap and the
+    read-back enforcement are unchanged.
   * `worst_case(count, price)`: `count * price + fee_bound(count, price)`.
   * `pre_quote_check(shape, T_or_C, price)`: checks shape validity and `WC <= $25.00`.
   * `S2RiskLedger`: SQLite WAL store in S2's own state dir enforcing atomic
@@ -28,7 +33,7 @@ import sqlite3
 import threading
 import time
 from datetime import datetime
-from decimal import Decimal, ROUND_CEILING
+from decimal import Decimal, ROUND_DOWN
 from typing import Iterable
 
 import candidate as cand
@@ -174,20 +179,75 @@ def fee_bound(
     return float(cand.fee_max(c_val, p_val, cand_cfg))
 
 
-def bound_contracts(target_cost: float, no_price: float) -> int:
-    """Neon's planning contract bound: `C_bound = ceil(T / (1 - p))`.
+# Probe-observed requester fee-reserve shapes (KALSHI-DEMO-PROBE-2026-12-26.md):
+# our account's fee-inclusive derivation fits the percentage taker fee
+# `fee_rate * p * (1 - p)` per contract, while a counterparty account drew a flat
+# $0.01/contract reserve instead. The planning fit below uses the LARGER of the
+# two per-contract reserves, so the estimated count stays at or under either
+# observed venue derivation on that axis. This is an estimator safeguard only:
+# the post-send `no_contracts_fp` read-back remains the authority, and any
+# read-back count or worst case above the plan or the $25 cap deletes the quote.
+FLAT_FEE_RESERVE_PER_CONTRACT = 0.01
 
-    Uses Decimal arithmetic so exact ratios (e.g. $10 / (1 - 0.80) = 50) do not
-    inflate by binary float noise.
+
+def venue_derived_count(
+    target_cost: float,
+    no_price: float,
+    fee_rate: float = 0.07,
+) -> float:
+    """Venue-derived planning count for a target-cost quote (2-decimal float).
+
+    The demo probe measured the venue's fee-inclusive derivation as the largest
+    0.01-grid count whose principal plus the requester's taker fee fits the
+    budget: `trunc2(T / (p + fee_rate * p * (1 - p)))` (3 of 4 cells exact, the
+    fourth 0.01 low, never above). The fee term here is
+    `max(fee_rate * p * (1 - p), FLAT_FEE_RESERVE_PER_CONTRACT)` to stay
+    conservative against the probe's flat-$0.01-reserve account shape.
+
+    Uses Decimal arithmetic so the truncation lands exactly on the venue's
+    0.01 grid without binary float noise.
     """
     t_val = _validate_positive_finite("target_cost", target_cost)
     p_val = _validate_price(no_price)
+    r_val = _validate_positive_finite("fee_rate", fee_rate)
+    if r_val >= 1.0:
+        raise ValueError(f"fee_rate must be in (0, 1), got {fee_rate!r}")
     t_dec = Decimal(str(t_val))
-    one_minus_p = Decimal("1") - Decimal(str(p_val))
-    if one_minus_p <= 0:
-        raise ValueError(f"invalid no_price={no_price!r}")
-    ratio = t_dec / one_minus_p
-    return int(ratio.to_integral_value(rounding=ROUND_CEILING))
+    p_dec = Decimal(str(p_val))
+    r_dec = Decimal(str(r_val))
+    pct_reserve = r_dec * p_dec * (Decimal("1") - p_dec)
+    fee_term = max(pct_reserve, Decimal(str(FLAT_FEE_RESERVE_PER_CONTRACT)))
+    ratio = t_dec / (p_dec + fee_term)
+    return float(ratio.quantize(Decimal("0.01"), rounding=ROUND_DOWN))
+
+
+def bound_contracts(
+    target_cost: float,
+    no_price: float,
+    fee_rate: float = 0.07,
+) -> float:
+    """Planning contract count for a target-cost quote: the venue-derived count.
+
+    OPS-226 Amendment 1 (Luc's decision, Dec 26, 2026, 19:04 CT) replaced the
+    original planning estimator, Neon's `ceil(T / (1 - p))`, with the venue's
+    own derivation as measured by the demo probe (`venue_derived_count`). The
+    $25 per-quote cap itself is unchanged: it is tested against the worst case
+    computed from this count, and the post-send read-back + delete-on-breach
+    enforcement is unchanged and load-bearing, because this count is an
+    estimator of the venue's derivation, not a promise of it.
+    """
+    return venue_derived_count(target_cost, no_price, fee_rate=fee_rate)
+
+
+def _count_for_store(count: float | int) -> int | float:
+    """Exact storage form for a planning count: int when integral, else the 2dp float.
+
+    SQLite's INTEGER-affinity column stores a non-integral value as REAL
+    losslessly, so a fractional venue-derived count (e.g. 26.88) round-trips
+    exactly while legacy integral counts stay ints.
+    """
+    f = float(count)
+    return int(f) if f == int(f) else round(f, 2)
 
 
 def worst_case(
@@ -231,11 +291,12 @@ def pre_quote_check(
     price: float,
     *,
     cfg: S2Config | None = None,
-) -> tuple[bool, int, float]:
+) -> tuple[bool, float, float]:
     """Evaluate S2 pre-quote worst-case bound against the $25 per-quote cap.
 
     Returns `(allowed, C_bound, WC)`:
-      * `shape == "target_cost"`: `C_bound = bound_contracts(T, price)`,
+      * `shape == "target_cost"`: `C_bound = bound_contracts(T, price)` (the
+        venue-derived count, a 2-decimal float since OPS-226 Amendment 1),
         `WC = worst_case(C_bound, price)`, `allowed = (WC <= cap)`.
       * `shape == "resolved"`: `C_bound = int(C)` (must be an integer in `2..25`),
         `WC = worst_case(C_bound, price)`, `allowed = (2 <= C <= 25 and WC <= cap)`.
@@ -243,7 +304,7 @@ def pre_quote_check(
     c = default_s2_config() if cfg is None else cfg
     p_val = _validate_price(price)
     if shape == "target_cost":
-        c_bound = bound_contracts(float(T_or_C), p_val)
+        c_bound = bound_contracts(float(T_or_C), p_val, fee_rate=c.fee_rate)
         wc = worst_case(c_bound, p_val, cfg=c)
         return wc <= c.per_quote_cap + EPS, c_bound, wc
     if shape == "resolved":
@@ -556,7 +617,7 @@ class S2RiskLedger:
         games: Iterable[str],
         event_date: str,
         now: float | None = None,
-    ) -> tuple[bool, str, int, float]:
+    ) -> tuple[bool, str, float, float]:
         """Pure atomic check under lock (for decision-time evaluation without committing)."""
         cur_now = time.time() if now is None else float(now)
         day_key = _et_day(cur_now)
@@ -586,7 +647,7 @@ class S2RiskLedger:
         games: Iterable[str],
         event_date: str,
         now: float | None = None,
-    ) -> tuple[bool, str, int, float, float]:
+    ) -> tuple[bool, str, float, float, float]:
         """Atomically check all caps/stops and persist a quote reservation.
 
         Returns `(allowed, reason, c_bound, reserved_fee, reserved_wc)`.
@@ -630,7 +691,7 @@ class S2RiskLedger:
                         json.dumps(game_list),
                         str(shape),
                         float(price),
-                        int(c_bound),
+                        _count_for_store(c_bound),
                         float(res_fee),
                         float(wc),
                         cur_now,
@@ -693,7 +754,7 @@ class S2RiskLedger:
         games: Iterable[str],
         shape: str,
         price: float,
-        c_bound: int,
+        c_bound: float | int,
         reserved_fee: float,
         reserved_wc: float,
         created_ts: float,
@@ -727,7 +788,7 @@ class S2RiskLedger:
                             json.dumps(game_list),
                             str(shape),
                             float(price),
-                            int(c_bound),
+                            _count_for_store(c_bound),
                             None if readback_hundredths is None else int(readback_hundredths),
                             float(reserved_fee),
                             float(reserved_wc),

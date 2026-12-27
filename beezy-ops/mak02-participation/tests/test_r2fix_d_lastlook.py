@@ -142,7 +142,9 @@ def _s2_rfq_msg(rfq_id: str) -> dict:
             {"event_ticker": "KXNBAGAME-26DEC26CHIMIA", "market_ticker": "LEG1", "side": "yes"},
             {"event_ticker": "KXNBAGAME-26DEC26PORBOS", "market_ticker": "LEG2", "side": "yes"},
         ],
-        "target_cost_dollars": "5.00",
+        # $10 budget: venue-derived bound at 0.65 is 15.01, so the fake
+        # venue's 15.00 readback verifies (Amendment 1).
+        "target_cost_dollars": "10.00",
     }
 
 

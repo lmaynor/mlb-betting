@@ -44,7 +44,8 @@ class _FakeReadbackTransport:
 
 
 def _rfq(rfq_id: str, *, target_cost: float = 10.0) -> S2RFQInput:
-    # p1=0.70, p2=0.50 -> fair_no = 0.65 -> at $10 budget C_bound=29, WC=19.3119
+    # p1=0.70, p2=0.50 -> fair_no = 0.65 -> at $10 budget the venue-derived
+    # count (Amendment 1) is 15.01, WC=9.9956
     return S2RFQInput(
         rfq_id=rfq_id,
         market_ticker="KXMVECROSS-S2",
@@ -105,7 +106,7 @@ def test_transport_guard_wraps_client_get_quote(tmp_path):
 
 def test_readback_breach_deletes_quote_and_trips_integrity_halt(tmp_path):
     j = Journal(str(tmp_path / "j.sqlite3"))
-    # C_bound = 29; venue returns 40 (> C_bound AND WC > $25)
+    # Venue-derived bound = 15.01; venue returns 40 (> bound AND WC > $25)
     t = _FakeReadbackTransport(lambda vid: {"id": vid, "no_contracts_fp": "40.00"})
     eng = S2Engine(j, cfg=_cfg(), transport=t, armed=True, env={ENABLE_ENV_FLAG: "1"}, clock=lambda: NOW)
 
@@ -178,13 +179,13 @@ def test_readback_unavailable_deletes_quote_and_never_rests(tmp_path):
 
 def test_executed_count_above_readback_triggers_integrity_halt(tmp_path):
     j = Journal(str(tmp_path / "j.sqlite3"))
-    # Read-back verified 25 contracts (<= C_bound 29)
-    t = _FakeReadbackTransport(lambda vid: {"id": vid, "no_contracts_fp": "25.00"})
+    # Read-back verified 15.00 contracts (<= venue-derived bound 15.01)
+    t = _FakeReadbackTransport(lambda vid: {"id": vid, "no_contracts_fp": "15.00"})
     eng = S2Engine(j, cfg=_cfg(), transport=t, armed=True, env={ENABLE_ENV_FLAG: "1"}, clock=lambda: NOW)
 
     d = eng.process_rfq(_rfq("rfq-over-exec"), snapshot_ts=NOW, now=NOW)
     assert d.action == S2_QUOTE
-    res = eng.on_execution("q:rfq-over-exec", "vx-1", "no", 0.65, 26.0, 0.25, now=NOW + 1)
+    res = eng.on_execution("q:rfq-over-exec", "vx-1", "no", 0.65, 16.0, 0.25, now=NOW + 1)
     assert res == "STOP_EXECUTED_OVER_READBACK"
     assert eng.integrity_halted is True
     assert j.killed is True
@@ -194,8 +195,8 @@ def test_executed_count_above_readback_triggers_integrity_halt(tmp_path):
 
 def test_normal_path_books_fill_at_executed_count(tmp_path):
     j = Journal(str(tmp_path / "j.sqlite3"))
-    # C_bound = 29, read-back = 28, executed = 27 (< read-back)
-    t = _FakeReadbackTransport(lambda vid: {"id": vid, "no_contracts_fp": "28.00"})
+    # Venue-derived bound = 15.01, read-back = 15.00, executed = 14.0 (< read-back)
+    t = _FakeReadbackTransport(lambda vid: {"id": vid, "no_contracts_fp": "15.00"})
     eng = S2Engine(
         j, cfg=_cfg(), transport=t, armed=True, env={ENABLE_ENV_FLAG: "1"},
         clock=lambda: NOW, mono_clock=lambda: 100.2,
@@ -204,14 +205,14 @@ def test_normal_path_books_fill_at_executed_count(tmp_path):
     d = eng.process_rfq(_rfq("rfq-ok"), snapshot_ts=NOW, now=NOW)
     assert d.action == S2_QUOTE
     assert eng.on_quote_accepted("q:rfq-ok", "no", 0.65, True, True, now=NOW + 0.5, receipt_mono=100.0) == "CONFIRMED"
-    pos_id = eng.on_execution("q:rfq-ok", "vx-ok", "no", 0.65, 27.0, 0.43, now=NOW + 1.0)
+    pos_id = eng.on_execution("q:rfq-ok", "vx-ok", "no", 0.65, 14.0, 0.223, now=NOW + 1.0)
     assert pos_id.startswith("pos:")
     pos = j.get_position(pos_id)
-    assert pos["quantity"] == pytest.approx(27.0)
+    assert pos["quantity"] == pytest.approx(14.0)
     assert j.get_quote("q:rfq-ok")["state"] == Q_EXECUTED
 
     snap = eng.ledger.snapshot(NOW + 1.0)
-    expected_wc = round(27.0 * 0.65 + 0.43, 4)
+    expected_wc = round(14.0 * 0.65 + 0.223, 4)
     assert snap["concurrent_wc"] == pytest.approx(expected_wc)
     assert snap["fills_today"] == 1
     assert eng.integrity_halted is False

@@ -100,7 +100,9 @@ def _rfq(rfq_id, legs):
         "mve_selected_legs": [
             {"event_ticker": ev, "market_ticker": tk, "side": "yes"} for ev, tk in legs
         ],
-        "target_cost_dollars": "5.00",
+        # $10 budget: venue-derived bound at 0.65 is 15.01, so the fake
+        # venue's 15.00 readback verifies (Amendment 1).
+        "target_cost_dollars": "10.00",
     }
 
 

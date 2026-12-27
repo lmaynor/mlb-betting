@@ -112,7 +112,9 @@ def _rfq(rfq_id: str) -> S2RFQInput:
             S2LegInput("L1", "yes", "nba", "nba:2026-12-26:CHI@MIA", 0.70, NOW, NOW + 3600, "pregame", n_books=3),
             S2LegInput("L2", "yes", "nba", "nba:2026-12-26:POR@BOS", 0.50, NOW, NOW + 3600, "pregame", n_books=3),
         ),
-        target_cost_dollars=5.0,
+        # $10 budget: venue-derived bound at 0.65 is 15.01, so the fake
+        # venue's 15.00 readback verifies (Amendment 1).
+        target_cost_dollars=10.0,
     )
 
 

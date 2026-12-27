@@ -22,23 +22,22 @@ NOW = 1798300000.0  # 2026-12-26 ET
 
 
 def _clip_params():
-    # At price=0.75, resolved C=33? Max resolved is 25; at price=0.90, C=27:
-    # Actually at resolved C=25, price=0.90 -> 25*0.90 + fee(25,0.90)=22.50+0.1575=22.6575
-    # With target_cost=6.00 at price=0.75 -> C_bound = ceil(6/0.25) = 24 -> WC = 18.3150
-    # Target_cost=8.50 at price=0.65 -> C_bound = ceil(8.5/0.35) = 25 -> WC = 16.6482
-    # Target_cost=12.95 at price=0.65 -> C_bound = 37 -> WC = 24.6393 (~$25 clip!)
-    wc = worst_case(37, 0.65)
+    # Venue-derived bound basis (OPS-226 Amendment 1): the derived count sizes
+    # WC to the budget, so a ~$25 clip at price=0.65 needs a ~$25 budget:
+    # target_cost=24.90 at price=0.65 -> count = trunc2(24.90 / 0.665925) = 37.39
+    # -> WC = 24.899 (~$25 clip!)
+    wc = worst_case(37.39, 0.65)
     assert 24.5 < wc <= 25.00
-    return 12.95, 0.65, 37, wc
+    return 24.90, 0.65, 37.39, wc
 
 
 def test_per_quote_and_per_game_4_clip_concurrent_and_cumulative_caps(tmp_path):
     ledger = S2RiskLedger(str(tmp_path / "risk.sqlite3"))
     t_cost, price, c_bound, wc = _clip_params()
 
-    # Over $25 per quote rejected
+    # Over $25 per quote rejected (T=26.00 at 0.65 -> WC = 25.9978 > 25)
     ok_over, why_over, _, _, _ = ledger.check_and_reserve(
-        quote_id="q-over", rfq_id="r-over", shape="target_cost", T_or_C=13.00,
+        quote_id="q-over", rfq_id="r-over", shape="target_cost", T_or_C=26.00,
         price=0.65, games=("g1", "g2"), event_date="2026-12-26", now=NOW,
     )
     assert not ok_over and why_over == REJ_PER_QUOTE_CAP
@@ -52,7 +51,7 @@ def test_per_quote_and_per_game_4_clip_concurrent_and_cumulative_caps(tmp_path):
         assert ok, f"clip {i} failed: {why}"
         assert cb == c_bound and r_wc == pytest.approx(wc)
 
-    # 5th clip on g_target fails concurrent game cap (4 * 24.6393 + 24.6393 > 100)
+    # 5th clip on g_target fails concurrent game cap (4 * 24.899 + 24.899 > 100)
     ok5, why5, _, _, _ = ledger.check_and_reserve(
         quote_id="q-4", rfq_id="r-4", shape="target_cost", T_or_C=t_cost,
         price=price, games=("g_target", "g_other_4"), event_date="2026-12-26", now=NOW + 5,
@@ -64,7 +63,7 @@ def test_per_quote_and_per_game_4_clip_concurrent_and_cumulative_caps(tmp_path):
     for i in range(4):
         ledger.book_execution(
             position_id=f"pos-{i}", quote_id=f"q-{i}",
-            quantity=37, price=price, fee_actual=0.58, now=NOW + 10 + i,
+            quantity=37.39, price=price, fee_actual=0.58, now=NOW + 10 + i,
         )
         ledger.settle_position(
             position_id=f"pos-{i}", outcome="no_win", cashflow=12.37, now=NOW + 20 + i,

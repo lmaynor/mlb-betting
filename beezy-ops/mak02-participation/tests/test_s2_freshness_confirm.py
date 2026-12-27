@@ -123,7 +123,9 @@ def test_confirm_deadline_expiring_during_hook_work_declines_before_confirm_call
             S2LegInput("L1", "yes", "nba", "nba:2026-12-26:CHI@MIA", 0.70, NOW, NOW + 3600, "pregame", n_books=3),
             S2LegInput("L2", "yes", "nba", "nba:2026-12-26:POR@BOS", 0.50, NOW, NOW + 3600, "pregame", n_books=3),
         ),
-        target_cost_dollars=5.0,
+        # $10 budget: venue-derived bound at 0.65 is 15.01, so the fake
+        # venue's 10.00 readback verifies (Amendment 1).
+        target_cost_dollars=10.0,
     )
     d = eng.process_rfq(rfq, snapshot_ts=NOW, now=NOW)
     assert d.action == S2_QUOTE
@@ -190,7 +192,7 @@ def test_last_look_adverse_move_declines_via_runner_and_cap_never_declines(tmp_p
             {"event_ticker": "KXNBAGAME-26DEC26CHIMIA", "market_ticker": "L1", "side": "yes"},
             {"event_ticker": "KXNBAGAME-26DEC26PORBOS", "market_ticker": "L2", "side": "yes"},
         ],
-        "target_cost_dollars": "5.00",
+        "target_cost_dollars": "10.00",
     }
     d1 = runner.on_rfq_created(msg1, received_ts=NOW)
     assert d1.action == S2_QUOTE

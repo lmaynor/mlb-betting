@@ -811,7 +811,7 @@ class S2Engine(Engine):
         rfq_id: str,
         venue_quote_id: str,
         price: float,
-        c_bound: int,
+        c_bound: float,
         now: float,
     ) -> tuple[bool, str]:
         try:
@@ -837,7 +837,10 @@ class S2Engine(Engine):
             self._delete_after_readback_failure(quote_id, venue_quote_id, READBACK_UNAVAILABLE, now)
             return False, READBACK_UNAVAILABLE
 
-        c_bound_hundredths = int(c_bound) * 100
+        # c_bound is a 2-decimal count since OPS-226 Amendment 1 (venue-derived
+        # basis); convert exactly to integer hundredths for the read-back compare.
+        _cb_h = contracts_to_hundredths(float(c_bound))
+        c_bound_hundredths = _cb_h if _cb_h is not None else int(round(float(c_bound) * 100))
         rb_contracts = hundredths_to_contracts(rb_hundredths)
         rb_wc = worst_case(rb_contracts, price, cfg=self.s2_cfg)
         if rb_hundredths > c_bound_hundredths or rb_wc > self.s2_cfg.per_quote_cap + 1e-9:
@@ -1047,7 +1050,9 @@ class S2Engine(Engine):
             dec = self.journal.decision_for_rfq(str(quote_row["rfq_id"]))
             games = tuple((dec or {}).get("games") or ())
             shape = "target_cost" if (dec and dec.get("resolved_quantity") is None) else "resolved"
-            c_bound = max(1, int(round(float(quote_row.get("quantity") or 1))))
+            _raw_qty = float(quote_row.get("quantity") or 1)
+            _qty_h = contracts_to_hundredths(_raw_qty)
+            c_bound = hundredths_to_contracts(_qty_h) if _qty_h is not None else max(1.0, _raw_qty)
             self.ledger.ensure_quote_reservation_for_recovery(
                 quote_id=quote_id,
                 rfq_id=str(quote_row["rfq_id"]),
