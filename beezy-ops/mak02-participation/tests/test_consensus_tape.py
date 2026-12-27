@@ -132,7 +132,12 @@ def test_poll_incremental_and_rotation_truncation(tmp_path):
         _row("B", "dk", "no", 0.60, 20.0),
     ], mode="w")
     assert tc.poll() == 2
-    assert tc.leg("A") is None
+    # Behavior change (Dec 26, 2026, OPS-226 tape-keying build): rotation now
+    # CARRIES state across the boundary instead of resetting it. The old
+    # assertion `tc.leg("A") is None` encoded the reset, which unmapped every
+    # slow-printing pregame ticker at each tape rotation (inventory row 4).
+    # A survives the rotation with its pre-rotation consensus intact.
+    assert tc.leg("A")[0] == pytest.approx(0.55)
     assert tc.leg("B") is None
     _write_rows(tape_path, [
         _row("B", "fd", "yes", 0.40, 21.0),
@@ -164,7 +169,11 @@ def test_poll_survives_inode_replacement_even_if_larger(tmp_path):
     ])
     os.replace(new_path, tape_path)
     tc.poll()
-    assert tc.leg("A") is None
+    # Behavior change (Dec 26, 2026, OPS-226 tape-keying build): inode
+    # replacement no longer resets state; A's rows carry over the rotation
+    # (see test_poll_incremental_and_rotation_truncation). The old assertion
+    # `tc.leg("A") is None` encoded the reset behavior.
+    assert tc.leg("A") == pytest.approx((0.5, 10.0, "nba:2026-12-23-CHI-MIA"))
     assert tc.leg("C")[0] == pytest.approx(0.30)
 
 

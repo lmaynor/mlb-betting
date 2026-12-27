@@ -10,8 +10,46 @@ Warm-up policy:
     and memory while capturing the active slate's latest quotes. Subsequent `poll()` calls
     read strictly the bytes appended since the last committed newline offset, never
     re-reading the full file. If the file shrinks (truncation) or its `(st_dev, st_ino)`
-    changes (rotation / atomic replacement), the offset resets to 0 and state is rebuilt
-    from the new segment.
+    changes (rotation / atomic replacement), the offset resets to 0 and the new segment is
+    read from the start, but state is CARRIED OVER across the boundary (Dec 26, 2026,
+    OPS-226 tape-keying build): the previous behavior zeroed the whole consensus view on
+    every rotation, unmapping every slow-printing pregame ticker until the new segment
+    happened to reprint it. Rows are still latest-per-key, so a ticker the new segment
+    reprints overwrites its carried rows exactly as an append would.
+
+Tickerless-row keying join (Dec 26, 2026, OPS-226):
+    The BestBook witness attaches a Kalshi ticker (`tk`) only to full-game moneyline and
+    total rows; player-prop, spread, period, and team-total rows are written with
+    `tk: null` even though the lines themselves are on the tape (RFQ mapping-gaps
+    inventory, RFQ-MAPPING-GAPS-2026-12-26.md rows 1 and 3). Those rows are now indexed
+    under an identity key built from the row's own fields
+    `(bb_event, market, period, subject, line)` -- subject is the normalized player
+    name-code for props, the team for spread / team-total, empty for period totals --
+    and a Kalshi ticker that no tickered row has keyed is resolved lazily, on first
+    lookup, by parsing the ticker into the same identity key and claiming the keyed rows
+    under that ticker. A ticker is attached ONLY on an exact, unique match: the parsed
+    identity must select exactly one keyed row set, the key must not be claimed by a
+    different ticker (a second claim poisons the key for both), and for player props the
+    normalized name-code must select exactly one player among the event's keyed prop
+    rows for that market (two players sharing a code, e.g. Amen / Ausar Thompson in one
+    game, make the code's keys ambiguous, and a claim made before the second player's
+    rows arrive is revoked when they do). Kalshi's parallel PROT prop series is never
+    keyed: its tickers share their full identity with a plain-series twin, the estate
+    defines nothing about what the variant changes, and guessing is not permitted; PROT
+    lookups are counted as their own residue class and never disturb the plain twin.
+    Ambiguous or unmatched tickers stay unmapped and keep failing closed; outcomes are
+    counted in `keying_stats` and summarized by `keying_report()`.
+    Strike conventions are venue-verified, not assumed: the Kalshi integer suffix N is
+    the "N or more" threshold with floor strike N - 0.5, so the matching book line is
+    N - 0.5 (props, team totals, period totals), and for spreads the book line for the
+    ticker's team is -(N - 0.5). Both conventions were checked against every
+    strike-bearing entry (13,838) of the estate's Kalshi catalog cache
+    (`kalshi_catalog_cache.json`: ticker -> floor_strike) with zero violations; when a
+    spread ticker is present in that cache its recorded floor strike wins over the
+    parsed convention. Player double-double / triple-double tickers carry no strike;
+    their tape identity is the 0.5 yes/no line. Families with no tape class at all
+    (1H / 1Q winners, race-to-N, precise totals: the tape carries no such rows) parse to
+    no candidate key and stay unmapped by construction.
 
 State & consensus rules:
     * Keeps the latest row per `(tk, book, side)` where `tk` is non-null/non-empty and
@@ -55,7 +93,9 @@ from __future__ import annotations
 import json
 import math
 import os
+import re
 import statistics
+import unicodedata
 from dataclasses import dataclass
 from typing import Iterable
 
@@ -76,6 +116,269 @@ EXCLUDED_BOOKS = frozenset({
 MIN_CONTRIBUTING_BOOKS = 2
 MIN_PAIR_SUM = 0.90
 MAX_PAIR_SUM = 1.15
+
+# --- Tickerless-row keying join (Dec 26, 2026, OPS-226) ---
+# The estate's Kalshi catalog cache: ticker -> floor_strike, harvested from the
+# venue by the BestBook mapping build. Used only to ground spread floors in
+# venue metadata when the ticker is present; absence is not an error.
+KEYING_CATALOG_PATH = os.path.expanduser(
+    "~/workspace/beezy/bestbook-eval/kalshi_catalog_cache.json"
+)
+# Kalshi NBA prop series prefix (after "KXNBA", with any "PROT" suffix stripped)
+# -> BestBook tape market name.
+_PROP_FAMILY_MARKETS = {
+    "PTS": "player_points",
+    "REB": "player_rebounds",
+    "AST": "player_assists",
+    "3PT": "player_threes",
+    "PRA": "player_points_rebounds_assists",
+    "PR": "player_points_rebounds",
+    "PA": "player_points_assists",
+    "RA": "player_rebounds_assists",
+    "STL": "player_steals",
+    "BLK": "player_blocks",
+    "STOCK": "player_steals_blocks",
+    "2D": "player_double_double",
+    "3D": "player_triple_double",
+}
+_PROP_MARKETS = frozenset(_PROP_FAMILY_MARKETS.values())
+# Prop families whose Kalshi ticker carries no strike suffix; the tape line
+# for the yes/no proposition is 0.5.
+_NO_STRIKE_FAMILIES = frozenset({"2D", "3D"})
+# Trailing tags Kalshi appends to a player segment when the jersey number is
+# not used (observed: "DSCHRODERPG"). Longest first so "PG" wins over "G"-like
+# suffixes deterministically; candidates are tried, never assumed.
+_POSITION_TAGS = ("PG", "SG", "SF", "PF", "C")
+_NAME_SUFFIX_TOKENS = frozenset({"JR", "SR", "II", "III", "IV", "V"})
+_MONTH_NUMBER = {
+    "JAN": "01", "FEB": "02", "MAR": "03", "APR": "04", "MAY": "05", "JUN": "06",
+    "JUL": "07", "AUG": "08", "SEP": "09", "OCT": "10", "NOV": "11", "DEC": "12",
+}
+_EVENT_SEG_RE = re.compile(r"^(\d{2})([A-Z]{3})(\d{2})([A-Z]{6})$")
+_TEAM_STRIKE_RE = re.compile(r"^([A-Z]{3})(\d+)$")
+
+
+def _player_namecode(name: str | None) -> str | None:
+    """Normalize a tape player name to the Kalshi player-segment name code:
+    first initial + surname tokens concatenated, ASCII-folded, with generational
+    suffixes (Jr / Sr / II / ...) dropped. E.g. "donovan clingan" -> "DCLINGAN",
+    "nickeil alexander-walker" -> "NALEXANDERWALKER", "michael porter jr" ->
+    "MPORTER". Returns None when the name cannot form a code."""
+    if not name:
+        return None
+    folded = unicodedata.normalize("NFKD", str(name)).encode("ascii", "ignore").decode()
+    folded = folded.replace("'", "").replace(".", "").replace("-", " ")
+    toks = [t for t in folded.upper().split() if t.isalpha()]
+    while len(toks) > 2 and toks[-1] in _NAME_SUFFIX_TOKENS:
+        toks.pop()
+    if len(toks) < 2:
+        return None
+    return toks[0][0] + "".join(toks[1:])
+
+
+def _parse_event_segment(seg: str) -> tuple[str, str, str] | None:
+    """Parse a Kalshi event segment like '26DEC26PORWAS' into
+    `(bb_event, away, home)` with bb_event 'nba:2026-12-26-POR-WAS'."""
+    m = _EVENT_SEG_RE.match(seg or "")
+    if not m:
+        return None
+    dd, mon, yy, teams = m.groups()
+    mm = _MONTH_NUMBER.get(mon)
+    if mm is None:
+        return None
+    away, home = teams[:3], teams[3:]
+    return f"nba:20{yy}-{mm}-{dd}-{away}-{home}", away, home
+
+
+def _tickerless_row_key(row: dict) -> tuple | None:
+    """Identity key for a tickerless tape row, or None when the row's market
+    class is not keyable. Key shape: `(bb_event, market, period, subject, line)`
+    with subject the player name-code (props), the team (spread / team_total),
+    or "" (period totals). NBA only: the keyed families are the ones the NBA
+    RFQ flow demands; other sports' tickerless rows keep the pre-join behavior
+    (dropped)."""
+    bb_event = str(row.get("bb_event") or "")
+    if not bb_event.startswith("nba:"):
+        return None
+    market = str(row.get("market") or "")
+    period = str(row.get("period") or "")
+    raw_line = row.get("line")
+    if raw_line is None:
+        return None
+    try:
+        line = float(raw_line)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(line):
+        return None
+    if market in _PROP_MARKETS:
+        if period != "full":
+            return None
+        code = _player_namecode(row.get("player"))
+        if code is None:
+            return None
+        return (bb_event, market, "full", code, line)
+    if market == "spread" and period in ("full", "1h", "1q"):
+        team = str(row.get("team") or "").upper()
+        if not team:
+            return None
+        return (bb_event, "spread", period, team, line)
+    if market == "total" and period in ("1h", "1q"):
+        return (bb_event, "total", period, "", line)
+    if market == "team_total" and period == "full":
+        team = str(row.get("team") or "").upper()
+        if not team:
+            return None
+        return (bb_event, "team_total", "full", team, line)
+    return None
+
+
+def _prop_segment_namecodes(segment: str, team: str) -> list[str]:
+    """Candidate name codes for a Kalshi player segment like 'PORDCLINGAN23'
+    or 'CHADSCHRODERPG': strip the team prefix, then split the trailing tag
+    (jersey digits, or a position tag). Every plausible split is returned as a
+    candidate; the caller requires the full resolution to be unique, so an
+    over-generated candidate can only cost a match, never invent one."""
+    if not segment.startswith(team):
+        return []
+    rest = segment[len(team):]
+    if len(rest) < 3:
+        return []
+    out: list[str] = []
+    m = re.match(r"^([A-Z]+?)(\d+)$", rest)
+    if m:
+        out.append(m.group(1))
+    else:
+        for tag in _POSITION_TAGS:
+            if rest.endswith(tag) and len(rest) - len(tag) >= 3:
+                out.append(rest[: -len(tag)])
+        out.append(rest)
+    # De-duplicate, keep order.
+    seen: list[str] = []
+    for c in out:
+        if c not in seen:
+            seen.append(c)
+    return seen
+
+
+def _ticker_key_candidates_inner(
+    ticker: str, catalog_floors: dict[str, float]
+) -> list[tuple] | None:
+    """Parse a Kalshi NBA ticker into candidate identity keys (same shape as
+    `_tickerless_row_key`).
+
+    Returns None when the ticker is not an NBA keying candidate at all (other
+    series, or families the witness already keys: GAME / full TOTAL), else a
+    `(candidates, is_prot_variant)` pair: an empty candidate list when the
+    family is keyable in principle but the tape carries no such rows (1H / 1Q
+    winners, RACE, TOTALPRECISE), and otherwise the candidate keys (more than
+    one only for player segments whose tag split is ambiguous; uniqueness is
+    enforced by the caller against the keyed rows). `is_prot_variant` marks
+    Kalshi's parallel "PROT" prop series: 98% of PROT tickers in the Dec 26
+    funnel share their full identity (event, player, strike) with a plain
+    series twin, and the estate contains no definition of what the variant
+    changes, so PROT tickers are never keyed (counted as their own residue
+    class) and never disturb the plain twin's claim."""
+    parts = ticker.split("-")
+    if len(parts) < 3:
+        return None
+    series = parts[0]
+    if not series.startswith("KXNBA"):
+        return None
+    family = series[len("KXNBA"):]
+    ev = _parse_event_segment(parts[1])
+    if ev is None:
+        return None
+    bb_event, away, home = ev
+    teams = (away, home)
+
+    is_prot = family.endswith("PROT")
+    base_family = family[:-4] if is_prot else family
+    if is_prot and base_family not in _PROP_FAMILY_MARKETS:
+        return None
+    if base_family in _PROP_FAMILY_MARKETS:
+        market = _PROP_FAMILY_MARKETS[base_family]
+        if base_family in _NO_STRIKE_FAMILIES:
+            if len(parts) != 3:
+                return []
+            line = 0.5
+            segment = parts[2]
+        else:
+            if len(parts) != 4:
+                return []
+            segment = parts[2]
+            try:
+                strike = int(parts[3])
+            except ValueError:
+                return []
+            line = strike - 0.5
+        team = segment[:3]
+        if team not in teams:
+            return []
+        return [
+            (bb_event, market, "full", code, line)
+            for code in _prop_segment_namecodes(segment, team)
+        ]
+
+    if family in ("SPREAD", "1HSPREAD", "1QSPREAD"):
+        if len(parts) != 3:
+            return []
+        m = _TEAM_STRIKE_RE.match(parts[2])
+        if not m:
+            return []
+        team, digits = m.group(1), m.group(2)
+        if team not in teams:
+            return []
+        floor = catalog_floors.get(ticker)
+        if floor is None:
+            floor = int(digits) - 0.5
+        period = {"SPREAD": "full", "1HSPREAD": "1h", "1QSPREAD": "1q"}[family]
+        return [(bb_event, "spread", period, team, -float(floor))]
+
+    if family in ("1HTOTAL", "1QTOTAL"):
+        if len(parts) != 3:
+            return []
+        try:
+            strike = int(parts[2])
+        except ValueError:
+            return []
+        floor = catalog_floors.get(ticker)
+        line = float(floor) if floor is not None else strike - 0.5
+        period = "1h" if family == "1HTOTAL" else "1q"
+        return [(bb_event, "total", period, "", line)]
+
+    if family == "TEAMTOTAL":
+        if len(parts) != 3:
+            return []
+        m = _TEAM_STRIKE_RE.match(parts[2])
+        if not m:
+            return []
+        team, digits = m.group(1), m.group(2)
+        if team not in teams:
+            return []
+        floor = catalog_floors.get(ticker)
+        line = float(floor) if floor is not None else int(digits) - 0.5
+        return [(bb_event, "team_total", "full", team, line)]
+
+    if family in ("1H", "1Q", "RACE", "TOTALPRECISE"):
+        # Keyable families with no tape class: the tape carries no period
+        # moneyline, race, or precise-total rows, so there is nothing exact
+        # to attach. Counted as unmatched by the caller.
+        return []
+    return None
+
+
+def _ticker_key_candidates(
+    ticker: str, catalog_floors: dict[str, float]
+) -> tuple[list[tuple], bool] | None:
+    """Wrapper over `_ticker_key_candidates_inner` that also reports whether
+    the ticker belongs to Kalshi's parallel PROT prop series."""
+    inner = _ticker_key_candidates_inner(ticker, catalog_floors)
+    if inner is None:
+        return None
+    series = ticker.split("-", 1)[0]
+    is_prot = series.startswith("KXNBA") and series[len("KXNBA"):].endswith("PROT")
+    return inner, is_prot
 
 
 def _parse_event_teams(bb_event: str) -> tuple[str, str] | None:
@@ -117,7 +420,12 @@ class _SideRow:
 class TapeConsensus:
     """Incremental reader over the live BestBook normalized JSONL tape."""
 
-    def __init__(self, path: str = DEFAULT_TAPE_PATH, warm_tail_bytes: int = WARM_TAIL_BYTES):
+    def __init__(
+        self,
+        path: str = DEFAULT_TAPE_PATH,
+        warm_tail_bytes: int = WARM_TAIL_BYTES,
+        catalog_path: str | None = KEYING_CATALOG_PATH,
+    ):
         self.path = os.path.expanduser(path)
         self.warm_tail_bytes = max(0, int(warm_tail_bytes))
         self._offset = 0
@@ -132,6 +440,38 @@ class TapeConsensus:
         self._tk_event: dict[str, str] = {}
         # ticker -> timestamp of latest bb_event update
         self._tk_event_ts: dict[str, float] = {}
+        # Keying join state (see module docstring): tickerless rows indexed by
+        # identity key; a claimed key maps to its ticker, and a key claimed by
+        # a second distinct ticker is poisoned for both.
+        # identity key -> book -> side -> _SideRow
+        self._keyed: dict[tuple, dict[str, dict[str, _SideRow]]] = {}
+        # identity key -> latest non-empty player string (prop keys only)
+        self._keyed_player: dict[tuple, str] = {}
+        # (bb_event, market, name-code) -> distinct tape player names; a code
+        # carried by two players in one event (e.g. Amen / Ausar Thompson)
+        # makes every prop key under it ambiguous.
+        self._keyed_names: dict[tuple, set[str]] = {}
+        # identity key -> claiming ticker
+        self._key_claims: dict[tuple, str] = {}
+        self._poisoned_keys: set[tuple] = set()
+        # ticker -> resolved identity key (or None for a failed resolution)
+        self._resolve_cache: dict[str, tuple | None] = {}
+        self.keying_stats: dict[str, int] = {}
+        self.keying_unmatched_examples: list[str] = []
+        self.keying_ambiguous_examples: list[str] = []
+        self.keying_prot_examples: list[str] = []
+        # ticker -> venue floor strike from the estate's Kalshi catalog cache
+        self._catalog_floors: dict[str, float] = {}
+        if catalog_path:
+            try:
+                with open(catalog_path, "r", encoding="utf-8") as fh:
+                    for entry in json.load(fh):
+                        floor = entry.get("floor_strike")
+                        tk = entry.get("tk")
+                        if tk and floor is not None:
+                            self._catalog_floors[str(tk)] = float(floor)
+            except (OSError, ValueError, AttributeError):
+                self._catalog_floors = {}
         self._warm()
 
     def _reset_state(self) -> None:
@@ -141,6 +481,16 @@ class TapeConsensus:
         self._ev_team_tk.clear()
         self._tk_event.clear()
         self._tk_event_ts.clear()
+        self._keyed.clear()
+        self._keyed_player.clear()
+        self._keyed_names.clear()
+        self._key_claims.clear()
+        self._poisoned_keys.clear()
+        self._resolve_cache.clear()
+        self.keying_stats.clear()
+        self.keying_unmatched_examples.clear()
+        self.keying_ambiguous_examples.clear()
+        self.keying_prot_examples.clear()
 
     def _warm(self) -> None:
         try:
@@ -151,15 +501,38 @@ class TapeConsensus:
         start = max(0, st.st_size - self.warm_tail_bytes) if self.warm_tail_bytes > 0 else 0
         self._read_from(start, skip_first_partial=(start > 0))
 
+    @staticmethod
+    def _store_row(
+        books: dict[str, dict[str, _SideRow]],
+        book_s: str,
+        side: str,
+        *,
+        prob: float,
+        t: float,
+        removed: bool,
+        placeholder: bool,
+        bb_event: str,
+    ) -> None:
+        sides = books.get(book_s)
+        if sides is None:
+            sides = {}
+            books[book_s] = sides
+        existing_row = sides.get(side)
+        if existing_row is None or t >= existing_row.t:
+            sides[side] = _SideRow(
+                prob=prob,
+                t=t,
+                removed=removed,
+                is_placeholder_cap=placeholder,
+                bb_event=bb_event,
+            )
+
     def _ingest_line(self, raw: bytes) -> bool:
         try:
             row = json.loads(raw)
         except (ValueError, UnicodeDecodeError):
             return False
         if not isinstance(row, dict):
-            return False
-        tk = row.get("tk")
-        if not tk or row.get("period") != "full":
             return False
         book = row.get("book")
         side = row.get("side")
@@ -185,30 +558,58 @@ class TapeConsensus:
         if not math.isfinite(t):
             t = 0.0
         bb_event = str(row.get("bb_event") or "")
-        tk_s = str(tk)
         book_s = str(book).lower()
+        player = row.get("player")
+        player_s = str(player).strip() if player is not None else ""
+        tk = row.get("tk")
+        if not tk:
+            # Tickerless row: keying-join index (Dec 26, 2026, OPS-226).
+            # Classes the join cannot key keep the pre-join behavior: the row
+            # is dropped and any leg on it fails closed as unmapped.
+            key = _tickerless_row_key(row)
+            if key is None:
+                return False
+            books = self._keyed.get(key)
+            if books is None:
+                books = {}
+                self._keyed[key] = books
+            self._store_row(
+                books, book_s, side,
+                prob=prob, t=t, removed=removed, placeholder=placeholder,
+                bb_event=bb_event,
+            )
+            if player_s:
+                self._keyed_player[key] = player_s
+                if key[1] in _PROP_MARKETS:
+                    name_slot = (key[0], key[1], key[3])
+                    names = self._keyed_names.get(name_slot)
+                    if names is None:
+                        names = set()
+                        self._keyed_names[name_slot] = names
+                    if player_s not in names:
+                        names.add(player_s)
+                        if len(names) > 1 and key in self._key_claims:
+                            # A second player with the same name-code in this
+                            # event: the claimed key can no longer be trusted
+                            # to be the claimed ticker's player.
+                            self._poison_key(key)
+            stat = f"rows_keyed:{key[1]}:{key[2]}"
+            self.keying_stats[stat] = self.keying_stats.get(stat, 0) + 1
+            return True
+        if row.get("period") != "full":
+            return False
+        tk_s = str(tk)
         books = self._by_tk.get(tk_s)
         if books is None:
             books = {}
             self._by_tk[tk_s] = books
-        sides = books.get(book_s)
-        if sides is None:
-            sides = {}
-            books[book_s] = sides
-        existing_row = sides.get(side)
-        if existing_row is None or t >= existing_row.t:
-            sides[side] = _SideRow(
-                prob=prob,
-                t=t,
-                removed=removed,
-                is_placeholder_cap=placeholder,
-                bb_event=bb_event,
-            )
-        player = row.get("player")
-        if player is not None:
-            player_s = str(player).strip()
-            if player_s:
-                self._player_by_tk[tk_s] = player_s
+        self._store_row(
+            books, book_s, side,
+            prob=prob, t=t, removed=removed, placeholder=placeholder,
+            bb_event=bb_event,
+        )
+        if player_s:
+            self._player_by_tk[tk_s] = player_s
         if bb_event:
             prev_ev_ts = self._tk_event_ts.get(tk_s)
             if prev_ev_ts is None or t >= prev_ev_ts:
@@ -251,7 +652,15 @@ class TapeConsensus:
         return ingested
 
     def poll(self) -> int:
-        """Read bytes appended since the last offset; handle truncation and rotation."""
+        """Read bytes appended since the last offset; handle truncation and rotation.
+
+        Rotation / truncation carry-over (Dec 26, 2026, OPS-226): when the
+        file identity changes or the file shrinks, the new segment is read
+        from offset 0 but consensus state is NOT reset. The pre-fix behavior
+        zeroed every ticker on each rotation, unmapping slow-printing
+        pregame tickers until the new segment reprinted them (inventory row
+        4). Latest-per-key storage means rows the new segment reprints
+        overwrite the carried rows exactly as appends would."""
         try:
             st = os.stat(self.path)
         except OSError:
@@ -259,10 +668,10 @@ class TapeConsensus:
         file_id = (st.st_dev, st.st_ino)
         if self._file_id is None:
             self._file_id = file_id
-            self._reset_state()
+            self._offset = 0
         elif file_id != self._file_id or st.st_size < self._offset:
             self._file_id = file_id
-            self._reset_state()
+            self._offset = 0
         elif st.st_size == self._offset:
             return 0
         return self._read_from(self._offset, skip_first_partial=False)
@@ -305,15 +714,148 @@ class TapeConsensus:
     def _complement_leg(self, ticker: str) -> tuple[float, float, str, int] | None:
         return self._aggregate_from_constituents(self._complement_constituents(ticker))
 
+    # --- Tickerless-row keying join (Dec 26, 2026, OPS-226) ---
+
+    def _bump_keying(self, stat: str) -> None:
+        self.keying_stats[stat] = self.keying_stats.get(stat, 0) + 1
+
+    @staticmethod
+    def _note_keying_example(examples: list[str], ticker: str) -> None:
+        if len(examples) < 25 and ticker not in examples:
+            examples.append(ticker)
+
+    def _try_resolve(self, ticker: str) -> tuple | None:
+        """Resolve `ticker` against the keyed tickerless rows (see the module
+        docstring). Returns the claimed identity key on an exact unique match,
+        else None; ambiguous and unmatched outcomes are counted. Results are
+        cached per ticker; a key claimed by a second distinct ticker is
+        poisoned and the first claim is revoked."""
+        if ticker in self._resolve_cache:
+            return self._resolve_cache[ticker]
+        result = self._resolve_uncached(ticker)
+        self._resolve_cache[ticker] = result
+        return result
+
+    def _poison_key(self, key: tuple) -> None:
+        """Revoke any claim on `key` and bar it from future claims."""
+        owner = self._key_claims.pop(key, None)
+        self._poisoned_keys.add(key)
+        if owner is not None:
+            if self._by_tk.get(owner) is self._keyed.get(key):
+                del self._by_tk[owner]
+                self._tk_event.pop(owner, None)
+                self._tk_event_ts.pop(owner, None)
+                self._player_by_tk.pop(owner, None)
+            self._resolve_cache[owner] = None
+        self._bump_keying("poisoned")
+
+    def _resolve_uncached(self, ticker: str) -> tuple | None:
+        parsed = _ticker_key_candidates(ticker, self._catalog_floors)
+        if parsed is None:
+            return None
+        candidates, is_prot = parsed
+        if is_prot:
+            # Kalshi's parallel PROT prop series: the identity matches the
+            # plain series' tape rows, but the estate defines nothing about
+            # what the variant changes, so keying it would be a guess. It
+            # stays unmapped as its own residue class and never claims or
+            # poisons the plain twin's key.
+            self._bump_keying("resolve_prot_variant")
+            self._note_keying_example(self.keying_prot_examples, ticker)
+            return None
+        live: list[tuple] = []
+        name_ambiguous = False
+        for k in candidates:
+            if k in self._poisoned_keys or k not in self._keyed:
+                continue
+            if k[1] in _PROP_MARKETS:
+                names = self._keyed_names.get((k[0], k[1], k[3]), set())
+                if len(names) > 1:
+                    # Two players in this event share the name-code; the
+                    # keyed rows cannot be attributed to one of them.
+                    name_ambiguous = True
+                    continue
+            live.append(k)
+        if len(live) != 1:
+            if (
+                name_ambiguous
+                or len(live) > 1
+                or any(k in self._poisoned_keys for k in candidates)
+            ):
+                self._bump_keying("resolve_ambiguous")
+                self._note_keying_example(self.keying_ambiguous_examples, ticker)
+            else:
+                self._bump_keying("resolve_unmatched")
+                self._note_keying_example(self.keying_unmatched_examples, ticker)
+            return None
+        key = live[0]
+        owner = self._key_claims.get(key)
+        if owner is not None and owner != ticker:
+            # A second distinct ticker claims the same identity: neither may
+            # use it. Revoke the first claim and poison the key.
+            self._poison_key(key)
+            self._bump_keying("resolve_ambiguous")
+            self._note_keying_example(self.keying_ambiguous_examples, ticker)
+            return None
+        self._key_claims[key] = ticker
+        self._by_tk[ticker] = self._keyed[key]
+        self._tk_event[ticker] = key[0]
+        latest = 0.0
+        for sides in self._keyed[key].values():
+            for r in sides.values():
+                if r.t > latest:
+                    latest = r.t
+        self._tk_event_ts[ticker] = latest
+        player = self._keyed_player.get(key)
+        if player:
+            self._player_by_tk[ticker] = player
+        self._bump_keying(f"resolve_matched:{key[1]}:{key[2]}")
+        return key
+
+    def keying_report(self) -> dict:
+        """Summary of keying-join outcomes: rows indexed per class, per-class
+        resolution counts, and bounded ambiguous / unmatched examples."""
+        rows_keyed: dict[str, int] = {}
+        matched: dict[str, int] = {}
+        for stat, n in sorted(self.keying_stats.items()):
+            if stat.startswith("rows_keyed:"):
+                rows_keyed[stat.split(":", 1)[1]] = n
+            elif stat.startswith("resolve_matched:"):
+                matched[stat.split(":", 1)[1]] = n
+        return {
+            "rows_keyed_by_class": rows_keyed,
+            "keyed_keys": len(self._keyed),
+            "claimed_keys": len(self._key_claims),
+            "poisoned_keys": len(self._poisoned_keys),
+            "matched_by_class": matched,
+            "unmatched": self.keying_stats.get("resolve_unmatched", 0),
+            "ambiguous": self.keying_stats.get("resolve_ambiguous", 0),
+            "poisoned": self.keying_stats.get("poisoned", 0),
+            "prot_variant_unkeyed": self.keying_stats.get("resolve_prot_variant", 0),
+            "unmatched_examples": list(self.keying_unmatched_examples),
+            "ambiguous_examples": list(self.keying_ambiguous_examples),
+            "prot_variant_examples": list(self.keying_prot_examples),
+        }
+
     def leg_detail(self, ticker: str) -> tuple[float, float, str, int] | None:
         """Return `(p_cons_yes, source_ts, bb_event, n_books)` for `ticker`, or `None` if
         fewer than 2 valid non-excluded books contribute. Prefers the direct two-sided form;
         falls back to complement pairing within the same `bb_event` for single-sided winner
-        tickers."""
+        tickers. A ticker no tickered row has keyed gets one lazy keying-join
+        resolution attempt before failing closed."""
         direct = self._direct_leg(ticker)
         if direct is not None:
             return direct
-        return self._complement_leg(ticker)
+        comp = self._complement_leg(ticker)
+        if comp is not None:
+            return comp
+        if ticker not in self._by_tk and ticker not in self._resolve_cache:
+            self._try_resolve(ticker)
+            direct = self._direct_leg(ticker)
+            if direct is not None:
+                return direct
+            return self._complement_leg(ticker)
+        return None
 
     def leg(self, ticker: str) -> tuple[float, float, str] | None:
         """Return `(p_cons_yes, source_ts, bb_event)` for `ticker`, or `None` if fewer than
@@ -415,11 +957,24 @@ class TapeConsensus:
         direct = self._direct_constituents(ticker)
         if direct is not None:
             return direct
-        return self._complement_constituents(ticker)
+        comp = self._complement_constituents(ticker)
+        if comp is not None:
+            return comp
+        if ticker not in self._by_tk and ticker not in self._resolve_cache:
+            self._try_resolve(ticker)
+            direct = self._direct_constituents(ticker)
+            if direct is not None:
+                return direct
+            return self._complement_constituents(ticker)
+        return None
 
     def player_for(self, ticker: str) -> str | None:
         """Return the latest non-empty player name seen for `ticker`, or `None`."""
-        return self._player_by_tk.get(ticker)
+        player = self._player_by_tk.get(ticker)
+        if player is None and ticker not in self._by_tk and ticker not in self._resolve_cache:
+            self._try_resolve(ticker)
+            player = self._player_by_tk.get(ticker)
+        return player
 
     def ticker_game_keys(self) -> dict[str, str]:
         """Return a shallow copy of the observed `ticker -> bb_event` mapping."""
