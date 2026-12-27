@@ -244,15 +244,21 @@ def test_rotation_state_carry_over(tmp_path):
     assert tc.leg(prop_ticker) is not None
     assert tc.leg("KXNBAGAME-26DEC26PORWAS-WAS") is not None
 
-    # Rotate: replace with a strictly shorter segment holding only a new
-    # ticker's rows. Pre-fix, poll() reset all state here and both legs above
-    # went unmapped until the new segment happened to reprint them.
-    _write(tape, [
+    # Rotate: a new file atomically replaces the old (inode change),
+    # holding only a new ticker's rows. Pre-join, poll() reset all state
+    # here and both legs above went unmapped until the new segment
+    # happened to reprint them. (An in-place rewrite of the same file is
+    # a content replacement and resets instead -- audit decision item 3;
+    # see test_poll_in_place_rewrite_resets_state in
+    # test_consensus_tape.py.)
+    rotated = tmp_path / "tape.rotated"
+    _write(rotated, [
         _krow("dk", "yes", 0.40, 6000.0, bb_event=EV_DET_CHI, market="moneyline",
               tk="KXNBAGAME-26DEC26DETCHI-DET", line=None),
         _krow("dk", "no", 0.60, 6000.0, bb_event=EV_DET_CHI, market="moneyline",
               tk="KXNBAGAME-26DEC26DETCHI-DET", line=None),
     ], mode="w")
+    os.replace(rotated, tape)
     assert tc.poll() == 2
     assert tc.leg(prop_ticker) is not None
     assert tc.leg("KXNBAGAME-26DEC26PORWAS-WAS") is not None

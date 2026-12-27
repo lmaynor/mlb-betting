@@ -9,13 +9,16 @@ Warm-up policy:
     current live segment (default: last 320 MB, `WARM_TAIL_BYTES`). This bounds startup time
     and memory while capturing the active slate's latest quotes. Subsequent `poll()` calls
     read strictly the bytes appended since the last committed newline offset, never
-    re-reading the full file. If the file shrinks (truncation) or its `(st_dev, st_ino)`
-    changes (rotation / atomic replacement), the offset resets to 0 and the new segment is
-    read from the start, but state is CARRIED OVER across the boundary (Dec 26, 2026,
-    OPS-226 tape-keying build): the previous behavior zeroed the whole consensus view on
-    every rotation, unmapping every slow-printing pregame ticker until the new segment
-    happened to reprint it. Rows are still latest-per-key, so a ticker the new segment
-    reprints overwrites its carried rows exactly as an append would.
+    re-reading the full file. If the file's `(st_dev, st_ino)` changes (rotation / atomic
+    replacement), the offset resets to 0 and the new segment is read from the start, but
+    state is CARRIED OVER across the boundary (Dec 26, 2026, OPS-226 tape-keying build):
+    the previous behavior zeroed the whole consensus view on every rotation, unmapping
+    every slow-printing pregame ticker until the new segment happened to reprint it. Rows
+    are still latest-per-key, so a ticker the new segment reprints overwrites its carried
+    rows exactly as an append would. If instead the SAME file shrinks below the read
+    offset, its content was replaced in place rather than rotated, and state RESETS
+    before the re-read (gate-integrity audit, Dec 26, 2026, decision item 3): carrying
+    state across an in-place rewrite priced books the replacement no longer contains.
 
 Tickerless-row keying join (Dec 26, 2026, OPS-226):
     The BestBook witness attaches a Kalshi ticker (`tk`) only to full-game moneyline and
@@ -673,13 +676,15 @@ class TapeConsensus:
     def poll(self) -> int:
         """Read bytes appended since the last offset; handle truncation and rotation.
 
-        Rotation / truncation carry-over (Dec 26, 2026, OPS-226): when the
-        file identity changes or the file shrinks, the new segment is read
-        from offset 0 but consensus state is NOT reset. The pre-fix behavior
-        zeroed every ticker on each rotation, unmapping slow-printing
-        pregame tickers until the new segment reprinted them (inventory row
-        4). Latest-per-key storage means rows the new segment reprints
-        overwrite the carried rows exactly as appends would."""
+        Rotation carry-over (Dec 26, 2026, OPS-226): when the file identity
+        changes (the producer rotated to a new file), the new segment is
+        read from offset 0 but consensus state is NOT reset. The pre-fix
+        behavior zeroed every ticker on each rotation, unmapping
+        slow-printing pregame tickers until the new segment reprinted them
+        (inventory row 4). Latest-per-key storage means rows the new segment
+        reprints overwrite the carried rows exactly as appends would. An
+        in-place shrink of the SAME file is not a rotation: it is a content
+        replacement, and state resets instead (audit decision item 3)."""
         try:
             st = os.stat(self.path)
         except OSError:
@@ -688,8 +693,20 @@ class TapeConsensus:
         if self._file_id is None:
             self._file_id = file_id
             self._offset = 0
-        elif file_id != self._file_id or st.st_size < self._offset:
+        elif file_id != self._file_id:
+            # Rotation: the producer moved on to a new file. Carry state
+            # across the boundary (see the docstring above).
             self._file_id = file_id
+            self._offset = 0
+        elif st.st_size < self._offset:
+            # In-place rewrite / truncation (gate-integrity audit, Dec 26,
+            # 2026, decision item 3): the same file shrank below the read
+            # offset, so the bytes previously read no longer exist at those
+            # offsets -- the content was replaced, not continued. Carrying
+            # state here silently mixed the replacement with the old file
+            # (the reader kept returning a book the new file no longer
+            # contains). Reset and re-read the replacement from the start.
+            self._reset_state()
             self._offset = 0
         elif st.st_size == self._offset:
             return 0

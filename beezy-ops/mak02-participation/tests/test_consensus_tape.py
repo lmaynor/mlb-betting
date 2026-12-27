@@ -126,11 +126,17 @@ def test_poll_incremental_and_rotation_truncation(tmp_path):
     assert tc.poll() == 2
     assert tc.leg("A")[0] == pytest.approx(0.55)
 
-    # Rotate / truncate file to strictly shorter new segment containing only ticker B.
-    _write_rows(tape_path, [
+    # Rotate to a strictly shorter new segment containing only ticker B.
+    # Rotation is simulated the way the producer does it -- a new file
+    # atomically replacing the old (inode change). An in-place rewrite of
+    # the same file is a different event with different semantics; see
+    # test_poll_in_place_rewrite_resets_state below.
+    rotated = tmp_path / "tape.rotated"
+    _write_rows(rotated, [
         _row("B", "dk", "yes", 0.40, 20.0),
         _row("B", "dk", "no", 0.60, 20.0),
     ], mode="w")
+    os.replace(rotated, tape_path)
     assert tc.poll() == 2
     # Behavior change (Dec 26, 2026, OPS-226 tape-keying build): rotation now
     # CARRIES state across the boundary instead of resetting it. The old
@@ -145,6 +151,51 @@ def test_poll_incremental_and_rotation_truncation(tmp_path):
     ], mode="a")
     assert tc.poll() == 2
     assert tc.leg("B") == pytest.approx((0.40, 21.0, "nba:2026-12-23-CHI-MIA"))
+
+
+def test_poll_in_place_rewrite_resets_state(tmp_path):
+    """Gate-integrity audit decision item 3 (Dec 26, 2026): a shorter
+    in-place rewrite of the same file silently mixed tape state -- the
+    reader kept returning the pre-rewrite consensus, including a book the
+    new file no longer contains. An in-place shrink is a content
+    replacement, not a rotation: state resets and only the replacement's
+    rows price. (Genuine rotation -- a new file replacing the old --
+    still carries state; see the two tests above and below.)"""
+    tape_path = tmp_path / "tape.jsonl"
+    _write_rows(tape_path, [
+        _row("A", "dk", "yes", 0.50, 10.0),
+        _row("A", "dk", "no", 0.50, 10.0),
+        _row("A", "fd", "yes", 0.60, 10.0),
+        _row("A", "fd", "no", 0.40, 10.0),
+        # Filler tickers so the original file is strictly longer in bytes
+        # than the rewrite below (the shrink is what marks a replacement).
+        _row("C", "dk", "yes", 0.50, 10.0),
+        _row("C", "dk", "no", 0.50, 10.0),
+        _row("C", "fd", "yes", 0.50, 10.0),
+        _row("C", "fd", "no", 0.50, 10.0),
+        _row("D", "dk", "yes", 0.50, 10.0),
+        _row("D", "dk", "no", 0.50, 10.0),
+        _row("D", "fd", "yes", 0.50, 10.0),
+        _row("D", "fd", "no", 0.50, 10.0),
+    ])
+    tc = TapeConsensus(str(tape_path))
+    assert tc.leg("A") is not None
+
+    # Rewrite the SAME file in place, strictly shorter: A now has only the
+    # dk book (the fd book is gone from the file), plus a complete B.
+    _write_rows(tape_path, [
+        _row("A", "dk", "yes", 0.70, 20.0),
+        _row("A", "dk", "no", 0.30, 20.0),
+        _row("B", "dk", "yes", 0.40, 20.0),
+        _row("B", "dk", "no", 0.60, 20.0),
+        _row("B", "fd", "yes", 0.40, 20.0),
+        _row("B", "fd", "no", 0.60, 20.0),
+    ], mode="w")
+    assert tc.poll() == 6
+    # A has one book in the replacement file: no consensus. Pre-fix, the
+    # carried fd rows still produced the old two-book consensus.
+    assert tc.leg("A") is None
+    assert tc.leg("B") == pytest.approx((0.40, 20.0, "nba:2026-12-23-CHI-MIA"))
 
 
 def test_poll_survives_inode_replacement_even_if_larger(tmp_path):
