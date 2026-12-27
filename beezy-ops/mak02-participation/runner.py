@@ -243,6 +243,52 @@ def bb_event_to_game_key(bb_event: str) -> str | None:
     return f"{sport.lower()}:{yyyy}-{mm}-{dd}:{away.upper()}@{home.upper()}"
 
 
+# ESPN team-code aliases (tape code -> ESPN scoreboard code). The tape's
+# team codes and ESPN's scoreboard abbreviations disagree for several NBA
+# teams (tape NOP vs ESPN NO, tape UTA vs ESPN UTAH, tape GSW vs ESPN GS,
+# tape NYK vs ESPN NY, tape SAS vs ESPN SA; tape WAS is handled by the
+# poller's own alias map, which also indexes ESPN's WSH games under WAS).
+# Mirrors s2_runner._ESPN_TEAM_ALIASES, the S2 layer's corrected equivalent.
+# The game_key an arm carries (identity, caps, CLV) always stays on the
+# tape-canonical code; aliases are lookup-only. Fail-closed: if no variant
+# resolves, the game state is genuinely unknown.
+_ESPN_TEAM_ALIASES: dict[str, str] = {
+    "NOP": "NO",
+    "UTA": "UTAH",
+    "GSW": "GS",
+    "NYK": "NY",
+    "SAS": "SA",
+}
+
+
+def _espn_game_state(snap, game_key: str):
+    """Return the ESPN GameState for `game_key`, trying team-code aliases.
+
+    Gate-integrity audit, Dec 26, 2026, decision items 4-5: the control's
+    lookup sites and its schedule map applied no aliases at all, so every
+    NOP/UTA (and GSW/NYK/SAS) game missed -- 42,150 baskets killed
+    pre-engine on Dec 26 flow. Luc authorized the fix Dec 26, 20:31 CT."""
+    if snap is None or not game_key:
+        return None
+    gs = snap.games.get(game_key)
+    if gs is not None:
+        return gs
+    parts = game_key.split(":")
+    if len(parts) != 3 or "@" not in parts[2]:
+        return None
+    away, home = parts[2].split("@", 1)
+    away_variants = [away, _ESPN_TEAM_ALIASES.get(away, away)]
+    home_variants = [home, _ESPN_TEAM_ALIASES.get(home, home)]
+    for a in away_variants:
+        for h in home_variants:
+            if a == away and h == home:
+                continue
+            gs = snap.games.get(f"{parts[0]}:{parts[1]}:{a}@{h}")
+            if gs is not None:
+                return gs
+    return None
+
+
 def build_schedule_mapping(
     tape: TapeConsensus,
     espn_snapshot,
@@ -251,12 +297,15 @@ def build_schedule_mapping(
     if espn_snapshot is None:
         return {}
     mapping: dict[str, tuple[str, float]] = {}
-    games = espn_snapshot.games
     for ticker, bb_event in tape.ticker_game_keys().items():
         gk = bb_event_to_game_key(bb_event)
         if not gk:
             continue
-        gs = games.get(gk)
+        # The admission schedule map applies the same alias fallback as the
+        # leg-build lookups (audit decision item 4): pre-fix, even NOP/UTA
+        # games missed here, so the schedule cache the admission filter
+        # reads never carried those games at all.
+        gs = _espn_game_state(espn_snapshot, gk)
         if gs is not None and gs.start_ts:
             mapping[ticker] = (gk, float(gs.start_ts))
     return mapping

@@ -31,7 +31,8 @@ from runner import (                                             # noqa: E402
     ESPN_HEADERS, FUNNEL_FLUSH_INTERVAL_S, KNOWN_RFQ_LIMIT,
     WS_EVENT_QUEUE_MAXSIZE, KnownRFQSet, ParticipationRunner,
     RateLimitStop, WSEventPrefilter, bb_event_to_game_key,
-    fetch_espn_json, flush_prefilter_minutes, write_status_file,
+    build_schedule_mapping, fetch_espn_json, flush_prefilter_minutes,
+    write_status_file,
 )
 
 # 2026-12-23T23:00:00Z = 1798066800.0 (games tip at 23:30Z = +30 min)
@@ -153,6 +154,45 @@ def _make_harness(
 def test_bb_event_to_game_key():
     assert bb_event_to_game_key("nba:2026-12-23-CHI-MIA") == "nba:2026-12-23:CHI@MIA"
     assert bb_event_to_game_key("bad") is None
+
+
+def test_schedule_mapping_resolves_espn_alias_games(tmp_path):
+    """Gate-integrity audit decision item 4 (Dec 26, 2026): the admission
+    schedule map applied no team-code aliases at all, so games whose tape
+    code differs from ESPN's (NOP vs NO, UTA vs UTAH) never entered the
+    schedule cache either arm's admission filter reads. The mapping must
+    resolve them through the alias fallback while keeping the
+    tape-canonical game key."""
+    tape_path = tmp_path / "tape.jsonl"
+    rows = []
+    for tk, ev in (
+        ("TK-NOP", "nba:2026-12-26-NOP-BKN"),
+        ("TK-UTA", "nba:2026-12-26-IND-UTA"),
+    ):
+        for book in ("dk", "fd"):
+            for side, p in (("yes", 0.50), ("no", 0.50)):
+                rows.append({
+                    "tk": tk, "book": book, "side": side, "prob": p,
+                    "t": NOW, "bb_event": ev, "period": "full",
+                    "removed": False, "is_placeholder_cap": False, "player": None,
+                })
+    with open(tape_path, "w", encoding="utf-8") as fh:
+        for r in rows:
+            fh.write(json.dumps(r) + "\n")
+    tape = TapeConsensus(str(tape_path))
+    games = {
+        # ESPN keys its snapshot with ESPN's own codes: NO and UTAH.
+        "nba:2026-12-26:NO@BKN": GameState(
+            "nba:2026-12-26:NO@BKN", "e1", TIP, "pre", "STATUS_SCHEDULED", "BKN", "NO"
+        ),
+        "nba:2026-12-26:IND@UTAH": GameState(
+            "nba:2026-12-26:IND@UTAH", "e2", TIP, "pre", "STATUS_SCHEDULED", "UTAH", "IND"
+        ),
+    }
+    snap = GameStateSnapshot(games=games, fetched_at=NOW)
+    mapping = build_schedule_mapping(tape, snap)
+    assert mapping["TK-NOP"] == ("nba:2026-12-26:NOP@BKN", TIP)
+    assert mapping["TK-UTA"] == ("nba:2026-12-26:IND@UTA", TIP)
 
 
 def test_quotable_nba_cross_game_sends_one_quote_at_frozen_price(tmp_path):
