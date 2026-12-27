@@ -1255,6 +1255,7 @@ class S2Runner(ParticipationRunner):
             or self.engine.ledger.reserved_quotes()
         )
         if not has_reserved:
+            self._maybe_resume_sends(cur_now)
             return {
                 "ts": round(cur_now, 4),
                 "killed": False,
@@ -1265,7 +1266,31 @@ class S2Runner(ParticipationRunner):
             }
         res = self.engine.recovery_protocol(now=cur_now)
         self._check_429()
+        self._maybe_resume_sends(cur_now)
         return res
+
+    def _maybe_resume_sends(self, cur_now: float) -> None:
+        """Clear a sends pause once nothing remains unresolved (mirrors S1).
+
+        `S2Engine.process_rfq` sets the journal `sends_paused` meta on an
+        uncertain send or an ack slower than the budget, and holds every
+        later quote at INTENT until the meta clears. S1's recovery
+        coordinator calls `engine.resume_sends` when its unresolved count
+        reaches zero; S2 called it nowhere, so the first slow ack or
+        uncertain send would have paused S2's sends permanently while
+        decisions kept flowing (gate-integrity audit, Dec 26, 2026; the
+        test suite worked around the gap by clearing the meta by hand).
+        Resume only when no quote remains in a reserved state in either
+        store; `resume_sends` itself also refuses while any
+        Q_SEND_UNCERTAIN remains.
+        """
+        if self.journal.meta_get("sends_paused") is None:
+            return
+        if self.journal.quotes_in(QUOTE_RESERVED_STATES):
+            return
+        if self.engine.ledger.reserved_quotes():
+            return
+        self.engine.resume_sends(now=cur_now)
 
     def status_payload(self, now: float | None = None, *, ws_connects: int = 0) -> dict:
         cur_now = float(self._clock()) if now is None else float(now)
