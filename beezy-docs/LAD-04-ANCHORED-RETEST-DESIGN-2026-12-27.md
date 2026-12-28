@@ -12,7 +12,7 @@ Governing text: the Dec 27 Neon ruling, Part 3 Addendum and "The ALT Consequence
 
 **Five things I found while designing it that Luc or Neon should see before the data is read** (details in section 9):
 
-1. **The ECE bar cannot be met by a perfect model at the sizes this test will have.** I simulated a perfectly calibrated predictor. With 300 fired rungs its expected 10-bin ECE is 0.069; with 1,000 it is 0.038; it only reaches 0.015 at about 6,000. LAD-04's fired slices were 98 to 264 rungs. As written, the bar rejects everything that small. The design reports the literal ECE and a noise-adjusted ECE and asks Neon which reading governs.
+1. **The ECE bar cannot be met by a perfect model at the sizes this test will have.** I simulated a perfectly calibrated predictor. With 300 fired rungs its expected 10-bin ECE is 0.069; with 1,000 it is 0.038; it only reaches 0.015 at about 6,000. LAD-04's fired slices were 74 to 264 rungs. As written, the bar rejects everything that small. The design reports the literal ECE and a noise-adjusted ECE and asks Neon which reading governs.
 2. **LAD-04's own tail table looks more like a shape error than a location error.** The +1 rung was honest (worst miss 1.6 points) and the overprediction grew with distance (rebounds +7.1 points at +2). A shift at the main line, which is what the ruled construction does, fixes location. If the error is in tail width, anchoring may change little. The design includes a decomposition to tell the two apart. This is a reading of the table, not a fitted result.
 3. **The LAD-04 test code is not on git.** The item pointed to branches matching beezy-ops/lad*. No such branch exists on origin or locally. The LAD-04 report says its extraction and analysis code is in ~/workspace/alt-rung-work/ (not a repository). This design therefore specifies the construction in full instead of pointing at code, and the replication step (section 5, control C1) exists to prove the rebuilt pipeline reproduces LAD-04 before anything new is believed.
 4. **The data LAD-04 used has already been seen, by the hypothesis.** The anchored construction was proposed after LAD-04 failed, so re-running it on the same Oct 16 to Nov 15 window can falsify it but cannot confirm it. The only clean confirmation is data banked after Nov 15. The design scores the old window as development and the post-Nov 15 window once, as confirmation.
@@ -123,7 +123,7 @@ The problem. A perfectly calibrated model produces a positive ECE from sampling 
 | 10,000 | 0.012 | 0.017 | 0.008 |
 | 30,000 | 0.007 | 0.010 | 0.005 |
 
-The build reports' ECEs (0.0086 to 0.0146) were on 15,000 to 30,000 rows, where the noise floor is about 0.007 to 0.010, so they were meaningful. A fired slice of the size LAD-04 had (98 to 264 rungs) cannot show 0.015 even for a perfect model.
+The build reports' ECEs (0.0086 to 0.0146) were on 15,000 to 30,000 rows, where the noise floor is about 0.007 to 0.010, so they were meaningful. A fired slice of the size LAD-04 had (74 to 264 rungs) cannot show 0.015 even for a perfect model.
 
 Design response, both reported side by side, neither replacing the other:
 
@@ -135,7 +135,7 @@ Which one governs is a ruling for Neon (section 9, question 2). Until then a fam
 ### 6.3 Outcome bars (not in the ruling; proposed, flagged)
 
 - O1 CLV (the go/no-go under the repo's evidence rules): mean implied-probability move of the bet's rung from decision to its closing rung price, in the bet's direction, with a game-cluster bootstrap 95% interval. Pass requires the lower bound above zero. LAD-04's CLV moves were within -1.3 to +0.6 points in every cell; the interval is what matters.
-- O2 ROI: reported with the interval, never gating. At +200 prices a flat bet has a standard deviation of about 1.4 units, so ROI's 95% half-width is about 2.8 divided by the square root of n: plus or minus 28 points at n = 100, 17 at n = 264, 9 at n = 1,000. LAD-04's cells (n of 98 to 264) could not have separated a 10% ROI from zero. Report this beside every ROI.
+- O2 ROI: reported with the interval, never gating. At +200 prices a flat bet has a standard deviation of about 1.4 units, so ROI's 95% half-width is about 2.8 divided by the square root of n: plus or minus 28 points at n = 100, 17 at n = 264, 9 at n = 1,000. LAD-04's cells (n of 74 to 264) could not have separated a 10% ROI from zero. Report this beside every ROI.
 - O3 Shape added by the model: paired log loss of anchored-v2 minus anchored-generic (C3) on all in-band rungs, not just fired ones, game-cluster bootstrap. Negative with an interval below zero means the player model earns its keep.
 
 Variants: one primary gate (3pp) per family, three families, so three primary tests. Holm adjustment across the three for O1. The 5pp gate, the distance strata and the diagnostics are descriptive and carry no adjustment. Any threshold changed after the data is read must be disclosed with the number of variants tried and a multiple-testing penalty (repo evidence rules).
