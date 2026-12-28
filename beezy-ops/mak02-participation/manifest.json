@@ -1,0 +1,64 @@
+{
+  "manifest_hash": "1ecf0673c71a56950f2bcffe08cc656dc5d2be8b5dc94097f05af7fdf4116f89",
+  "payload": {
+    "candidate_config": {
+      "ack_pause_after_ms": 500.0,
+      "allowed_resolved_quantities": [
+        1.0
+      ],
+      "cancel_fair_fall": 0.005,
+      "candidate_id": "mak02_nearfair_participation_v1",
+      "fee_rate": 0.07,
+      "live_arm_fraction": 0.8,
+      "max_fee_per_contract": 0.02,
+      "max_leg_input_age_sec": 2.0,
+      "max_legs": null,
+      "max_primary_exec_per_component": 10,
+      "max_primary_exec_per_date": 20,
+      "max_primary_responses": 6000,
+      "max_secondary_executions": 100,
+      "max_secondary_responses": 1500,
+      "max_start_span_hours": 6.0,
+      "min_legs": 2,
+      "min_winning_payoff_margin": 0.02,
+      "participation_failure_responses": 200,
+      "primary_band": [
+        0.603,
+        0.9
+      ],
+      "quote_lifetime_sec": 10.0,
+      "secondary_band": [
+        0.9,
+        0.97
+      ],
+      "secondary_max_concurrent_exposure": 4.0,
+      "secondary_max_response_share": 0.2,
+      "snapshot_to_transmission_max_ms": 250.0,
+      "split_salt": "mak02_nearfair_participation_v1:split:v1",
+      "sport": "nba",
+      "tick": 0.01,
+      "timing_max_minutes": 60.0,
+      "timing_min_minutes": 10.0,
+      "venue_one_contract_response_documented": false
+    },
+    "candidate_id": "mak02_nearfair_participation_v1",
+    "code_files_sha256": {
+      "candidate.py": "02dc6b76247d4aa508f224e0f2210a661ee3a047490c1a9ae219b171ba318a24",
+      "engine.py": "ba97063c3a3c04a868fab3262dc9c383a37b87329b678f9020dc651ab0bb7548",
+      "journal.py": "ddddd3fba2fd8aaa7c0f759bd4c692b6127f8da28686847102d08faba61fa3d6",
+      "manifest.py": "e1f0463a431948095ab97bdc342ec5e9fdc7e9c965dacc617a0282f7f6bd60a4",
+      "risk.py": "2eaf919f121bad9fcbbfa1fa9b2533fc2662d4dc9a7ec44f5733e7e3e161255a",
+      "settlement.py": "fbf05d9ff1c4620726c0c2f3069dfd5079ddf300e1da348f11bdcafc6beccc3b"
+    },
+    "git_head_at_freeze": "9a954f1cbd5236cc8ce46d829dc4bb72c48a88d4",
+    "risk_config": {
+      "campaign_envelope": 60.0,
+      "max_concurrent_exposure": 20.0,
+      "max_loss_per_quote": 1.0,
+      "secondary_max_concurrent": 4.0,
+      "secondary_sub_envelope": 10.0,
+      "shared_component_cap": 10.0,
+      "start_lock_concurrent": 2.0
+    }
+  }
+}

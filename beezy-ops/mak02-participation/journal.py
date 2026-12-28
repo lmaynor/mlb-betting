@@ -1,0 +1,361 @@
+"""
+mak02-participation/journal.py -- the durable own-execution journal (Astra ruling, HOLD).
+
+Minimal form, as ruled: a durable journal joining
+    decision -> quote ID -> execution -> position -> settlement/cash,
+with intended price, quantity and reserved exposure persisted BEFORE any send, and
+uncertain sends remaining reserved. This replaces the withdrawn full-recorder
+precondition; the broader recorder is deferred, not a launch dependency.
+
+Properties:
+  * SQLite, one file, WAL mode. Every mutating method commits before returning, so a
+    persisted intent survives a crash between journaling and sending -- the ordering the
+    ruling requires (persist first, send second, reconcile the outcome into the same row).
+  * Append-only audit `events` table: every state transition lands there with its
+    payload; state tables are the current view, events are the history.
+  * One response per unique RFQ is enforced by a UNIQUE constraint on decisions.rfq_id.
+  * The kill switch lives in this journal's meta table under its own key, so the engine,
+    the risk controls and any future runner read the same fact. Manual reset only.
+  * Errors complete no endpoint: failed writes raise; nothing is swallowed here.
+"""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+import threading
+import time
+
+KILL_KEY = "kill_reason:mak02_participation"
+
+# Quote lifecycle states. A quote's reserved exposure is held from INTENT until a
+# venue-evidenced terminal transition releases it (see risk.release rules in risk.py).
+Q_INTENT = "intent"                    # persisted, not yet sent (send path dark or pre-send)
+Q_SEND_UNCERTAIN = "send_uncertain"    # send attempted, outcome unknown: STAYS RESERVED
+Q_SENT = "sent"                        # venue returned a quote id
+Q_ACKED = "acked"                      # submission acknowledged inside the ack budget
+Q_ACCEPTED = "accepted"                # requester accepted; confirm window running
+Q_CONFIRMED = "confirmed"              # we confirmed inside the window
+Q_EXECUTED = "executed"                # venue execution joined to our quote id (position opens)
+Q_CANCEL_PENDING = "cancel_pending"    # deletion sent, not yet acknowledged: STAYS RESERVED
+Q_CANCELLED = "cancelled"              # cancellation acknowledged (or venue expiry evidenced)
+Q_EXPIRED = "expired"                  # lifetime ended with venue expiry / rfq_deleted evidence
+Q_DECLINED = "declined"                # we declined at confirm (last-look), venue-evidenced
+Q_UNSENT = "unsent"                    # intent persisted, never transmitted (local pre-send abort)
+
+QUOTE_RESERVED_STATES = (Q_INTENT, Q_SEND_UNCERTAIN, Q_SENT, Q_ACKED, Q_ACCEPTED,
+                         Q_CONFIRMED, Q_CANCEL_PENDING)
+QUOTE_TERMINAL_STATES = (Q_EXECUTED, Q_CANCELLED, Q_EXPIRED, Q_DECLINED, Q_UNSENT)
+
+_SCHEMA = """
+CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
+CREATE TABLE IF NOT EXISTS events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL NOT NULL, kind TEXT NOT NULL,
+    ref TEXT, payload_json TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS decisions (
+    decision_id TEXT PRIMARY KEY, rfq_id TEXT NOT NULL UNIQUE, ts REAL NOT NULL,
+    action TEXT NOT NULL, reason TEXT NOT NULL, arm TEXT, band TEXT,
+    fair_no REAL, quote_price REAL, tick_delta REAL,
+    component_id TEXT, event_date TEXT, resolved_quantity REAL,
+    games_json TEXT NOT NULL, players_json TEXT NOT NULL, legs_json TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS components (
+    component_id TEXT PRIMARY KEY, games_json TEXT NOT NULL, created_ts REAL NOT NULL,
+    created_by_decision TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS quotes (
+    quote_id TEXT PRIMARY KEY, decision_id TEXT NOT NULL, rfq_id TEXT NOT NULL,
+    venue_quote_id TEXT, state TEXT NOT NULL, side TEXT NOT NULL DEFAULT 'no',
+    price REAL NOT NULL, quantity REAL NOT NULL,
+    reserved_fee REAL NOT NULL, reserved_exposure REAL NOT NULL,
+    band TEXT NOT NULL, component_id TEXT, event_date TEXT,
+    fair_at_submission REAL, created_ts REAL NOT NULL, updated_ts REAL NOT NULL,
+    sent_ts REAL, ack_ts REAL, note TEXT);
+CREATE INDEX IF NOT EXISTS ix_quotes_state ON quotes(state);
+CREATE INDEX IF NOT EXISTS ix_quotes_rfq ON quotes(rfq_id);
+CREATE TABLE IF NOT EXISTS executions (
+    execution_id TEXT PRIMARY KEY, quote_id TEXT NOT NULL, venue_execution_id TEXT,
+    side TEXT NOT NULL, price REAL NOT NULL, quantity REAL NOT NULL,
+    fee_actual REAL, ts REAL NOT NULL, note TEXT);
+CREATE TABLE IF NOT EXISTS positions (
+    position_id TEXT PRIMARY KEY, quote_id TEXT NOT NULL, execution_id TEXT NOT NULL,
+    state TEXT NOT NULL DEFAULT 'open',            -- open | settled
+    outcome TEXT,                                  -- no_win | yes_win | unresolved (NULL while open)
+    price REAL NOT NULL, quantity REAL NOT NULL, fee_actual REAL,
+    cashflow REAL, settled_ts REAL, reconciled INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS cash_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL NOT NULL, kind TEXT NOT NULL,
+    amount REAL NOT NULL, ref TEXT NOT NULL, note TEXT);
+"""
+
+
+def now_iso(ts: float) -> str:
+    from datetime import datetime, timezone
+    return datetime.fromtimestamp(ts, timezone.utc).isoformat()
+
+
+class Journal:
+    def __init__(self, path: str):
+        self.path = path
+        self._lock = threading.RLock()
+        self._c = sqlite3.connect(path, check_same_thread=False)
+        self._c.row_factory = sqlite3.Row
+        with self._lock:
+            self._c.execute("PRAGMA journal_mode=WAL")
+            self._c.executescript(_SCHEMA)
+            self._c.commit()
+
+    def close(self) -> None:
+        with self._lock:
+            self._c.close()
+
+    # ---- audit + meta -------------------------------------------------------------
+    def event(self, kind: str, ref: str | None, payload: dict, ts: float | None = None) -> None:
+        ts = time.time() if ts is None else ts
+        with self._lock:
+            self._c.execute("INSERT INTO events (ts, kind, ref, payload_json) VALUES (?,?,?,?)",
+                            (ts, kind, ref, json.dumps(payload, default=str)))
+            self._c.commit()
+
+    def meta_get(self, key: str) -> str | None:
+        with self._lock:
+            r = self._c.execute("SELECT value FROM meta WHERE key=?", (key,)).fetchone()
+        return None if r is None else r["value"]
+
+    def meta_set(self, key: str, value: str) -> None:
+        with self._lock:
+            self._c.execute("INSERT INTO meta (key, value) VALUES (?,?) "
+                            "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (key, value))
+            self._c.commit()
+
+    def meta_del(self, key: str) -> None:
+        with self._lock:
+            self._c.execute("DELETE FROM meta WHERE key=?", (key,))
+            self._c.commit()
+
+    # ---- kill switch ----------------------------------------------------------------
+    @property
+    def killed(self) -> bool:
+        return self.meta_get(KILL_KEY) is not None
+
+    @property
+    def kill_reason(self) -> str | None:
+        return self.meta_get(KILL_KEY)
+
+    def trip_kill(self, reason: str, ts: float | None = None) -> None:
+        if not self.killed:
+            self.meta_set(KILL_KEY, reason)
+            self.event("kill_tripped", None, {"reason": reason}, ts)
+
+    def reset_kill(self, ts: float | None = None) -> None:
+        """Manual reset only. Nothing in the engine calls this on its own."""
+        self.meta_del(KILL_KEY)
+        self.event("kill_reset", None, {}, ts)
+
+    # ---- decisions ------------------------------------------------------------------
+    def record_decision(self, d, legs: list, ts: float) -> str:
+        """Persist a candidate decision (quote or abstention). Raises on a duplicate
+        rfq_id: one response per unique RFQ is a hard rule, not a preference."""
+        decision_id = f"dec:{d.rfq_id}"
+        players = sorted({l.get("player_norm") for l in legs if isinstance(l, dict) and l.get("player_norm")})
+        with self._lock:
+            self._c.execute(
+                "INSERT INTO decisions (decision_id, rfq_id, ts, action, reason, arm, band, fair_no,"
+                " quote_price, tick_delta, component_id, event_date, resolved_quantity, games_json,"
+                " players_json, legs_json)"
+                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (decision_id, d.rfq_id, ts, d.action, d.reason, d.arm, d.band, d.fair_no,
+                 d.quote_price, d.tick_delta, d.component_id, d.event_date, d.resolved_quantity,
+                 json.dumps(list(d.component_games)), json.dumps(players),
+                 json.dumps(legs, default=str)))
+            self._c.commit()
+        self.event("decision", d.rfq_id, {"action": d.action, "reason": d.reason, "arm": d.arm,
+                                          "band": d.band, "price": d.quote_price}, ts)
+        return decision_id
+
+    @staticmethod
+    def _decision_row(r) -> dict | None:
+        if r is None:
+            return None
+        d = dict(r)
+        d["games"] = json.loads(d.pop("games_json") or "[]")
+        d["players"] = json.loads(d.pop("players_json") or "[]")
+        d["legs"] = json.loads(d.pop("legs_json") or "[]")
+        return d
+
+    def decision_for_rfq(self, rfq_id: str) -> dict | None:
+        with self._lock:
+            r = self._c.execute("SELECT * FROM decisions WHERE rfq_id=?", (rfq_id,)).fetchone()
+        return self._decision_row(r)
+
+    def decision_by_id(self, decision_id: str) -> dict | None:
+        with self._lock:
+            r = self._c.execute("SELECT * FROM decisions WHERE decision_id=?", (decision_id,)).fetchone()
+        return self._decision_row(r)
+
+    def count_decisions(self, action: str | None = None, band: str | None = None) -> int:
+        q = "SELECT COUNT(*) AS n FROM decisions"
+        conds, args = [], []
+        if action:
+            conds.append("action=?")
+            args.append(action)
+        if band:
+            conds.append("band=?")
+            args.append(band)
+        if conds:
+            q += " WHERE " + " AND ".join(conds)
+        with self._lock:
+            return int(self._c.execute(q, args).fetchone()["n"])
+
+    # ---- components -------------------------------------------------------------------
+    def register_component(self, component_id: str, games, decision_id: str, ts: float) -> None:
+        with self._lock:
+            self._c.execute(
+                "INSERT OR IGNORE INTO components (component_id, games_json, created_ts, created_by_decision)"
+                " VALUES (?,?,?,?)", (component_id, json.dumps(sorted(games)), ts, decision_id))
+            self._c.commit()
+
+    def components(self) -> dict:
+        with self._lock:
+            rows = self._c.execute("SELECT component_id, games_json FROM components").fetchall()
+        return {r["component_id"]: json.loads(r["games_json"]) for r in rows}
+
+    # ---- quotes -----------------------------------------------------------------------
+    def persist_intent(self, *, quote_id: str, decision_id: str, rfq_id: str, price: float,
+                       quantity: float, reserved_fee: float, reserved_exposure: float,
+                       band: str, component_id: str | None, event_date: str | None,
+                       fair_at_submission: float, ts: float) -> None:
+        """The pre-send write. This MUST commit before any transport call; the engine's
+        ordering (and its fixture) depends on it."""
+        with self._lock:
+            self._c.execute(
+                "INSERT INTO quotes (quote_id, decision_id, rfq_id, state, side, price, quantity,"
+                " reserved_fee, reserved_exposure, band, component_id, event_date, fair_at_submission,"
+                " created_ts, updated_ts) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (quote_id, decision_id, rfq_id, Q_INTENT, "no", price, quantity, reserved_fee,
+                 reserved_exposure, band, component_id, event_date, fair_at_submission, ts, ts))
+            self._c.commit()
+        self.event("quote_intent", quote_id, {"rfq_id": rfq_id, "price": price, "quantity": quantity,
+                                              "reserved_exposure": reserved_exposure}, ts)
+
+    def set_quote_state(self, quote_id: str, state: str, ts: float, note: str | None = None,
+                        venue_quote_id: str | None = None) -> None:
+        with self._lock:
+            self._c.execute(
+                "UPDATE quotes SET state=?, updated_ts=?, note=COALESCE(?, note),"
+                " venue_quote_id=COALESCE(?, venue_quote_id) WHERE quote_id=?",
+                (state, ts, note, venue_quote_id, quote_id))
+            self._c.commit()
+        self.event("quote_state", quote_id, {"state": state, "note": note}, ts)
+
+    def mark_sent(self, quote_id: str, venue_quote_id: str, ts: float) -> None:
+        with self._lock:
+            self._c.execute("UPDATE quotes SET state=?, venue_quote_id=?, sent_ts=?, updated_ts=? WHERE quote_id=?",
+                            (Q_SENT, venue_quote_id, ts, ts, quote_id))
+            self._c.commit()
+        self.event("quote_sent", quote_id, {"venue_quote_id": venue_quote_id}, ts)
+
+    def mark_acked(self, quote_id: str, ts: float) -> None:
+        with self._lock:
+            self._c.execute("UPDATE quotes SET state=?, ack_ts=?, updated_ts=? WHERE quote_id=?",
+                            (Q_ACKED, ts, ts, quote_id))
+            self._c.commit()
+        self.event("quote_acked", quote_id, {}, ts)
+
+    def get_quote(self, quote_id: str) -> dict | None:
+        with self._lock:
+            r = self._c.execute("SELECT * FROM quotes WHERE quote_id=?", (quote_id,)).fetchone()
+        return dict(r) if r else None
+
+    def quote_for_rfq(self, rfq_id: str) -> dict | None:
+        with self._lock:
+            r = self._c.execute("SELECT * FROM quotes WHERE rfq_id=?", (rfq_id,)).fetchone()
+        return dict(r) if r else None
+
+    def quotes_in(self, states) -> list[dict]:
+        states = tuple(states)
+        with self._lock:
+            rows = self._c.execute(
+                "SELECT * FROM quotes WHERE state IN (%s)" % ",".join("?" * len(states)), states).fetchall()
+        return [dict(r) for r in rows]
+
+    # ---- executions / positions / cash --------------------------------------------------
+    def record_execution(self, *, execution_id: str, quote_id: str, venue_execution_id: str | None,
+                         side: str, price: float, quantity: float, fee_actual: float | None,
+                         ts: float, note: str | None = None) -> str:
+        """Join a venue execution to our quote ID and open its position. Cash events for the
+        premium (and the fee, when the venue reports it at execution) are written with the
+        execution so settlement reconciliation has something independent to check against."""
+        position_id = f"pos:{execution_id}"
+        with self._lock:
+            self._c.execute(
+                "INSERT INTO executions (execution_id, quote_id, venue_execution_id, side, price, quantity,"
+                " fee_actual, ts, note) VALUES (?,?,?,?,?,?,?,?,?)",
+                (execution_id, quote_id, venue_execution_id, side, price, quantity, fee_actual, ts, note))
+            self._c.execute(
+                "INSERT INTO positions (position_id, quote_id, execution_id, state, price, quantity, fee_actual)"
+                " VALUES (?,?,?,?,?,?,?)",
+                (position_id, quote_id, execution_id, "open", price, quantity, fee_actual))
+            self._c.execute(
+                "INSERT INTO cash_events (ts, kind, amount, ref, note) VALUES (?,?,?,?,?)",
+                (ts, "premium_paid", -(price * quantity), position_id, "NO premium paid at execution"))
+            if fee_actual is not None:
+                self._c.execute(
+                    "INSERT INTO cash_events (ts, kind, amount, ref, note) VALUES (?,?,?,?,?)",
+                    (ts, "fee_paid", -fee_actual, position_id, "venue-reported execution fee"))
+            self._c.commit()
+        self.event("execution", quote_id, {"execution_id": execution_id, "side": side, "price": price,
+                                           "quantity": quantity, "fee_actual": fee_actual}, ts)
+        return position_id
+
+    def get_position(self, position_id: str) -> dict | None:
+        with self._lock:
+            r = self._c.execute("SELECT * FROM positions WHERE position_id=?", (position_id,)).fetchone()
+        return dict(r) if r else None
+
+    def positions(self, state: str | None = None) -> list[dict]:
+        with self._lock:
+            if state:
+                rows = self._c.execute("SELECT * FROM positions WHERE state=?", (state,)).fetchall()
+            else:
+                rows = self._c.execute("SELECT * FROM positions").fetchall()
+        return [dict(r) for r in rows]
+
+    def settle_position(self, position_id: str, outcome: str, cashflow: float, ts: float) -> None:
+        with self._lock:
+            self._c.execute(
+                "UPDATE positions SET state='settled', outcome=?, cashflow=?, settled_ts=? WHERE position_id=?",
+                (outcome, cashflow, ts, position_id))
+            if cashflow > 0:
+                self._c.execute(
+                    "INSERT INTO cash_events (ts, kind, amount, ref, note) VALUES (?,?,?,?,?)",
+                    (ts, "payout_received", cashflow + self._position_cost(position_id), position_id,
+                     "settlement payout (gross of premium and fee already booked)"))
+            self._c.commit()
+        self.event("position_settled", position_id, {"outcome": outcome, "cashflow": cashflow}, ts)
+
+    def _position_cost(self, position_id: str) -> float:
+        """Premium + fee already booked as cash outflows for a position (positive number)."""
+        with self._lock:
+            r = self._c.execute(
+                "SELECT COALESCE(SUM(-amount),0) AS s FROM cash_events WHERE ref=? AND kind IN ('premium_paid','fee_paid')",
+                (position_id,)).fetchone()
+        return float(r["s"])
+
+    def mark_reconciled(self, position_id: str, ts: float) -> None:
+        with self._lock:
+            self._c.execute("UPDATE positions SET reconciled=1 WHERE position_id=?", (position_id,))
+            self._c.commit()
+        self.event("position_reconciled", position_id, {}, ts)
+
+    def cash_events(self, ref: str | None = None) -> list[dict]:
+        with self._lock:
+            if ref:
+                rows = self._c.execute("SELECT * FROM cash_events WHERE ref=? ORDER BY id", (ref,)).fetchall()
+            else:
+                rows = self._c.execute("SELECT * FROM cash_events ORDER BY id").fetchall()
+        return [dict(r) for r in rows]
+
+    def add_cash_event(self, kind: str, amount: float, ref: str, ts: float, note: str | None = None) -> None:
+        with self._lock:
+            self._c.execute("INSERT INTO cash_events (ts, kind, amount, ref, note) VALUES (?,?,?,?,?)",
+                            (ts, kind, amount, ref, note))
+            self._c.commit()
