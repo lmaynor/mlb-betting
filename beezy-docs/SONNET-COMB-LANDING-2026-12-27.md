@@ -171,3 +171,14 @@ MOD-68     ACTIVE   OWED-NEON
   VIOLATION /home/hatch/workspace/beezy/WORKSTREAMS.md:614: MOD-45b framework artifacts OWED-NEON: comb and Neon ruling must both be on disk before the lane is reported complete
   VIOLATION /home/hatch/workspace/beezy/WORKSTREAMS.md:615: MOD-68 framework artifacts OWED-NEON: comb and Neon ruling must both be on disk before the lane is reported complete
 ```
+
+## Addendum (Dec 28, 2026): the OPS-231 conflict is resolved
+
+Luc decided on Dec 28, 2026 (00:23 CT) to adopt the refresh text for the OPS-231 row, clearing the one conflict this landing held out. The row's artifacts cell now omits `NOTES.md` from the tape-readback-rs file list and cites RUST-TAPE-READBACK-LIVE-SWAP-2026-12-26.md. Nothing else in the row changed: the edited line is byte-identical to the refresh line, the rest of the file is untouched, and all 500 row IDs are preserved. `NOTES.md` itself still exists on disk; only the registry's citation of it changed.
+
+Checkers re-run against the updated registry:
+
+- `check_registry.py`: 500 definition rows, 1,704 cited .md paths, 15 template tokens skipped; **[PASS] 0 violations, 0 warnings**. The pre-existing OPS-231 violation is cleared.
+- `check_framework.py`: unchanged. 36 active rows owed, all OWED-NEON, the same set listed in this report; no comb obligations, nothing else moved.
+
+The updated WORKSTREAMS.md and this addendum were pushed to the docs branch (`beezy-ops/reference-docs-2026-12-27`) on top of the landing report commit 9283f4b2, read-back verified by blob hash.
