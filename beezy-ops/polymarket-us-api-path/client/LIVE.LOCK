@@ -1,0 +1,6 @@
+LOCKED — OPS-69 prep ships with order placement disabled.
+This file's presence keeps pmus_client.create_order() raising
+OrderPathLocked. Live Polymarket US orders are owner-run only
+(see ../SUBMIT-PACKAGE.md) or go through the OPS-27 dark wrapper
+(~/workspace/polymarket-us/venue/order_path/). Do not remove this
+file to "test" the stub: even unlocked, the stub refuses.
