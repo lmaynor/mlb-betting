@@ -237,7 +237,7 @@ export function FilterBar({ sport = 'mlb', kind, fixedMarket = false, showResult
             )}
 
             <div>
-              <div className="ui-heading text-micro text-text-secondary mb-1.5">SHOW</div>
+              <div className="ui-heading text-micro text-text-secondary mb-1.5">Show</div>
               <div className="flex flex-wrap gap-1 bg-background-secondary-default p-1" style={{ borderRadius: '8px', border: B }}>
                 {[{ value: 'all', label: 'Everything' }, ...SIGNAL_OPTIONS].map(o => {
                   const isActive = signal.toLowerCase() === o.value.toLowerCase()

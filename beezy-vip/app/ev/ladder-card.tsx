@@ -54,12 +54,12 @@ export function LadderCard({ group }: { group: LadderGroup }) {
   }
 
   const badgeText = rung.state === 'verified'
-    ? 'VERIFIED DISLOCATION'
+    ? 'Verified dislocation'
     : rung.state === 'market'
-    ? 'MARKET LADDER'
+    ? 'Market ladder'
     : group.kind === 'milestone'
-    ? 'MILESTONE · THIN'
-    : 'THIN LADDER'
+    ? 'Milestone · Thin'
+    : 'Thin ladder'
 
   const badgeStyle: React.CSSProperties = {
     fontSize: '11px',
