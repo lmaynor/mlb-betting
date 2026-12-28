@@ -952,7 +952,7 @@ export function EdgeClient({ picks, updated, dateKey = '', cockpit = null, locke
         <div className="edge-title-row">
           <h1 className="edge-title">Prop Research</h1>
           <span className="edge-updated">
-            <span className="edge-live-dot" /> Updated hourly <span className="edge-updated-time">{updated}</span>
+            Updated hourly <span className="edge-updated-time">{updated}</span>
           </span>
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-3 min-w-0">
@@ -1263,9 +1263,6 @@ function Styles() {
 .edge-updated { display: inline-flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 600;
   color: var(--signal); }
 .edge-updated-time { color: var(--color-neutral-400); font-weight: 600; letter-spacing: 0; }
-.edge-live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--signal);
-  box-shadow: 0 0 0 0 var(--signal)77; animation: edgepulse 2.4s ease-out infinite; }
-@keyframes edgepulse { 0% { box-shadow: 0 0 0 0 var(--signal)66; } 70% { box-shadow: 0 0 0 7px var(--signal)00; } 100% { box-shadow: 0 0 0 0 var(--signal)00; } }
 .edge-tagline { color: var(--color-neutral-300); font-size: 14px; margin: 8px 0 0; max-width: 60ch; line-height: 1.5; }
 .edge-sports { display: flex; gap: 6px; margin-top: 16px; }
 .edge-sport { background: var(--color-background-primary-default); color: var(--color-neutral-400); border: 1px solid var(--color-separator-border); padding: 6px 14px;
@@ -1533,7 +1530,6 @@ function Styles() {
   font-size: 12px; cursor: pointer; text-decoration: underline; }
 
 @media (prefers-reduced-motion: reduce) {
-  .edge-live-dot { animation: none; }
   .edge-panel { animation: none; }
   .edge-row, .edge-sport, .edge-filter, .edge-slipbtn, .edge-hud-best { transition: none; }
 }
