@@ -1,0 +1,116 @@
+{
+  "protocol": "grading-protocol-1.0 (2026-12-11)",
+  "population": "BettingPros-matched active rows (vacate_frac<0.99, panel_prob present)",
+  "n_2024_dev": 7033,
+  "n_2025_holdout": 7024,
+  "n_clusters_2025_games": 272,
+  "cluster_unit": "game_id (unique date matchup in this bank)",
+  "fold_2024_prior_oof": "NONE in package: fold A is the first walk-forward fold; no banked OOF predictions exist for 2021-2023 training seasons, so 2024 gets no dev-fitted temperature and no dev-fitted blend weight. 2024 is reported raw and serves as dev for 2025.",
+  "recalibration": {
+    "logit_scale_for_2025_fit_on_2024_oof": 1.0109281954864342,
+    "slope_2024_raw": 1.469013646346904,
+    "slope_2024_after_scale_devside": 1.4531335191813997,
+    "slope_2025_raw": 1.3928249713679255,
+    "slope_2025_recalibrated_oos": 1.3777684484284576,
+    "ece_2025_raw": 0.02879419153799016,
+    "ece_2025_recalibrated_oos": 0.027516427961660008,
+    "gate_on_2024_raw": {
+      "protocol": "grading-protocol-1.0 (2026-12-11)",
+      "gate_passed": false,
+      "dev_slope": 1.469013646346904,
+      "dev_ece": 0.02955941965913949,
+      "cdf_ok": null,
+      "n_dev": 7033,
+      "thresholds": {
+        "slope": [
+          0.85,
+          1.15
+        ],
+        "ece_max": 0.02
+      },
+      "reasons": [
+        "dev calibration slope 1.469 outside [0.85, 1.15]",
+        "dev ECE 0.0296 above 0.02"
+      ]
+    },
+    "gate_on_2024_recalibrated_devside": {
+      "protocol": "grading-protocol-1.0 (2026-12-11)",
+      "gate_passed": false,
+      "dev_slope": 1.4531335191813997,
+      "dev_ece": 0.030560662594641495,
+      "cdf_ok": null,
+      "n_dev": 7033,
+      "thresholds": {
+        "slope": [
+          0.85,
+          1.15
+        ],
+        "ece_max": 0.02
+      },
+      "reasons": [
+        "dev calibration slope 1.453 outside [0.85, 1.15]",
+        "dev ECE 0.0306 above 0.02"
+      ]
+    }
+  },
+  "blend_weights": {
+    "frozen_2024_w_star": 0.28,
+    "protocol_devfit_on_2024_recalibrated": 0.3,
+    "in_sample_2025_w_star_for_reference_only": 0.205
+  },
+  "holdout_2025_logloss": {
+    "market_alone": 0.3713778342482474,
+    "model_alone_raw": 0.388507256507039,
+    "model_alone_recalibrated": 0.38833342201627813,
+    "blend_raw_w0.28_frozen": 0.37046256628213575,
+    "blend_recal_w0.28_frozen": 0.3702729013006621,
+    "blend_recal_w0.30_devfit": 0.37034203012022665
+  },
+  "holdout_2025_paired_gain_vs_market": {
+    "model_alone_raw": {
+      "mean": -0.01712942225879155,
+      "lo": -0.02296647566095735,
+      "hi": -0.011491207981752152,
+      "se_clustered": 0.0028855368256035575,
+      "p_value": 0.0,
+      "n": 7024,
+      "n_clusters": 272
+    },
+    "model_alone_recalibrated": {
+      "mean": -0.01695558776803076,
+      "lo": -0.02285203646790387,
+      "hi": -0.011226803011961288,
+      "se_clustered": 0.0029286844382841698,
+      "p_value": 0.0,
+      "n": 7024,
+      "n_clusters": 272
+    },
+    "blend_raw_w0.28_frozen": {
+      "mean": 0.0009152679661116323,
+      "lo": -0.0005416450882256061,
+      "hi": 0.0023154467183328117,
+      "se_clustered": 0.0007073892245768546,
+      "p_value": 0.21,
+      "n": 7024,
+      "n_clusters": 272
+    },
+    "blend_recal_w0.28_frozen": {
+      "mean": 0.0011049329475853087,
+      "lo": -0.00034938080453525216,
+      "hi": 0.002524205820867141,
+      "se_clustered": 0.0007129633895962048,
+      "p_value": 0.134,
+      "n": 7024,
+      "n_clusters": 272
+    },
+    "blend_recal_w0.30_devfit": {
+      "mean": 0.0010358041280207329,
+      "lo": -0.0005232266922933584,
+      "hi": 0.0025541250032628626,
+      "se_clustered": 0.000764054064610789,
+      "p_value": 0.188,
+      "n": 7024,
+      "n_clusters": 272
+    }
+  }
+}
