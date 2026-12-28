@@ -41,6 +41,7 @@ from typing import Callable
 from zoneinfo import ZoneInfo
 
 from contest import store
+from contest.altlines import prob_to_american
 from contest.odds import american_to_decimal
 from contest.pricing import compose_pair
 from contest.slips import Quote, parse_ts
@@ -73,14 +74,14 @@ def _default_http(api_key: str) -> Callable[[str], object]:
 
 
 def fetch_events(league: str, http: Callable) -> list[dict]:
-    d = http(f"/v1/events?league={urllib.parse.quote(league)}")
+    d = http(f"/v2/events?league={urllib.parse.quote(league)}")
     if isinstance(d, list):
         return d
     return d.get("events") or d.get("data") or []
 
 
 def fetch_lines(event_id: str, http: Callable) -> list[dict]:
-    d = http(f"/v1/events/{urllib.parse.quote(event_id, safe='')}/lines")
+    d = http(f"/v2/events/{urllib.parse.quote(event_id, safe='')}/lines")
     if isinstance(d, list):
         return d
     return d.get("lines") or d.get("data") or []
@@ -152,6 +153,23 @@ def team_sides(game: dict, ev: dict) -> dict[str, str] | None:
 
 # ------------------------------------------------------------------------------------------------------------ pricing
 
+def _with_american(prices: list[dict]) -> list[dict]:
+    """The price list with `american` filled in wherever the feed omits it. BestBook v2 sends `american` only on
+    sportsbook prices; exchange prices (Kalshi, ProphetX, Polymarket, Novig) carry `prob` alone, and every filter
+    below keys on `american`, so an underived exchange price would silently drop out of the rung medians, the
+    best-price picks, and the overround floor's pair pool. The derivation is the house one
+    (contest.altlines.prob_to_american, nearest 5). A price that already carries `american` passes through
+    untouched, so a v1-shaped payload behaves exactly as it did before v2."""
+    out = []
+    for p in prices:
+        if p.get("american") is None and p.get("prob") is not None:
+            prob = float(p["prob"])
+            if 0.0 < prob < 1.0:
+                p = {**p, "american": prob_to_american(prob)}
+        out.append(p)
+    return out
+
+
 def _valid(prices: list[dict], side: str) -> list[int]:
     return [int(p["american"]) for p in prices
             if p.get("side") == side and p.get("american") is not None and abs(int(p["american"])) >= 100]
@@ -205,7 +223,8 @@ def quotes_from_lines_marked(lines: list[dict], sides: dict[str, str], fetched_a
     usable rung or a side with no valid price is simply absent."""
     out: dict[tuple, Quote] = {}
     adjusted: set[tuple] = set()
-    full = [l for l in lines if l.get("period") == "full"]
+    full = [{**l, "prices": _with_american(l.get("prices") or [])}
+            for l in lines if l.get("period") == "full"]
     other = {"home": "away", "away": "home"}
 
     def put(market: str, side_a: str, quote_a: Quote, side_b: str, quote_b: Quote) -> None:

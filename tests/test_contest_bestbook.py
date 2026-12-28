@@ -53,9 +53,9 @@ BB_LINES = [
 
 
 def _http(path):
-    if path.startswith("/v1/events?"):
+    if path.startswith("/v2/events?"):
         return BB_EVENTS
-    assert path == "/v1/events/cfb%3A2026-12-19-BYU-KU/lines"
+    assert path == "/v2/events/cfb%3A2026-12-19-BYU-KU/lines"
     return BB_LINES
 
 
@@ -149,9 +149,9 @@ def test_the_pass_prices_the_fau_game(w):
     ]
 
     def http(path):
-        if path.startswith("/v1/events?"):
+        if path.startswith("/v2/events?"):
             return FAU_EVENTS + BB_EVENTS
-        if path == "/v1/events/cfb%3A2026-12-18-CONN-FAU/lines":
+        if path == "/v2/events/cfb%3A2026-12-18-CONN-FAU/lines":
             return lines
         return _http(path)
 
