@@ -1,0 +1,70 @@
+# Framework Backfill Backlog (Dec 18, 2026)
+
+Luc authorized the full framework repair package on Dec 18, 2026, backfill first. The framework: a build/model lane is not complete, and must not be reported complete, without four artifacts on disk: (a) its GitHub comb inventory (REPORT.md + INVENTORY.md) or an explicit skip note with a reason, (b) its Neon ruling file saved verbatim in `~/workspace/beezy/argon-rulings/`, (c) its build/grade report, (d) its registry row in WORKSTREAMS.md.
+
+This file is the owed list produced by the first run of `~/workspace/beezy/text-audit/checks/check_framework.py` (Dec 18, 2026). The checker reads each MOD registry row and credits only artifacts the row actually cites and that exist on disk. An artifact that exists somewhere but is not cited in the row does not close the item; citing it does.
+
+## Closure test (applies to every item below)
+
+- OWED-COMB closes when the row cites a comb artifact that exists on disk (a `*-comb` REPORT.md or INVENTORY.md, or a `*-COMB-*.md` report), or the row gains an explicit comb skip note stating the reason.
+- OWED-NEON closes when the row cites a ruling file that exists in `~/workspace/beezy/argon-rulings/` (or a cited `*RULING*.md` that exists on disk).
+- Closure is verified by re-running check_framework.py and the row reading OK. Record each closure here with the artifact path that closed it.
+
+## First-run result (Dec 18, 2026)
+
+69 MOD rows scanned: 56 active, 13 closed. **All 56 active rows are owed at least one artifact.** Exit code 1 (FAIL), as designed. The audit-named debts are all present: MOD-56 (futures, OWED-BOTH; its Neon review has been owed since Dec 13, 2026 and no futures comb was ever run), MOD-62 through MOD-66 (OWED-BOTH; reported with no Neon pass), MOD-55, MOD-57, MOD-61 (OWED-BOTH; covered only by program-level rulings their rows do not cite as per-model reviews).
+
+## Closures recorded (Dec 18, 2026, second pass)
+
+Eleven closures: the ten owed Neon review passes and the MOD-56 futures comb. Each closure was recorded by citing the artifact in the model's WORKSTREAMS.md row and verified by re-running check_framework.py (second-run result below).
+
+- MOD-56 comb CLOSED by `~/workspace/research_notes/nba-futures-comb/REPORT.md` + `~/workspace/research_notes/nba-futures-comb/INVENTORY.md` (named repo lianlianliann/nba-26-27-predictor rejected; nothing in the field beats MOD-56; cited on the MOD-56 row by the comb lane).
+- MOD-55 Neon CLOSED by `~/workspace/beezy/argon-rulings/MOD-55-REVIEW-NOTEBOOKLM-RULING-2026-12-18.md`. Disposition: VOID for classification, PROVISIONAL G0 FAIL; UNCLASSIFIABLE stands; identical zero-retune artifact-retention rerun is the gating next step.
+- MOD-56 Neon CLOSED by `~/workspace/beezy/argon-rulings/MOD-56-REVIEW-NOTEBOOKLM-RULING-2026-12-18.md`. Disposition: stands as final (Tier 3, c = 0.00; 2025 holdout stays sealed). With the comb above, MOD-56 is fully framework-closed and reads OK in the checker.
+- MOD-57 Neon CLOSED by `~/workspace/beezy/argon-rulings/MOD-57-REVIEW-NOTEBOOKLM-RULING-2026-12-18.md`. Disposition: VOID for classification, PROVISIONAL dev-gate FAIL; UNCLASSIFIABLE stands; artifact-retention rerun of the identical frozen design is the gating next step.
+- MOD-61 Neon CLOSED by `~/workspace/beezy/argon-rulings/MOD-61-REVIEW-NOTEBOOKLM-RULING-2026-12-18.md`. Disposition: stands as final (Tier 3 both markets, carries frozen at c = 0; receptions routed to one final conditional refinement check, zero-refit executable check first).
+- MOD-62 Neon CLOSED by `~/workspace/beezy/argon-rulings/MOD-62-REVIEW-NOTEBOOKLM-RULING-2026-12-18.md`. Disposition: light phase stands as final; heavy phase proceeds as frozen.
+- MOD-63 Neon CLOSED by `~/workspace/beezy/argon-rulings/MOD-63-REVIEW-NOTEBOOKLM-RULING-2026-12-18.md`. Disposition: light phase stands as final; heavy phase proceeds as frozen, bar unchanged.
+- MOD-64 Neon CLOSED by `~/workspace/beezy/argon-rulings/MOD-64-REVIEW-NOTEBOOKLM-RULING-2026-12-18.md`. Disposition: light phase stands as final; heavy phase proceeds as frozen, per market, bar unchanged.
+- MOD-65 Neon CLOSED by `~/workspace/beezy/argon-rulings/MOD-65-REVIEW-NOTEBOOKLM-RULING-2026-12-18.md`. Disposition: design does NOT stand as written; heavy phase held for one preregistration correction (joint-MLE sigma_reg0 inside the OT mixture, plus a pre-vault dev OT-vs-regulation decomposition); MOD-39 Keep bar and the sealed-vault gate stand verbatim.
+- MOD-66 Neon CLOSED by `~/workspace/beezy/argon-rulings/MOD-66-REVIEW-NOTEBOOKLM-RULING-2026-12-18.md`. Disposition: stands as sound (Option B upheld, Option C closed; final Option A vs Option B ruling is Luc's).
+- MOD-67 Neon CLOSED by `~/workspace/beezy/argon-rulings/MOD-67-REVIEW-NOTEBOOKLM-RULING-2026-12-18.md`. Disposition: light phase stands as final; heavy phase proceeds as specified (record the B3 w-star determination in the heavy-phase spec, since 2024 dev has no prices).
+
+Still owed after this pass: the comb half for MOD-55, MOD-57, MOD-61, MOD-62, MOD-63, MOD-64, MOD-65, MOD-66, MOD-67 (each now reads OWED-COMB). No comb artifacts were manufactured for this bookkeeping pass; those closures need a real comb run or an explicit skip note per the closure test above.
+
+## Second-run result (Dec 18, 2026, after the closures above)
+
+69 MOD rows scanned: 56 active, 13 closed. **55 active rows still owed at least one artifact** (was 56). MOD-56 reads OK, the only fully closed active row. Breakdown: OWED-COMB 18 (was 9), OWED-NEON 2 (unchanged), OWED-BOTH 35 (was 45). Exit code 1 (FAIL), as designed, until the burn-down clears.
+
+## Burn-down list: active rows owed (55)
+
+### OWED-COMB (Neon cited, comb missing): 18
+MOD-04, MOD-42, MOD-43, MOD-44, MOD-45, MOD-46, MOD-47, MOD-48, MOD-54, MOD-55, MOD-57, MOD-61, MOD-62, MOD-63, MOD-64, MOD-65, MOD-66, MOD-67
+
+### OWED-NEON (comb cited, Neon ruling missing): 2
+MOD-03, MOD-58
+
+### OWED-BOTH (neither artifact cited): 35
+MOD-01, MOD-05, MOD-06, MOD-11, MOD-12, MOD-13, MOD-14, MOD-15, MOD-16, MOD-17, MOD-23, MOD-24, MOD-25, MOD-26, MOD-27, MOD-28, MOD-29, MOD-30, MOD-31, MOD-32, MOD-33, MOD-34, MOD-35, MOD-36, MOD-39, MOD-41, MOD-45a, MOD-45b, MOD-49, MOD-50, MOD-51, MOD-52, MOD-53, MOD-59, MOD-60
+
+## Historical record: closed rows also missing citations (13, not exit-gating)
+
+MOD-02, MOD-07, MOD-08, MOD-09, MOD-10, MOD-18, MOD-19, MOD-20, MOD-21, MOD-22, MOD-37, MOD-38, MOD-40 (all OWED-BOTH). These lanes are closed; the missing citations are recorded here so the gap is visible, not silent. Closing them is optional citation repair, at the parent's discretion; they are not part of the active burn-down.
+
+## Priority order for the burn-down
+
+Work in the order the retro cycles already use (money-proximity to the hurdle, then correctness risk). The named audit debts went first as a group because Luc has already seen them: MOD-56 (futures comb, this morning's repo first, plus its owed Neon pass), then the owed Neon passes for MOD-55, MOD-57, MOD-61 and the MOD-62 to MOD-66 light phases. All of those Neon passes and the MOD-56 comb closed on Dec 18, 2026 (see Closures recorded above; MOD-67's pass closed the same day). What remains of the named group is the comb half for MOD-55, MOD-57, MOD-61, MOD-62 to MOD-67; then the remaining rows as their lanes next become active. A row whose lane is dormant and feeds no gate may be closed with an explicit skip note rather than a retroactive comb, provided the note states the reason; a row whose output anyone may still cite gets the real artifact.
+
+## Addendum, Dec 26, 2026 (documentation catch-up; the Dec 18 snapshot above is preserved unchanged)
+
+Re-ran check_framework.py on Dec 26, 2026 (documentation audit, DOCUMENTATION-AUDIT-2026-12-26.md): 70 MOD rows scanned, **57 active, 55 active rows still owed** at least one artifact. Only MOD-56 and MOD-58 read fully clean. The headline owed count has not moved since the Dec 18 second run (55), but the active population grew by one (56 -> 57) and three rows changed state underneath:
+
+- **MOD-58 CLOSED fully** since Dec 18 (was OWED-NEON in the Dec 18 second run; now reads OK). It is the one net closure of the period.
+- **MOD-24 improved from OWED-BOTH to OWED-COMB** (its Neon pass got cited; the comb is still owed).
+- **MOD-68 opened as a new active row already owing its Neon ruling** (OWED-NEON), which is why the total stayed flat while MOD-58 closed.
+
+Current breakdown (Dec 26, 2026): **OWED-BOTH 34** (MOD-01, 05, 06, 11, 12, 13, 14, 15, 16, 17, 23, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 39, 41, 45a, 45b, 49, 50, 51, 52, 53, 59, 60); **OWED-COMB 19** (MOD-04, 24, 42, 43, 44, 45, 46, 47, 48, 54, 55, 57, 61, 62, 63, 64, 65, 66, 67); **OWED-NEON 2** (MOD-03, MOD-68). No artifacts were closed by this bookkeeping pass; closing the 55 is the standing backfill program, sequenced by money proximity, not part of the documentation catch-up.
+
+## Retro integration paragraph (for the parent to add to all three retro job bodies, verbatim)
+
+FRAMEWORK COMPLIANCE (standing, added Dec 18, 2026): every cycle, run python3 ~/workspace/beezy/text-audit/checks/check_framework.py and treat its output as part of the inventory. Every active MOD row it flags (OWED-COMB, OWED-NEON, OWED-BOTH) goes on WRONG-LIST.md tied to that registry ID until the artifact exists on disk and is cited in the row. Never report a build or model lane complete, in the cycle report or anywhere else, unless all four framework artifacts are on disk: (a) the lane's GitHub comb inventory (REPORT.md + INVENTORY.md) or an explicit skip note with a reason, (b) its Neon ruling file saved verbatim in ~/workspace/beezy/argon-rulings/, (c) its build/grade report, (d) its registry row in WORKSTREAMS.md. A lane that reports completion with any artifact missing is a wrong item, not a completion. The backfill backlog is ~/workspace/beezy/FRAMEWORK-BACKFILL-2026-12-18.md; burn it down in money-proximity order and record each closure there with the artifact path that closed it.
