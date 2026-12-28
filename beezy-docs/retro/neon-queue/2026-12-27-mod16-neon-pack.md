@@ -29,7 +29,7 @@ Row result sentence, verbatim: "Holdout >= 2024-10-01, exp. minutes >= 20 (n = 3
 
 The row does not quote the bars' thresholds. They are stated in two places on git:
 
-- RUL-20261201-C, Market 15 (verbatim): "Holdout Bars: ECE < 0.028, b_cal in [0.85, 1.15], IQR(p_TOV | L = 2.5) >= 0.14, and c* >= 0.15 vs BestBook TOV panel." (The ruling prints "b_cal ∈", ASCII-fied here.)
+- RUL-20261201-C, Market 15 (verbatim): "Holdout Bars: ECE < 0.028, b_cal in [0.85, 1.15], IQR(p_TOV | L = 2.5) >= 0.14, and c* >= 0.15 vs BestBook TOV panel."
 - BUILD-REPORT.md bar table adds a fifth, probability-side bar, bias under 1.25pp absolute. The Market 15 text does not list a bias bar. The 1.25pp figure appears in RUL-20261201-B (line 98: level bias "< 1.25pp at p = 0.50", with |a| < 0.05) as a general calibration bar; whether it applies to Market 15 is the build's reading, not shown in Market 15's own text.
 - RUL-20261124 section (f), the earlier gate, if the market were ever served at weight above zero: "mandatory shadow grading against captured live lines for >= 28 days AND n >= 500 all-rows before serving at c > 0 (same gate: slope [0.75, 1.33], ECE <= 0.035, beat market LL & Brier)".
 
