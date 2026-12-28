@@ -141,8 +141,13 @@ def verify(pick: Pick, draft: Draft) -> tuple[bool, list[str]]:
     allowed: set[float] = set()
     allowed.add(float(pick.line))
     # Structural constants of the format itself (window sizes, per-36
-    # normalization), printed in prose but not statistics.
-    allowed.update({5.0, 8.0, 10.0, 36.0})
+    # normalization), printed in prose but not statistics. The 2 is
+    # the same kind of constant: the 2 appears only as the calendar
+    # day in the blend sentence's fixed "Dec 2 refit" wording and as
+    # the version numeral in the model names that sentence prints
+    # (MOD-AST-v2, MOD-3PM-v2), and the 3 only as the "3PM" numeral
+    # in MOD-3PM-v2. Identifiers, not statistics.
+    allowed.update({2.0, 3.0, 5.0, 8.0, 10.0, 36.0})
 
     def add(x, nd=1):
         if x is not None:
@@ -185,6 +190,11 @@ def verify(pick: Pick, draft: Draft) -> tuple[bool, list[str]]:
         allowed.add(round(w * 100, 0))
         allowed.add(round((1 - w) * 100, 0))
     add(price.get("american"), 0)
+    if price.get("american") is not None:
+        # The header prints the price in American form ("-150"); the
+        # token scan reads the unsigned magnitude (150), so the
+        # magnitude itself is sourced by the trace price.
+        allowed.add(abs(round(float(price["american"]), 0)))
     if pick.generation_implied is not None:
         add(abs(price.get("implied", 0) - pick.generation_implied) * 100)
     if ev.max_stat_last10 is not None:

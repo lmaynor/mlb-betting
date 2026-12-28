@@ -21,14 +21,19 @@ One pass over the current slate, then the queue:
    drafts are volume-capped per player + market + side (best rung by
    edge, plus a second only at a materially different price) and
    ranked by edge against each rung's own price.
-4. Complete drafts are posted to the Discord #tweet-queue via
+4. Main-line drafts are posted to the Discord #tweet-queue via
    post_queue (each draft its own message, for Luc's 1-tap approval;
-   nothing posts to X automatically). A day with no complete draft
-   posts NOTHING: no filler, no "no plays today" message. The queue
-   staying silent is the honest output of a gated pipeline.
+   nothing posts to X automatically). Rung drafts are HELD at the
+   posting step (Luc, Dec 27, 2026: queue main-line drafts only, hold
+   the rungs): they are drafted, self-checked, written to the samples
+   file, and counted in the run log as rung_drafts_held, but never
+   posted. A day with no complete main-line draft posts NOTHING: no
+   filler, no "no plays today" message. The queue staying silent is
+   the honest output of a gated pipeline.
 5. The day's samples/evaluations file (samples-YYYY-MM-DD.md) is
    written either way, and one line is appended to run_log.jsonl:
-   drafts posted, candidates evaluated, gate stops by reason.
+   drafts posted, rung drafts held, candidates evaluated, gate stops
+   by reason.
 
 Assists and threes run through the same full pipeline as rebounds
 (main lines and alt-line rungs), priced off the per-slate count
@@ -434,6 +439,31 @@ def _snap_dict(s) -> dict:
         "implied": s.best.implied, "panel_prob": s.panel_prob,
         "panel_books": s.panel_books,
     }
+
+
+def post_main_line_only(complete, rung_drafts, *, post=None):
+    """The posting step: post the main-line drafts, hold the rungs.
+
+    Luc's queue policy (Dec 27, 2026): #tweet-queue receives main-line
+    drafts only. Rung drafts arrive here fully drafted and
+    self-checked and are rendered into the samples file by the
+    caller; at this step they are counted as held and never handed to
+    the poster. The hold lives at this step only: no drafting gate,
+    thesis bar, or self-check changes.
+
+    Returns (posted, rung_held, poster_error). A poster failure keeps
+    post_queue's fail-closed semantics: the error carries the count
+    that landed before it.
+    """
+    post = post if post is not None else post_queue.post_drafts
+    rung_held = len(rung_drafts)
+    if not complete:
+        return 0, rung_held, None
+    try:
+        posted = post([d.text for _p, d in complete])
+    except post_queue.QueuePostError as e:
+        return e.posted, rung_held, str(e)
+    return posted, rung_held, None
 
 
 def run(slate: str, dry_run: bool) -> dict:
@@ -861,24 +891,25 @@ def _run_inner(slate: str, dry_run: bool, gen_ts: str) -> dict:
             outcomes_by_candidate, rung_drafts=rung_drafts,
             rung_stats=rung_stats, feed_meta=feed_meta, fam_eval=fam_eval)
 
-    # The queue: main-line drafts first, then the capped rung drafts
-    # in edge order. Empty means silent, by design.
-    all_complete = complete + rung_drafts
+    # The queue: main-line drafts only (Luc, Dec 27, 2026). The
+    # capped rung drafts are held at this posting step: drafted,
+    # self-checked, rendered into the samples file above, and counted
+    # in the run log below as rung_drafts_held. Empty means silent,
+    # by design.
     posted = 0
     poster_error: str | None = None
+    rung_held = len(rung_drafts)
     if dry_run:
-        print(f"DRY RUN: would post {len(all_complete)} draft(s) to #tweet-queue")
-        for i, (_pick, draft) in enumerate(all_complete, 1):
-            print(f"----- draft {i} of {len(all_complete)} -----")
+        print(f"DRY RUN: would post {len(complete)} main-line draft(s) to "
+              f"#tweet-queue; {rung_held} rung draft(s) held")
+        for i, (_pick, draft) in enumerate(complete, 1):
+            print(f"----- draft {i} of {len(complete)} -----")
             print(draft.text)
-        if all_complete:
+        if complete:
             print("----- end of drafts -----")
-    elif all_complete:
-        try:
-            posted = post_queue.post_drafts([d.text for _p, d in all_complete])
-        except post_queue.QueuePostError as e:
-            posted = e.posted
-            poster_error = str(e)
+    else:
+        posted, rung_held, poster_error = post_main_line_only(
+            complete, rung_drafts)
 
     total_evaluated = candidates_evaluated + sum(fam_evaluated.values())
     entry = {
@@ -900,6 +931,7 @@ def _run_inner(slate: str, dry_run: bool, gen_ts: str) -> dict:
         "rung_gate_stops": dict(rung_gate_stops),
         "rung_drafts_completed": len(rung_completed),
         "rung_drafts_kept": len(rung_drafts),
+        "rung_drafts_held": rung_held,
         "drafts_posted": posted,
         "gate_stops": dict(gate_stops),
         "unevaluable": len(unevaluable),
@@ -915,7 +947,7 @@ def _run_inner(slate: str, dry_run: bool, gen_ts: str) -> dict:
         f"drafts completed {len(complete)}, drafts posted {posted}, "
         f"gate stops {dict(gate_stops)}, "
         f"rungs evaluated {dict(rung_sides)}, "
-        f"rung drafts kept {len(rung_drafts)} of {len(rung_completed)} completed, "
+        f"rung drafts held {rung_held} of {len(rung_completed)} completed, "
         f"rung gate stops {dict(rung_gate_stops)}"
         + (f", POSTER ERROR: {poster_error}" if poster_error else "")
     )
@@ -946,10 +978,12 @@ def _render(slate, gen_ts, tallies, fired, unevaluable, price_lag_evidence_met,
     out.append("")
     out.append(
         "Generated by the analysis-first tweet drafter "
-        f"({gen_ts}). Drafts that complete the pipeline and pass the "
-        "self-check are posted to the Discord #tweet-queue for Luc's "
-        "approval; nothing posts to X automatically. A day with no "
-        "complete draft posts nothing."
+        f"({gen_ts}). Main-line drafts that complete the pipeline "
+        "and pass the self-check are posted to the Discord "
+        "#tweet-queue for Luc's approval; rung drafts are held "
+        "(shown below, never posted). Nothing posts to X "
+        "automatically. A day with no complete main-line draft posts "
+        "nothing."
     )
     out.append("")
     out.append("## Slate and source freshness (draft metadata)")
@@ -1073,7 +1107,8 @@ def _render(slate, gen_ts, tallies, fired, unevaluable, price_lag_evidence_met,
             )
         out.append("")
         if rung_drafts:
-            out.append("### Alt-line drafts kept after the cap, ranked by edge")
+            out.append("### Alt-line drafts kept after the cap, ranked by edge "
+                       "(held: not posted to the queue)")
             out.append("")
             for pick, draft in rung_drafts:
                 out.append(

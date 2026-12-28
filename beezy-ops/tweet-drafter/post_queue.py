@@ -27,6 +27,12 @@ from pathlib import Path
 GCLOUD = Path.home() / "google-cloud-sdk" / "bin" / "gcloud"
 SECRET_NAMES = ("discord-webhook-tweets", "discord-ops-webhook-url")
 DISCORD_CONTENT_LIMIT = 2000
+# Discord sits behind Cloudflare, which rejects urllib's default
+# User-Agent with HTTP 403 (Cloudflare error 1010) before Discord ever
+# sees the request. The declared Beezy agent UA passes; a missing or
+# default UA makes a healthy webhook look deleted (proven 2026-12-27:
+# default UA 403/1010, declared UA 200 with live webhook metadata).
+USER_AGENT = "Beezy Research (beezy.fyi; research@beezy.fyi)"
 
 
 class QueuePostError(Exception):
@@ -66,7 +72,8 @@ def _default_http_post(url: str, payload: dict) -> None:
     req = urllib.request.Request(
         url,
         data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
+        headers={"Content-Type": "application/json",
+                 "User-Agent": USER_AGENT},
         method="POST",
     )
     try:
