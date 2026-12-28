@@ -118,7 +118,13 @@ NBA_TEAM_ABBREV = {
     "Oklahoma City Thunder": "OKC", "Orlando Magic": "ORL", "Philadelphia 76ers": "PHI",
     "Phoenix Suns": "PHX", "Portland Trail Blazers": "POR", "Sacramento Kings": "SAC",
     "San Antonio Spurs": "SA", "Toronto Raptors": "TOR", "Utah Jazz": "UTAH",
-    "Washington Wizards": "WAS",
+    # OPS-94 fix (Dec 7, 2026): was "WAS" -- the NFL convention, copied from the NFL map
+    # below. Every NBA source this joins against (the hoopR outcomes bank in both banked
+    # seasons, the ESPN scoreboard and summary feeds) writes Washington as "WSH", so no
+    # Washington game could EVER join an outcome under "WAS": a latent second blocker
+    # behind the stale mirror, invisible while NBA settlement sat at zero. No graded NBA
+    # game exists yet, so the correction changes no recorded grade.
+    "Washington Wizards": "WSH",
 }
 NFL_TEAM_ABBREV = {
     "Arizona Cardinals": "ARI", "Atlanta Falcons": "ATL", "Baltimore Ravens": "BAL",
