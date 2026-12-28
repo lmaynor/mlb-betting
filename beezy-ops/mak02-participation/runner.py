@@ -25,6 +25,7 @@ import threading
 import time
 import urllib.request
 from collections import deque
+from datetime import datetime, timezone
 from typing import Callable
 
 _PKG_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -893,6 +894,54 @@ def extract_execution_fields(
             break
 
     return venue_execution_id, side, price, quantity, fee_actual
+
+
+# ---- Jan 17, 2027 quote stop (Amendment 2026-12-27, Luc-authorized) -------------------
+# The frozen terms stop quotes at 2027-01-17T23:59Z. S1 and S2 enforce that stop in
+# code (S1TransportGuard / S2TransportGuard, plus decide-level checks); this arm had
+# no stop anywhere in its send path (gate-map row 44), so a guard-restarted runner
+# would have kept transmitting past the stop. The guard below mirrors the S1/S2
+# mechanism at this arm's transport boundary; no frozen-six file changes.
+QUOTES_STOP_UTC = "2027-01-17T23:59Z"
+QUOTES_STOP_TS = datetime(2027, 1, 17, 23, 59, 0, tzinfo=timezone.utc).timestamp()
+
+
+class ControlQuotesStopped(RuntimeError):
+    """Raised by `QuotesStopTransportGuard` when `send_quote` is attempted at/after `QUOTES_STOP_TS`."""
+
+
+class QuotesStopTransportGuard:
+    """Transport wrapper enforcing the frozen Jan 17, 2027 quote stop before `send_quote`.
+
+    The clock is re-read immediately before the venue call; at/after the stop the send
+    raises and the frozen Engine treats the exception as SEND_UNCERTAIN and pauses
+    sends, so the venue never sees the quote (the same fail-closed outcome the S1
+    guard relies on). Deletes and confirms pass through untouched: the stop blocks
+    new transmissions only, and pre-stop quotes still need their cancels/confirms.
+    """
+
+    def __init__(self, transport, *, clock=time.time, stop_ts: float = QUOTES_STOP_TS):
+        self._transport = transport
+        self._clock = clock
+        self._stop_ts = float(stop_ts)
+
+    @property
+    def last_429(self):
+        return getattr(self._transport, "last_429", None)
+
+    def send_quote(self, rfq_id: str, yes_bid: str, no_bid: str):
+        now = float(self._clock())
+        if now >= self._stop_ts:
+            raise ControlQuotesStopped(
+                f"quotes stopped at {QUOTES_STOP_UTC}; send_quote blocked for {rfq_id}"
+            )
+        return self._transport.send_quote(rfq_id, yes_bid, no_bid)
+
+    def delete_quote(self, venue_quote_id: str):
+        return self._transport.delete_quote(venue_quote_id)
+
+    def confirm_quote(self, venue_quote_id: str, rfq_id: str):
+        return self._transport.confirm_quote(venue_quote_id, rfq_id)
 
 
 class ParticipationRunner:
@@ -1814,7 +1863,8 @@ def main(argv: list[str] | None = None) -> int:
     transport = KalshiRFQTransport(client, rfq_meta=rfq_cache.get)
     cfg = cand.CandidateConfig()
     risk_cfg = RiskConfig()
-    engine = Engine(journal, cfg=cfg, risk_cfg=risk_cfg, transport=transport,
+    engine = Engine(journal, cfg=cfg, risk_cfg=risk_cfg,
+                    transport=QuotesStopTransportGuard(transport),
                     armed=bool(args.arm), env=os.environ)
 
     tape = TapeConsensus(tape_path)
