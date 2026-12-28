@@ -7,6 +7,20 @@ Provider (env ODDS_PRIMARY, default "parlay"):
   - "parlay": ParlayAPI primary (HR/K/OUTS/HITS/TB/ER props + game ML) adapted to
               SGO shape (mlb_core.odds.parlay_adapter), MERGED with SGO inning
               markets (NRFI/1I-3way/F5/F5-ML/F1H, which ParlayAPI can't express).
+  - "bestbook": BestBook API (mlb_core.odds.bestbook_api) adapted through the
+              same parlay_adapter output contract (mlb_core.odds.
+              bestbook_adapter), MERGED with SGO inning markets exactly like
+              the parlay path. BestBook is a flat subscription -- there is NO
+              credit guard on this path and nothing is banked to OddsAccum
+              (that bank is ParlayAPI-shaped). NOT VIABLE TODAY: BestBook's
+              catalog has no MLB league at all (verified live 2026-11-30 --
+              /v1/leagues lists only cbb/cfb/nba/nfl/nhl and
+              /v1/events?league=mlb answers a 400 "no such value"), so a
+              bestbook run currently returns no events and leaves
+              latest.json untouched. The path exists so the flip is a
+              one-line env change the day BestBook adds baseball; the
+              default stays "parlay" until a re-probe shows an MLB league
+              carrying the PARLAY_PROP_MARKETS set.
   - "sgo":    legacy — SGO /v2/events for all markets. Do NOT run this at the
               current 8x/day snapshot cadence -- combined with SGO's 2500
               entities/month amateur-tier quota, this caused a 24+ hour SGO
@@ -85,6 +99,8 @@ def run(run_date: str = None, provider: str = None, out_prefix: str = DEFAULT_PR
     try:
         if provider == "parlay":
             events, meta = _gather_parlay(target_date, latest_key, include_sgo)
+        elif provider == "bestbook":
+            events, meta = _gather_bestbook(target_date, latest_key, include_sgo)
         else:
             events, meta = _gather_sgo(target_date)
     except Exception as e:  # noqa: BLE001
@@ -254,6 +270,82 @@ def _gather_parlay(target_date: str, latest_key: str, include_sgo: bool | None):
         # run() already handles this by leaving latest.json untouched.
         logger.warning(
             "snapshot(parlay): empty merge on an include_sgo=False run -- "
+            "NOT falling back to SGO (would defeat the 4x/day SGO budget); "
+            "leaving latest.json unchanged this run"
+        )
+        return [], meta
+    return merged, meta
+
+
+def _gather_bestbook(target_date: str, latest_key: str, include_sgo: bool | None):
+    """BestBook covered markets (adapted) merged with SGO inning markets.
+
+    Same merge / carry-forward / fallback discipline as _gather_parlay --
+    the SGO inning splice is provider-independent, so the two paths differ
+    only in where the covered markets come from. Deliberate differences:
+      - NO credit guard: BestBook is a flat $22/mo subscription with no
+        credit pool; nothing here reads or writes the ParlayAPI tally.
+      - NO OddsAccum banking: that bank is ParlayAPI-shaped. BestBook raw
+        lines are already banked verbatim by the beezy recorder
+        (~/workspace/beezy/bestbook-eval/), so nothing is duplicated here.
+    include_sgo semantics are identical to the parlay path (None -> False,
+    the safe direction)."""
+    from mlb_core.odds import bestbook_adapter as BA
+    from mlb_core.odds import parlay_adapter as A
+    from mlb_core.odds.bestbook_api import BestBookApiClient, BestBookApiError
+    from mlb_core.odds.sgo import SgoClient, load_snapshot
+
+    if include_sgo is None:
+        include_sgo = False
+    client = BestBookApiClient()
+    try:
+        slate = client.events("mlb")
+    except BestBookApiError as e:
+        if "no such value" in str(e):
+            # The catalog check, not an outage: BestBook has no MLB league
+            # (verified 2026-11-30). Fail closed -- run() leaves
+            # latest.json untouched on an empty return.
+            logger.warning("snapshot(bestbook): BestBook catalog has no MLB "
+                           "league (%s) -- no events this run", e)
+            return [], {"bestbook_mlb_available": False, "include_sgo": include_sgo}
+        raise
+
+    game_lines, props_by_id = [], {}
+    for ev in slate or []:
+        if ev.get("date") != target_date:
+            continue
+        payload = client.event_lines(ev["id"])
+        game_ev, props_ev = BA.lines_payload_to_events(payload)
+        game_lines.append(game_ev)
+        props_by_id[ev["id"]] = props_ev
+
+    bb_events = A.parlay_slate_to_sgo_events(game_lines, props_by_id, target_date)
+
+    if include_sgo:
+        try:
+            sgo_events = SgoClient().fetch_mlb_slate(run_date=target_date)
+        except Exception as e:  # noqa: BLE001
+            logger.warning(f"snapshot(bestbook): SGO inning fetch failed: {e}")
+            sgo_events = []
+        merged = A.merge_events(bb_events, sgo_events)
+    else:
+        carry = A.inning_odds_only(load_snapshot(latest_key))   # carry inning fwd
+        for pev in bb_events:
+            pev.setdefault("odds", {}).update(carry.get(pev["eventID"], {}))
+        merged = bb_events
+
+    meta = {"bestbook_events": len(bb_events), "merged_events": len(merged),
+            "bestbook_mlb_available": True, "include_sgo": include_sgo}
+    if not merged:
+        if include_sgo:
+            # Same reasoning as the parlay path: this window was already
+            # budgeted to touch SGO, so the fallback adds no new SGO load.
+            logger.warning("snapshot(bestbook): empty merge — falling back to pure SGO")
+            return _gather_sgo(target_date)[0], {**meta, "fallback": "sgo"}
+        # include_sgo=False windows must never sneak in an SGO call (the
+        # 2026-08-09/10 incident discipline, identical to the parlay path).
+        logger.warning(
+            "snapshot(bestbook): empty merge on an include_sgo=False run -- "
             "NOT falling back to SGO (would defeat the 4x/day SGO budget); "
             "leaving latest.json unchanged this run"
         )

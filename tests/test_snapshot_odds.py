@@ -201,3 +201,103 @@ def test_empty_merge_with_include_sgo_true_still_falls_back_to_sgo(env, monkeypa
     events, meta = S._gather_parlay(DATE, "Odds/sgo/latest.json", include_sgo=True)
     assert meta.get("fallback") == "sgo"
     assert events == []
+
+
+# ── BestBook provider path ────────────────────────────────────────────────
+# The payload is tests/fixtures/bestbook_mlb_lines_constructed.json --
+# CONSTRUCTED from the documented BestBook schema, not captured: the
+# BestBook catalog has no MLB league (verified live 2026-11-30), so no
+# real MLB payload exists. These tests pin the gather's behavior
+# (merge/carry discipline, credit isolation, fail-closed catalog check)
+# so the provider is ready the day a baseball league appears.
+
+from pathlib import Path  # noqa: E402
+
+from mlb_core.odds.bestbook_api import BestBookApiError  # noqa: E402
+
+_BB_FIXTURE = (Path(__file__).parent / "fixtures"
+               / "bestbook_mlb_lines_constructed.json")
+
+
+class _FakeBestBook:
+    def __init__(self, *a, **k):
+        pass
+
+    def events(self, league):
+        assert league == "mlb"
+        return [{"id": "mlb:2024-05-01-LAA-CLE", "league": "mlb", "date": DATE,
+                 "start": "2024-05-01T22:10:00Z",
+                 "away": {"id": "LAA", "name": "Los Angeles Angels"},
+                 "home": {"id": "CLE", "name": "Cleveland Guardians"}}]
+
+    def event_lines(self, event_id, types=None):
+        return json.loads(_BB_FIXTURE.read_text())
+
+
+@pytest.fixture
+def bb_env(env, monkeypatch):
+    by_name, by_team = R._player_cache["2024"]
+    monkeypatch.setitem(R._player_cache, "2024", (
+        {**by_name, "shane bieber": {669456}},
+        {**by_team, ("shane bieber", "CLE"): 669456}))
+    monkeypatch.setattr("mlb_core.odds.bestbook_api.BestBookApiClient",
+                        _FakeBestBook)
+    return env
+
+
+def test_bestbook_merges_inning_with_sgo(bb_env):
+    events, meta = S._gather_bestbook(DATE, "Odds/sgo/latest.json", include_sgo=True)
+    assert meta["bestbook_mlb_available"] is True
+    ev = events[0]
+    assert ev["eventID"] == "745101"
+    assert "points-all-1i-ou-over" in ev["odds"]               # SGO inning spliced
+    assert "batting_homeRuns-545361-game-yn-yes" in ev["odds"]  # BestBook HR
+    assert "pitching_strikeouts-669456-game-ou-over" in ev["odds"]
+    assert "points-home-game-ml-home" in ev["odds"]
+
+
+def test_bestbook_carry_forward_when_no_sgo(bb_env):
+    from mlb_core import storage
+    prior = [{"eventID": "745101", "odds": {"points-all-1i-ou-over": {
+        "oddID": "points-all-1i-ou-over",
+        "byBookmaker": {"draftkings": {"odds": "118", "available": True}}}}}]
+    storage.write_bytes(json.dumps(prior).encode(), "Odds/sgo/latest.json")
+    events, meta = S._gather_bestbook(DATE, "Odds/sgo/latest.json", include_sgo=False)
+    assert meta["include_sgo"] is False
+    assert "points-all-1i-ou-over" in events[0]["odds"]    # carried, no SGO call
+
+
+def test_bestbook_never_touches_parlay_credits_or_client(bb_env, monkeypatch):
+    """BestBook is a flat subscription: the ParlayAPI credit guard must
+    not run on this path (no tally reads/writes that matter, no client)."""
+    class _PoisonParlay:
+        def __init__(self, *a, **k):
+            raise AssertionError("ParlayApiClient must not be built on the bestbook path")
+    monkeypatch.setattr("nba.odds.parlayapi.ParlayApiClient", _PoisonParlay)
+
+    def _no_credit_write(*a, **k):
+        raise AssertionError("credit tally written on the bestbook path")
+    monkeypatch.setattr(S, "_add_credits", _no_credit_write)
+    events, meta = S._gather_bestbook(DATE, "Odds/sgo/latest.json", include_sgo=True)
+    assert events and meta["bestbook_mlb_available"] is True
+
+
+def test_bestbook_no_mlb_league_fails_closed(bb_env, monkeypatch):
+    """Today's live behavior: the catalog has no MLB league, so the
+    gather returns no events (run() then leaves latest.json untouched)
+    instead of banking an empty or partial slate."""
+    class _NoLeague(_FakeBestBook):
+        def events(self, league):
+            raise BestBookApiError('league: no such value "mlb"', status=400)
+    monkeypatch.setattr("mlb_core.odds.bestbook_api.BestBookApiClient", _NoLeague)
+    events, meta = S._gather_bestbook(DATE, "Odds/sgo/latest.json", include_sgo=True)
+    assert events == []
+    assert meta["bestbook_mlb_available"] is False
+
+
+def test_bestbook_empty_merge_include_sgo_false_no_fallback(bb_env, monkeypatch):
+    monkeypatch.setattr(_FakeBestBook, "events", lambda self, league: [])
+    monkeypatch.setattr("mlb_core.odds.sgo.SgoClient", _PoisonedSgo)
+    events, meta = S._gather_bestbook(DATE, "Odds/sgo/latest.json", include_sgo=False)
+    assert events == []
+    assert meta.get("fallback") != "sgo"
