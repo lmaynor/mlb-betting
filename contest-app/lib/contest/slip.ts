@@ -77,6 +77,37 @@ export function effectiveKind(s: SlipState): BetKind {
   return s.kind === 'parlay' && deriveKind(s.picks) === 'sgpx' ? 'sgpx' : s.kind
 }
 
+/**
+ * Mode derivation behind every pick change (OPS-227; lived in contest-client before, moved here so it is testable).
+ * Until the player picks a bet type themselves (`chosen`), the slip follows the picks: one pick is a straight, two
+ * or more are a parlay. A valid same-game pair used to default to 'sgp' here, which lit neither side of the
+ * Straight/Parlay toggle and, on a live game, left the slip unplaceable (slipIssue refuses SGP in play) until the
+ * player tapped Parlay by hand. In parlay state the same pair still prices off the correlated ticket price
+ * (previewParlay / ticketPrice), exactly as the manual Parlay tap produced. A manually chosen mode is not fought:
+ * a chosen parlay/teaser/round robin is kept (with the teaser/robin validity fallbacks to parlay), and a chosen
+ * SGP survives pick changes while the picks still form a valid pair. OPS-229 later made a chosen SGP placeable
+ * in play as well (slipIssue no longer refuses it live); the parlay default above stands as Luc set it.
+ */
+export function deriveSlipKind(next: readonly Pick[], s: SlipState, rules: ContestRules): { kind: BetKind; chosen: boolean } {
+  const distinct = new Set(next.map(x => x.gameId)).size
+  let kind: BetKind = 'straight'
+  let chosen = Boolean(s.chosen)
+  if (next.length <= 1) {
+    kind = 'straight'
+    chosen = false
+  } else if (chosen && s.kind === 'sgp' && next.length === 2 && distinct === 1 && sgpPairOk(next)) {
+    kind = 'sgp'
+  } else if (chosen && (s.kind === 'parlay' || s.kind === 'teaser' || s.kind === 'round_robin')) {
+    if (s.kind === 'teaser' && (next.some(x => x.market === 'ml') || next.length > rules.teaserMaxLegs)) kind = 'parlay'
+    else if (s.kind === 'round_robin' && (next.length < rules.roundRobinMinPicks || next.length > rules.roundRobinMaxPicks)) kind = 'parlay'
+    else kind = s.kind
+  } else {
+    kind = 'parlay'
+    chosen = false
+  }
+  return { kind, chosen }
+}
+
 /** The line a teaser grades on: moved `points` in the bettor's favour. */
 export function teasedLine(p: Pick, points: number): number | null {
   if (p.line == null) return null
@@ -222,7 +253,7 @@ export function slipIssue(
     if (stake > rules.minStakeCents && stake * 10_000 > balance * rules.halftimeMaxStakeBp) return `Halftime max is ${rules.halftimeMaxStakeBp / 100}% of your bankroll`
   }
   const hasLive = s.picks.some(p => getGame(p.gameId)?.status === 'live')
-  if (hasLive && (s.kind === 'teaser' || s.kind === 'sgp')) return 'In-play bets are straights and parlays'
+  if (hasLive && s.kind === 'teaser') return 'Teasers are not offered in play'
   if (s.kind === 'straight') return perBet(stake * n)
   if (s.kind === 'sgp') {
     if (!rules.sgpEnabled) return 'Same-game parlays are off'
