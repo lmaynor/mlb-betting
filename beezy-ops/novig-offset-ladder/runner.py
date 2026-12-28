@@ -35,6 +35,7 @@ sys.path.insert(0, _HERE)
 MAK03_ROOT = os.environ.get("LADDER_MAK03_ROOT", os.path.expanduser("~/workspace/mlb-betting-mak03"))
 sys.path.insert(0, MAK03_ROOT)
 
+import depth_bank  # noqa: E402
 import ladder  # noqa: E402
 import ladder_bank as lb  # noqa: E402
 
@@ -177,6 +178,10 @@ class LadderRunner:
         self._nhl_resolver_mtime: float = 0.0
         self.catalog_resolver = NovigCatalogResolver(self.paper_client, self.public_nc)
         self.fill_events: list[tuple[str, float]] = []  # (game_key, epoch) for burst detection
+        # OPS-192: last raw Book fetched per market_id, so depth banking reuses
+        # the runner's existing book fetches (no extra venue call).
+        self._last_book: dict = {}
+        self._seen_prints: set = set()  # OPS-192: tradeIds already banked this process
         # RUL-20261129 fix 4: markets whose Control quote was cancelled this poll; they are
         # re-evaluated FIRST in the same poll's placement phase (no next-poll forfeit of
         # decide()'s 300s publication window).
@@ -337,6 +342,8 @@ class LadderRunner:
             except Exception as e:  # noqa: BLE001
                 log.warning("local shock book fetch failed for %s: %r", leg.market_id, e)
                 continue
+            self.bank_depth_for(st, leg, "poll", now)  # OPS-192 depth banking
+            self.bank_market_prints_for(st, leg, now)  # OPS-192 market prints
             if bid_over is not None and ask_over is not None:
                 value = (bid_over + ask_over) / 2.0
             elif bid_over is not None:
@@ -377,11 +384,49 @@ class LadderRunner:
     # ------------------------------------------------------------ book fetch
     def fetch_book(self, leg) -> tuple[float | None, float | None]:
         kb = self.public_nc.get_book(leg.market_id, depth=10)
+        self._last_book[leg.market_id] = kb  # OPS-192: stash for depth banking
         bid_over_raw = kb.best_bid(leg.over_id)
         bid_under_raw = kb.best_bid(leg.under_id)
         bid_over = float(bid_over_raw) if bid_over_raw is not None else None
         ask_over = (1.0 - float(bid_under_raw)) if bid_under_raw is not None else None
         return bid_over, ask_over
+
+    def bank_depth_for(self, state: dict, leg, phase: str, now: datetime):
+        """OPS-192: bank a book_depth row for this quote from the Book stashed
+        by fetch_book for the same market (no extra venue call). Banking only;
+        never affects quoting, guards, or placement."""
+        kb = self._last_book.get(leg.market_id)
+        if kb is None:
+            return
+        try:
+            row = depth_bank.build_depth_row(
+                order_id=state["order_id"], rung=state.get("rung"), side=state.get("side"),
+                quote_price=state.get("quote_price"), book=kb,
+                over_id=leg.over_id, under_id=leg.under_id, poll_ts=now, phase=phase)
+            self.dirty.append(("book_depth", row))
+        except Exception as e:  # noqa: BLE001
+            log.warning("depth banking failed for %s: %r", state.get("order_id"), e)
+
+    def bank_market_prints_for(self, state: dict, leg, now: datetime):
+        """OPS-192: bank new public trade prints for this quote's market
+        (GET /v3/public/catalog/markets/{id}/trades). Banking only; each
+        tradeId is banked once per process (loader dedupes across restarts)."""
+        try:
+            resp = self.public_nc.request(
+                "GET", f"/v3/public/catalog/markets/{leg.market_id}/trades", {"limit": 50})
+            items = [t for t in (resp or {}).get("items", [])
+                     if t.get("tradeId") and t["tradeId"] not in self._seen_prints]
+            if not items:
+                return
+            our_id = leg.under_id if state.get("side") == "no" else leg.over_id
+            for prow in depth_bank.build_market_print_rows(
+                    order_id=state["order_id"], rung=state.get("rung"),
+                    market_id=leg.market_id, our_outcome_id=our_id,
+                    trades=items, detected_ts=now):
+                self.dirty.append(("trade_print", prow))
+            self._seen_prints.update(t["tradeId"] for t in items)
+        except Exception as e:  # noqa: BLE001
+            log.warning("market print banking failed for %s: %r", state.get("order_id"), e)
 
     # ------------------------------------------------------------ candidate assembly
     def assemble(self, league: str, data: dict, prod_legs: dict, now: datetime) -> list[dict]:
@@ -589,6 +634,12 @@ class LadderRunner:
                 filled_units = total_qty / UNIT
                 prev = float(state.get("fill_qty_units") or 0.0)
                 if filled_units > prev + 1e-9:
+                    # OPS-192: bank each venue fill as a trade print before the
+                    # aggregate below discards the individuals (banking only).
+                    for prow in depth_bank.build_print_rows(
+                            order_id=oid, client_id=state.get("client_id"),
+                            rung=state.get("rung"), fills=fills, detected_ts=now):
+                        self.dirty.append(("trade_print", prow))
                     total_cost = sum(float(f.get("cost", 0.0)) for f in fills if f.get("cost") is not None)
                     state["fill_qty_units"] = filled_units
                     state["p_fill"] = round(total_cost / filled_units, 6) if filled_units > 0 else state.get("p_fill")
@@ -855,6 +906,7 @@ class LadderRunner:
         if status == "OPEN" and (ack or {}).get("order_id"):
             state = lb.new_quote_state(order_id=str(ack["order_id"]), terminal_status="RESTING", **base)
             self.touch(state)
+            self.bank_depth_for(state, cand["leg"], "post", now)  # OPS-192: depth at post
             log.info("POSTED %s %s %s %s %s @ %.3f x%d (rung %s, stratum %s, cost $%.2f)",
                      state["order_id"], cand["league"], cand["stat"], cand["player_norm"],
                      side, bid, contracts, rung, cand["stratum"], cost)
