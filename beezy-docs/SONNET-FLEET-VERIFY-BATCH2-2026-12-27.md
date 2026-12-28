@@ -50,6 +50,8 @@ Two cards flag a hard-coded BettingPros web key that main also carries. Verified
 
 The repository lmaynor/mlb-betting is **public** (API visibility field: public). The code comment describes the constant as the public web key embedded in BettingPros' frontend; whether it is truly a public key is the cards' open question, not something this check settles. The exposure fact itself is settled: a 40-character API key literal sits in two files on main in a public repository. Rotation or removal is Luc's call, and it is a code change, not a branch decision.
 
+**Addendum, owner ruling (Dec 27, 2026, 22:33 CT):** Luc ruled that the BettingPros key described in this section is a public frontend key by design. It stays as is: no rotation, no history scrub. Do not re-flag.
+
 ## Item 13, mod-02-phase2 verdict: VERIFIED
 
 The branch's report (MOD-02-PHASE2-CHECKOUT-VERDICT-2026-12-27.md) states the same two blob hashes confirmed from this side: 28b5737f81bc... for tests/test_decisions_claim_packaging.py and a2179b84f511... for tests/test_nfl_props_hierarchical.py, identifies them as the OPS-18 CI repair already on main via the snapshot push (PR #371), and recommends DISCARD of the two uncommitted VM edits subject to the read-only VM hash check. That check has since been run from this side and came back clean (both files byte-identical to main), so the recommendation now stands on completed evidence. The report also corrects the cleanup record's framing (the remote tip is the plain merged head of PR #370, not a re-created replacement), which matches the PR record.
