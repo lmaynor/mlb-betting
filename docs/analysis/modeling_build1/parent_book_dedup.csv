@@ -1,0 +1,22 @@
+book_id,book,book_kind,total_quotes,first_era,last_era,n_eras,is_reference_book,is_sharp_book,parent_book_id,parent_book_name,cluster_size,is_skin_collapsed
+10,FanDuel,book,442188,2021-22,2026-27,6,True,False,10,FanDuel,1,False
+12,DraftKings,book,631424,2021-22,2026-27,6,True,False,12,DraftKings,1,False
+13,Caesars,book,464116,2022-23,2026-27,5,True,False,13,Caesars,1,False
+14,Fanatics,book,155082,2021-22,2026-27,4,True,False,14,Fanatics,1,False
+18,BetRivers,book,347044,2021-22,2026-27,6,True,False,18,BetRivers,2,False
+15,SugarHouse,book,345947,2021-22,2026-27,6,True,False,18,BetRivers,2,True
+19,BetMGM,book,588498,2021-22,2026-27,6,True,False,19,BetMGM,2,False
+27,PartyCasino,book,587082,2021-22,2026-27,6,True,False,19,BetMGM,2,True
+24,bet365,book,177870,2022-23,2024-25,3,True,False,24,bet365,1,False
+33,theScore Bet,book,407309,2023-24,2026-27,4,True,False,33,theScore Bet,1,False
+38,ProphetX,exchange,65051,2025-26,2026-27,2,True,True,38,ProphetX,1,False
+39,Fliff,book,209730,2025-26,2026-27,2,True,False,39,Fliff,1,False
+49,Hard Rock,book,254569,2024-25,2026-27,3,True,False,49,Hard Rock,1,False
+60,Novig,exchange,198142,2025-26,2026-27,2,True,True,60,Novig,1,False
+73,Polymarket,exchange,24911,2025-26,2026-27,2,True,False,73,Polymarket,1,False
+75,Polymarket US,exchange,6164,2026-27,2026-27,1,True,False,75,Polymarket US,1,False
+36,Underdog,dfs,385850,2023-24,2026-27,4,False,False,36,Underdog,1,False
+37,PrizePicks,dfs,257372,2022-23,2026-27,5,False,False,37,PrizePicks,1,False
+45,Betr,dfs,85571,2025-26,2026-27,2,False,False,45,Betr,1,False
+63,Sleeper,dfs,208256,2025-26,2026-27,2,False,False,63,Sleeper,1,False
+68,Kalshi,exchange,28463,2025-26,2026-27,2,False,False,68,Kalshi,1,False
