@@ -128,3 +128,33 @@ test_post_queue + test_rung_pricing).
   (nba_official_injuries_all.parquet, newest game date 2026-11-25)
   is still stale, as noted in the Dec 26 restoration report; the
   desk official bank both consumers consult first is current.
+
+## Addendum, Dec 27, 2026: the fix is on git now
+
+Verification batch 1 (SONNET-FLEET-VERIFY-BATCH1-2026-12-27.md,
+item 15) found the gap this report left open: the self-check fix
+existed only in the live copy in this directory. The git-tracked
+selfcheck.py in mlb-betting-main was byte-identical to main, and
+test_selfcheck.py existed nowhere in the repo, so the fix would
+have been lost the first time anyone rebuilt the drafter from git.
+
+Closed the same evening. The live selfcheck.py and
+test_selfcheck.py were copied into
+mlb-betting-main/beezy-ops/tweet-drafter/ unchanged (post-copy
+diff against the live files: empty), the drafter suite in that
+tree passes 32 (test_selfcheck 5, test_post_queue 5,
+test_rung_pricing 17, test_run_daily_queue 5), and the pair was
+committed together with the two Dec 27 fixes already riding as
+working-tree modifications (post_queue.py declared-UA webhook
+fix; run_daily.py main-line-only queue policy) as commit
+d6583c469ef4527b18737cca7ab4d8a929567b16 on branch
+beezy-ops/tweet-drafter-dec27-fixes. Pushed through the Git Data
+API route (plain git transport cannot authenticate from this VM);
+the remote ref reads back at the same SHA and the remote
+selfcheck.py blob is the fixed 9,116-byte file. No PR opened;
+Luc merges.
+
+One remainder, named rather than fixed here:
+test_run_daily_queue.py, the queue policy's test, is still
+untracked in the mlb-betting-main working tree; it was outside
+this landing's named file set.
