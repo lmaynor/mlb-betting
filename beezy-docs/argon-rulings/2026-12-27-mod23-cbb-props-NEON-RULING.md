@@ -84,3 +84,16 @@ Why this beats (a), (b), and (c) as Step 1: Right now, we do not know whether re
 - Borrow 1 (hashed scorecard): ADOPTED (mandatory under Q6).
 - Borrow 2 (full PMF log score / CRPS): OPTIONAL diagnostic inside Step 1; not a gate blocker.
 - Borrow 4 (shared minutes draw) & Borrow 6 (append-only ledger): DEFERRED until assists/threes banks or a forward shadow feed exists.
+
+---
+
+ERRATUM Dec 28, 2026 (appended per the consolidated MOD-25 / MOD-26 Neon ruling, beezy-docs/argon-rulings/2026-12-28-mod25-mod26-cbb-props-NEON-RULING.md, Q4(a) and Q4(c); source: the DNP-conditioned audit, beezy-docs/CBB-DNP-CONDITIONED-AUDIT-2026-12-28.md). The original ruling text above is unchanged; this block corrects its DNP framing and one freeze item.
+
+Corrected framing:
+1. All historical v1, v2, and v3 graded close frames were 100% played-only (minutes > 0) by construction: the upstream feature join ran from box-score outcomes, excluding all 497 rebounds (1.04%) and 729 points (1.11%) priced DNP rows before calibration and grading. The DNP-zero framing in this ruling's Q3 (and the premise behind the Q7 audit) does not describe these frames; the audit proved the population by exact replication of the published grades.
+2. The +4.77pp consensus bias on those frames is not a DNP-voiding artifact; it is a played-but-short-minutes effect: consensus bias +48.98pp at under 10 minutes, +34.12pp at 10-20 minutes, +20.28pp at 20-25 minutes, and -0.20pp (unbiased) at 25+ minutes, where the v1 model reads -2.36pp. Played-but-short games are not voided by sportsbooks.
+3. Rebounds' paired log-loss edge over consensus is real predictive content on this frame, driven substantially by superior low-minutes-tail pricing (legitimate non-voided probability skill, though harder to monetize at posted retail prices). The standing played-only rule (Q3) stands as written and is operationally stricter on forward data, where pre-tip predictions will exist for players who later register minutes == 0.
+
+Q6 item 3 replacement (per the consolidated ruling's Q4(c); this wording replaces the original Q6 item 3 for the 2026-27 freeze):
+"3. Forward DNP-parity and population-alignment verification: Before unsealing 2026-27, confirm on a dry-run schema check (zero 2026-27 outcome peeking) that (i) the forward pre-tip pipeline emits predictions for all priced players without dropping on future outcomes, and (ii) the forward grader explicitly separates minutes > 0 (primary sportsbook-parity certification population, matching the historical graded frames) from minutes == 0 (DNP rows logged separately as void-rate telemetry and excluded from primary LL, bias, and calibration grading), with exact push and missing-outcome accounting."
+Freeze addition from the same ruling: SCORECARD.json locks saved p on minutes > 0 as the primary scored probability and requires the minutes < 20 vs minutes >= 20 diagnostic breakdown.
