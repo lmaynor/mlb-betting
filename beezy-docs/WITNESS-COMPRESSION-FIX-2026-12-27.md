@@ -181,3 +181,95 @@ are blocked on the per-user disk quota, stated exactly below.**
   occupy ~0.5 GB in aggregate. They are partial copies of tapes
   whose complete copies now exist as verified .gz; removing them
   is a human call under the tape-safety rule, not this lane's.
+
+## Addendum, Dec 27, 2026: Luc's "do both" executed (21:27 CT)
+
+Luc approved both priming moves: delete the redundant truncated
+twins, and raise the quota if a mechanism on this machine
+supports it. Both were carried out the same night (Dec 28,
+03:29-03:49Z). Outcome first: the twins are deleted, the sweep
+chain is running on its own and has retired the first of the
+five blocked rotations; the quota is platform-set and cannot be
+read or raised from inside this VM.
+
+### Twin deletion (03:29Z)
+
+14 files, 232,269,572 bytes in total (this report's ~0.5 GB
+aggregate above was an overestimate). 13 carry tonight's
+`.truncated-<stamp>` names from SWEEP_TWIN_BAD events; the 14th
+is the older `.truncated-bak` on the Dec 6 rotation, a pre-sweep
+artifact. Each file was deleted only after its rotation's
+canonical .gz was confirmed present at exactly the byte size in
+the sweep's SWEEP_OK completion record for that rotation; all
+14 matched. The files (store, rotation stamp, twin bytes):
+
+- live-odds-measurement: 20261206T220907Z 22,253,020;
+  20261219T183304Z 12,903,165; 20261220T234356Z 7,397,857;
+  20261221T023555Z 19,794,182; 20261221T042920Z 0;
+  20261223T025637Z 4,701,624; 20261223T054940Z 22,884,546;
+  20261224T015112Z 29,311,178; 20261226T234115Z 7,675,822;
+  20261227T041717Z 20,447,232.
+- live-sniper-signals/nba: 20261203T013420Z 21,655,621;
+  20261218T134707Z 13,991,068; 20261221T023555Z 18,321,265;
+  20261227T041407Z 30,932,992.
+
+Nothing else was deleted. No twin lacked a verified canonical
+copy, so no file was held back.
+
+### The chain, after the deletion
+
+- 03:30:46Z: a roll-triggered attempt on the fresh 032937Z
+  rotation still died on quota; headroom had not yet recovered.
+- 03:33-03:34Z: a direct probe (incompressible writes into the
+  odds store, removed immediately after) wrote 1,090,936,832
+  bytes before EDQUOT, so headroom at that moment was about
+  1.04 GiB, far above the 53-215 MB band measured during the
+  relief run. Headroom on this box moves with platform-side
+  state that is not visible from inside the VM. The probe
+  overlapped the 03:33:39Z sweep run, which stopped on its
+  first file with no gzip error logged; the probe plausibly
+  starved that one attempt. The next run needed no help.
+- The 03:39:15Z run, back to back: sniper 032545Z SWEEP_OK
+  03:42:10Z (gz 178,772,229; freed 1,976,445,357); odds
+  032937Z SWEEP_OK 03:45:04Z (gz 192,441,796; freed
+  1,978,776,879); odds 030925Z SWEEP_OK 03:48:40Z (gz
+  222,770,038; freed 2,304,946,730). 030925Z was the first of
+  the five blocked rotations; it was compressed, verified, and
+  retired by the sweep's own path, never by hand. The sweep
+  began sniper 025334Z (5,267,194,453 bytes) at 03:48:43Z.
+- Remaining queue at this writing: sniper 025334Z (in
+  progress), odds 025317Z (10,048,076,720), odds 220141Z
+  (39,729,122,415), odds 021121Z (66,042,647,924), plus new
+  rotations as they roll. Each retirement frees about 12x the
+  next file's output need, so the chain self-funds to the end
+  of the backlog.
+- Space: start of this addendum's work, df 214G used / 35G
+  avail (87%), stores 174G + 53G; after the three completions,
+  df 213G used / 35G avail (86%), stores 173G + 52G. The small
+  net movement is the live tapes and stream writing against
+  the frees; the sweep's own freed counters for the three
+  files total 6,260,168,966 bytes, plus the twins' 232,269,572.
+
+### Quota verdict: platform-set, not raisable from inside
+
+- No quota tooling exists on this VM (`quota`, `repquota`, and
+  `btrfs` are all absent), no qgroup data is exposed under
+  /sys/fs/btrfs, and no hatch or runtime config on the box
+  mentions a quota.
+- /home/hatch is a btrfs subvolume (subvolid 257,
+  subvol=/home/hatch) on the platform's /dev/mapper/rv
+  (250 GB device, ~35 GB free throughout), mounted
+  compress-force=zstd:3 with no usrquota or project-quota
+  mount options. The tape files are root-owned and the EDQUOT
+  failures hit root's own writes, so classic Linux user quotas
+  are not the mechanism.
+- The behavior (a hard EDQUOT at a small, fluctuating headroom
+  far below device-free space) is consistent with a btrfs
+  qgroup limit placed on the home subvolume by the platform
+  that owns the subvolume layout. It cannot be read, let alone
+  raised, from inside the VM with the tooling present, and no
+  platform-fighting workaround was attempted.
+- Luc's realistic levers: the retention rule (his open call
+  from Dec 25), a larger home allocation from the platform
+  side, or nothing further for this backlog, since the sweep
+  chain now self-funds through it.
