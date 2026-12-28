@@ -207,3 +207,18 @@ livelock; `ROLL` lines followed by missing or short `.gz` files points to H2 or 
 1. Approve or amend F1's rule that the sweep never deletes a `.jsonl` (or allows it after a byte-for-byte check).
 2. Set the second hard roll limit for F3.
 3. Have the VM side run section 6 and send back the outputs; I will fold them into this report and turn H1-H4 into a confirmed finding.
+
+## 9. Addendum 1 (found while working item 2): why the position key reads LIVE while the follower is far behind
+
+Section 3.4 said I had not traced why the saved position key reads LIVE while the follower is behind. I have now, from code.
+
+In `main.rs` the follower loads its board cache, then calls `fol.write_state()` at line 691, before the first poll folds anything. The cache's position
+is the one saved while following the live file (`pos_to_value`, lines 301-312), so its key is normally `LIVE`. `write_state` (lines 547-570) writes that
+position into `state.json`. So after every restart, `state.json` says `"key": "LIVE"` immediately, however many segments the follower still has to
+fold. The supervisor's two checks (`live_supervisor.sh:152` for the roll gate and `:224` for the stale limit) both key on that string, so they treat a
+freshly restarted, far-behind follower as caught up. That is the mechanism behind the livelock the Rust comment describes (180 s limit, kill,
+restart, re-fold the same backlog, re-emit it as duplicate tape).
+
+Effect on this report: it raises confidence in H1 and H4 and confirms that F5 (an explicit `caught_up` field from the follower, not the position key)
+is needed, not optional. Still static reading: I did not see `state.json` or a log from the VM. The reasoning that the cache position is usually
+`LIVE` rests on the cache loader's own test fixtures (`board_cache.rs:458, 520, 534`) and on the follower saving its cache while following live.
