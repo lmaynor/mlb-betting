@@ -1,0 +1,349 @@
+{
+  "item": "ITEM 7 screen reclassification (MOD-47)",
+  "old_screen": {
+    "n_rows_in": 78581,
+    "n_dropped": 41,
+    "reason_field": "realized_minutes (post-outcome)"
+  },
+  "new_screen_on_fit_frame": {
+    "screen": "pregame_status_screen (ITEM 7, replaces realized-minutes screen)",
+    "n_rows_in": 78581,
+    "n_rows_dropped": 18,
+    "n_rows_kept": 78563,
+    "per_rule_counts": {
+      "pregame_status_out": 18,
+      "t2_quarantine": 0,
+      "t2_reject_reason": 0,
+      "pregame_input_nonfinite": 0
+    },
+    "rules_applied": [
+      "pregame_input_nonfinite",
+      "pregame_status_out",
+      "t2_quarantine",
+      "t2_reject_reason"
+    ],
+    "reason": "exclusions use pre-game information only: banked pre-game status, T2 quarantine/reject flags, and finiteness of pre-game model inputs. Post-outcome fields (realized_minutes, reb, ast outcomes) are never read by the exclusion path.",
+    "dropped_row_ids": [
+      {
+        "game_id": "22200088",
+        "person_id": "1630527",
+        "game_date": "2022-10-30"
+      },
+      {
+        "game_id": "22200088",
+        "person_id": "1631217",
+        "game_date": "2022-10-30"
+      },
+      {
+        "game_id": "22200140",
+        "person_id": "203471",
+        "game_date": "2022-11-06"
+      },
+      {
+        "game_id": "22200410",
+        "person_id": "2738",
+        "game_date": "2022-12-13"
+      },
+      {
+        "game_id": "22201112",
+        "person_id": "1629875",
+        "game_date": "2023-03-25"
+      },
+      {
+        "game_id": "22201112",
+        "person_id": "1631217",
+        "game_date": "2023-03-25"
+      },
+      {
+        "game_id": "22201124",
+        "person_id": "1631211",
+        "game_date": "2023-03-27"
+      },
+      {
+        "game_id": "22300220",
+        "person_id": "1641763",
+        "game_date": "2023-11-20"
+      },
+      {
+        "game_id": "22300335",
+        "person_id": "1641735",
+        "game_date": "2023-12-16"
+      },
+      {
+        "game_id": "22300898",
+        "person_id": "1628470",
+        "game_date": "2024-03-06"
+      },
+      {
+        "game_id": "22300945",
+        "person_id": "1641771",
+        "game_date": "2024-03-12"
+      },
+      {
+        "game_id": "22300989",
+        "person_id": "203935",
+        "game_date": "2024-03-18"
+      },
+      {
+        "game_id": "22301060",
+        "person_id": "1629027",
+        "game_date": "2024-03-28"
+      },
+      {
+        "game_id": "22400176",
+        "person_id": "1630314",
+        "game_date": "2024-11-06"
+      },
+      {
+        "game_id": "22400010",
+        "person_id": "1631094",
+        "game_date": "2024-11-15"
+      },
+      {
+        "game_id": "22400447",
+        "person_id": "200768",
+        "game_date": "2024-12-30"
+      },
+      {
+        "game_id": "22400831",
+        "person_id": "1626171",
+        "game_date": "2025-02-25"
+      },
+      {
+        "game_id": "22401106",
+        "person_id": "1641775",
+        "game_date": "2025-04-02"
+      }
+    ]
+  },
+  "reclassification_of_the_41": {
+    "n_previously_dropped": 41,
+    "n_restored_to_evaluation_set": 33,
+    "n_excluded_on_pregame_grounds": 8,
+    "excluded_keys": [
+      {
+        "game_id": 22200140,
+        "person_id": 203471,
+        "pregame_status": "Out"
+      },
+      {
+        "game_id": 22200410,
+        "person_id": 2738,
+        "pregame_status": "Out"
+      },
+      {
+        "game_id": 22300898,
+        "person_id": 1628470,
+        "pregame_status": "Out"
+      },
+      {
+        "game_id": 22300989,
+        "person_id": 203935,
+        "pregame_status": "Out"
+      },
+      {
+        "game_id": 22301060,
+        "person_id": 1629027,
+        "pregame_status": "Out"
+      },
+      {
+        "game_id": 22400010,
+        "person_id": 1631094,
+        "pregame_status": "Out"
+      },
+      {
+        "game_id": 22400447,
+        "person_id": 200768,
+        "pregame_status": "Out"
+      },
+      {
+        "game_id": 22400831,
+        "person_id": 1626171,
+        "pregame_status": "Out"
+      }
+    ],
+    "pregame_status_of_the_41": {
+      "22200140|203471": "Out",
+      "22200344|201145": "Questionable",
+      "22200410|2738": "Out",
+      "22200480|1627788": null,
+      "22200583|201588": "Available",
+      "22200761|1629033": null,
+      "22200793|201959": null,
+      "22200798|1626195": null,
+      "22201139|1627863": null,
+      "22201161|1629033": null,
+      "22201217|1628969": null,
+      "22201225|1631111": null,
+      "22300100|1630556": null,
+      "22300165|203648": null,
+      "22300473|1630538": null,
+      "22300805|201587": "Questionable",
+      "22300827|1630222": null,
+      "22300849|203648": null,
+      "22300888|1628418": null,
+      "22300894|1631216": null,
+      "22300898|1628470": "Out",
+      "22300989|203935": "Out",
+      "22301060|1629027": "Out",
+      "22301133|1630543": null,
+      "22301158|202694": null,
+      "22400010|1631094": "Out",
+      "22400242|202693": null,
+      "22400376|203458": null,
+      "22400447|200768": "Out",
+      "22400819|202684": null,
+      "22400831|203500": null,
+      "22400831|1626171": "Out",
+      "22400914|204456": null,
+      "22400942|1628396": null,
+      "22400985|203500": null,
+      "22400999|1631216": null,
+      "22401050|1630531": null,
+      "22401102|1630568": null,
+      "22401107|1630256": null,
+      "22401188|1628969": null,
+      "22401211|1630570": null
+    },
+    "note": "Statuses are from the banked official injury reports (pregame_status.attach_pregame_status; operative report = newest at or before tip - 30 min). Rows listed Out are excluded under R1; Questionable / Available / not-listed rows are restored. All 41 also carry finite pre-game inputs, in_quarantine=False and no T2 reject_reason."
+  },
+  "dependence_check_pregame_conditioning": {
+    "n": 78563,
+    "raw_corr": 0.2615530491080014,
+    "cond_corr": 0.260465732253026,
+    "variance_ratio_overall": 1.0681324074056833,
+    "variance_ratio_by_pos": {
+      "C": 1.1814010532884742,
+      "F": 1.2284706499575968,
+      "G": 1.1961248473647812
+    },
+    "variance_ratio_by_ast_tercile": {
+      "T1_low": 1.086507662685635,
+      "T2_mid": 1.1448668307635856,
+      "T3_high": 1.1262640818956606
+    },
+    "nonfinite_screen": {
+      "screen": "pregame_status_screen (ITEM 7, replaces realized-minutes screen)",
+      "n_rows_in": 78581,
+      "n_rows_dropped": 18,
+      "n_rows_kept": 78563,
+      "per_rule_counts": {
+        "pregame_status_out": 18,
+        "t2_quarantine": 0,
+        "t2_reject_reason": 0,
+        "pregame_input_nonfinite": 0
+      },
+      "rules_applied": [
+        "pregame_input_nonfinite",
+        "pregame_status_out",
+        "t2_quarantine",
+        "t2_reject_reason"
+      ],
+      "reason": "exclusions use pre-game information only: banked pre-game status, T2 quarantine/reject flags, and finiteness of pre-game model inputs. Post-outcome fields (realized_minutes, reb, ast outcomes) are never read by the exclusion path.",
+      "dropped_row_ids": [
+        {
+          "game_id": "22200088",
+          "person_id": "1630527",
+          "game_date": "2022-10-30"
+        },
+        {
+          "game_id": "22200088",
+          "person_id": "1631217",
+          "game_date": "2022-10-30"
+        },
+        {
+          "game_id": "22200140",
+          "person_id": "203471",
+          "game_date": "2022-11-06"
+        },
+        {
+          "game_id": "22200410",
+          "person_id": "2738",
+          "game_date": "2022-12-13"
+        },
+        {
+          "game_id": "22201112",
+          "person_id": "1629875",
+          "game_date": "2023-03-25"
+        },
+        {
+          "game_id": "22201112",
+          "person_id": "1631217",
+          "game_date": "2023-03-25"
+        },
+        {
+          "game_id": "22201124",
+          "person_id": "1631211",
+          "game_date": "2023-03-27"
+        },
+        {
+          "game_id": "22300220",
+          "person_id": "1641763",
+          "game_date": "2023-11-20"
+        },
+        {
+          "game_id": "22300335",
+          "person_id": "1641735",
+          "game_date": "2023-12-16"
+        },
+        {
+          "game_id": "22300898",
+          "person_id": "1628470",
+          "game_date": "2024-03-06"
+        },
+        {
+          "game_id": "22300945",
+          "person_id": "1641771",
+          "game_date": "2024-03-12"
+        },
+        {
+          "game_id": "22300989",
+          "person_id": "203935",
+          "game_date": "2024-03-18"
+        },
+        {
+          "game_id": "22301060",
+          "person_id": "1629027",
+          "game_date": "2024-03-28"
+        },
+        {
+          "game_id": "22400176",
+          "person_id": "1630314",
+          "game_date": "2024-11-06"
+        },
+        {
+          "game_id": "22400010",
+          "person_id": "1631094",
+          "game_date": "2024-11-15"
+        },
+        {
+          "game_id": "22400447",
+          "person_id": "200768",
+          "game_date": "2024-12-30"
+        },
+        {
+          "game_id": "22400831",
+          "person_id": "1626171",
+          "game_date": "2025-02-25"
+        },
+        {
+          "game_id": "22401106",
+          "person_id": "1641775",
+          "game_date": "2025-04-02"
+        }
+      ],
+      "post_residual_dropped": 0
+    }
+  },
+  "dependence_check_old_conditioning_for_comparison": {
+    "n": 78540,
+    "raw_corr": 0.26095753575351494,
+    "cond_corr": 0.1950154771946638,
+    "variance_ratio_overall": 0.9540700056913634,
+    "conditioning": [
+      "realized_minutes",
+      "t1_pace",
+      "t1_pts"
+    ]
+  }
+}
