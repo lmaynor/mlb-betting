@@ -291,6 +291,13 @@ class PricerConfig:
     sgp_market_blend_enabled: bool = False
     sgp_market_table_path: str | None = None
     sgp_market_disagreement_rho: float = 0.05
+    # MAK-02 Dec 20 shadow: Kalshi encodes size-unknown RFQs as contracts_fp "0.00" with target_cost_dollars set.
+    # parse_rfq turns that into contracts == 0.0 (not None), so the target_cost derivation in _price_combo never
+    # fires on production payloads and the maker gate rejects them REJ_RISK_SIZE_UNKNOWN. When True, an RFQ whose
+    # contracts is None or <= 0 and which carries target_cost is sized from target_cost. ACTIVATED FOR SHADOW
+    # ONLY (daemon shadow config + replay QUOTE_CFG); default False keeps record-mode tape and live behavior
+    # byte-identical.
+    size_unknown_from_target_cost: bool = False
 
 
 @dataclass(frozen=True)
@@ -759,8 +766,11 @@ class KalshiRFQPricer:
             return QuoteDecision("REJECT", REJ_LOW_ROI, rfq.rfq_id, "combo", 0.0, no_bid, p_true, p_cons, edge, ev, roi,
                                  legs=snaps, notes=notes)
         contracts = rfq.contracts
-        if contracts is None and rfq.target_cost:
+        size_unknown = contracts is None or (cfg.size_unknown_from_target_cost and contracts <= 0)
+        if size_unknown and rfq.target_cost:
             contracts = rfq.target_cost / max(1.0 - no_bid, cfg.tick)   # requester pays (1 - no_bid) per YES contract
+            if cfg.size_unknown_from_target_cost:
+                notes["size_source"] = "target_cost"
         return QuoteDecision("QUOTE", "PLAN", rfq.rfq_id, "combo", 0.0, no_bid, p_true, p_cons, edge, ev, roi,
                              contracts, (contracts or 0.0) * no_bid, snaps, notes)
 

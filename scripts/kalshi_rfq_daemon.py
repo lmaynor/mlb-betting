@@ -249,12 +249,16 @@ async def amain(args) -> int:
     # --mode shadow so the shadow grade prices with it. Record mode keeps the pre-OPS-134 pricer (the banked
     # tape's would-be quotes stay on the config that made the history) and live mode keeps it off (no live
     # reliance until a graded shadow pass returns to the owner). The PricerConfig default stays False.
+    # MAK-02 Dec 20 shadow: SIZE_UNKNOWN target_cost sizing follows the same shadow-only activation.
     blend_on = mode == "shadow"
+    size_unknown_on = mode == "shadow"
     pricer = KalshiRFQPricer(book, PricerConfig(allow_same_game_combos=allow_sgp,
                                                 quote_single_leg=args.quote_single_leg, max_unpriced_legs=max_unpriced,
-                                                sgp_market_blend_enabled=blend_on))
-    log.info("pricer: max_unpriced_legs=%d game_sports=%s sgp_market_blend_enabled=%s (mode=%s)",
-             max_unpriced, list(game_sports), blend_on, mode)
+                                                sgp_market_blend_enabled=blend_on,
+                                                size_unknown_from_target_cost=size_unknown_on))
+    log.info("pricer: max_unpriced_legs=%d game_sports=%s sgp_market_blend_enabled=%s "
+             "size_unknown_from_target_cost=%s (mode=%s)",
+             max_unpriced, list(game_sports), blend_on, size_unknown_on, mode)
     loop = asyncio.get_running_loop()
     tape_dir = args.tape_dir or ("data/kalshi_rfq" if rfq_env == "demo" else "data/kalshi_rfq/production")
     tape_prefix = args.tape_gcs_prefix or os.environ.get("KALSHI_RFQ_TAPE_PREFIX") or None

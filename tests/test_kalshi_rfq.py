@@ -1543,3 +1543,40 @@ def test_prot_pad_goes_on_yes_legs_only():
     no_side_plain, no_side_prot = run(False, ["no", "yes", "yes"]), run(True, ["no", "yes", "yes"])
     assert no_side_prot.p_yes_cons == pytest.approx(no_side_plain.p_yes_cons)       # a NO leg is already the favourable side
     assert prot.legs[0]["p_leg"] == plain.legs[0]["p_leg"]                          # the last-look baseline stays unpadded
+
+
+# ------------------------------------------------------------------ MAK-02 Dec 20 shadow prep
+def test_combo_size_unknown_zero_contracts_flag_off_unchanged():
+    payload = combo_rfq(["T1", "T2", "T3"], contracts=0)
+    payload["target_cost_dollars"] = "10.00"
+    d = KalshiRFQPricer(book_of(*three_cross_game()), PricerConfig()).price(payload, NOW)
+    assert d.contracts == 0.0 and d.collateral == 0.0
+
+
+def test_combo_size_unknown_zero_contracts_flag_on_derives():
+    payload = combo_rfq(["T1", "T2", "T3"], contracts=0)
+    payload["target_cost_dollars"] = "10.00"
+    d = KalshiRFQPricer(book_of(*three_cross_game()), PricerConfig(size_unknown_from_target_cost=True)).price(payload, NOW)
+    assert d.quoted
+    assert d.contracts == pytest.approx(10.0 / (1.0 - d.no_bid))
+    assert d.collateral > 0
+    assert d.notes.get("size_source") == "target_cost"
+
+
+def test_shadow_maker_accepts_size_unknown_combo_with_flag_on():
+    payload = combo_rfq(["T1", "T2", "T3"], rfq_id="su1", contracts=0)
+    payload["target_cost_dollars"] = "10.00"
+    m, *_ = make_maker(three_cross_game(), pcfg=PricerConfig(size_unknown_from_target_cost=True))
+    d = m.on_rfq_created(payload)
+    assert d is not None and d.quoted
+
+
+def test_quote_cfg_leg_cap_16():
+    from ev.kalshi_rfq_replay import QUOTE_CFG
+    assert QUOTE_CFG.max_legs == 16 and PricerConfig().max_legs == 16
+    legs17 = [mk_leg(f"L{i}", f"nfl:2026-10-25:A{i}@B{i}", f"p{i}", p=0.5) for i in range(17)]
+    pricer = KalshiRFQPricer(book_of(*legs17), PricerConfig())
+    d17 = pricer.price(combo_rfq([l.ticker for l in legs17], rfq_id="cap17"), NOW)
+    assert d17.reason == "REJ_COMBO_LEG_UNVALIDATED"
+    d16 = pricer.price(combo_rfq([l.ticker for l in legs17[:16]], rfq_id="cap16"), NOW)
+    assert d16.quoted or d16.reason != "REJ_COMBO_LEG_UNVALIDATED"
