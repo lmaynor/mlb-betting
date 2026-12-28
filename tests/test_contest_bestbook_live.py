@@ -35,9 +35,9 @@ def _setup(tmp_path, rules=RULES_LIVE):
 
 
 def _http(path):
-    if path.startswith("/v1/events?"):
+    if path.startswith("/v2/events?"):
         return BB_EVENTS
-    assert path == "/v1/events/cfb%3A2026-12-19-BYU-KU/lines"
+    assert path == "/v2/events/cfb%3A2026-12-19-BYU-KU/lines"
     return BB_LINES
 
 
@@ -59,9 +59,9 @@ BB_LINES_FAU = [
 
 
 def _http_fau(path):
-    if path.startswith("/v1/events?"):
+    if path.startswith("/v2/events?"):
         return BB_EVENTS_FAU
-    assert path == "/v1/events/cfb%3A2026-12-19-CONN-FAU/lines"
+    assert path == "/v2/events/cfb%3A2026-12-19-CONN-FAU/lines"
     return BB_LINES_FAU
 
 
