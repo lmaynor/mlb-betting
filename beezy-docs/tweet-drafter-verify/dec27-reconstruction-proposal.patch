@@ -1,0 +1,152 @@
+diff --git a/beezy-ops/tweet-drafter/post_queue.py b/beezy-ops/tweet-drafter/post_queue.py
+index 99cfdd1..381bd4b 100644
+--- a/beezy-ops/tweet-drafter/post_queue.py
++++ b/beezy-ops/tweet-drafter/post_queue.py
+@@ -60,13 +60,30 @@ def fetch_webhook_url(secret_names=SECRET_NAMES) -> str | None:
+     return None
+ 
+ 
++WEBHOOK_USER_AGENT = "Beezy Research (beezy.fyi; research@beezy.fyi)"
++
++
++def select_queue_drafts(complete, rung_drafts, queue_rungs: bool = False):
++    """The drafts that go to #tweet-queue. Main-line drafts only by
++    default; alt-line rung drafts are built, rendered and logged but
++    held back unless queue_rungs is True (Luc's Dec 27 queue policy;
++    set via TWEET_QUEUE_RUNGS in run_daily)."""
++    return list(complete) + (list(rung_drafts) if queue_rungs else [])
++
++
+ def _default_http_post(url: str, payload: dict) -> None:
+     """One webhook POST. Raises QueuePostError on any failure; the
+     error text carries the HTTP status only, never the URL."""
+     req = urllib.request.Request(
+         url,
+         data=json.dumps(payload).encode("utf-8"),
+-        headers={"Content-Type": "application/json"},
++        headers={
++            "Content-Type": "application/json",
++            # Discord sits behind Cloudflare, which rejects the urllib
++            # default User-Agent with HTTP 403 (error code 1010) before
++            # Discord sees the request (DISCORD-DIAGNOSIS-2026-12-27).
++            "User-Agent": WEBHOOK_USER_AGENT,
++        },
+         method="POST",
+     )
+     try:
+diff --git a/beezy-ops/tweet-drafter/run_daily.py b/beezy-ops/tweet-drafter/run_daily.py
+index 58ee0c2..2977049 100644
+--- a/beezy-ops/tweet-drafter/run_daily.py
++++ b/beezy-ops/tweet-drafter/run_daily.py
+@@ -62,6 +62,7 @@ from __future__ import annotations
+ 
+ import argparse
+ import json
++import os
+ import sys
+ import unicodedata
+ from collections import Counter, defaultdict
+@@ -321,6 +322,12 @@ def tape_scan(slate: str) -> tuple[dict, str, list[str]]:
+     return snaps, slate_ts, sorted(games)
+ 
+ 
++# Rung (alt-line) drafts are built and logged but held from #tweet-queue
++# unless explicitly released. Accepts 1/true/on/yes to release.
++QUEUE_RUNG_DRAFTS = os.environ.get("TWEET_QUEUE_RUNGS", "0").strip().lower() in (
++    "1", "true", "on", "yes")
++
++
+ def main_line(snaps: dict, player_l: str, market: str) -> float | None:
+     """The line with the most two-sided books (ties: panel closest to a coin flip)."""
+     cands = {}
+@@ -863,7 +870,8 @@ def _run_inner(slate: str, dry_run: bool, gen_ts: str) -> dict:
+ 
+     # The queue: main-line drafts first, then the capped rung drafts
+     # in edge order. Empty means silent, by design.
+-    all_complete = complete + rung_drafts
++    all_complete = post_queue.select_queue_drafts(
++        complete, rung_drafts, queue_rungs=QUEUE_RUNG_DRAFTS)
+     posted = 0
+     poster_error: str | None = None
+     if dry_run:
+@@ -900,6 +908,7 @@ def _run_inner(slate: str, dry_run: bool, gen_ts: str) -> dict:
+         "rung_gate_stops": dict(rung_gate_stops),
+         "rung_drafts_completed": len(rung_completed),
+         "rung_drafts_kept": len(rung_drafts),
++        "rung_drafts_held": len(rung_drafts) if not QUEUE_RUNG_DRAFTS else 0,
+         "drafts_posted": posted,
+         "gate_stops": dict(gate_stops),
+         "unevaluable": len(unevaluable),
+diff --git a/beezy-ops/tweet-drafter/selfcheck.py b/beezy-ops/tweet-drafter/selfcheck.py
+index 2d941e5..f21f723 100644
+--- a/beezy-ops/tweet-drafter/selfcheck.py
++++ b/beezy-ops/tweet-drafter/selfcheck.py
+@@ -141,8 +141,11 @@ def verify(pick: Pick, draft: Draft) -> tuple[bool, list[str]]:
+     allowed: set[float] = set()
+     allowed.add(float(pick.line))
+     # Structural constants of the format itself (window sizes, per-36
+-    # normalization), printed in prose but not statistics.
+-    allowed.update({5.0, 8.0, 10.0, 36.0})
++    # normalization), printed in prose but not statistics. 2.0 and 3.0
++    # are identifier numerals, not statistics: the "Dec 2" calendar day
++    # and the "v2" in MOD-AST-v2 / MOD-3PM-v2 (2), and the "3PM" in
++    # MOD-3PM-v2 (3), all printed by the fixed blend sentence.
++    allowed.update({2.0, 3.0, 5.0, 8.0, 10.0, 36.0})
+ 
+     def add(x, nd=1):
+         if x is not None:
+@@ -185,6 +188,10 @@ def verify(pick: Pick, draft: Draft) -> tuple[bool, list[str]]:
+         allowed.add(round(w * 100, 0))
+         allowed.add(round((1 - w) * 100, 0))
+     add(price.get("american"), 0)
++    # The header prints "-150" and the token scan reads 150: the
++    # magnitude is sourced by the trace price.
++    if price.get("american") is not None:
++        add(abs(price["american"]), 0)
+     if pick.generation_implied is not None:
+         add(abs(price.get("implied", 0) - pick.generation_implied) * 100)
+     if ev.max_stat_last10 is not None:
+diff --git a/beezy-ops/tweet-drafter/test_post_queue.py b/beezy-ops/tweet-drafter/test_post_queue.py
+index da56dca..d8e6a08 100644
+--- a/beezy-ops/tweet-drafter/test_post_queue.py
++++ b/beezy-ops/tweet-drafter/test_post_queue.py
+@@ -95,5 +95,39 @@ class PostDraftsTests(unittest.TestCase):
+         self.assertEqual(http.calls, [])
+ 
+ 
++class TestDec27Fixes(unittest.TestCase):
++    def test_user_agent_is_declared_not_urllib_default(self):
++        self.assertTrue(post_queue.WEBHOOK_USER_AGENT.startswith("Beezy"))
++        self.assertNotIn("Python-urllib", post_queue.WEBHOOK_USER_AGENT)
++
++    def test_webhook_request_carries_user_agent(self):
++        import urllib.request
++        seen = {}
++
++        class _Resp:
++            status = 204
++            def __enter__(self): return self
++            def __exit__(self, *a): return False
++
++        def fake_urlopen(req, timeout=0):
++            seen["ua"] = req.get_header("User-agent")
++            return _Resp()
++
++        real = urllib.request.urlopen
++        urllib.request.urlopen = fake_urlopen
++        try:
++            post_queue._default_http_post(FAKE_URL, {"content": "x"})
++        finally:
++            urllib.request.urlopen = real
++        self.assertEqual(seen["ua"], post_queue.WEBHOOK_USER_AGENT)
++
++    def test_queue_is_main_line_only_by_default(self):
++        complete, rungs = ["m1", "m2"], ["r1"]
++        self.assertEqual(post_queue.select_queue_drafts(complete, rungs), ["m1", "m2"])
++        self.assertEqual(
++            post_queue.select_queue_drafts(complete, rungs, queue_rungs=True),
++            ["m1", "m2", "r1"])
++
++
+ if __name__ == "__main__":
+     unittest.main()
