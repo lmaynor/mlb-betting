@@ -5,7 +5,7 @@ untested. Every claim carries its evidence and date. If a probe contradicts an e
 here, the entry's underlying memo wins until a new measurement is banked and this file
 is updated in the same turn.
 
-Last updated: Dec 27, 2026 (OPS-235: BestBook REST surfaces and the contest cut over to v2; stream and witnesses still on v1; see the BestBook entry in the price-source hierarchy. Previous update Dec 27, 2026: BestBook API v2 researched and shadowed: format changes, no v1 deprecation date published, production still on v1 on every surface; see the BestBook entry in the price-source hierarchy. Previous update Dec 24, 2026: OddsBlaze tested: key recognized but carries no plan, data path unmeasured; see the OddsBlaze section. Previous update Dec 23, 2026: BestBook coverage census: leagues unchanged at five, 27 books flowing, CFB full prop menu now flowing, tape volume ~4.2x vs Dec 6–8; see the BestBook entry in the price-source hierarchy. Previous update Dec 11, 2026: SGP menu sources section added, BNK-27: FanDuel catalogue verified as the SGP menu source from this VM, DraftKings league API re-verified Akamai 403; previous update Dec 7, 2026: price-source hierarchy section added, OPS-106; BettingPros library entry added under Archive / box-score sources, OPS-104; open question 3 added: Fox/CBS CBB coverage unmeasured, MAK-07 step a).
+Last updated: Dec 28, 2026 (OPS-235 lane 2: the Rust witness is dual-shape in production and the v2 stream recorder is built and shadow-proven; the stream recorder flip itself is prepared but unexecuted, pending the witness catch-up; REST surfaces and the contest already on v2; see the BestBook entry in the price-source hierarchy. Previous update Dec 27, 2026: BestBook API v2 researched and shadowed: format changes, no v1 deprecation date published, production still on v1 on every surface; see the BestBook entry in the price-source hierarchy. Previous update Dec 24, 2026: OddsBlaze tested: key recognized but carries no plan, data path unmeasured; see the OddsBlaze section. Previous update Dec 23, 2026: BestBook coverage census: leagues unchanged at five, 27 books flowing, CFB full prop menu now flowing, tape volume ~4.2x vs Dec 6–8; see the BestBook entry in the price-source hierarchy. Previous update Dec 11, 2026: SGP menu sources section added, BNK-27: FanDuel catalogue verified as the SGP menu source from this VM, DraftKings league API re-verified Akamai 403; previous update Dec 7, 2026: price-source hierarchy section added, OPS-106; BettingPros library entry added under Archive / box-score sources, OPS-104; open question 3 added: Fox/CBS CBB coverage unmeasured, MAK-07 step a).
 
 ## Live play-by-play / score feeds (measured Dec 1, 2026)
 
@@ -217,6 +217,43 @@ market lacks a live source.
     recorder and both witnesses remain on v1 pending the sibling
     lane's native-v2 consumer work. v1 stays served, so each of
     these flips back by reverting its path strings.
+  - API v2, stream and witnesses (OPS-235 lane 2, Dec 27-28, 2026;
+    BESTBOOK-V2-STREAM-CUTOVER-2026-12-27.md): the Rust witness is
+    DUAL-SHAPE in production: it follows the v1 series and the v2
+    series natively, in order (v1 segments, v1 tail
+    bestbook_stream.jsonl, v2 segments, v2 tail
+    bestbook_stream2.jsonl), deriving decimal = 1/prob and
+    exchange american from prob where v2 omits them (measured on
+    812,945 live exchange prices: derived american exact 99.35%,
+    off by exactly 1 on 0.65%). The production v2 recorder
+    (bestbook-eval/bestbook_recorder_v2.py + run_bestbook_v2.sh,
+    supervisor mirroring the v1 one) banks the v2 series
+    (bestbook_stream2_segNNNNNN.jsonl) with its OWN INV-01
+    high-water mark (integrity-layer/state/recorder_seg_hwm_v2
+    .json), its own health log (bestbook_feed_health_v2.log) and
+    state file; it ran a clean 20-minute live shadow on Dec 28
+    (live=true, heartbeat books map complete). Parity is proven
+    two ways (replay of the Dec 27 shadow window and the live
+    shadow): every board difference reconciles to the v2-only
+    books (Circa, PropBuilder), the measured derivation deltas,
+    or end-time gaps between the two boards, with traced keys
+    showing the two feeds carrying the same updates and removals
+    within ~100 ms. The OPS-62 coverage guard (INV-11) is
+    series-aware (v2 positions measure against the v2 tail and
+    the v2 health log; the raw-age check reads the fresher tail).
+    THE STREAM ITSELF IS STILL ON V1: the recorder flip is
+    prepared but unexecuted, waiting for the production witness
+    to close its catch-up (about 150 segments behind at Dec 28,
+    08:20Z); the flip procedure and the fallback
+    (bestbook-witness-rs/live/fallback_to_v1_recorder.sh) are in
+    the lane report. The Python witness is stood down as a
+    witness fallback under Option B (it cannot parse v2 update
+    prices); the fallback pair is the v1 recorder restart plus
+    the dual-shape Rust witness. Under v2, stamp-only refreshes
+    stop, so a standing price's book_ts ages: the witness banks
+    the heartbeat books map into its state.json and the sidecar
+    live/bestbook_books_freshness.json, which is the v2-correct
+    per-exchange freshness source.
 - ParlayAPI (100k credits/mo pool): the assigned live source ONLY where BestBook does not
   carry the market. DEC-08 micro-markets (NBA first basket, first team basket, NFL first TD;
   FirstScorer banking) and the OPS-106 gap capture (NBA player_minutes; NHL player_hits,
