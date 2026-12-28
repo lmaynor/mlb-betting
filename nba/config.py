@@ -274,6 +274,65 @@ def first_scorer_latest_key(sport: str) -> str:
     return f"{FIRST_SCORER_PREFIX}/{sport}/latest.json"
 
 
+# -- ParlayAPI gap capture (OPS-106, Dec 7, 2026) --------------------------------
+# Source hierarchy (FEED-SOURCES.md): BestBook primary, ParlayAPI second filling the gaps BestBook
+# does not carry, BettingPros third (historical layer). The markets below are carried live by
+# ParlayAPI (catalog read 2026-12-07, GET /v1/markets, unmetered) and are NOT carried by the
+# BestBook tape (OPS-104 crosswalk; OPS-105 tape census), so ParlayAPI is their assigned live
+# source. Banked by nba.odds.gap_capture in the DEC-08 pattern (raw-first, T-120/T-30/T-5
+# snapshots, completeness gates) under the GapCapture prefix.
+# NOT the DEC-08 markets (player_first_basket / player_first_team_basket / player_1st_td stay in
+# FIRST_SCORER_MARKETS under nba.odds.first_scorer) and NOT the props accumulator's core set:
+# those are BestBook-primary markets, and the accumulator's ParlayAPI copies are filler. Two
+# near-misses, resolved: player_pass_interceptions is NOT here because the NFL sweep
+# (ev/sweep_nfl_props.py) already banks it from ParlayAPI; NHL player_hits also appears in
+# PARLAY_PROP_MARKETS_ALT, but no provisioned job runs the ALT tier (deploy/setup_odds_banking.sh
+# passes no --tier), so nothing captures it today -- if a full-tier job is ever provisioned, drop
+# player_hits from that ALT list to avoid double-banking.
+# Shapes: "winner" = one-sided Yes list keyed by player (the DEC-08 shape); "ou" = two-sided
+# Over/Under player lines. Books return their OWN key spellings for a requested family (observed
+# live 2026-12-07: player_last_td requested -> books returned player_last_touchdown and
+# player_last_touchdown_scorer), so
+# GAP_CAPTURE_KEY_VARIANTS lists every response key the flattener accepts per requested key.
+# Spend rides the EXISTING per-sport accumulator caps (NBA/NHL pace ~20k against 34.4k caps;
+# reallocation inside the caps, parlay_budget_total() unchanged). The NFL gap job must set
+# ODDS_BANK_BUDGET_AMERICANFOOTBALL_NFL like the DEC-08 NFL job (default is 0).
+GAP_CAPTURE_MARKETS = {
+    "basketball_nba": [
+        {"key": "player_minutes", "shape": "ou"},
+    ],
+    "icehockey_nhl": [
+        {"key": "player_hits", "shape": "ou"},
+        {"key": "player_penalty_minutes", "shape": "ou"},
+    ],
+    "americanfootball_nfl": [
+        {"key": "player_last_td", "shape": "winner"},
+        {"key": "player_rush_tds", "shape": "ou"},
+        {"key": "player_reception_tds", "shape": "ou"},
+    ],
+}
+GAP_CAPTURE_KEY_VARIANTS = {
+    "player_last_td": ["player_last_td", "player_last_touchdown", "player_last_touchdown_scorer"],
+    "player_rush_tds": ["player_rush_tds", "player_rushing_tds", "player_rushing_touchdowns"],
+    "player_reception_tds": ["player_reception_tds", "player_receiving_tds", "player_receiving_touchdowns"],
+}
+GAP_CAPTURE_WINNER_MIN_OUTCOMES = 8   # winner markets: a book must list >=8 outcomes (the DEC-08 gate)
+GAP_CAPTURE_OU_MIN_PLAYERS = 4        # O/U markets: a book must list >=4 two-sided player lines
+GAP_CAPTURE_PREFIX = "GapCapture"
+
+
+def gap_capture_raw_key(sport: str, date: str, event_id: str, snapshot: str) -> str:
+    return f"{GAP_CAPTURE_PREFIX}/{sport}/raw/{date}/{event_id}_{snapshot}.json"
+
+
+def gap_capture_summary_key(sport: str, date: str, snapshot: str) -> str:
+    return f"{GAP_CAPTURE_PREFIX}/{sport}/{date}/summary_{snapshot}.json"
+
+
+def gap_capture_latest_key(sport: str) -> str:
+    return f"{GAP_CAPTURE_PREFIX}/{sport}/latest.json"
+
+
 def oddsaccum_latest_key(sport: str) -> str:
     return f"{ODDSACCUM_PREFIX}/{sport}/latest.json"
 
