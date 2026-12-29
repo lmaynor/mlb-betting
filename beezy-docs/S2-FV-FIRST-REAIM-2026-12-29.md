@@ -51,7 +51,11 @@ Coverage: real and sufficient. NBA game odds (h2h/spreads/totals) for all events
 
 Built by hand with the same builder (prop_forward.py --date 2026-12-30) into the runner's prop_serving dir: 6 games, 178 rostered players, all three families non-null, injuries feed ok (25 tagged), states_asof 2026-12-01 (trunk top-up still Luc's open decision; the anchor re-anchors to the live main line, bounding staleness). Scheduling it would take exactly one thing: a nightly job (cron or systemd timer) running that one command for tomorrow's date after the trunk top-up decision, plus a failure alert; nothing else. Not created, per orders.
 
-## 8. Contradictions with the brief's picture of the code
+## 8. Code push status
+
+The code commit 4dffa1c is local to the worktree the live runner runs from. The Git Data API push was attempted and stopped on a pre-existing divergence: the remote branch beezy-ops/ops-223-mak02-nearfair-participation sits at 837caf45 (a Dec 23 OPS-223 manifest commit) which this clone does not contain, and the lane's Dec 28-29 commits (ffc077d, 84faab2, 447af3f) were never pushed to it. Recreating the chain parent-first is impossible from this clone and rewriting the branch is not this lane's call. Flagged for the parent: the GitHub copy of this branch is stale by four commits (the three Dec 28-29 lane commits plus this one). This document and the registry update are pushed and read-back verified on the docs branch (tip e9ab2609 at first push).
+
+## 9. Contradictions with the brief's picture of the code
 
 - journal.py is inside the OPS-223 frozen manifest; the brief's margin journaling was implemented on the decision object and via exact recoverability from journaled fair/price, not by editing the journal (see section 2).
 - `_ticker_key_candidates` returns None for tickered KXNBAGAME/KXNBATOTAL, so the ParlayAPI game reference covers keyed legs (spreads, team totals) only.
