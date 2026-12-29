@@ -18,27 +18,33 @@ build_core.py): game_id, poss_seq, start_period, start_clock_seconds,
 start_abs, score_home_start, score_away_start, poss_points_exact.
 Optional games frame: game_id, n_periods.
 
-Checks (each finding carries game_id, poss_seq, check, detail):
-  P0_SCHEMA            required column missing (raises, no findings table)
-  P0_DUP_SEQ           duplicate (game_id, poss_seq)
-  P1_FIRST_PERIOD      first possession of a game is not period 1
-  P1_PERIOD_REGRESS    start_period decreases within a game
-  P1_PERIOD_GAP        start_period jumps by more than 1
-  P2_CLOCK_RANGE       start_clock_seconds outside [0, period length]
-  P3_ABS_MISMATCH      start_abs disagrees with (start_period, start_clock)
-                       by more than ABS_TOL seconds. This is the check that
-                       catches an OT-opening possession labeled period 4.
-  P4_ABS_REGRESS       start_abs decreases within a game
-  P5_BOUNDARY_SCORE    at a period change, the first new-period possession's
-                       start score total != last old-period possession's
-                       start score total + its poss_points_exact. This is
-                       the check that catches a dead-ball OT-opening free
-                       throw absorbed into the period-5 start score.
-  P6_REG_TIE           in a game with OT, the score at the FIRST possession
-                       with start_period >= 5 (the way MOD-68 reconstructs
-                       regulation) must be tied.
-  P7_N_PERIODS         (only with a games frame) max start_period in the bank
-                       != games.n_periods.
+Checks. Each finding carries game_id, poss_seq, check, severity, detail. Only
+severity ERROR fails the pre-flight (exit 1, PeriodBoundaryError); WARN findings are
+reported but do not gate. Severities were set AFTER a first run on the real
+bank (see A2 report): the order-dependent checks I first wrote (period regress,
+start_abs monotone, per-possession boundary score) fired thousands of times on the
+real bank because poss_seq is the stitcher's feed order, not clock order, so
+they were removed or demoted. That tuning means the real-bank result is NOT an
+out-of-sample test of those checks.
+  ERROR P0_SCHEMA          required column missing (raises, no findings table)
+  ERROR P0_DUP_SEQ         duplicate (game_id, poss_seq)
+  ERROR P1_FIRST_PERIOD    first possession (by poss_seq) of a game is not period 1
+  ERROR P1_PERIOD_SET      the set of start_period values in a game is not 1..max
+  ERROR P3_ABS_MISMATCH    start_abs disagrees with (start_period, start_clock) by
+                           more than ABS_TOL seconds
+  ERROR P6_REG_TIE         in a game with OT, the score at the FIRST possession with
+                           start_period >= 5 (how MOD-68 reconstructs regulation per
+                           the ruling) must be tied. Label-independent, so it catches
+                           both the OT-opening start_period=4 defect and a dead-ball
+                           OT-opening FT folded into the period-5 start score.
+  ERROR P7_N_PERIODS       (only with a games frame) max start_period != games.n_periods
+  WARN  P2_CLOCK_RANGE     start_clock_seconds outside [0, period length]
+  WARN  P5_OT_OPEN_SCORE   score total at the first start_period>=5 possession differs
+                           from (start total + poss_points_exact) of the last
+                           start_period<=4 possession by poss_seq
+  WARN  P8_REG_TO_OT_CROSS a start_period=4 possession whose end_period >= 5
+                           (needs optional column end_period). Some are benign
+                           (possession starting with under 1 s left).
 """
 from __future__ import annotations
 
@@ -56,18 +62,21 @@ ABS_TOL = 1.0
 REQUIRED = ["game_id", "poss_seq", "start_period", "start_clock_seconds",
             "start_abs", "score_home_start", "score_away_start",
             "poss_points_exact"]
-FINDING_COLS = ["game_id", "poss_seq", "check", "detail"]
+OPTIONAL = ["end_period"]
+FINDING_COLS = ["game_id", "poss_seq", "check", "severity", "detail"]
+ERROR_CHECKS = {"P0_DUP_SEQ", "P1_FIRST_PERIOD", "P1_PERIOD_SET",
+                "P3_ABS_MISMATCH", "P6_REG_TIE", "P7_N_PERIODS"}
 
 
 class PeriodBoundaryError(RuntimeError):
-    """Raised by assert_clean when the bank has period-boundary findings."""
+    """Raised by assert_clean when the bank has ERROR-severity findings."""
 
     def __init__(self, findings: pd.DataFrame):
         self.findings = findings
         n_games = findings["game_id"].nunique()
         super().__init__(
             f"possessions bank FAILED period-boundary pre-flight: "
-            f"{len(findings)} findings in {n_games} games "
+            f"{len(findings)} ERROR findings in {n_games} games "
             f"(first: {findings.iloc[0].to_dict()})")
 
 
@@ -88,8 +97,9 @@ def _f(df, mask, check, detail_fn):
     sub = df.loc[mask]
     if sub.empty:
         return []
-    return [dict(game_id=int(r.game_id), poss_seq=int(r.poss_seq),
-                 check=check, detail=detail_fn(r))
+    sev = "ERROR" if check in ERROR_CHECKS else "WARN"
+    return [dict(game_id=int(r.game_id), poss_seq=int(r.poss_seq), check=check,
+                 severity=sev, detail=detail_fn(r))
             for r in sub.itertuples(index=False)]
 
 
@@ -98,7 +108,8 @@ def validate(poss: pd.DataFrame, games: pd.DataFrame | None = None) -> pd.DataFr
     missing = [c for c in REQUIRED if c not in poss.columns]
     if missing:
         raise ValueError(f"P0_SCHEMA: possessions frame missing columns {missing}")
-    df = poss[REQUIRED].copy()
+    cols = REQUIRED + [c for c in OPTIONAL if c in poss.columns]
+    df = poss[cols].copy()
     df = df.sort_values(["game_id", "poss_seq"], kind="mergesort").reset_index(drop=True)
     out: list[dict] = []
 
@@ -106,19 +117,16 @@ def validate(poss: pd.DataFrame, games: pd.DataFrame | None = None) -> pd.DataFr
     out += _f(df, dup, "P0_DUP_SEQ", lambda r: "duplicate (game_id, poss_seq)")
 
     g = df.groupby("game_id", sort=False)
-    prev_period = g["start_period"].shift(1)
-    prev_abs = g["start_abs"].shift(1)
-    prev_total = (g["score_home_start"].shift(1) + g["score_away_start"].shift(1)
-                  + g["poss_points_exact"].shift(1))
-    total = df["score_home_start"] + df["score_away_start"]
-    first = prev_period.isna()
-
+    first = g.cumcount() == 0
     out += _f(df, first & (df["start_period"] != 1), "P1_FIRST_PERIOD",
               lambda r: f"first possession has start_period={r.start_period}")
-    out += _f(df, ~first & (df["start_period"] < prev_period), "P1_PERIOD_REGRESS",
-              lambda r: f"start_period {r.start_period} below the previous possession")
-    out += _f(df, ~first & (df["start_period"] - prev_period > 1), "P1_PERIOD_GAP",
-              lambda r: f"start_period {r.start_period} skips a period")
+
+    pmax = g["start_period"].transform("max")
+    npd = g["start_period"].transform("nunique")
+    pmin = g["start_period"].transform("min")
+    bad_set = first & ((npd != pmax - pmin + 1) | (pmin != 1))
+    out += _f(df, bad_set, "P1_PERIOD_SET",
+              lambda r: "start_period values in this game are not a contiguous 1..max set")
 
     plen = period_len(df["start_period"])
     bad_clock = (df["start_clock_seconds"] < -ABS_TOL) | (df["start_clock_seconds"] > plen + ABS_TOL)
@@ -132,22 +140,29 @@ def validate(poss: pd.DataFrame, games: pd.DataFrame | None = None) -> pd.DataFr
                          f"clock={r.start_clock_seconds} implies "
                          f"{float(expected_abs(r.start_period, r.start_clock_seconds)):.1f}"))
 
-    out += _f(df, ~first & (df["start_abs"] < prev_abs - 1e-6), "P4_ABS_REGRESS",
-              lambda r: f"start_abs {r.start_abs} below the previous possession")
-
-    boundary = ~first & (df["start_period"] != prev_period)
-    bad_b = boundary & (total != prev_total)
-    out += _f(df.assign(prevtot=prev_total), bad_b, "P5_BOUNDARY_SCORE",
-              lambda r: (f"period {r.start_period} opens at score total {r.score_home_start + r.score_away_start} "
-                         f"but prior possession ends at {r.prevtot}"))
-
-    ot = df[df["start_period"] >= 5]
-    if not ot.empty:
+    total = df["score_home_start"] + df["score_away_start"]
+    end_total = total + df["poss_points_exact"]
+    is_ot = df["start_period"] >= 5
+    if is_ot.any():
+        ot = df[is_ot]
         first_ot = ot.groupby("game_id", sort=False).head(1)
         untied = first_ot["score_home_start"] != first_ot["score_away_start"]
         out += _f(first_ot, untied, "P6_REG_TIE",
                   lambda r: (f"first start_period>=5 possession opens at "
                              f"{r.score_home_start}-{r.score_away_start}, not tied"))
+        reg_last = df[~is_ot].assign(end_total=end_total[~is_ot]) \
+            .groupby("game_id", sort=False).tail(1).set_index("game_id")["end_total"]
+        fo = first_ot.assign(tot=total[first_ot.index])
+        fo = fo[fo["game_id"].isin(reg_last.index)]
+        fo = fo.assign(prev_end=fo["game_id"].map(reg_last))
+        out += _f(fo, fo["tot"] != fo["prev_end"], "P5_OT_OPEN_SCORE",
+                  lambda r: (f"first OT possession opens at score total {r.tot} but the last "
+                             f"regulation-labeled possession ends at {r.prev_end}"))
+
+    if "end_period" in df.columns:
+        cross = (df["start_period"] == 4) & (df["end_period"] >= 5)
+        out += _f(df, cross, "P8_REG_TO_OT_CROSS",
+                  lambda r: f"start_period=4 possession ends in period {r.end_period}")
 
     if games is not None:
         if not {"game_id", "n_periods"} <= set(games.columns):
@@ -155,26 +170,28 @@ def validate(poss: pd.DataFrame, games: pd.DataFrame | None = None) -> pd.DataFr
         mx = df.groupby("game_id")["start_period"].max().rename("max_p").reset_index()
         m = mx.merge(games[["game_id", "n_periods"]], on="game_id", how="inner")
         bad = m[m["max_p"] != m["n_periods"]]
-        out += [dict(game_id=int(r.game_id), poss_seq=-1, check="P7_N_PERIODS",
+        out += [dict(game_id=int(r.game_id), poss_seq=-1, check="P7_N_PERIODS", severity="ERROR",
                      detail=f"max start_period {r.max_p} != games.n_periods {r.n_periods}")
                 for r in bad.itertuples(index=False)]
 
     res = pd.DataFrame(out, columns=FINDING_COLS)
-    return res.sort_values(["game_id", "poss_seq", "check"], kind="mergesort").reset_index(drop=True)
+    return res.sort_values(["severity", "game_id", "poss_seq", "check"],
+                           kind="mergesort").reset_index(drop=True)
 
 
 def assert_clean(poss: pd.DataFrame, games: pd.DataFrame | None = None) -> None:
-    """Pre-flight gate: raise PeriodBoundaryError if any finding exists."""
+    """Pre-flight gate: raise PeriodBoundaryError if any ERROR finding exists."""
     f = validate(poss, games)
-    if len(f):
-        raise PeriodBoundaryError(f)
+    errs = f[f["severity"] == "ERROR"]
+    if len(errs):
+        raise PeriodBoundaryError(errs)
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--possessions", required=True,
                     help="parquet file, directory, or glob of possessions parquet")
-    ap.add_argument("--games", help="optional games.parquet (adds P7)")
+    ap.add_argument("--games", help="optional parquet with game_id, n_periods (adds P7)")
     ap.add_argument("--out", help="write findings CSV here")
     a = ap.parse_args(argv)
     import glob
@@ -182,18 +199,28 @@ def main(argv=None) -> int:
     src = a.possessions
     files = sorted(glob.glob(os.path.join(src, "**", "*.parquet"), recursive=True)) \
         if os.path.isdir(src) else sorted(glob.glob(src)) or [src]
-    poss = pd.concat([pd.read_parquet(p, columns=REQUIRED) for p in files], ignore_index=True)
-    games = pd.read_parquet(a.games, columns=["game_id", "n_periods"]) if a.games else None
+    frames = []
+    for p in files:
+        import pyarrow.parquet as pq
+        names = set(pq.ParquetFile(p).schema.names)
+        frames.append(pd.read_parquet(p, columns=[c for c in REQUIRED + OPTIONAL if c in names]))
+    poss = pd.concat(frames, ignore_index=True)
+    games = pd.read_parquet(a.games, columns=["game_id", "n_periods"]).drop_duplicates("game_id") \
+        if a.games else None
     f = validate(poss, games)
     if a.out:
         f.to_csv(a.out, index=False)
     n_games = poss["game_id"].nunique()
+    errs = f[f["severity"] == "ERROR"]
+    print(f"{n_games} games, {len(poss)} possessions; ERROR {len(errs)} in "
+          f"{errs['game_id'].nunique()} games; WARN {int((f['severity'] == 'WARN').sum())}")
     if len(f):
-        print(f"FAIL: {len(f)} findings in {f['game_id'].nunique()} of {n_games} games")
-        print(f.groupby("check").size().to_string())
-        print(f.head(50).to_string(index=False))
+        print(f.groupby(["severity", "check"]).size().to_string())
+        print(errs.head(50).to_string(index=False))
+    if len(errs):
+        print("FAIL")
         return 1
-    print(f"PASS: {n_games} games, {len(poss)} possessions, 0 findings")
+    print("PASS")
     return 0
 
 

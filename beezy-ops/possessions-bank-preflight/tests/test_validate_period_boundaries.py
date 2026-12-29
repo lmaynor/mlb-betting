@@ -12,8 +12,12 @@ import synthetic as S  # noqa: E402
 import validate_period_boundaries as V  # noqa: E402
 
 
-def keys(f):
-    return sorted(set(zip(f["game_id"], f["check"])))
+def errs(f):
+    return f[f["severity"] == "ERROR"]
+
+
+def checks_for(f, gid):
+    return set(f[f.game_id == gid]["check"])
 
 
 def test_clean_games_pass_including_2ot():
@@ -22,17 +26,17 @@ def test_clean_games_pass_including_2ot():
     V.assert_clean(bank)
 
 
-def test_unrepaired_bank_flags_exactly_the_known_defects():
+def test_unrepaired_bank_error_findings_are_exactly_the_defect_games():
     f = V.validate(S.unrepaired_bank())
-    flagged_games = sorted(f["game_id"].unique())
-    assert flagged_games == [101, 102, 103, 104]          # no control game flagged
-    by_game = {g: sorted(set(f[f.game_id == g]["check"])) for g in flagged_games}
-    for g in (101, 102, 103):                              # mislabeled start_period = 4
-        assert "P3_ABS_MISMATCH" in by_game[g]
-        assert "P6_REG_TIE" in by_game[g]                  # reconstruction would also break
-    assert "P5_BOUNDARY_SCORE" in by_game[104]             # dead-ball FT absorbed
-    assert "P6_REG_TIE" in by_game[104]
-    assert "P3_ABS_MISMATCH" not in by_game[104]
+    assert sorted(errs(f)["game_id"].unique()) == [101, 102, 103, 104, 105]
+    assert sorted(f["game_id"].unique()) == [101, 102, 103, 104, 105]   # controls silent
+    for g in (101, 102, 103):                      # label 4 with OT clock
+        assert {"P3_ABS_MISMATCH", "P6_REG_TIE", "P8_REG_TO_OT_CROSS"} <= checks_for(f, g)
+    assert {"P5_OT_OPEN_SCORE", "P6_REG_TIE"} <= checks_for(f, 104)   # dead-ball FT
+    assert "P3_ABS_MISMATCH" not in checks_for(f, 104)
+    # real-shaped mislabel: P3 is blind, P6 and P8 still fire
+    assert "P3_ABS_MISMATCH" not in checks_for(f, 105)
+    assert {"P6_REG_TIE", "P8_REG_TO_OT_CROSS"} <= checks_for(f, 105)
 
 
 def test_repaired_sample_passes():
@@ -42,7 +46,20 @@ def test_repaired_sample_passes():
 def test_assert_clean_raises_loudly_on_unrepaired():
     with pytest.raises(V.PeriodBoundaryError) as e:
         V.assert_clean(S.unrepaired_bank())
-    assert e.value.findings["game_id"].nunique() == 4
+    assert e.value.findings["game_id"].nunique() == 5
+
+
+def test_warn_only_does_not_gate():
+    g = S.make_game(12, 1)
+    # a possession starting with 0.5 s left in period 4 that ends in OT is benign
+    i = S.first_ot_index(g)
+    g.loc[i, "start_period"] = 4
+    g.loc[i, "start_clock_seconds"] = 0.5
+    g.loc[i, "start_abs"] = 2879.5
+    f = V.validate(g)
+    assert "P8_REG_TO_OT_CROSS" in set(f["check"])
+    # P6 still fires here because the first OT possession is no longer tied; WARN rows do not gate
+    assert set(f[f.check == "P8_REG_TO_OT_CROSS"]["severity"]) == {"WARN"}
 
 
 def test_deterministic():
@@ -51,31 +68,29 @@ def test_deterministic():
     pd.testing.assert_frame_equal(a, b)
 
 
-def test_period_regress_and_gap():
-    g = S.make_game(5, 1)
-    gap = g.copy()
-    gap.loc[gap.start_period == 3, "start_period"] = 4   # period 3 relabeled 4 -> gap 2->4
-    assert "P1_PERIOD_GAP" in set(V.validate(gap)["check"])
-    reg = g.copy()
-    reg.loc[reg.index[8], "start_period"] = 1
-    assert "P1_PERIOD_REGRESS" in set(V.validate(reg)["check"])
-
-
-def test_first_period_and_clock_range_and_dup():
+def test_first_period_set_clock_range_and_dup():
     g = S.make_game(6, 0)
     g.loc[0, "start_period"] = 2
     assert "P1_FIRST_PERIOD" in set(V.validate(g)["check"])
+    gap = S.make_game(5, 1)
+    gap.loc[gap.start_period == 3, "start_period"] = 4   # periods now 1,2,4,5
+    assert "P1_PERIOD_SET" in set(V.validate(gap)["check"])
     h = S.make_game(7, 0)
     h.loc[3, "start_clock_seconds"] = 999.0
-    assert "P2_CLOCK_RANGE" in set(V.validate(h)["check"])
+    f = V.validate(h)
+    assert "P2_CLOCK_RANGE" in set(f["check"])
     d = pd.concat([S.make_game(8, 0), S.make_game(8, 0).iloc[:1]])
     assert "P0_DUP_SEQ" in set(V.validate(d)["check"])
 
 
-def test_abs_regress():
+def test_out_of_order_feed_sequence_is_not_flagged():
+    """The real bank's poss_seq is feed order, so start_abs is locally non-monotone.
+    That must NOT be flagged."""
     g = S.make_game(9, 0)
-    g.loc[5, "start_abs"] = 0.0
-    assert "P4_ABS_REGRESS" in set(V.validate(g)["check"])
+    g.loc[5, "start_abs"], g.loc[4, "start_abs"] = g.loc[4, "start_abs"], g.loc[5, "start_abs"]
+    g.loc[5, "start_clock_seconds"], g.loc[4, "start_clock_seconds"] = (
+        g.loc[4, "start_clock_seconds"], g.loc[5, "start_clock_seconds"])
+    assert len(V.validate(g)) == 0
 
 
 def test_n_periods_with_games_frame():
