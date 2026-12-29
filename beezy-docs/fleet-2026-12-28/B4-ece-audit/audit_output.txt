@@ -1,0 +1,91 @@
+REFS resolved:
+  fix branch : 7434551f2c1863254deb92dae8b50a85443329ab
+  docs branch: 30553be01713b11a959d056f33067682fb0b823d
+
+== B. Worked example 1: n=100, 10 bins of 10, hand value 0.06 (mean-form would be 0.006)
+  hand value                              : 0.060000000000
+  mod03e_FIXED(mod48 branch)              : 0.060000000000
+  mod03e_DOCS_BASE(pre-fix)               : 0.006000000000
+  frame.ece(backtest-frame)               : 0.060000000000
+  res07-frame.ece                         : 0.060000000000
+  engine-build.ece_equal_mass             : 0.060000000000
+  mod-ast-3pm-v2.ece_eqmass               : 0.060000000000
+  mod-reb-v2.ece                          : 0.060000000000
+  cbb-props-v3.ece                        : 0.060000000000
+  bakeoff-score.ece(EQUAL-WIDTH)          : 0.060000000000
+  goalie-diagnostic.ece(n<400->5bins)     : 0.040000000000
+  mod-per-v1.ece(lo,hi]                   : 0.060000000000
+  ref pure-python rank (arraysplit)       : 0.060000000000
+  ref pure-python rank (floor edges)      : 0.060000000000
+  ref pure-python quantile-digitize       : 0.060000000000
+
+== C. Worked example 2: slate-sized synthetic, n=281 (size of the first banked MOD-35 slate), seed 1, p~Beta(4,5), y~Bernoulli(p)
+  mod03e_FIXED(mod48 branch)              : 0.037736838
+  mod03e_DOCS_BASE(pre-fix)               : 0.003773684
+  frame.ece(backtest-frame)               : 0.034852577
+  res07-frame.ece                         : 0.034852577
+  engine-build.ece_equal_mass             : 0.037736838
+  mod-ast-3pm-v2.ece_eqmass               : 0.034852577
+  mod-reb-v2.ece                          : 0.034852577
+  cbb-props-v3.ece                        : 0.034852577
+  bakeoff-score.ece(EQUAL-WIDTH)          : 0.028998856
+  goalie-diagnostic.ece(n<400->5bins)     : 0.022031212
+  mod-per-v1.ece(lo,hi]                   : 0.037736838
+  ref rank arraysplit                     : 0.037736838
+  ref rank floor edges                    : 0.034852577
+  ref quantile-digitize                   : 0.034852577
+
+== D. Bin-size convention spread when n % 10 != 0 (continuous p, no ties, calibrated; 300 seeds per n)
+  n=   281: |arraysplit - floor| mean 0.005897  max 0.022674
+  n=  1732: |arraysplit - floor| mean 0.000957  max 0.004395
+  n=  3001: |arraysplit - floor| mean 0.000521  max 0.001903
+  n=  3007: |arraysplit - floor| mean 0.000687  max 0.002637
+  n=  3000: |arraysplit - floor| mean 0.000000  max 0.000000
+
+== E. Tie sensitivity: step-function p (462 levels, like a 462-threshold isotonic map), calibrated, n=3000
+  mod03e_FIXED(mod48 branch)              : mean over 20 draws 0.02018
+  frame.ece(backtest-frame)               : mean over 20 draws 0.02000
+  res07-frame.ece                         : mean over 20 draws 0.02000
+  engine-build.ece_equal_mass             : mean over 20 draws 0.02018
+  mod-ast-3pm-v2.ece_eqmass               : mean over 20 draws 0.02018
+  mod-reb-v2.ece                          : mean over 20 draws 0.02000
+  cbb-props-v3.ece                        : mean over 20 draws 0.02000
+  ref rank, ties ordered y ascending (lowest possible)  : 0.02042
+  ref rank, ties ordered y descending (highest possible): 0.01991
+  ref quantile-digitize                                 : 0.02000
+  row-order dependence on ONE fixed draw, 40 random row permutations:
+  mod03e_FIXED(mod48 branch)              : min 0.013802 max 0.017136 spread 0.003333
+  frame.ece(backtest-frame)               : min 0.015795 max 0.015795 spread 0.000000
+  res07-frame.ece                         : min 0.015795 max 0.015795 spread 0.000000
+  engine-build.ece_equal_mass             : min 0.013802 max 0.017136 spread 0.003333
+  mod-ast-3pm-v2.ece_eqmass               : min 0.013802 max 0.017136 spread 0.003333
+  mod-reb-v2.ece                          : min 0.015795 max 0.015795 spread 0.000000
+  cbb-props-v3.ece                        : min 0.015795 max 0.015795 spread 0.000000
+
+  extreme tie case: all p = 0.2, y = 30 ones then 70 zeros (true ECE = |bias| = 0.10)
+  mod03e_FIXED(mod48 branch)              : 0.3200
+  frame.ece(backtest-frame)               : 0.1000
+  res07-frame.ece                         : 0.1000
+  engine-build.ece_equal_mass             : 0.3200
+  mod-ast-3pm-v2.ece_eqmass               : 0.3200
+  mod-reb-v2.ece                          : 0.1000
+  cbb-props-v3.ece                        : 0.1000
+
+== F. Edge cases (LOCKED-compatible set)
+  n=0: {'mod03e_FIXED(mod48 branch)': 0.0, 'frame.ece(backtest-frame)': nan, 'res07-frame.ece': nan, 'engine-build.ece_equal_mass': 0.0, 'mod-ast-3pm-v2.ece_eqmass': 0.0, 'mod-reb-v2.ece': 'ERR:IndexError', 'cbb-props-v3.ece': 'ERR:IndexError'}
+  n=1 (p=.3,y=1): {'mod03e_FIXED(mod48 branch)': 0.7, 'frame.ece(backtest-frame)': 0.7, 'res07-frame.ece': 0.7, 'engine-build.ece_equal_mass': 0.7, 'mod-ast-3pm-v2.ece_eqmass': 0.7, 'mod-reb-v2.ece': 0.7, 'cbb-props-v3.ece': 0.7}
+  n=7: {'mod03e_FIXED(mod48 branch)': 0.4238, 'frame.ece(backtest-frame)': 0.4238, 'res07-frame.ece': 0.4238, 'engine-build.ece_equal_mass': 0.4238, 'mod-ast-3pm-v2.ece_eqmass': 0.4238, 'mod-reb-v2.ece': 0.4238, 'cbb-props-v3.ece': 0.4238}
+  NaN in p: {'mod03e_FIXED(mod48 branch)': nan, 'frame.ece(backtest-frame)': nan, 'res07-frame.ece': nan, 'engine-build.ece_equal_mass': nan, 'mod-ast-3pm-v2.ece_eqmass': nan, 'mod-reb-v2.ece': nan, 'cbb-props-v3.ece': nan}
+  (ref pure-python n=7 rank: 0.4238 )
+
+== G. Null floor: ECE of a PERFECTLY calibrated model (sum form, frame.ece) vs sample size; p~Beta(4,5); 400 draws
+  n=   281: mean 0.0711  p05 0.0450  p95 0.1021   (mean-form would read 0.00711)
+  n=  1732: mean 0.0283  p05 0.0181  p95 0.0393   (mean-form would read 0.00283)
+  n=  3000: mean 0.0212  p05 0.0136  p95 0.0305   (mean-form would read 0.00212)
+  n= 15515: mean 0.0098  p05 0.0063  p95 0.0136   (mean-form would read 0.00098)
+
+== H. Negative controls: functions that are NOT the locked definition
+  bakeoff-score.ece(EQUAL-WIDTH)          : n=281 value 0.028999  vs locked(frame) 0.034853
+  goalie-diagnostic.ece(n<400->5bins)     : n=281 value 0.022031  vs locked(frame) 0.034853
+  mod-per-v1.ece(lo,hi]                   : n=281 value 0.037737  vs locked(frame) 0.034853
+  mod03e pre-fix (docs lineage) vs fix on same n=3000 data: 0.002645 vs 0.026452 ratio 10.000000
