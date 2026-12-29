@@ -1,0 +1,35 @@
+stadium_id,stadium,nflverse_names,city,country,lat,lon,roof_class,n_games_2021_2026_study,n_games_2021_2026_all,notes
+ATL97,Mercedes-Benz Stadium,Mercedes-Benz Stadium,"Atlanta, GA",US,33.7554,-84.4008,open,12,12,retractable roof
+BAL00,M&T Bank Stadium,M&T Bank Stadium,"Baltimore, MD",US,39.2780,-76.6227,outdoors,51,54,
+BOS00,Gillette Stadium,Gillette Stadium,"Foxborough, MA",US,42.0909,-71.2643,outdoors,48,52,
+BUF00,Highmark Stadium,Highmark Stadium | New Era Field,"Orchard Park, NY",US,42.7738,-78.7870,outdoors,54,56,formerly New Era Field
+CAR00,Bank of America Stadium,Bank of America Stadium,"Charlotte, NC",US,35.2258,-80.8528,outdoors,47,51,
+CHI98,Soldier Field,Soldier Field,"Chicago, IL",US,41.8623,-87.6167,outdoors,49,52,
+CIN00,Paycor Stadium,Paul Brown Stadium | Paycor Stadium,"Cincinnati, OH",US,39.0955,-84.5161,outdoors,48,52,formerly Paul Brown Stadium
+CLE00,Huntington Bank Field,FirstEnergy Stadium | Huntington Bank Field,"Cleveland, OH",US,41.5061,-81.6995,outdoors,46,50,formerly FirstEnergy Stadium
+DAL00,AT&T Stadium,AT&T Stadium,"Arlington, TX",US,32.7473,-97.0945,open,3,3,retractable roof
+DEN00,Empower Field at Mile High,Empower Field at Mile High,"Denver, CO",US,39.7439,-105.0201,outdoors,50,53,
+DUB00,Croke Park,Acrisure Stadium,Dublin,IE,53.3607,-6.2512,outdoors,1,1,international site override for 2025_04_MIN_PIT
+FRA00,Deutsche Bank Park,Deutsche Bank Park,Frankfurt,DE,50.0686,8.6454,outdoors,2,2,international site; retractable roof
+GER00,Allianz Arena,Allianz Arena,Munich,DE,48.2188,11.6247,outdoors,2,2,international site
+GNB00,Lambeau Field,Lambeau Field,"Green Bay, WI",US,44.5013,-88.0622,outdoors,47,51,
+HOU00,NRG Stadium,NRG Stadium,"Houston, TX",US,29.6847,-95.4107,open,3,3,retractable roof
+IND00,Lucas Oil Stadium,Lucas Oil Stadium,"Indianapolis, IN",US,39.7601,-86.1639,open,11,11,retractable roof
+JAX00,EverBank Stadium,EverBank Stadium | TIAA Bank Stadium,"Jacksonville, FL",US,30.3239,-81.6373,outdoors,44,47,formerly TIAA Bank Stadium
+KAN00,GEHA Field at Arrowhead Stadium,GEHA Field at Arrowhead Stadium,"Kansas City, MO",US,39.0489,-94.4839,outdoors,55,58,
+LON00,Wembley Stadium,TIAA Bank Stadium | Wembley Stadium,London,GB,51.5560,-0.2795,outdoors,5,5,international site
+LON02,Tottenham Hotspur Stadium,FirstEnergy Stadium | MetLife Stadium | Tottenham Hotspur Stadium | Tottenham Stadium,London,GB,51.6042,-0.0662,outdoors,12,12,international site; formerly Tottenham Stadium
+MAD00,Santiago Bernabeu Stadium,Hard Rock Stadium,Madrid,ES,40.4530,-3.6883,outdoors,1,1,international site override for 2025_11_WAS_MIA; retractable roof marked outdoors in nflverse
+MEX00,Estadio Banorte,Azteca Stadium | Estadio Banorte,Mexico City,MX,19.3029,-99.1505,outdoors,2,2,international site; renamed from Azteca Stadium
+MIA00,Hard Rock Stadium,Hard Rock Stadium,"Miami Gardens, FL",US,25.9580,-80.2389,outdoors,46,50,
+NAS00,Nissan Stadium,Nissan Stadium,"Nashville, TN",US,36.1665,-86.7713,outdoors,48,51,
+NYC01,MetLife Stadium,MetLife Stadium,"East Rutherford, NJ",US,40.8128,-74.0742,outdoors,95,101,
+PHI00,Lincoln Financial Field,Lincoln Financial Field,"Philadelphia, PA",US,39.9008,-75.1675,outdoors,53,56,
+PHO00,State Farm Stadium,State Farm Stadium,"Glendale, AZ",US,33.5276,-112.2626,open,8,8,retractable roof
+PIT00,Acrisure Stadium,Acrisure Stadium | Heinz Field,"Pittsburgh, PA",US,40.4468,-80.0158,outdoors,47,51,formerly Heinz Field
+RIO00,Maracana Stadium,Maracana Stadium,Rio de Janeiro,BR,-22.9121,-43.2302,open,1,1,international site
+SAO00,Arena Corinthians,Arena Corinthians,Sao Paulo,BR,-23.5453,-46.4742,outdoors,1,1,international site
+SEA00,Lumen Field,Lumen Field,"Seattle, WA",US,47.5952,-122.3316,outdoors,50,53,
+SFO01,Levi's Stadium,Levi's Stadium,"Santa Clara, CA",US,37.4033,-121.9694,outdoors,52,55,
+TAM00,Raymond James Stadium,Raymond James Stadium,"Tampa, FL",US,27.9759,-82.5033,outdoors,51,55,
+WAS00,Northwest Stadium,FedExField | Northwest Stadium,"Landover, MD",US,38.9076,-76.8645,outdoors,47,50,formerly FedExField
