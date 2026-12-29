@@ -42,6 +42,7 @@ import settlement                                                  # noqa: E402
 from admission import DeadlineEventQueue, GameScheduleCache        # noqa: E402
 from consensus_tape import DEFAULT_TAPE_PATH, TapeConsensus        # noqa: E402
 from engine import ENABLE_ENV_FLAG                                 # noqa: E402
+from pricing_construction import construct_price                   # noqa: E402
 from fee_reconcile import FeeReconciler                            # noqa: E402
 from funnel import FunnelStore, FunnelWriter                       # noqa: E402
 from journal import (                                              # noqa: E402
@@ -114,6 +115,7 @@ from s2_config import (                                            # noqa: E402
     s2_candidate_config,
 )
 from s2_decide import (                                            # noqa: E402
+    CONSTRUCTED_PRICE_SOURCES,
     S2Decision,
     S2LegInput,
     S2RFQInput,
@@ -363,11 +365,92 @@ class S2Runner(ParticipationRunner):
             ticker = str(raw_leg["market_ticker"])
             side = str(raw_leg["side"]).lower()
             cons = self.tape.leg_constituents(ticker)
+            q_detail = self._qualify_constituents(ticker, now) if cons is not None else None
+
+            if q_detail is not None and cons is not None:
+                bb_event = str(cons["bb_event"])
+                game_key = bb_event_to_game_key(bb_event)
+                if not game_key:
+                    all_complete = False
+                    continue
+                gs = _espn_game_state(snap, game_key)
+                start_ts = float(gs.start_ts) if (gs is not None and gs.start_ts) else None
+                status = map_espn_status(gs.state) if gs is not None else "unknown"
+                player_norm = self.tape.player_for(ticker)
+                if gs is None or start_ts is None:
+                    all_complete = False
+                book_counts[ticker] = int(q_detail["n_books"])
+                built.append(S2LegInput(
+                    ticker=ticker,
+                    side=side,
+                    sport="nba",
+                    game_key=game_key,
+                    p_cons_yes=float(q_detail["p_cons_yes"]),
+                    source_ts=float(q_detail["conservative_ts"]),
+                    game_start_ts=start_ts,
+                    game_status=status,
+                    player_norm=player_norm,
+                    event_ticker=raw_leg.get("event_ticker") or None,
+                    n_books=int(q_detail["n_books"]),
+                    price_source="direct_2book",
+                ))
+                continue
+
+            # q_detail is None: attempt game-market midpoint construction before
+            # falling through to existing partial-leg / dropped-leg behavior.
+            plan = self.tape.construction_plan(ticker)
+            c_result = None
+            if plan is not None:
+                if plan["kind"] == "tickered_total":
+                    direct_books = self.tape.raw_books_for_ticker(plan["demanded_ticker"])
+                    low_books = self.tape.raw_books_for_ticker(plan["low_ticker"])
+                    high_books = self.tape.raw_books_for_ticker(plan["high_ticker"])
+                else:
+                    direct_books = self.tape.raw_books_for_key(plan["demanded_key"])
+                    if direct_books is None:
+                        direct_books = self.tape.raw_books_for_ticker(ticker)
+                    low_books = self.tape.raw_books_for_key(plan["low_key"])
+                    high_books = self.tape.raw_books_for_key(plan["high_key"])
+                c_result = construct_price(
+                    direct_books=direct_books,
+                    low_books=low_books,
+                    high_books=high_books,
+                    now=now,
+                    max_age_s=self.s2_cfg.max_leg_staleness_s,
+                    market=plan["market"],
+                )
+            if c_result is not None:
+                c_bb_event = str(cons["bb_event"]) if cons is not None else str(c_result["bb_event"])
+                c_game_key = bb_event_to_game_key(c_bb_event)
+                c_gs = _espn_game_state(snap, c_game_key) if c_game_key else None
+                c_start_ts = float(c_gs.start_ts) if (c_gs is not None and c_gs.start_ts) else None
+                if c_game_key and c_gs is not None and c_start_ts is not None:
+                    c_status = map_espn_status(c_gs.state)
+                    player_norm = self.tape.player_for(ticker)
+                    book_counts[ticker] = int(c_result["n_books"])
+                    built.append(S2LegInput(
+                        ticker=ticker,
+                        side=side,
+                        sport="nba",
+                        game_key=c_game_key,
+                        p_cons_yes=float(c_result["p_cons_yes"]),
+                        source_ts=float(c_result["source_ts"]),
+                        game_start_ts=c_start_ts,
+                        game_status=c_status,
+                        player_norm=player_norm,
+                        event_ticker=raw_leg.get("event_ticker") or None,
+                        n_books=int(c_result["n_books"]),
+                        price_source=str(c_result["price_source"]),
+                        bracket_gap=float(c_result["bracket_gap"]),
+                        max_bracket_age_sec=float(c_result["max_bracket_age_sec"]),
+                        bracket_sync_delta_sec=float(c_result["bracket_sync_delta_sec"]),
+                        key_number_flag=bool(c_result["key_number_flag"]),
+                    ))
+                    continue
+
             if cons is None:
                 all_complete = False
                 continue
-            # Also try strict qualification for pinned pricing
-            q_detail = self._qualify_constituents(ticker, now)
             bb_event = str(cons["bb_event"])
             game_key = bb_event_to_game_key(bb_event)
             if not game_key:
@@ -378,54 +461,35 @@ class S2Runner(ParticipationRunner):
             status = map_espn_status(gs.state) if gs is not None else "unknown"
             player_norm = self.tape.player_for(ticker)
 
-            if q_detail is None:
-                # Preserve partial leg identity & timing if available, while flagging incomplete
-                valid_books = [
-                    b for b in cons["books"]
-                    if 0.0 <= (now - float(b["ts_a"])) <= self.s2_cfg.max_leg_staleness_s + 1e-9
-                    and 0.0 <= (now - float(b["ts_b"])) <= self.s2_cfg.max_leg_staleness_s + 1e-9
-                ]
-                n_books = len(valid_books)
-                if valid_books:
-                    p_cons = float(statistics.median(float(b["fair"]) for b in valid_books))
-                    src_ts = float(min(min(float(b["ts_a"]), float(b["ts_b"])) for b in valid_books))
-                else:
-                    p_cons = float(statistics.median(float(b["fair"]) for b in cons["books"])) if cons["books"] else 0.5
-                    src_ts = float(min(min(float(b["ts_a"]), float(b["ts_b"])) for b in cons["books"])) if cons["books"] else 0.0
-                book_counts[ticker] = n_books
-                built.append(S2LegInput(
-                    ticker=ticker,
-                    side=side,
-                    sport="nba",
-                    game_key=game_key,
-                    p_cons_yes=p_cons,
-                    source_ts=src_ts,
-                    game_start_ts=start_ts,
-                    game_status=status,
-                    player_norm=player_norm,
-                    event_ticker=raw_leg.get("event_ticker") or None,
-                    n_books=n_books,
-                ))
-                if gs is None or start_ts is None:
-                    all_complete = False
-                continue
-
-            if gs is None or start_ts is None:
-                all_complete = False
-            book_counts[ticker] = int(q_detail["n_books"])
+            # Preserve partial leg identity & timing if available, while flagging incomplete
+            valid_books = [
+                b for b in cons["books"]
+                if 0.0 <= (now - float(b["ts_a"])) <= self.s2_cfg.max_leg_staleness_s + 1e-9
+                and 0.0 <= (now - float(b["ts_b"])) <= self.s2_cfg.max_leg_staleness_s + 1e-9
+            ]
+            n_books = len(valid_books)
+            if valid_books:
+                p_cons = float(statistics.median(float(b["fair"]) for b in valid_books))
+                src_ts = float(min(min(float(b["ts_a"]), float(b["ts_b"])) for b in valid_books))
+            else:
+                p_cons = float(statistics.median(float(b["fair"]) for b in cons["books"])) if cons["books"] else 0.5
+                src_ts = float(min(min(float(b["ts_a"]), float(b["ts_b"])) for b in cons["books"])) if cons["books"] else 0.0
+            book_counts[ticker] = n_books
             built.append(S2LegInput(
                 ticker=ticker,
                 side=side,
                 sport="nba",
                 game_key=game_key,
-                p_cons_yes=float(q_detail["p_cons_yes"]),
-                source_ts=float(q_detail["conservative_ts"]),
+                p_cons_yes=p_cons,
+                source_ts=src_ts,
                 game_start_ts=start_ts,
                 game_status=status,
                 player_norm=player_norm,
                 event_ticker=raw_leg.get("event_ticker") or None,
-                n_books=int(q_detail["n_books"]),
+                n_books=n_books,
             ))
+            if gs is None or start_ts is None:
+                all_complete = False
 
         if len(built) != len(raw_legs):
             all_complete = False
@@ -573,7 +637,10 @@ class S2Runner(ParticipationRunner):
 
         if not all_complete:
             # Explicit reason when leg build failed, while still preserving partial legs + timing!
-            if any(bc < self.s2_cfg.min_books_per_leg for bc in book_counts.values()):
+            constructed = {l.ticker for l in built_legs
+                           if l.price_source in CONSTRUCTED_PRICE_SOURCES}
+            if any(bc < self.s2_cfg.min_books_per_leg
+                   for t, bc in book_counts.items() if t not in constructed):
                 reason = S2_BOOK_COUNT
             else:
                 reason = S2_LEG_BUILD_FAILED

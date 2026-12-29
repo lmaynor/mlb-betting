@@ -1062,3 +1062,68 @@ class TapeConsensus:
         if not stubs:
             return None
         return cand.consensus_no_fair(stubs)
+
+    def raw_books_for_ticker(self, ticker: str) -> dict | None:
+        """Return the raw stored books dict (`book -> side -> _SideRow`) for `ticker`,
+        or `None`. No count floor or aggregation. Mirrors `leg_constituents` by
+        attempting lazy keying-join resolution when absent and `_needs_resolve`."""
+        books = self._by_tk.get(ticker)
+        if books is None and self._needs_resolve(ticker):
+            self._try_resolve(ticker)
+            books = self._by_tk.get(ticker)
+        return books
+
+    def raw_books_for_key(self, key: tuple) -> dict | None:
+        """Return the raw stored books dict for keyed identity `key`, or `None`.
+        Read-only: never claims or poisons any key."""
+        return self._keyed.get(key)
+
+    def construction_plan(self, ticker: str) -> dict | None:
+        """Decide whether `ticker` is eligible for game-market midpoint construction
+        and describe how to fetch its demanded line and two bracket lines.
+
+        Returns `None` when not eligible (non-eligible series, props, PROT variants,
+        ambiguous parses)."""
+        parts = ticker.split("-")
+        if len(parts) == 3 and parts[0] == "KXNBATOTAL":
+            try:
+                strike = int(parts[2])
+            except ValueError:
+                return None
+            evseg = parts[1]
+            return {
+                "kind": "tickered_total",
+                "market": "total",
+                "period": "full",
+                "demanded_ticker": ticker,
+                "low_ticker": f"KXNBATOTAL-{evseg}-{strike - 1}",
+                "high_ticker": f"KXNBATOTAL-{evseg}-{strike + 1}",
+            }
+
+        parsed = _ticker_key_candidates(ticker, self._catalog_floors)
+        if parsed is None:
+            return None
+        candidates, is_prot = parsed
+        if is_prot or len(candidates) != 1:
+            return None
+        key = candidates[0]
+        bb_event, market, period, subject, line = key
+        if market in ("total", "team_total"):
+            low_key = (bb_event, market, period, subject, line - 1.0)
+            high_key = (bb_event, market, period, subject, line + 1.0)
+        elif market == "spread":
+            # Spread key line is -floor (threshold F = -line):
+            # low bracket is threshold F - 1 (line + 1.0, higher probability),
+            # high bracket is threshold F + 1 (line - 1.0, lower probability).
+            low_key = (bb_event, market, period, subject, line + 1.0)
+            high_key = (bb_event, market, period, subject, line - 1.0)
+        else:
+            return None
+        return {
+            "kind": "keyed",
+            "market": market,
+            "period": period,
+            "demanded_key": key,
+            "low_key": low_key,
+            "high_key": high_key,
+        }

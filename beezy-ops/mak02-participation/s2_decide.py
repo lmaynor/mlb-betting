@@ -53,6 +53,15 @@ S2_LEG_BUILD_FAILED = "S2_LEG_BUILD_FAILED"
 S2_QUOTES_STOPPED = "S2_QUOTES_STOPPED"
 S2_KILLED = "S2_STOP_KILLED"
 
+# Ruling Q2 (Dec 27, 2026): a leg carrying one of these tags was priced under
+# the ruling's own book-count standard, enforced at construction time in
+# pricing_construction.construct_price, and is exempt from
+# cfg.min_books_per_leg in decide_s2's book-count gate; all other legs are
+# unchanged.
+CONSTRUCTED_PRICE_SOURCES = frozenset({
+    "direct_1book_corroborated", "midpoint_bracket",
+    "midpoint_single_book_bracket"})
+
 
 @dataclass(frozen=True)
 class S2LegInput:
@@ -67,6 +76,12 @@ class S2LegInput:
     player_norm: str | None = None
     event_ticker: str | None = None
     n_books: int | None = None
+    price_source: str | None = None
+    bracket_gap: float | None = None
+    max_bracket_age_sec: float | None = None
+    bracket_sync_delta_sec: float | None = None
+    key_number_flag: bool = False
+    prot_p_c: float | None = None
 
 
 @dataclass(frozen=True)
@@ -183,6 +198,14 @@ def _extract_timing(legs: list, now: float) -> tuple[float | None, bool, str | N
     return minutes_out, True, event_date, starts
 
 
+def _book_count_ok(leg, nb, cfg) -> bool:
+    if nb is None or isinstance(nb, bool):
+        return False
+    if int(nb) >= cfg.min_books_per_leg:
+        return True
+    return getattr(leg, "price_source", None) in CONSTRUCTED_PRICE_SOURCES
+
+
 def decide_s2(
     rfq: S2RFQInput | cand.RFQInput,
     now: float,
@@ -254,25 +277,23 @@ def decide_s2(
         if not math.isfinite(age) or age < 0.0 or age > c.max_leg_staleness_s + 1e-9:
             return abstain(S2_STALE_INPUT, shape=shape, target_cost_excludes_fees=excl_flag)
 
-    # Book count gate (>= min_books_per_leg = 3); fail closed on any missing count.
+    # Book count gate (>= min_books_per_leg = 3; constructed legs exempt per ruling Q2);
+    # fail closed on any missing/None/bool count.
     if isinstance(book_counts, dict):
         for l in legs:
             if l.ticker not in book_counts:
                 return abstain(S2_BOOK_COUNT, shape=shape, target_cost_excludes_fees=excl_flag)
-            nb = book_counts.get(l.ticker)
-            if nb is None or isinstance(nb, bool) or int(nb) < c.min_books_per_leg:
+            if not _book_count_ok(l, book_counts.get(l.ticker), c):
                 return abstain(S2_BOOK_COUNT, shape=shape, target_cost_excludes_fees=excl_flag)
     elif book_counts is not None:
         bc_list = list(book_counts)
         if len(bc_list) != len(legs) or any(
-            nb is None or isinstance(nb, bool) or int(nb) < c.min_books_per_leg
-            for nb in bc_list
+            not _book_count_ok(l, nb, c) for l, nb in zip(legs, bc_list)
         ):
             return abstain(S2_BOOK_COUNT, shape=shape, target_cost_excludes_fees=excl_flag)
     else:
         for l in legs:
-            nb = getattr(l, "n_books", None)
-            if nb is None or isinstance(nb, bool) or int(nb) < c.min_books_per_leg:
+            if not _book_count_ok(l, getattr(l, "n_books", None), c):
                 return abstain(S2_BOOK_COUNT, shape=shape, target_cost_excludes_fees=excl_flag)
 
     # 3. Raw consensus NO fair and band classification on raw fair (primary ONLY)
