@@ -1,0 +1,71 @@
+# Venue fee ledger (W-P3 deliverable; Neon ruling 2026-12-29, Question 5.3)
+# Cadence: re-capture on the 1st business day of each month, plus event-driven
+# triggers: (a) any live/reconciled fill with |actual - modeled| fee > $0.0005
+# per contract (0.05c drift canary), (b) any venue changelog/fee notice,
+# (c) mandatory re-check within 72h before any formal gate read or promotion
+# review. Each capture records: venue, document, URL, effective date,
+# captured date, SHA-256 of the archived artifact.
+schema_version: 1
+captures:
+  - venue: Kalshi
+    document: Fee Schedule for July 2026 (7.7.26 Update), PDF
+    url: https://kalshi.com/docs/kalshi-fee-schedule.pdf
+    effective_date: 2026-07-07
+    captured_date: 2026-12-29
+    artifact: kalshi/kalshi-fee-schedule-2026-07-07-snapshot.md
+    artifact_sha256: e753d8081a95cdc4bc35f786b39284d7041a19d2eed57a85b920250e448aa83c
+    notes: >-
+      Taker fees = round_up_centicent(M x 0.07 x C x P x (1-P)); maker fees =
+      round_up_centicent(M x 0.0175 x C x P x (1-P)), maker M defaults 0.
+      KXMVE combos (excl. uncorrelated NFL): maker multiplier 2 (0.035 coef).
+  - venue: Kalshi
+    document: Series fee table (public API, all series)
+    url: https://api.elections.kalshi.com/trade-api/v2/series
+    effective_date: 2026-12-29
+    captured_date: 2026-12-29
+    artifact: kalshi/kalshi-series-fee-extract-2026-12-29.csv
+    artifact_sha256: 86a8bcc6d70acbdd3b2170ef851ee55bdade998d9c8c670cbc3e24e60c9a79e6
+    raw_capture_sha256: 169f1661d619e44ffa44018df32962cfde9e3724c786a22caeb3facbce09ea93
+    notes: >-
+      18,509 series. fee_type counts: quadratic 18,346 (maker $0),
+      quadratic_with_maker_fees 160 (maker 0.0175 x multiplier),
+      quadratic_with_combo_maker_fees 3 (KXMVECROSSCATEGORY,
+      KXMVECROSSCATEGORY-SHARD1, KXMVESPORTSMULTIGAMEEXTENDED; maker
+      0.035 x multiplier). Extract CSV holds every non-default series.
+  - venue: Novig
+    document: Fees on Novig (Help Center)
+    url: https://support.novig.com/en/articles/16195057-fees-on-novig
+    effective_date: 2026-12-26
+    captured_date: 2026-12-29
+    artifact: novig/fees-on-novig.html
+    artifact_sha256: 32745769d9810139a21bc6443498381d60ad0c79bc8f466462b2c1b361597bef
+    notes: >-
+      Maker fee $0 across all trade types. Taker straight: coefficient 0.03
+      pregame / 0.06 live, formula coef x VWAP x (1-VWAP) x contracts, API and
+      app identical. Fees assessed to nearest $0.00001, midpoint up.
+  - venue: Novig
+    document: What is Fair Value Settlement (FVS)? (Help Center)
+    url: https://support.novig.com/en/articles/16163706-what-is-fair-value-settlement-fvs
+    effective_date: 2026-12-26
+    captured_date: 2026-12-29
+    artifact: novig/what-is-fair-value-settlement.html
+    artifact_sha256: 496d426434ba972c077412c14c06dea85ba1bb2c8cf79ddefea44e390746c473
+    notes: >-
+      FVS is a settlement, not a refund. Void triggers FVS at the pre-news
+      market price. YES receives the Fair Value Price; NO receives
+      $1.00 - Fair Value Price. Determinations are final.
+  - venue: Novig
+    document: How Novig calculates the Fair Value Price (Help Center)
+    url: https://support.novig.com/en/articles/16200428-how-novig-calculates-the-fair-value-price
+    effective_date: 2026-12-26
+    captured_date: 2026-12-29
+    artifact: novig/how-novig-calculates-the-fair-value-price.html
+    artifact_sha256: 5e289b1687c05f8c84fd418e5b75a6d9e62f0661c617a6f0f101afcd0849f713
+    notes: >-
+      Reference Time = earliest of first public scratch report or trading
+      halt (Novig may set it earlier if price already reflected the news).
+      Calculation Window = 30 minutes ending at Reference Time. Composite =
+      time-weighted blend of de-vigged independent commercial market prices
+      and Novig's own book midpoint. Final price and summary are published
+      on Novig's website. Fallback ladder ends, rarely, in a true refund
+      when no reliable price exists.

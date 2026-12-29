@@ -1,0 +1,155 @@
+schema_version: 1
+entries:
+  - class_id: DNP_SETTLEMENT_DIVERGENCE
+    scope: cross_venue
+    venues_or_books:
+      - Polymarket
+      - Kalshi
+      - Novig
+      - Crypto.com
+      - Polymarket US
+      - sportsbooks
+    market_families:
+      - player_prop
+    rule_summary: >-
+      On a player did-not-play, Polymarket settles the prop as No; Kalshi,
+      Novig, Crypto.com, and Polymarket US settle at a fair value price;
+      traditional sportsbooks refund at entry price. Same-looking props are
+      NOT the same contract whenever DNP is possible. Polymarket side
+      documented in beezy-docs/research_notes/predictitrage-sweep/REPORT.md.
+    action: BLOCK_EQUIVALENCE
+    primary_source_url: "https://support.novig.com/en/articles/16163706-what-is-fair-value-settlement-fvs"
+    verified_date: "2026-12-29"
+    concrete_example: "An NBA points prop on a player scratched pre-game."
+    owner_pr: "beezy-ops/predictitrage-adoption"
+
+  - class_id: TIED_HALF_SETTLEMENT_DIVERGENCE
+    scope: cross_venue
+    venues_or_books:
+      - Polymarket
+      - Kalshi
+    market_families:
+      - half_winner
+      - period_winner
+    rule_summary: >-
+      If the half ends tied, Polymarket pays 50c on both teams; Kalshi pays
+      nothing on either.
+    action: BLOCK_EQUIVALENCE
+    primary_source_url: "beezy-docs/research_notes/predictitrage-sweep/REPORT.md"
+    verified_date: "2026-12-29"
+    concrete_example: "An NBA or NFL first-half winner market where the half ends tied."
+    owner_pr: "beezy-ops/predictitrage-adoption"
+
+  - class_id: POSTPONEMENT_WINDOW_DIVERGENCE_PM_KALSHI
+    scope: cross_venue
+    venues_or_books:
+      - Polymarket
+      - Kalshi
+    market_families:
+      - game_winner
+      - spread
+      - total
+    rule_summary: >-
+      Polymarket pays a flat 50c a side if the game is not played by the
+      market deadline; Kalshi waits up to 48 hours then settles at fair
+      price. The flat-50c branch is the divergence. Kalshi-Novig pairs are
+      deliberately NOT in this class: both settle the postponement branch
+      on a fair-value basis (Kalshi after its 48-hour window, Novig via
+      FVS), so their same-day game markets are not blocked by this class.
+    action: BLOCK_EQUIVALENCE
+    primary_source_url: "beezy-docs/research_notes/predictitrage-sweep/REPORT.md"
+    verified_date: "2026-12-29"
+    concrete_example: >-
+      A postponed game rescheduled beyond the Polymarket market deadline but
+      within the 48-hour Kalshi window.
+    owner_pr: "beezy-ops/predictitrage-adoption"
+
+  - class_id: POSTPONEMENT_WINDOW_DIVERGENCE_PM_NOVIG
+    scope: cross_venue
+    venues_or_books:
+      - Polymarket
+      - Novig
+    market_families:
+      - game_winner
+      - spread
+      - total
+    rule_summary: >-
+      Polymarket pays a flat 50c a side if the game is not played by the
+      market deadline; Novig keeps a game postponed and rescheduled within
+      48 hours active and otherwise settles the void via Fair Value
+      Settlement. The flat-50c branch is the divergence. Kalshi-Novig pairs
+      are deliberately NOT in this class (see PM_KALSHI entry).
+    action: BLOCK_EQUIVALENCE
+    primary_source_url: "beezy-docs/research_notes/predictitrage-sweep/REPORT.md"
+    verified_date: "2026-12-29"
+    concrete_example: >-
+      A postponed game not played by the Polymarket market deadline while
+      Novig holds the market open for a reschedule inside 48 hours.
+    owner_pr: "beezy-ops/predictitrage-adoption"
+
+  - class_id: TENNIS_RETIREMENT_DIVERGENCE
+    scope: cross_venue
+    venues_or_books:
+      - Polymarket
+      - Kalshi
+      - Novig
+      - Crypto.com
+      - Polymarket US
+    market_families:
+      - match_winner
+      - set_winner
+      - game_lines
+    rule_summary: >-
+      On retirement, most venues pay the player who advances; Novig settles
+      at fair price if the first set was not finished; for undecided sets or
+      games, Polymarket pays 50c each side and Kalshi pays a fair price.
+    action: BLOCK_EQUIVALENCE
+    primary_source_url: "beezy-docs/research_notes/predictitrage-sweep/REPORT.md"
+    verified_date: "2026-12-29"
+    concrete_example: >-
+      A tennis match where a player retires during the first set, leaving
+      match_winner and undecided set/game lines unresolved.
+    owner_pr: "beezy-ops/predictitrage-adoption"
+
+  - class_id: SETTLEMENT_FEED_DIVERGENCE
+    scope: cross_venue
+    venues_or_books:
+      - Polymarket
+      - Kalshi
+    market_families:
+      - crypto_level
+      - crypto_range
+    rule_summary: >-
+      BTC level markets settle off different reference feeds (CF Benchmarks
+      vs Binance) that can be tens of dollars apart, enough to settle a close
+      level differently.
+    action: FLAG_NON_EQUIVALENT
+    primary_source_url: "beezy-docs/research_notes/predictitrage-sweep/REPORT.md"
+    verified_date: "2026-12-29"
+    concrete_example: >-
+      A BTC level market expiring when CF Benchmarks and Binance differ by
+      tens of dollars across the strike.
+    owner_pr: "beezy-ops/predictitrage-adoption"
+
+  - class_id: INJURY_PROTECTION_VARIANT
+    scope: cross_venue
+    venues_or_books:
+      - Novig
+      - Kalshi
+      - Polymarket
+    market_families:
+      - player_prop
+    rule_summary: >-
+      Novig Protected Markets on select NFL/NBA player props settle at
+      pregame fair value if the player logs zero second-half snaps (NFL) or
+      sits the entire second half (NBA) and misses the target; standard
+      one-snap-counts props elsewhere settle on actual stats. Protected
+      markets are Novig's parallel *_PROTECTED product.
+    action: BLOCK_EQUIVALENCE
+    primary_source_url: "https://support.novig.com/en/articles/16163706-what-is-fair-value-settlement-fvs"
+    verified_date: "2026-12-29"
+    concrete_example: >-
+      A Novig NFL *_PROTECTED rushing yards prop paired against a standard
+      one-snap-counts prop on Kalshi or Polymarket when the player exits
+      before halftime.
+    owner_pr: "beezy-ops/predictitrage-adoption"
