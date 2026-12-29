@@ -182,7 +182,8 @@ def test_target_cost_just_over_25_cap_rejected_and_excludes_fees_bounded():
         NOW,
     )
     assert d_excl_fit.action == S2_QUOTE
-    assert d_excl_fit.c_bound == 15.38  # trunc2(10 / 0.65), fee charged on top
+    assert d_excl_fit.quote_price == pytest.approx(0.63)
+    assert d_excl_fit.c_bound == 15.87  # trunc2(10 / 0.63), fee charged on top
     assert d_excl_fit.target_cost_excludes_fees == 1
 
     d_excl_over = decide_s2(
@@ -197,7 +198,7 @@ def test_target_cost_just_over_25_cap_rejected_and_excludes_fees_bounded():
     )
     assert d_excl_over.action == S2_ABSTAIN
     assert d_excl_over.reason == S2_PER_QUOTE_CAP
-    assert d_excl_over.c_bound == 40.00  # trunc2(26 / 0.65), fee charged on top
+    assert d_excl_over.c_bound == 41.26  # trunc2(26 / 0.63), fee charged on top
     assert d_excl_over.worst_case > 25.00
 
 
@@ -252,15 +253,16 @@ def test_unknown_fee_inputs_fail_hard_and_native_decision_gates():
     assert d_sec.timing_known is True
     assert d_sec.minutes_out == pytest.approx(60.0)
 
-    # Early reserve (>120 min out): raw fair 0.85 -> 1.0c reserve, floored to 0.84
+    # Margin-floor pricing (OPS-226 FV-first): raw fair 0.85 -> verified fee(0.83)=0.0050,
+    # largest tick with >= 0.01 margin after fee is 0.83 (deduction/reserve = 0.02).
     # p1=0.50, p2=0.30 -> 1 - 0.15 = 0.85
     d_early = decide_s2(
         S2RFQInput("r-early", "MVE", _legs(p1=0.50, p2=0.30, tip_offset_s=180.0 * 60.0), contracts=5.0),
         NOW,
     )
     assert d_early.action == S2_QUOTE
-    assert d_early.reserve == pytest.approx(0.01)
-    assert d_early.quote_price == pytest.approx(0.84)
+    assert d_early.reserve == pytest.approx(0.02)
+    assert d_early.quote_price == pytest.approx(0.83)
 
     # Stale (>600s), book count (<3), timing (<10m / >840m / unknown), cross-slate
     d_stale = decide_s2(

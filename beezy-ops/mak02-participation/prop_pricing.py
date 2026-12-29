@@ -169,6 +169,58 @@ class PropServingStore:
             "states_asof": payload.get("states_asof"),
         }
 
+    def rows_for_event(self, bb_event: str) -> list[dict[str, Any]]:
+        """Return all serving rows for `bb_event` across families, with artifact metadata."""
+        parsed = _parse_bb_event(bb_event)
+        if parsed is None:
+            return []
+        date_str, away, home = parsed
+        payload = self._load_date(date_str)
+        if payload is None:
+            return []
+        rows = payload.get("rows")
+        if not isinstance(rows, list):
+            return []
+        game = f"{away}@{home}"
+        injuries_status = payload.get("injuries_status")
+        states_asof = payload.get("states_asof")
+        out: list[dict[str, Any]] = []
+        for r in rows:
+            if not isinstance(r, dict) or r.get("game") != game:
+                continue
+            item = dict(r)
+            item.setdefault("injuries_status", injuries_status)
+            item.setdefault("states_asof", states_asof)
+            out.append(item)
+        return out
+
+
+def model_fv_price(
+    family: str,
+    model_row: dict[str, Any],
+    params: dict[str, Any],
+    demanded_line: float,
+) -> tuple[dict[str, Any] | None, str | None]:
+    """Unanchored model FV price for a sanctioned prop family.
+
+    Mirrors ``anchored_price``'s return-dict shape so callers treat both uniformly.
+    """
+    p = prop_models.tail(family, model_row, params, float(demanded_line), scale=1.0)
+    if p is None or not math.isfinite(float(p)):
+        return None, "tail_guard"
+    p_f = float(p)
+    if p_f <= TAIL_BAND[0] or p_f >= TAIL_BAND[1]:
+        return None, "tail_guard"
+    return {
+        "p_cons_yes": p_f,
+        "scale": 1.0,
+        "anchor_line": None,
+        "anchor_p_mkt": None,
+        "anchor_p_model": None,
+        "anchor_divergence": False,
+        "witness_p": None,
+    }, None
+
 
 def anchored_price(
     family: str,

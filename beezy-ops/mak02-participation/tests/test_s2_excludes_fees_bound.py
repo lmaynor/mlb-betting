@@ -81,16 +81,17 @@ def test_excludes_fees_counterexample_breaches_cap_at_planning_gate():
 
 
 def test_decide_path_branches_on_the_flag():
-    # Named basket at T=$25: fee-inclusive plans 33.61 / ~$24.9991 (inside
-    # cap -> QUOTE); excludes-fees plans 34.24 / ~$25.4677 (over cap ->
-    # per-quote-cap abstain). Same basket, same price; only the flag moves.
+    # Named basket at T=$25 (fair_no ~0.7275 -> margin-floor quote 0.71):
+    # fee-inclusive plans 34.51 / ~$24.9995 (inside cap -> QUOTE);
+    # excludes-fees plans 35.21 / ~$25.5066 (over cap -> per-quote-cap abstain).
     rfq_incl = S2RFQInput(
         rfq_id="audit-excl-incl", market_ticker="KXNBACOMBO-TEST",
         legs=NAMED_LEGS, target_cost_dollars=25.0, target_cost_excludes_fees=0,
     )
     d = decide_s2(rfq_incl, DECISION_TS)
     assert d.action == S2_QUOTE
-    assert d.c_bound == 33.61
+    assert d.quote_price == pytest.approx(0.71)
+    assert d.c_bound == 34.51
     assert d.worst_case <= 25.00
 
     rfq_unset = S2RFQInput(
@@ -107,6 +108,6 @@ def test_decide_path_branches_on_the_flag():
     d = decide_s2(rfq_excl, DECISION_TS)
     assert d.action == S2_ABSTAIN
     assert d.reason == S2_PER_QUOTE_CAP
-    assert d.c_bound == 34.24
-    assert d.worst_case == pytest.approx(25.4677, abs=1e-3)
+    assert d.c_bound == 35.21
+    assert d.worst_case == pytest.approx(25.5066, abs=1e-3)
     assert d.worst_case > 25.00

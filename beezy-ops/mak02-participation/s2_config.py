@@ -43,6 +43,7 @@ RESERVE_TIERS = (
 )
 RESERVE_MIN_MINUTES_OUT = 120.0
 MAX_LEG_STALENESS_S = 600.0
+APPROX_ANCHOR_MAX_AGE_S = 1800.0
 # Amended Dec 28, 2026 on Luc's decision (S2-FRESHNESS-AMENDMENT-2026-12-28.md):
 # the old SNAPSHOT_TO_TRANSMISSION_MAX_MS = 250.0 bounded snapshot-assembly-to-
 # transmission path latency (passed 0 of 15 lifetime sends); the new constant
@@ -120,6 +121,7 @@ class S2Config:
     reserve_tiers: tuple[tuple[float, float, float], ...] = RESERVE_TIERS
     reserve_min_minutes_out: float = RESERVE_MIN_MINUTES_OUT
     max_leg_staleness_s: float = MAX_LEG_STALENESS_S
+    approx_anchor_max_age_s: float = APPROX_ANCHOR_MAX_AGE_S
     snapshot_data_max_age_s: float = SNAPSHOT_DATA_MAX_AGE_S
     ack_pause_after_ms: float = 500.0
     cancel_fair_fall: float = 0.005
@@ -204,6 +206,8 @@ class S2Config:
         _check_finite_float("reserve_min_minutes_out", self.reserve_min_minutes_out)
         if _check_finite_float("max_leg_staleness_s", self.max_leg_staleness_s) <= 0.0:
             raise ValueError("max_leg_staleness_s must be > 0")
+        if _check_finite_float("approx_anchor_max_age_s", self.approx_anchor_max_age_s) <= 0.0:
+            raise ValueError("approx_anchor_max_age_s must be > 0")
         if _check_finite_float("snapshot_data_max_age_s", self.snapshot_data_max_age_s) <= 0.0:
             raise ValueError("snapshot_data_max_age_s must be > 0")
         if _check_finite_float("ack_pause_after_ms", self.ack_pause_after_ms) <= 0.0:
@@ -257,6 +261,7 @@ class S2Config:
             "reserve_tiers": [list(t) for t in self.reserve_tiers],
             "reserve_min_minutes_out": self.reserve_min_minutes_out,
             "max_leg_staleness_s": self.max_leg_staleness_s,
+            "approx_anchor_max_age_s": self.approx_anchor_max_age_s,
             "snapshot_data_max_age_s": self.snapshot_data_max_age_s,
             "ack_pause_after_ms": self.ack_pause_after_ms,
             "cancel_fair_fall": self.cancel_fair_fall,
@@ -305,6 +310,7 @@ _OPTIONAL_OVERRIDE_KEYS = (
     "tick",
     "max_start_span_hours",
     "reserve_min_minutes_out",
+    "approx_anchor_max_age_s",
     "snapshot_data_max_age_s",
     "ack_pause_after_ms",
     "cancel_fair_fall",

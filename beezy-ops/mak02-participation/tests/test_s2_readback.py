@@ -195,7 +195,7 @@ def test_executed_count_above_readback_triggers_integrity_halt(tmp_path):
 
 def test_normal_path_books_fill_at_executed_count(tmp_path):
     j = Journal(str(tmp_path / "j.sqlite3"))
-    # Venue-derived bound = 15.01, read-back = 15.00, executed = 14.0 (< read-back)
+    # At margin-floor price 0.63 (fair_no=0.65), venue-derived bound = 15.47, read-back = 15.00, executed = 14.0 (< read-back)
     t = _FakeReadbackTransport(lambda vid: {"id": vid, "no_contracts_fp": "15.00"})
     eng = S2Engine(
         j, cfg=_cfg(), transport=t, armed=True, env={ENABLE_ENV_FLAG: "1"},
@@ -204,15 +204,16 @@ def test_normal_path_books_fill_at_executed_count(tmp_path):
 
     d = eng.process_rfq(_rfq("rfq-ok"), snapshot_ts=NOW, now=NOW)
     assert d.action == S2_QUOTE
+    assert d.quote_price == pytest.approx(0.63)
     assert eng.on_quote_accepted("q:rfq-ok", "no", 0.65, True, True, now=NOW + 0.5, receipt_mono=100.0) == "CONFIRMED"
-    pos_id = eng.on_execution("q:rfq-ok", "vx-ok", "no", 0.65, 14.0, 0.223, now=NOW + 1.0)
+    pos_id = eng.on_execution("q:rfq-ok", "vx-ok", "no", 0.63, 14.0, 0.223, now=NOW + 1.0)
     assert pos_id.startswith("pos:")
     pos = j.get_position(pos_id)
     assert pos["quantity"] == pytest.approx(14.0)
     assert j.get_quote("q:rfq-ok")["state"] == Q_EXECUTED
 
     snap = eng.ledger.snapshot(NOW + 1.0)
-    expected_wc = round(14.0 * 0.65 + 0.223, 4)
+    expected_wc = round(14.0 * 0.63 + 0.223, 4)
     assert snap["concurrent_wc"] == pytest.approx(expected_wc)
     assert snap["fills_today"] == 1
     assert eng.integrity_halted is False

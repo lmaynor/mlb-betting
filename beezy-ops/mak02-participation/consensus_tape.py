@@ -180,12 +180,12 @@ def _player_namecode(name: str | None) -> str | None:
 
 
 def _parse_event_segment(seg: str) -> tuple[str, str, str] | None:
-    """Parse a Kalshi event segment like '26DEC26PORWAS' into
-    `(bb_event, away, home)` with bb_event 'nba:2026-12-26-POR-WAS'."""
+    """Parse a Kalshi event segment like '26DEC29LACIND' (YYMMMDD) into
+    `(bb_event, away, home)` with bb_event 'nba:2026-12-29-LAC-IND'."""
     m = _EVENT_SEG_RE.match(seg or "")
     if not m:
         return None
-    dd, mon, yy, teams = m.groups()
+    yy, mon, dd, teams = m.groups()
     mm = _MONTH_NUMBER.get(mon)
     if mm is None:
         return None

@@ -44,6 +44,10 @@ PRICE_SOURCE_TAGS = (
     "midpoint_single_book_shadow",
     "anchored_dist_prop",
     "prot_adjusted",
+    "model_fv_prop",
+    "prot_model_fv",
+    "lastknown_tape",
+    "parlayapi_ref",
 )
 
 

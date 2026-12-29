@@ -32,6 +32,7 @@ from s2_decide import (
     S2RFQInput,
     S2_ABSTAIN,
     S2_BOOK_COUNT,
+    S2_FV_MISSING,
     S2_LEG_BUILD_FAILED,
     S2_QUOTE,
     decide_s2,
@@ -229,7 +230,7 @@ def test_full_total_midpoint_bracket_tickers(tmp_path):
         p_high = 0.50 / 1.04
         expected_mid = (p_low + p_high) / 2.0
 
-        built, bc, complete = runner._build_leg_inputs_partial(
+        built, bc, complete, _failures = runner._build_leg_inputs_partial(
             [{"event_ticker": "KXNBATOTAL-26DEC26CHIMIA", "market_ticker": demanded, "side": "yes"}],
             snap,
             now=NOW,
@@ -276,7 +277,7 @@ def test_keyed_spread_midpoint_sign_mapping(tmp_path):
         p_high = 0.52 / 1.04
         expected_mid = (p_low + p_high) / 2.0
 
-        built, bc, complete = runner._build_leg_inputs_partial(
+        built, bc, complete, _failures = runner._build_leg_inputs_partial(
             [{"event_ticker": "KXNBASPREAD-26DEC26CHIMIA", "market_ticker": demanded, "side": "yes"}],
             snap,
             now=NOW,
@@ -312,7 +313,7 @@ def test_keyed_1h_total_midpoint(tmp_path):
         assert plan["low_key"] == (EV_CHI_MIA, "total", "1h", "", 110.5)
         assert plan["high_key"] == (EV_CHI_MIA, "total", "1h", "", 112.5)
 
-        built, _bc, complete = runner._build_leg_inputs_partial(
+        built, _bc, complete, _failures = runner._build_leg_inputs_partial(
             [{"event_ticker": "KXNBA1HTOTAL-26DEC26CHIMIA", "market_ticker": demanded, "side": "yes"}],
             snap,
             now=NOW,
@@ -342,7 +343,7 @@ def test_team_total_midpoint(tmp_path):
 
         # Gap is (0.57-0.49)/1.04 = 0.0769 > NBA_GAP_REJECT (0.075), which applies
         # to "total" and "spread" ONLY — team_total must still price and flag key_number_flag.
-        built, _bc, complete = runner._build_leg_inputs_partial(
+        built, _bc, complete, _failures = runner._build_leg_inputs_partial(
             [{"event_ticker": "KXNBATEAMTOTAL-26DEC26CHIMIA", "market_ticker": demanded, "side": "yes"}],
             snap,
             now=NOW,
@@ -447,7 +448,7 @@ def test_direct_one_book_no_brackets_unpriced(tmp_path):
     rows = _pair_t(demanded, "mgm", 0.50, 0.50, NOW - 5.0)
     j, _t, eng, runner, snap = _make_runner(tmp_path, rows, _default_snap_games())
     try:
-        built, _bc, complete = runner._build_leg_inputs_partial(
+        built, _bc, complete, _failures = runner._build_leg_inputs_partial(
             [{"event_ticker": "KXNBATOTAL-26DEC26CHIMIA", "market_ticker": demanded, "side": "yes"}],
             snap,
             now=NOW,
@@ -598,7 +599,7 @@ def test_strict_precedence_direct_3_books(tmp_path):
     )
     j, _t, eng, runner, snap = _make_runner(tmp_path, rows, _default_snap_games())
     try:
-        built, bc, complete = runner._build_leg_inputs_partial(
+        built, bc, complete, _failures = runner._build_leg_inputs_partial(
             [{"event_ticker": "KXNBATOTAL-26DEC26CHIMIA", "market_ticker": demanded, "side": "yes"}],
             snap,
             now=NOW,
@@ -636,13 +637,17 @@ def test_direct_two_books_no_construction_book_count(tmp_path):
     )
     j, _t, eng, runner, snap = _make_runner(tmp_path, rows, _default_snap_games())
     try:
-        built, bc, _complete = runner._build_leg_inputs_partial(
+        built, bc, _complete, _failures = runner._build_leg_inputs_partial(
             [{"event_ticker": "KXNBATOTAL-26DEC26CHIMIA", "market_ticker": demanded, "side": "yes"}],
             snap,
             now=NOW,
         )
         assert len(built) == 1
-        assert built[0].price_source is None
+        # OPS-226 FV-first re-aim (G.5.a): 2-book direct game leg is priced via lastknown_tape
+        # rather than constructed from brackets or left unpriced.
+        assert built[0].price_source == "lastknown_tape"
+        assert built[0].anchor_source == "last_known_tape"
+        assert built[0].approx_kind == "last_known_anchor"
         assert built[0].n_books == 2
         assert bc[demanded] == 2
 
@@ -658,8 +663,7 @@ def test_direct_two_books_no_construction_book_count(tmp_path):
             },
             received_ts=NOW,
         )
-        assert d.action == S2_ABSTAIN
-        assert d.reason == S2_BOOK_COUNT
+        assert d.action == S2_QUOTE
     finally:
         _close(j, eng)
 
@@ -770,7 +774,7 @@ def test_constructed_leg_without_espn_state_falls_through(tmp_path):
     )
     j, _t, eng, runner, snap = _make_runner(tmp_path, rows, {})
     try:
-        built, bc, complete = runner._build_leg_inputs_partial(
+        built, bc, complete, _failures = runner._build_leg_inputs_partial(
             [{"event_ticker": "KXNBATOTAL-26DEC26CHIMIA", "market_ticker": demanded, "side": "yes"}],
             snap,
             now=NOW,
@@ -1027,6 +1031,6 @@ def test_runner_constructed_plus_build_failed_reason(tmp_path):
             received_ts=NOW,
         )
         assert d.action == S2_ABSTAIN
-        assert d.reason == S2_LEG_BUILD_FAILED
+        assert d.reason == S2_FV_MISSING
     finally:
         _close(j, eng)

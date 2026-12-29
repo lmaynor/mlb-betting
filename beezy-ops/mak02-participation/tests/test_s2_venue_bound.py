@@ -68,9 +68,10 @@ def test_tonights_closest_basket_named_case():
     )
     assert d.action == S2_QUOTE
     assert d.fair_no == pytest.approx(0.7275, abs=2e-4)
-    assert d.quote_price == pytest.approx(0.73)
-    assert d.c_bound == 26.88
-    assert d.worst_case == pytest.approx(19.9933, abs=1e-4)
+    # OPS-226 FV-first margin floor: 0.7275 -> 0.71 (fee 0.0073, margin 0.0102 >= 0.01)
+    assert d.quote_price == pytest.approx(0.71)
+    assert d.c_bound == 27.60
+    assert d.worst_case == pytest.approx(19.9938, abs=1e-4)
 
 
 def test_envelope_scope_worked_points_recomputed():
@@ -131,11 +132,10 @@ def _named_basket_rfq(rfq_id: str) -> S2RFQInput:
 
 
 def test_readback_one_cent_contract_over_venue_bound_deletes(tmp_path):
-    # Planned count 26.88 (WC $19.9933, inside the cap). The venue read-back
-    # returns 26.89: one cent-contract over the plan, WC still under $25, so
-    # the breach is the count condition alone -> delete-on-breach must fire.
+    # At margin-floor price 0.71, planned count 27.60 (WC $19.9938, inside the cap).
+    # Read-back returns 27.61: one cent-contract over the plan -> delete-on-breach must fire.
     j = Journal(str(tmp_path / "j.sqlite3"))
-    t = _FakeReadbackTransport(lambda vid: {"id": vid, "no_contracts_fp": "26.89"})
+    t = _FakeReadbackTransport(lambda vid: {"id": vid, "no_contracts_fp": "27.61"})
     eng = S2Engine(
         j, cfg=S2Config(require_probe_confirmation=False), transport=t,
         armed=True, env={ENABLE_ENV_FLAG: "1"}, clock=lambda: NOW,
@@ -151,9 +151,9 @@ def test_readback_one_cent_contract_over_venue_bound_deletes(tmp_path):
 
 
 def test_readback_at_venue_bound_verifies(tmp_path):
-    # Read-back exactly at the planned 26.88 -> verified, quote stands.
+    # Read-back exactly at the planned 27.60 (at margin-floor price 0.71) -> verified, quote stands.
     j = Journal(str(tmp_path / "j.sqlite3"))
-    t = _FakeReadbackTransport(lambda vid: {"id": vid, "no_contracts_fp": "26.88"})
+    t = _FakeReadbackTransport(lambda vid: {"id": vid, "no_contracts_fp": "27.60"})
     eng = S2Engine(
         j, cfg=S2Config(require_probe_confirmation=False), transport=t,
         armed=True, env={ENABLE_ENV_FLAG: "1"}, clock=lambda: NOW,
@@ -163,7 +163,7 @@ def test_readback_at_venue_bound_verifies(tmp_path):
     assert t.deleted == []
     assert eng.integrity_halted is False
     rq = eng.ledger.get_quote_row("q:rfq-rb-exact")
-    assert rq["readback_count"] == 2688
-    assert float(rq["c_bound"]) == pytest.approx(26.88)
+    assert rq["readback_count"] == 2760
+    assert float(rq["c_bound"]) == pytest.approx(27.60)
     eng.ledger.close()
     j.close()

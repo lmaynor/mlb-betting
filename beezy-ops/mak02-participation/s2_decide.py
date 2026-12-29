@@ -45,13 +45,30 @@ S2_STALE_INPUT = "S2_ABSTAIN_STALE_INPUT"
 S2_ESPN_SNAPSHOT_STALE = "S2_ABSTAIN_ESPN_SNAPSHOT_STALE"
 S2_BOOK_COUNT = "S2_ABSTAIN_BOOK_COUNT"
 S2_OUT_OF_BAND = "S2_ABSTAIN_OUT_OF_BAND"
+S2_MARGIN_FLOOR = "S2_ABSTAIN_MARGIN_FLOOR"
 S2_PRICE_INVALID = "S2_ABSTAIN_PRICE_INVALID"
 S2_FEE_BOUND = cand.R_FEE_BOUND
 S2_PER_QUOTE_CAP = "S2_ABSTAIN_PER_QUOTE_CAP"
 S2_COMPONENT_BRIDGE = cand.R_COMPONENT_BRIDGE
 S2_LEG_BUILD_FAILED = "S2_LEG_BUILD_FAILED"
+S2_FV_MISSING = "S2_ABSTAIN_FV_MISSING"
 S2_QUOTES_STOPPED = "S2_QUOTES_STOPPED"
 S2_KILLED = "S2_STOP_KILLED"
+
+# Verified KXMVECROSSCATEGORY combo maker coefficient (W-P3 Dec 29, 2026) and
+# thin-edge volume quoting floor constants. The worst-case fee_rate (0.07) on
+# S2Config remains unchanged for fee_bound_ok / pre_quote_check / ledger.
+MAKER_FEE_COEF_VERIFIED = 0.035
+MARGIN_FLOOR = 0.01
+WITNESS_FUZZ = 0.005
+
+
+def verified_fee_per_unit(price: float) -> float:
+    """Per-contract-unit maker fee in dollars (0.035 * p * (1 - p)), rounded UP
+    to the next 0.0001."""
+    p = float(price)
+    raw = MAKER_FEE_COEF_VERIFIED * p * (1.0 - p)
+    return math.ceil(raw * 10000.0 - 1e-12) / 10000.0
 
 # Ruling Q2 (Dec 27, 2026): a leg carrying one of these tags was priced under
 # the ruling's own book-count standard, enforced at construction time in
@@ -65,6 +82,13 @@ S2_KILLED = "S2_STOP_KILLED"
 CONSTRUCTED_PRICE_SOURCES = frozenset({
     "direct_1book_corroborated", "midpoint_bracket",
     "anchored_dist_prop", "prot_adjusted"})
+
+# Dec 29, 2026 FV-first re-aim (OPS-226): fair-value / fallback pricing bases
+# exempt from cfg.min_books_per_leg in decide_s2's book-count gate.
+# `midpoint_single_book_shadow` is intentionally absent from both sets.
+FV_PRICE_SOURCES = frozenset({
+    "model_fv_prop", "prot_model_fv",
+    "lastknown_tape", "parlayapi_ref"})
 
 
 @dataclass(frozen=True)
@@ -110,6 +134,13 @@ class S2LegInput:
     shadow_p_cons_yes: float | None = None
     devig_power_p: float | None = None
     devig_abs_diff: float | None = None
+    anchor_source: str | None = None        # "tape" | "parlayapi" | "last_known_tape" | "model"
+    approx_kind: str | None = None          # None | "midpoint_bracket" | "last_known_anchor" | "model_implied_anchor"
+    anchor_age_sec: float | None = None
+    anchor_ts: float | None = None
+    witness_divergence: float | None = None # p_cons_yes - witness_p when both exist
+    witness_within_fuzz: bool | None = None # abs(witness_divergence) <= WITNESS_FUZZ
+    artifact_states_asof: str | None = None # serving artifact states_asof for FV legs
 
 
 @dataclass(frozen=True)
@@ -144,6 +175,8 @@ class S2Decision:
     resolved_quantity: float | None = None
     minutes_out: float | None = None
     timing_known: bool = False
+    margin_demanded: float | None = None
+    margin_after_fee: float | None = None
 
 
 def fair_band_s2(fair_no: float, cfg: S2Config | None = None) -> str | None:
@@ -227,11 +260,12 @@ def _extract_timing(legs: list, now: float) -> tuple[float | None, bool, str | N
 
 
 def _book_count_ok(leg, nb, cfg) -> bool:
+    ps = getattr(leg, "price_source", None)
+    if ps in CONSTRUCTED_PRICE_SOURCES or ps in FV_PRICE_SOURCES:
+        return True
     if nb is None or isinstance(nb, bool):
         return False
-    if int(nb) >= cfg.min_books_per_leg:
-        return True
-    return getattr(leg, "price_source", None) in CONSTRUCTED_PRICE_SOURCES
+    return int(nb) >= cfg.min_books_per_leg
 
 
 def decide_s2(
@@ -340,26 +374,40 @@ def decide_s2(
             tick_delta=round(base_price - fair_no, 4),
         )
 
-    # 4. Early-window reserve on raw fair, floored to legal tick -> final quote price
-    reserve = reserve_cents(fair_no, minutes_out, c)
-    if reserve > 0.0:
-        adjusted_raw = fair_no - reserve
-        price = round(math.floor(adjusted_raw / c.tick + 1e-9) * c.tick, 4)
-    else:
-        price = cand.nearest_tick_ties_down(fair_no, c.tick)
-    tick_delta = round(price - fair_no, 4)
+    # 4. Thin-edge margin-floor pricing on raw NO fair using verified 0.035 maker fee.
+    # Largest tick multiple <= fair_no - MARGIN_FLOOR - verified_fee_per_unit(price).
+    price = round(
+        math.floor((fair_no - MARGIN_FLOOR - verified_fee_per_unit(fair_no)) / c.tick + 1e-9)
+        * c.tick,
+        4,
+    )
+    # In case fee decreases as price decreases (price < 0.5), step up if a higher tick clears the floor.
+    while price + c.tick < 1.0 - 1e-9:
+        cand_up = round(price + c.tick, 4)
+        if fair_no - cand_up - verified_fee_per_unit(cand_up) >= MARGIN_FLOOR - 1e-12:
+            price = cand_up
+        else:
+            break
+    while price >= c.tick - 1e-9 and (
+        fair_no - price - verified_fee_per_unit(price) < MARGIN_FLOOR - 1e-12
+    ):
+        price = round(price - c.tick, 4)
 
     if price < c.tick - 1e-9 or price >= 1.0 - 1e-9:
         return abstain(
-            S2_PRICE_INVALID,
+            S2_MARGIN_FLOOR,
             shape=shape,
             target_cost_excludes_fees=excl_flag,
             band=band,
             fair_no=fair_no,
-            reserve=reserve,
-            quote_price=price,
-            tick_delta=tick_delta,
+            reserve=None,
+            quote_price=None,
+            tick_delta=None,
         )
+
+    reserve = fair_no - price
+    margin_after_fee = fair_no - price - verified_fee_per_unit(price)
+    tick_delta = round(price - fair_no, 4)
 
     # 5. Inherited fee + winning-payoff entry tests and S2 per-quote worst-case check
     assert t_or_c is not None and shape is not None
@@ -465,4 +513,6 @@ def decide_s2(
         resolved_quantity=float(c_bound) if shape == "resolved" else None,
         minutes_out=minutes_out,
         timing_known=timing_known,
+        margin_demanded=MARGIN_FLOOR,
+        margin_after_fee=margin_after_fee,
     )

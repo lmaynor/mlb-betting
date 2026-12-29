@@ -495,14 +495,14 @@ def test_s2_code2_fractional_probe_cells_preserved_end_to_end(tmp_path, cell):
     rq = eng.ledger.get_quote_row(f"q:r-{cell}")
     assert rq["readback_count"] == expected_h
 
-    valid_fee = fee_bound(expected_f, 0.65)
+    valid_fee = fee_bound(expected_f, 0.63)
     assert eng.on_quote_accepted(f"q:r-{cell}", "no", 0.65, True, True, now=NOW + 0.5, receipt_mono=100.0) == "CONFIRMED"
-    pos_id = eng.on_execution(f"q:r-{cell}", f"vx-{cell}", "no", 0.65, expected_f, valid_fee, now=NOW + 1.0)
+    pos_id = eng.on_execution(f"q:r-{cell}", f"vx-{cell}", "no", 0.63, expected_f, valid_fee, now=NOW + 1.0)
     assert pos_id.startswith("pos:")
     assert j.get_position(pos_id)["quantity"] == expected_f
     assert eng.ledger.get_position_row(pos_id)["quantity"] == expected_f
 
-    cf = settlement.cashflow_for(0.65, expected_f, valid_fee, yes_wins=False)
+    cf = settlement.cashflow_for(0.63, expected_f, valid_fee, yes_wins=False)
     res_s = eng.on_settlement(position_id=pos_id, outcome="no_win", cashflow=cf, now=NOW + 2.0)
     assert res_s["cumulative_net_pnl"] == pytest.approx(cf, abs=1e-4)
 
@@ -525,9 +525,9 @@ def test_s2_code2_fractional_breach_and_over_2dp_rejected(tmp_path):
     assert d1.reason == READBACK_UNAVAILABLE
     assert "vq-r-3dp" in t.deleted
 
-    # 15.02 vs venue-derived bound 15.01 breaches on count alone
+    # 15.48 vs venue-derived bound 15.47 (at margin-floor price 0.63) breaches on count alone
     # (WC ~ $10.00 <= $25) and triggers integrity halt
-    t.readback_fp = "15.02"
+    t.readback_fp = "15.48"
     rfq2 = S2RFQInput("r-frac-breach", "MVE", (
         S2LegInput("L1", "yes", "nba", "nba:2026-12-26:CHI@MIA", 0.70, NOW, NOW + 3600, "pregame", n_books=3),
         S2LegInput("L2", "yes", "nba", "nba:2026-12-26:POR@BOS", 0.50, NOW, NOW + 3600, "pregame", n_books=3),
@@ -556,9 +556,9 @@ def test_s2_code3_simultaneous_acceptances_hitting_daily_stop_cancel_resting(tmp
         assert eng.process_rfq(rfq, snapshot_ts=NOW, now=NOW).action == S2_QUOTE
 
     # 2 fills trip daily_fill_budget=2 -> 3rd resting quote (q:r-sim-2) MUST be cancelled!
-    res0 = eng.on_execution("q:r-sim-0", "vx-0", "no", 0.65, 2.0, 0.03, now=NOW + 1)
+    res0 = eng.on_execution("q:r-sim-0", "vx-0", "no", 0.63, 2.0, 0.03, now=NOW + 1)
     assert res0.startswith("pos:")
-    res1 = eng.on_execution("q:r-sim-1", "vx-1", "no", 0.65, 2.0, 0.03, now=NOW + 2)
+    res1 = eng.on_execution("q:r-sim-1", "vx-1", "no", 0.63, 2.0, 0.03, now=NOW + 2)
     assert res1.startswith("pos:")
     assert "vq-r-sim-2" in t.deleted
     assert j.get_quote("q:r-sim-2")["state"] == Q_CANCEL_PENDING
@@ -733,10 +733,10 @@ def test_s2_code4_on_execution_books_before_halting_on_all_discrepancies(tmp_pat
     eng = S2Engine(j, cfg=_cfg(), transport=t, armed=True, env={ENABLE_ENV_FLAG: "1"}, clock=lambda: NOW)
 
     cases = [
-        ("r-ws", "yes", 0.65, 5.0, 0.08, "STOP_WRONG_SIDE"),
-        ("r-over", "no", 0.65, 6.0, 0.08, "STOP_EXECUTED_OVER_READBACK"),
+        ("r-ws", "yes", 0.63, 5.0, 0.08, "STOP_WRONG_SIDE"),
+        ("r-over", "no", 0.63, 6.0, 0.08, "STOP_EXECUTED_OVER_READBACK"),
         ("r-price", "no", 0.70, 5.0, 0.08, "STOP_UNRECONCILED_PRICE"),
-        ("r-fee", "no", 0.65, 5.0, 1.50, "STOP_FEE_BREACH"),
+        ("r-fee", "no", 0.63, 5.0, 1.50, "STOP_FEE_BREACH"),
     ]
     for rid, side, price, qty, fee, expected_code in cases:
         eng.clear_integrity_halt("op", "reset", now=NOW)

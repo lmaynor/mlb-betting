@@ -39,9 +39,11 @@ if _REPO_ROOT not in sys.path:
 import candidate as cand                                           # noqa: E402
 import consensus_tape                                              # noqa: E402
 import manifest                                                    # noqa: E402
+import parlay_anchor                                               # noqa: E402
 import prop_models                                                 # noqa: E402
 import prop_pricing                                                # noqa: E402
 import settlement                                                  # noqa: E402
+from prop_pricing import model_fv_price                            # noqa: E402
 from admission import DeadlineEventQueue, GameScheduleCache        # noqa: E402
 from consensus_tape import DEFAULT_TAPE_PATH, TapeConsensus        # noqa: E402
 from engine import ENABLE_ENV_FLAG                                 # noqa: E402
@@ -119,16 +121,21 @@ from s2_config import (                                            # noqa: E402
 )
 from s2_decide import (                                            # noqa: E402
     CONSTRUCTED_PRICE_SOURCES,
+    FV_PRICE_SOURCES,
     S2Decision,
     S2LegInput,
     S2RFQInput,
     S2_ABSTAIN,
     S2_BOOK_COUNT,
+    S2_FV_MISSING,
     S2_KILLED,
     S2_LEG_BUILD_FAILED,
+    S2_QUOTE,
     S2_QUOTES_STOPPED,
     S2_STALE_INPUT,
     S2_ESPN_SNAPSHOT_STALE,
+    WITNESS_FUZZ,
+    decide_s2,
 )
 from s2_engine import (                                            # noqa: E402
     KNOWN_UNKNOWN_MARKERS,
@@ -243,6 +250,26 @@ def _book_age_fields(oldest_qts, newest_qts, n_missing, now) -> dict:
     }
 
 
+def _witness_fields(p_cons_yes: float, witness_p: float | None) -> dict:
+    """S2LegInput kwargs for witness comparison against WITNESS_FUZZ."""
+    if witness_p is None:
+        return {
+            "witness_p": None,
+            "witness_divergence": None,
+            "witness_within_fuzz": None,
+        }
+    w = float(witness_p)
+    div = float(p_cons_yes) - w
+    return {
+        "witness_p": w,
+        "witness_divergence": div,
+        "witness_within_fuzz": bool(abs(div) <= WITNESS_FUZZ),
+    }
+
+
+_PARLAY_UNSET = object()
+
+
 CLV_SWEEP_INTERVAL_S = 15.0
 CLV_MISSING_PRINT_AGE_S = 120.0
 SETTLEMENT_POLL_INTERVAL_S = 15.0
@@ -303,6 +330,7 @@ class S2Runner(ParticipationRunner):
         clv_store: S2ClvStore | None = None,
         mono_clock=time.monotonic,
         prop_serving_dir: str | None = None,
+        parlay_client: object = _PARLAY_UNSET,
         **kwargs,
     ):
         self.s2_cfg = default_s2_config() if s2_cfg is None else s2_cfg
@@ -325,6 +353,11 @@ class S2Runner(ParticipationRunner):
             self.prop_store = None
             self.prop_params = None
             self._log("error", "prop_serving_init_failed", error=repr(exc))
+        if parlay_client is _PARLAY_UNSET:
+            self.parlay = parlay_anchor.load_default_client()
+        else:
+            self.parlay = parlay_client  # type: ignore[assignment]
+        self._log("info", "parlayapi_fallback", enabled=bool(self.parlay is not None))
 
     def handle_event(
         self,
@@ -364,18 +397,20 @@ class S2Runner(ParticipationRunner):
         now: float,
         *,
         max_age: float | None = None,
+        min_books: int | None = None,
     ) -> dict | None:
         cons = self.tape.leg_constituents(ticker)
         if cons is None:
             return None
         bound = self.s2_cfg.max_leg_staleness_s if max_age is None else float(max_age)
+        req_books = self.s2_cfg.min_books_per_leg if min_books is None else int(min_books)
         qualifying: list[dict] = []
         for b in cons["books"]:
             age_a = now - float(b["ts_a"])
             age_b = now - float(b["ts_b"])
             if 0.0 <= age_a <= bound + 1e-9 and 0.0 <= age_b <= bound + 1e-9:
                 qualifying.append(b)
-        if len(qualifying) < self.s2_cfg.min_books_per_leg:
+        if len(qualifying) < req_books:
             return None
         p_cons_yes = float(statistics.median(float(b["fair"]) for b in qualifying))
         conservative_ts = float(
@@ -396,6 +431,23 @@ class S2Runner(ParticipationRunner):
             "n_books": len(qualifying),
         }
 
+    def _game_tape_witness(self, ticker: str, key: tuple | None, now: float) -> float | None:
+        """Return current (<=max_leg_staleness_s) tape consensus at a demanded game leg, or None."""
+        books = None
+        if key is not None:
+            books = self.tape.raw_books_for_key(key)
+        if books is None:
+            books = self.tape.raw_books_for_ticker(ticker)
+        if books is None:
+            return None
+        c = line_consensus(
+            books,
+            now=now,
+            max_age_s=self.s2_cfg.max_leg_staleness_s,
+            pair_sum_cap=consensus_tape.MAX_PAIR_SUM,
+        )
+        return float(c["p"]) if c is not None else None
+
     def _try_prop_pricing(
         self,
         ticker: str,
@@ -403,8 +455,9 @@ class S2Runner(ParticipationRunner):
         snap,
         now: float,
     ) -> tuple[S2LegInput | None, str | None]:
-        """Attempt anchored player-prop pricing (and Q5 PROT adjustment when applicable).
+        """Attempt anchored/FV player-prop pricing (and Q5 PROT adjustment when applicable).
 
+        Anchor order: strict tape anchor -> last-known tape anchor -> ParlayAPI anchor -> model FV.
         Returns ``(S2LegInput, None)`` on success, ``(None, refusal)`` for a
         post-serving-hit refusal, or ``(None, None)`` for routine misses.
         """
@@ -419,13 +472,50 @@ class S2Runner(ParticipationRunner):
         if family is None:
             return None, None
         names = self.tape.player_names_for_key(key)
-        if len(names) != 1:
-            return None, None
-        player_full = next(iter(names))
-        surname = prop_pricing.surname_of(player_full)
-        serving = self.prop_store.row_for(bb_event, surname, family)
+        if len(names) == 1:
+            player_full: str | None = next(iter(names))
+            surname = prop_pricing.surname_of(player_full)
+            serving = self.prop_store.row_for(bb_event, surname, family)
+        else:
+            # Tape player names unavailable or ambiguous: resolve from serving artifact
+            # via the ticker's parsed surname part (exact unique match required).
+            surname_part = "".join(ch for ch in subject[1:] if ch.isalpha()).lower()
+            if not surname_part:
+                return None, None
+            event_rows = self.prop_store.rows_for_event(bb_event)
+            matches = [
+                r for r in event_rows
+                if r.get(family) is not None
+                and "".join(
+                    ch for ch in prop_pricing.surname_of(r.get("surname")) if ch.isalpha()
+                ).lower() == surname_part
+            ]
+            if len(matches) != 1:
+                return None, None
+            row = matches[0]
+            player_full = None
+            surname = prop_pricing.surname_of(row.get("surname"))
+            serving = {
+                "model_row": row.get(family),
+                "starter": row.get("starter"),
+                "exp_minutes": row.get("exp_minutes"),
+                "minutes_class": row.get("minutes_class"),
+                "injury_tags": row.get("injury_tags"),
+                "injuries_status": row.get("injuries_status"),
+                "states_asof": row.get("states_asof"),
+            }
         if serving is None or serving.get("model_row") is None:
             return None, None
+
+        dem_c = line_consensus(
+            self.tape.raw_books_for_key(key),
+            now=now,
+            max_age_s=self.s2_cfg.max_leg_staleness_s,
+            pair_sum_cap=consensus_tape.MAX_PAIR_SUM,
+        )
+        witness_p_strict = float(dem_c["p"]) if (dem_c is not None and dem_c["n_books"] == 1) else None
+        witness_p_journal = float(dem_c["p"]) if (dem_c is not None and dem_c["n_books"] >= 1) else None
+        direct_fair = float(dem_c["p"]) if (dem_c is not None and dem_c["n_books"] >= 3) else None
 
         anchor_candidates: list[tuple[float, dict]] = []
         for line in self.tape.lines_for(bb_event, market, period, subject):
@@ -437,36 +527,129 @@ class S2Runner(ParticipationRunner):
             )
             if c is not None and c["n_books"] >= 2:
                 anchor_candidates.append((float(line), c))
-        if not anchor_candidates:
-            return None, "anchor_books"
-        main_line, main_c = max(
-            anchor_candidates,
-            key=lambda item: (item[1]["n_books"], -abs(item[0] - float(demanded_line))),
-        )
-        p_mkt = float(main_c["p"])
-        anchor_ts = float(main_c["conservative_ts"])
-        anchor_books = int(main_c["n_books"])
 
-        dem_c = line_consensus(
-            self.tape.raw_books_for_key(key),
-            now=now,
-            max_age_s=self.s2_cfg.max_leg_staleness_s,
-            pair_sum_cap=consensus_tape.MAX_PAIR_SUM,
-        )
-        witness_p = float(dem_c["p"]) if (dem_c is not None and dem_c["n_books"] == 1) else None
-        direct_fair = float(dem_c["p"]) if (dem_c is not None and dem_c["n_books"] >= 3) else None
+        chosen: dict | None = None
+        anchor_source: str | None = None
+        approx_kind: str | None = None
+        anchor_ts_val: float | None = None
+        anchor_age_sec: float | None = None
+        src_ts: float = now
+        anchor_books: int = 0
+        main_c: dict | None = None
+        is_model_fv = False
+        artifact_states_asof: str | None = None
 
-        anchored, anchor_refusal = prop_pricing.anchored_price(
-            family,
-            serving["model_row"],
-            self.prop_params,
-            p_mkt,
-            main_line,
-            demanded_line,
-            witness_p,
-        )
-        if anchored is None:
-            return None, anchor_refusal
+        if anchor_candidates:
+            main_line, main_c = max(
+                anchor_candidates,
+                key=lambda item: (item[1]["n_books"], -abs(item[0] - float(demanded_line))),
+            )
+            p_mkt = float(main_c["p"])
+            anchor_ts_val = float(main_c["conservative_ts"])
+            anchor_age_sec = float(now) - anchor_ts_val
+            src_ts = anchor_ts_val
+            anchor_books = int(main_c["n_books"])
+            anchored, anchor_refusal = prop_pricing.anchored_price(
+                family,
+                serving["model_row"],
+                self.prop_params,
+                p_mkt,
+                main_line,
+                demanded_line,
+                witness_p_strict,
+            )
+            if anchored is None:
+                return None, anchor_refusal
+            chosen = anchored
+            anchor_source = "tape"
+            approx_kind = None
+        else:
+            orig_refusal = "anchor_books"
+            # (i) Last-known tape anchor (bounded staleness window)
+            lk_candidates: list[tuple[float, dict]] = []
+            for line in self.tape.lines_for(bb_event, market, period, subject):
+                c = line_consensus(
+                    self.tape.raw_books_for_key((bb_event, market, period, subject, line)),
+                    now=now,
+                    max_age_s=self.s2_cfg.approx_anchor_max_age_s,
+                    pair_sum_cap=consensus_tape.MAX_PAIR_SUM,
+                )
+                if c is not None and c["n_books"] >= 2:
+                    lk_candidates.append((float(line), c))
+            if lk_candidates:
+                lk_line, lk_c = max(
+                    lk_candidates,
+                    key=lambda item: (item[1]["conservative_ts"], item[1]["n_books"]),
+                )
+                anchored_lk, _lk_ref = prop_pricing.anchored_price(
+                    family,
+                    serving["model_row"],
+                    self.prop_params,
+                    float(lk_c["p"]),
+                    lk_line,
+                    demanded_line,
+                    witness_p_strict,
+                )
+                if anchored_lk is not None:
+                    chosen = anchored_lk
+                    main_c = lk_c
+                    anchor_source = "last_known_tape"
+                    approx_kind = "last_known_anchor"
+                    anchor_ts_val = float(lk_c["conservative_ts"])
+                    anchor_age_sec = float(now) - anchor_ts_val
+                    src_ts = float(now)
+                    anchor_books = int(lk_c["n_books"])
+
+            # (ii) ParlayAPI anchor
+            if chosen is None and self.parlay is not None:
+                pa = self.parlay.prop_anchor(bb_event, market, surname, player_full)
+                if pa is not None:
+                    anchored_pa, _pa_ref = prop_pricing.anchored_price(
+                        family,
+                        serving["model_row"],
+                        self.prop_params,
+                        float(pa["p"]),
+                        float(pa["line"]),
+                        demanded_line,
+                        witness_p_strict,
+                    )
+                    if anchored_pa is not None:
+                        chosen = anchored_pa
+                        main_c = None
+                        anchor_source = "parlayapi"
+                        approx_kind = None
+                        pa_ts = (
+                            float(pa["books_last_update_max"])
+                            if pa.get("books_last_update_max") is not None
+                            else float(pa["fetch_ts"])
+                        )
+                        anchor_ts_val = pa_ts
+                        anchor_age_sec = float(now) - pa_ts
+                        src_ts = float(pa["fetch_ts"])
+                        anchor_books = int(pa["n_books"])
+
+            # (iii) Unanchored model FV
+            if chosen is None:
+                mf, _mf_ref = model_fv_price(
+                    family,
+                    serving["model_row"],
+                    self.prop_params,
+                    demanded_line,
+                )
+                if mf is not None:
+                    chosen = mf
+                    main_c = None
+                    anchor_source = "model"
+                    approx_kind = "model_implied_anchor"
+                    anchor_ts_val = None
+                    anchor_age_sec = None
+                    src_ts = float(now)
+                    anchor_books = 0
+                    is_model_fv = True
+                    artifact_states_asof = serving.get("states_asof")
+
+            if chosen is None:
+                return None, orig_refusal
 
         game_key = bb_event_to_game_key(bb_event)
         if not game_key:
@@ -478,24 +661,50 @@ class S2Runner(ParticipationRunner):
         status = map_espn_status(gs.state)
         side = str(raw_leg["side"]).lower()
         event_ticker = raw_leg.get("event_ticker") or None
+        leg_player_norm = player_full if player_full is not None else surname
 
         if ident["is_prot"]:
             if direct_fair is not None and dem_c is not None:
                 base = direct_fair
                 prot_base_source = "direct"
-                src_ts = float(dem_c["conservative_ts"])
+                prot_price_source = "prot_adjusted"
+                prot_src_ts = float(dem_c["conservative_ts"])
                 nb = int(dem_c["n_books"])
-            else:
-                base = float(anchored["p_cons_yes"])
-                prot_base_source = "anchored_dist_prop"
-                src_ts = anchor_ts
+                base_c = dem_c
+                leg_anchor_source = "tape"
+                leg_approx_kind = None
+                leg_anchor_ts = None
+                leg_anchor_age = None
+                leg_asof = None
+            elif is_model_fv:
+                base = float(chosen["p_cons_yes"])
+                prot_base_source = "model_fv_prop"
+                prot_price_source = "prot_model_fv"
+                prot_src_ts = src_ts
                 nb = anchor_books
+                base_c = None
+                leg_anchor_source = anchor_source
+                leg_approx_kind = approx_kind
+                leg_anchor_ts = anchor_ts_val
+                leg_anchor_age = anchor_age_sec
+                leg_asof = artifact_states_asof
+            else:
+                base = float(chosen["p_cons_yes"])
+                prot_base_source = "anchored_dist_prop"
+                prot_price_source = "prot_adjusted"
+                prot_src_ts = src_ts
+                nb = anchor_books
+                base_c = main_c
+                leg_anchor_source = anchor_source
+                leg_approx_kind = approx_kind
+                leg_anchor_ts = anchor_ts_val
+                leg_anchor_age = anchor_age_sec
+                leg_asof = serving.get("states_asof") if anchor_source == "parlayapi" else None
             adj = prop_pricing.prot_adjust(base, serving)
             if adj[0] is None:
                 return None, adj[1]
             p_prot, p_c, prot_class = adj
             use_anchor = prot_base_source == "anchored_dist_prop"
-            base_c = main_c if use_anchor else dem_c
             base_q_fields = (
                 _book_age_fields(
                     base_c["oldest_quote_ts"],
@@ -506,59 +715,76 @@ class S2Runner(ParticipationRunner):
                 if base_c is not None
                 else _book_age_fields(None, None, None, now)
             )
+            w_fields = _witness_fields(float(p_prot), witness_p_journal) if (use_anchor or is_model_fv) else _witness_fields(float(p_prot), None)
             return S2LegInput(
                 ticker=ticker,
                 side=side,
                 sport="nba",
                 game_key=game_key,
                 p_cons_yes=float(p_prot),
-                source_ts=src_ts,
+                source_ts=prot_src_ts,
                 game_start_ts=start_ts,
                 game_status=status,
-                player_norm=player_full,
+                player_norm=leg_player_norm,
                 event_ticker=event_ticker,
                 n_books=nb,
-                price_source="prot_adjusted",
+                price_source=prot_price_source,
                 prot_p_c=float(p_c),
-                anchor_line=float(anchored["anchor_line"]) if use_anchor else None,
-                anchor_p_mkt=float(anchored["anchor_p_mkt"]) if use_anchor else None,
-                anchor_p_model=float(anchored["anchor_p_model"]) if use_anchor else None,
-                anchor_scale=float(anchored["scale"]) if use_anchor else None,
-                anchor_divergence=bool(anchored["anchor_divergence"]) if use_anchor else False,
-                witness_p=anchored["witness_p"] if use_anchor else None,
+                anchor_line=float(chosen["anchor_line"]) if (use_anchor and chosen["anchor_line"] is not None) else None,
+                anchor_p_mkt=float(chosen["anchor_p_mkt"]) if (use_anchor and chosen["anchor_p_mkt"] is not None) else None,
+                anchor_p_model=float(chosen["anchor_p_model"]) if (use_anchor and chosen["anchor_p_model"] is not None) else None,
+                anchor_scale=float(chosen["scale"]) if use_anchor else None,
+                anchor_divergence=bool(chosen["anchor_divergence"]) if use_anchor else False,
                 prot_class=prot_class,
                 prot_minutes_class=serving.get("minutes_class"),
                 prot_injury_tags=tuple(serving["injury_tags"]),
                 prot_base_source=prot_base_source,
+                anchor_source=leg_anchor_source,
+                approx_kind=leg_approx_kind,
+                anchor_age_sec=leg_anchor_age,
+                anchor_ts=leg_anchor_ts,
+                artifact_states_asof=leg_asof,
+                **w_fields,
                 **base_q_fields,
             ), None
 
-        anchor_q_fields = _book_age_fields(
-            main_c["oldest_quote_ts"],
-            main_c["newest_quote_ts"],
-            main_c["n_quote_missing"],
-            now,
+        anchor_q_fields = (
+            _book_age_fields(
+                main_c["oldest_quote_ts"],
+                main_c["newest_quote_ts"],
+                main_c["n_quote_missing"],
+                now,
+            )
+            if main_c is not None
+            else _book_age_fields(None, None, None, now)
         )
+        p_out = float(chosen["p_cons_yes"])
+        w_fields = _witness_fields(p_out, witness_p_journal)
         return S2LegInput(
             ticker=ticker,
             side=side,
             sport="nba",
             game_key=game_key,
-            p_cons_yes=float(anchored["p_cons_yes"]),
-            source_ts=anchor_ts,
+            p_cons_yes=p_out,
+            source_ts=src_ts,
             game_start_ts=start_ts,
             game_status=status,
-            player_norm=player_full,
+            player_norm=leg_player_norm,
             event_ticker=event_ticker,
             n_books=anchor_books,
-            price_source="anchored_dist_prop",
-            anchor_line=float(anchored["anchor_line"]),
-            anchor_p_mkt=float(anchored["anchor_p_mkt"]),
-            anchor_p_model=float(anchored["anchor_p_model"]),
-            anchor_scale=float(anchored["scale"]),
-            anchor_divergence=bool(anchored["anchor_divergence"]),
-            witness_p=anchored["witness_p"],
+            price_source="model_fv_prop" if is_model_fv else "anchored_dist_prop",
+            anchor_line=float(chosen["anchor_line"]) if chosen["anchor_line"] is not None else None,
+            anchor_p_mkt=float(chosen["anchor_p_mkt"]) if chosen["anchor_p_mkt"] is not None else None,
+            anchor_p_model=float(chosen["anchor_p_model"]) if chosen["anchor_p_model"] is not None else None,
+            anchor_scale=float(chosen["scale"]),
+            anchor_divergence=bool(chosen["anchor_divergence"]),
             prot_minutes_class=serving.get("minutes_class"),
+            anchor_source=anchor_source,
+            approx_kind=approx_kind,
+            anchor_age_sec=anchor_age_sec,
+            anchor_ts=anchor_ts_val,
+            artifact_states_asof=artifact_states_asof if is_model_fv else None,
+            **w_fields,
             **anchor_q_fields,
         ), None
 
@@ -568,15 +794,17 @@ class S2Runner(ParticipationRunner):
         snap,
         *,
         now: float,
-    ) -> tuple[list[S2LegInput], dict[str, int], bool]:
+    ) -> tuple[list[S2LegInput], dict[str, int], bool, dict[str, str]]:
         """Build `S2LegInput` list preserving partial legs/timing even if some legs fail.
 
-        Returns `(built_legs, book_counts_by_ticker, all_complete)`.
+        Returns `(built_legs, book_counts_by_ticker, all_complete, leg_failures)`.
+        `leg_failures` maps failed tickers to one of `{"fv_missing", "book_count", "other"}`.
         """
         built: list[S2LegInput] = []
         book_counts: dict[str, int] = {}
         prop_refusals: dict[str, str] = {}
         shadow_candidates: dict[str, dict] = {}
+        leg_failures: dict[str, str] = {}
         all_complete = True
         for raw_leg in raw_legs:
             ticker = str(raw_leg["market_ticker"])
@@ -588,6 +816,7 @@ class S2Runner(ParticipationRunner):
                 bb_event = str(cons["bb_event"])
                 game_key = bb_event_to_game_key(bb_event)
                 if not game_key:
+                    leg_failures[ticker] = "other"
                     all_complete = False
                     continue
                 gs = _espn_game_state(snap, game_key)
@@ -595,6 +824,7 @@ class S2Runner(ParticipationRunner):
                 status = map_espn_status(gs.state) if gs is not None else "unknown"
                 player_norm = self.tape.player_for(ticker)
                 if gs is None or start_ts is None:
+                    leg_failures[ticker] = "other"
                     all_complete = False
                 book_counts[ticker] = int(q_detail["n_books"])
                 built.append(S2LegInput(
@@ -610,6 +840,7 @@ class S2Runner(ParticipationRunner):
                     event_ticker=raw_leg.get("event_ticker") or None,
                     n_books=int(q_detail["n_books"]),
                     price_source="direct_2book",
+                    anchor_source="tape",
                     **_book_age_fields(
                         q_detail["oldest_quote_ts"],
                         q_detail["newest_quote_ts"],
@@ -620,7 +851,7 @@ class S2Runner(ParticipationRunner):
                 continue
 
             # q_detail is None: attempt game-market midpoint construction before
-            # falling through to existing partial-leg / dropped-leg behavior.
+            # falling through to prop / FV fallback / partial-leg behavior.
             plan = self.tape.construction_plan(ticker)
             c_result = None
             if plan is not None:
@@ -684,10 +915,18 @@ class S2Runner(ParticipationRunner):
                             bracket_high_p=float(c_result["bracket_high_p"]),
                             devig_power_p=float(c_result["devig_power_p"]),
                             devig_abs_diff=float(c_result["devig_abs_diff"]),
+                            anchor_source="tape",
                             **c_q_fields,
                         ))
+                        leg_failures[ticker] = "book_count"
                         all_complete = False
                         continue
+                    c_ps = str(c_result["price_source"])
+                    c_approx = (
+                        "midpoint_bracket"
+                        if c_ps in {"midpoint_bracket", "direct_1book_corroborated"}
+                        else None
+                    )
                     built.append(S2LegInput(
                         ticker=ticker,
                         side=side,
@@ -700,7 +939,7 @@ class S2Runner(ParticipationRunner):
                         player_norm=player_norm,
                         event_ticker=raw_leg.get("event_ticker") or None,
                         n_books=int(c_result["n_books"]),
-                        price_source=str(c_result["price_source"]),
+                        price_source=c_ps,
                         bracket_gap=float(c_result["bracket_gap"]),
                         max_bracket_age_sec=float(c_result["max_bracket_age_sec"]),
                         bracket_sync_delta_sec=float(c_result["bracket_sync_delta_sec"]),
@@ -711,6 +950,8 @@ class S2Runner(ParticipationRunner):
                         bracket_high_p=float(c_result["bracket_high_p"]),
                         devig_power_p=float(c_result["devig_power_p"]),
                         devig_abs_diff=float(c_result["devig_abs_diff"]),
+                        anchor_source="tape",
+                        approx_kind=c_approx,
                         **c_q_fields,
                     ))
                     continue
@@ -728,6 +969,129 @@ class S2Runner(ParticipationRunner):
                 if p_ident is not None and p_ident["is_prot"]:
                     self._log("info", "prop_pricing_refusal", ticker=ticker, reason=prop_refusal)
 
+            # Identify whether this ticker is a player prop so game-leg FV fallbacks
+            # never override prop refusals or misprice props as game legs.
+            p_ident_check = self.tape.prop_identity(ticker)
+            is_prop_ticker = bool(
+                p_ident_check is not None
+                and p_ident_check["candidates"]
+                and p_ident_check["candidates"][0][1] in consensus_tape._PROP_MARKETS
+            )
+            single_game_key: tuple | None = None
+            if not is_prop_ticker:
+                try:
+                    parsed_gk = consensus_tape._ticker_key_candidates(
+                        ticker, self.tape._catalog_floors
+                    )
+                    if parsed_gk is not None:
+                        gk_cands, gk_prot = parsed_gk
+                        if not gk_prot and len(gk_cands) == 1:
+                            single_game_key = gk_cands[0]
+                except Exception:  # noqa: BLE001
+                    single_game_key = None
+
+            # G.5.a: Game-leg last-known tape fallback (bounded staleness, min_books=2)
+            if not is_prop_ticker and cons is not None:
+                q2 = self._qualify_constituents(
+                    ticker,
+                    now,
+                    max_age=self.s2_cfg.approx_anchor_max_age_s,
+                    min_books=2,
+                )
+                if q2 is not None:
+                    q2_bb_event = str(q2["bb_event"])
+                    q2_game_key = bb_event_to_game_key(q2_bb_event)
+                    q2_gs = _espn_game_state(snap, q2_game_key) if q2_game_key else None
+                    q2_start_ts = (
+                        float(q2_gs.start_ts) if (q2_gs is not None and q2_gs.start_ts) else None
+                    )
+                    if q2_game_key and q2_gs is not None and q2_start_ts is not None:
+                        q2_anchor_ts = float(q2["conservative_ts"])
+                        q2_p = float(q2["p_cons_yes"])
+                        q2_w = self._game_tape_witness(ticker, single_game_key, now)
+                        book_counts[ticker] = int(q2["n_books"])
+                        built.append(S2LegInput(
+                            ticker=ticker,
+                            side=side,
+                            sport="nba",
+                            game_key=q2_game_key,
+                            p_cons_yes=q2_p,
+                            source_ts=float(now),
+                            game_start_ts=q2_start_ts,
+                            game_status=map_espn_status(q2_gs.state),
+                            player_norm=self.tape.player_for(ticker),
+                            event_ticker=raw_leg.get("event_ticker") or None,
+                            n_books=int(q2["n_books"]),
+                            price_source="lastknown_tape",
+                            anchor_source="last_known_tape",
+                            approx_kind="last_known_anchor",
+                            anchor_ts=q2_anchor_ts,
+                            anchor_age_sec=float(now) - q2_anchor_ts,
+                            **_witness_fields(q2_p, q2_w),
+                            **_book_age_fields(
+                                q2["oldest_quote_ts"],
+                                q2["newest_quote_ts"],
+                                q2["n_quote_missing"],
+                                now,
+                            ),
+                        ))
+                        continue
+                    leg_failures[ticker] = "other"
+                    all_complete = False
+                    continue
+
+            # G.5.b: Game-leg ParlayAPI reference fallback (full-game lines only)
+            if (
+                not is_prop_ticker
+                and self.parlay is not None
+                and single_game_key is not None
+            ):
+                sg_bb_event, sg_market, sg_period, sg_subject, sg_line = single_game_key
+                if sg_period == "full" and sg_market in ("total", "spread", "winner", "moneyline", "h2h"):
+                    gp = self.parlay.game_leg_price(
+                        sg_bb_event, sg_market, sg_subject, float(sg_line)
+                    )
+                    if gp is not None:
+                        gp_game_key = bb_event_to_game_key(sg_bb_event)
+                        gp_gs = _espn_game_state(snap, gp_game_key) if gp_game_key else None
+                        gp_start_ts = (
+                            float(gp_gs.start_ts)
+                            if (gp_gs is not None and gp_gs.start_ts)
+                            else None
+                        )
+                        if gp_game_key and gp_gs is not None and gp_start_ts is not None:
+                            gp_anchor_ts = (
+                                float(gp["books_last_update_max"])
+                                if gp.get("books_last_update_max") is not None
+                                else float(gp["fetch_ts"])
+                            )
+                            gp_p = float(gp["p"])
+                            gp_w = self._game_tape_witness(ticker, single_game_key, now)
+                            book_counts[ticker] = int(gp["n_books"])
+                            built.append(S2LegInput(
+                                ticker=ticker,
+                                side=side,
+                                sport="nba",
+                                game_key=gp_game_key,
+                                p_cons_yes=gp_p,
+                                source_ts=float(gp["fetch_ts"]),
+                                game_start_ts=gp_start_ts,
+                                game_status=map_espn_status(gp_gs.state),
+                                player_norm=self.tape.player_for(ticker),
+                                event_ticker=raw_leg.get("event_ticker") or None,
+                                n_books=int(gp["n_books"]),
+                                price_source="parlayapi_ref",
+                                anchor_source="parlayapi",
+                                anchor_ts=gp_anchor_ts,
+                                anchor_age_sec=float(now) - gp_anchor_ts,
+                                **_witness_fields(gp_p, gp_w),
+                                **_book_age_fields(None, None, None, now),
+                            ))
+                            continue
+                        leg_failures[ticker] = "other"
+                        all_complete = False
+                        continue
+
             if cons is None:
                 if ticker in shadow_candidates:
                     sc = shadow_candidates[ticker]
@@ -739,11 +1103,19 @@ class S2Runner(ParticipationRunner):
                         bracket_low_books=list(sc["bracket_low_books"]),
                         bracket_high_books=list(sc["bracket_high_books"]),
                     )
+                    leg_failures[ticker] = "book_count"
+                elif c_result is not None and not (
+                    str(c_result["price_source"]) == "midpoint_single_book_shadow"
+                ):
+                    leg_failures[ticker] = "other"
+                else:
+                    leg_failures[ticker] = "fv_missing"
                 all_complete = False
                 continue
             bb_event = str(cons["bb_event"])
             game_key = bb_event_to_game_key(bb_event)
             if not game_key:
+                leg_failures[ticker] = "other"
                 all_complete = False
                 continue
             gs = _espn_game_state(snap, game_key)
@@ -802,11 +1174,16 @@ class S2Runner(ParticipationRunner):
                 **shadow_kw,
             ))
             if gs is None or start_ts is None:
+                leg_failures[ticker] = "other"
                 all_complete = False
+            elif n_books < self.s2_cfg.min_books_per_leg:
+                leg_failures[ticker] = "book_count"
+            else:
+                leg_failures[ticker] = "other"
 
         if len(built) != len(raw_legs):
             all_complete = False
-        return built, book_counts, all_complete
+        return built, book_counts, all_complete, leg_failures
 
     def _journal_espn_snapshot(self, rfq_id, snap, age_sec, ts, decision) -> None:
         """Audit row for the Jan 20 read: snapshot fetch time and age at decision."""
@@ -910,6 +1287,50 @@ class S2Runner(ParticipationRunner):
         snap = self._espn_state()
         snap_age = _espn_snapshot_age_sec(snap, entry_ts)
         if _espn_snapshot_stale(snap, entry_ts):
+            audit_legs: list[S2LegInput] = []
+            try:
+                audit_legs, audit_bcs, audit_complete, audit_failures = (
+                    self._build_leg_inputs_partial(raw_legs, snap, now=entry_ts)
+                )
+                if audit_complete:
+                    audit_rfq = S2RFQInput(
+                        rfq_id=rfq_id,
+                        market_ticker=parsed["market_ticker"],
+                        legs=tuple(audit_legs),
+                        contracts=parsed["contracts"],
+                        target_cost_dollars=parsed["target_cost_dollars"],
+                        target_cost_excludes_fees=parsed["target_cost_excludes_fees"],
+                    )
+                    audit_dec = decide_s2(
+                        audit_rfq,
+                        entry_ts,
+                        self.s2_cfg,
+                        book_counts=audit_bcs,
+                        ledger=None,
+                    )
+                    would_quote = audit_dec.action == S2_QUOTE
+                    audit_reason = audit_dec.reason
+                else:
+                    would_quote = False
+                    audit_reason = (
+                        S2_FV_MISSING
+                        if any(v == "fv_missing" for v in audit_failures.values())
+                        else S2_LEG_BUILD_FAILED
+                    )
+                self.journal.event(
+                    "s2_espn_block_audit",
+                    rfq_id,
+                    {
+                        "would_quote": bool(would_quote),
+                        "decision_reason": audit_reason,
+                        "snapshot_age_sec": snap_age,
+                        "leg_price_sources": [l.price_source for l in audit_legs],
+                        "leg_anchor_ages_sec": [l.anchor_age_sec for l in audit_legs],
+                    },
+                    entry_ts,
+                )
+            except Exception as exc:  # noqa: BLE001 -- audit must never break abstain path
+                self._log("error", "s2_espn_block_audit_failed", rfq_id=rfq_id, error=repr(exc))
             d_stale = S2Decision(
                 action=S2_ABSTAIN,
                 reason=S2_ESPN_SNAPSHOT_STALE,
@@ -928,10 +1349,10 @@ class S2Runner(ParticipationRunner):
                 entry_ts=entry_ts,
                 latency_base=latency_base,
                 admission=admission,
-                leg_inputs=[],
+                leg_inputs=audit_legs,
                 decision=d_stale,
             )
-        built_legs, book_counts, all_complete = self._build_leg_inputs_partial(
+        built_legs, book_counts, all_complete, leg_failures = self._build_leg_inputs_partial(
             raw_legs, snap, now=entry_ts
         )
         # Assembly timestamp for this handler entry. On 2026-12-26 wiring RFQ
@@ -950,13 +1371,24 @@ class S2Runner(ParticipationRunner):
 
         if not all_complete:
             # Explicit reason when leg build failed, while still preserving partial legs + timing!
-            constructed = {l.ticker for l in built_legs
-                           if l.price_source in CONSTRUCTED_PRICE_SOURCES}
-            if any(bc < self.s2_cfg.min_books_per_leg
-                   for t, bc in book_counts.items() if t not in constructed):
-                reason = S2_BOOK_COUNT
+            if any(v == "fv_missing" for v in leg_failures.values()):
+                reason = S2_FV_MISSING
             else:
-                reason = S2_LEG_BUILD_FAILED
+                constructed = {
+                    l.ticker for l in built_legs
+                    if l.price_source in CONSTRUCTED_PRICE_SOURCES
+                    or l.price_source in FV_PRICE_SOURCES
+                }
+                if (
+                    any(
+                        bc < self.s2_cfg.min_books_per_leg
+                        for t, bc in book_counts.items() if t not in constructed
+                    )
+                    or any(v == "book_count" for v in leg_failures.values())
+                ):
+                    reason = S2_BOOK_COUNT
+                else:
+                    reason = S2_LEG_BUILD_FAILED
             d_fail = S2Decision(
                 action=S2_ABSTAIN,
                 reason=reason,
@@ -1056,7 +1488,14 @@ class S2Runner(ParticipationRunner):
                     dec_row = self.journal.decision_for_rfq(rfq_id)
                     fair_no = float(dec_row["fair_no"]) if (dec_row and dec_row.get("fair_no") is not None) else float(q["fair_at_submission"])
                     dec_ts = float(dec_row["ts"]) if dec_row is not None else entry_ts
-                    rec_reserve = reserve_cents(fair_no, float(minutes_out or 0.0), self.s2_cfg)
+                    if (
+                        dec_row is not None
+                        and dec_row.get("quote_price") is not None
+                        and dec_row.get("fair_no") is not None
+                    ):
+                        rec_reserve = float(dec_row["fair_no"]) - float(dec_row["quote_price"])
+                    else:
+                        rec_reserve = reserve_cents(fair_no, float(minutes_out or 0.0), self.s2_cfg)
                     self.clv_store.update_print_send(
                         rfq_id=rfq_id,
                         quote_id=q["quote_id"],
