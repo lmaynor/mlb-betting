@@ -1,0 +1,622 @@
+{
+  "card": "MOD-45 price-outlier shadow card",
+  "shadow_only": true,
+  "date": "2026-12-20",
+  "season": 2026,
+  "week": 15,
+  "generated_utc": "2026-12-20T17:59:06.323044+00:00",
+  "claim": "price-outlier shard only: frozen blend gain +0.00762 [+0.00185, +0.01315] on best-book >=5pp below cross-book median (untouched 2025, n=792/226 games)",
+  "sgp_shard": "OUT of this card by design: SGP-leg shard (+0.00788) is proxy evidence only (no SGP menu data banked); no SGP rows emitted.",
+  "frozen_config": {
+    "blend_weight": 0.32,
+    "gap": 0.05,
+    "min_books": 2,
+    "band_anchors_pred": [
+      0.0708825160333364,
+      0.155887845529546,
+      0.32003912817067265,
+      0.47771503255297587
+    ],
+    "band_anchors_cal": [
+      0.04453080307183937,
+      0.17195957095211725,
+      0.3995344848130182,
+      0.3995344848130182
+    ]
+  },
+  "injury_screen": {
+    "source": "/home/hatch/workspace/beezy/nfl-injuries/upstream/snapshots/injuries_2026__20261220T075523Z.csv",
+    "captured_utc": "20261220T075523Z",
+    "status_rows": 354,
+    "note": "statuses are the poller's latest captured pregame designations at card time; final inactive designations land ~90 min pre-kickoff and the weekly run after inactives re-screens"
+  },
+  "exclusions": [
+    {
+      "player_id": "00-0040156",
+      "player": "Billy Bowman Jr.",
+      "team": "ATL",
+      "position": "CB",
+      "report_status": "Out",
+      "primary_injury": "Hamstring"
+    },
+    {
+      "player_id": "00-0033935",
+      "player": "Trey Hendrickson",
+      "team": "BAL",
+      "position": "LB",
+      "report_status": "Out",
+      "primary_injury": "Elbow"
+    },
+    {
+      "player_id": "00-0039232",
+      "player": "Nate Wiggins",
+      "team": "BAL",
+      "position": "CB",
+      "report_status": "Out",
+      "primary_injury": "Concussion"
+    },
+    {
+      "player_id": "00-0039792",
+      "player": "Devontez Walker",
+      "team": "BAL",
+      "position": "WR",
+      "report_status": "Out",
+      "primary_injury": "Knee"
+    },
+    {
+      "player_id": "00-0040636",
+      "player": "Keyon Martin",
+      "team": "BAL",
+      "position": "CB",
+      "report_status": "Out",
+      "primary_injury": "Concussion"
+    },
+    {
+      "player_id": "00-0040363",
+      "player": "Keleki Latu",
+      "team": "BUF",
+      "position": "TE",
+      "report_status": "Out",
+      "primary_injury": "Thumb"
+    },
+    {
+      "player_id": "00-0031610",
+      "player": "Darren Waller",
+      "team": "CAR",
+      "position": "TE",
+      "report_status": "Doubtful",
+      "primary_injury": "Knee"
+    },
+    {
+      "player_id": "00-0036825",
+      "player": "Feleipe Franks",
+      "team": "CAR",
+      "position": "TE",
+      "report_status": "Out",
+      "primary_injury": "Wrist"
+    },
+    {
+      "player_id": "00-0037007",
+      "player": "Patrick Jones II",
+      "team": "CAR",
+      "position": "LB",
+      "report_status": "Out",
+      "primary_injury": "Ankle"
+    },
+    {
+      "player_id": "00-0037244",
+      "player": "Devin Lloyd",
+      "team": "CAR",
+      "position": "LB",
+      "report_status": "Out",
+      "primary_injury": "Groin"
+    },
+    {
+      "player_id": "00-0035357",
+      "player": "Cam Lewis",
+      "team": "CHI",
+      "position": "S",
+      "report_status": "Out",
+      "primary_injury": "Ankle"
+    },
+    {
+      "player_id": "00-0038568",
+      "player": "Clark Phillips III",
+      "team": "CHI",
+      "position": "CB",
+      "report_status": "Out",
+      "primary_injury": "Knee"
+    },
+    {
+      "player_id": "00-0040126",
+      "player": "Colston Loveland",
+      "team": "CHI",
+      "position": "TE",
+      "report_status": "Out",
+      "primary_injury": "Knee"
+    },
+    {
+      "player_id": "00-0040740",
+      "player": "Ozzy Trapilo",
+      "team": "CHI",
+      "position": "T",
+      "report_status": "Out",
+      "primary_injury": "Foot"
+    },
+    {
+      "player_id": "00-0034754",
+      "player": "Oren Burks",
+      "team": "CIN",
+      "position": "LB",
+      "report_status": "Doubtful",
+      "primary_injury": "Groin"
+    },
+    {
+      "player_id": "00-0039895",
+      "player": "Mike Hall Jr.",
+      "team": "CLE",
+      "position": "DT",
+      "report_status": "Out",
+      "primary_injury": "Concussion"
+    },
+    {
+      "player_id": "00-0040784",
+      "player": "Quinshon Judkins",
+      "team": "CLE",
+      "position": "RB",
+      "report_status": "Out",
+      "primary_injury": "Concussion"
+    },
+    {
+      "player_id": "00-0036952",
+      "player": "Jonathon Cooper",
+      "team": "DEN",
+      "position": "LB",
+      "report_status": "Out",
+      "primary_injury": "Ankle"
+    },
+    {
+      "player_id": "00-0037197",
+      "player": "Isiah Pacheco",
+      "team": "DET",
+      "position": "RB",
+      "report_status": "Out",
+      "primary_injury": "Ankle"
+    },
+    {
+      "player_id": "00-0037414",
+      "player": "Devin Cochran",
+      "team": "DET",
+      "position": "T",
+      "report_status": "Out",
+      "primary_injury": "Knee"
+    },
+    {
+      "player_id": "00-0038940",
+      "player": "Tyler Lacy",
+      "team": "DET",
+      "position": "DE",
+      "report_status": "Out",
+      "primary_injury": "Shoulder"
+    },
+    {
+      "player_id": "00-0039362",
+      "player": "Giovanni Manu",
+      "team": "DET",
+      "position": "T",
+      "report_status": "Out",
+      "primary_injury": "Achilles"
+    },
+    {
+      "player_id": "00-0039364",
+      "player": "Sione Vaki",
+      "team": "DET",
+      "position": "RB",
+      "report_status": "Out",
+      "primary_injury": "Concussion"
+    },
+    {
+      "player_id": "00-0039660",
+      "player": "Thomas Harper",
+      "team": "DET",
+      "position": "S",
+      "report_status": "Out",
+      "primary_injury": "Ankle"
+    },
+    {
+      "player_id": "00-0041439",
+      "player": "Blake Miller",
+      "team": "DET",
+      "position": "T",
+      "report_status": "Out",
+      "primary_injury": "Knee"
+    },
+    {
+      "player_id": "00-0038398",
+      "player": "Karl Brooks",
+      "team": "GB",
+      "position": "DT",
+      "report_status": "Out",
+      "primary_injury": "Knee"
+    },
+    {
+      "player_id": "00-0040012",
+      "player": "Collin Oliver",
+      "team": "GB",
+      "position": "LB",
+      "report_status": "Out",
+      "primary_injury": "Calf"
+    },
+    {
+      "player_id": "00-0040016",
+      "player": "Warren Brinson",
+      "team": "GB",
+      "position": "DT",
+      "report_status": "Out",
+      "primary_injury": "Groin"
+    },
+    {
+      "player_id": "00-0041470",
+      "player": "Brandon Cisse",
+      "team": "GB",
+      "position": "CB",
+      "report_status": "Out",
+      "primary_injury": "Ankle"
+    },
+    {
+      "player_id": "00-0038131",
+      "player": "Ed Ingram",
+      "team": "HOU",
+      "position": "G",
+      "report_status": "Out",
+      "primary_injury": "Ankle"
+    },
+    {
+      "player_id": "00-0041472",
+      "player": "Marlin Klein",
+      "team": "HOU",
+      "position": "TE",
+      "report_status": "Out",
+      "primary_injury": "Concussion"
+    },
+    {
+      "player_id": "00-0034825",
+      "player": "Arden Key",
+      "team": "IND",
+      "position": "DE",
+      "report_status": "Out",
+      "primary_injury": "Ankle"
+    },
+    {
+      "player_id": "00-0037292",
+      "player": "Andrew Ogletree",
+      "team": "IND",
+      "position": "TE",
+      "report_status": "Out",
+      "primary_injury": "Knee"
+    },
+    {
+      "player_id": "00-0038394",
+      "player": "Will Mallory",
+      "team": "IND",
+      "position": "TE",
+      "report_status": "Out",
+      "primary_injury": "Hamstring"
+    },
+    {
+      "player_id": "00-0036971",
+      "player": "Trevor Lawrence",
+      "team": "JAX",
+      "position": "QB",
+      "report_status": "Out",
+      "primary_injury": "Concussion"
+    },
+    {
+      "player_id": "00-0040209",
+      "player": "Jalen McLeod",
+      "team": "JAX",
+      "position": "LB",
+      "report_status": "Out",
+      "primary_injury": "Concussion"
+    },
+    {
+      "player_id": "00-0039772",
+      "player": "Josh Wallace",
+      "team": "LA",
+      "position": "CB",
+      "report_status": "Out",
+      "primary_injury": "Hamstring"
+    },
+    {
+      "player_id": "00-0039774",
+      "player": "Omar Speights",
+      "team": "LA",
+      "position": "LB",
+      "report_status": "Out",
+      "primary_injury": "Knee"
+    },
+    {
+      "player_id": "00-0038553",
+      "player": "Daiyan Henley",
+      "team": "LAC",
+      "position": "LB",
+      "report_status": "Out",
+      "primary_injury": "Knee"
+    },
+    {
+      "player_id": "00-0039391",
+      "player": "Kimani Vidal",
+      "team": "LAC",
+      "position": "RB",
+      "report_status": "Out",
+      "primary_injury": "Knee"
+    },
+    {
+      "player_id": "00-0040182",
+      "player": "Dante Trader Jr.",
+      "team": "MIA",
+      "position": "S",
+      "report_status": "Doubtful",
+      "primary_injury": "Groin"
+    },
+    {
+      "player_id": "00-0039851",
+      "player": "Drake Maye",
+      "team": "NE",
+      "position": "QB",
+      "report_status": "Out",
+      "primary_injury": "Fibula"
+    },
+    {
+      "player_id": "00-0041541",
+      "player": "Caleb Lomu",
+      "team": "NE",
+      "position": "T",
+      "report_status": "Out",
+      "primary_injury": "Knee"
+    },
+    {
+      "player_id": "00-0036927",
+      "player": "Pete Werner",
+      "team": "NO",
+      "position": "LB",
+      "report_status": "Out",
+      "primary_injury": "Hamstring"
+    },
+    {
+      "player_id": "00-0037250",
+      "player": "Martin Emerson",
+      "team": "NO",
+      "position": "CB",
+      "report_status": "Out",
+      "primary_injury": "Shin"
+    },
+    {
+      "player_id": "00-0040743",
+      "player": "Tyler Shough",
+      "team": "NO",
+      "position": "QB",
+      "report_status": "Out",
+      "primary_injury": "Shoulder"
+    },
+    {
+      "player_id": "00-0041099",
+      "player": "Barion Brown",
+      "team": "NO",
+      "position": "WR",
+      "report_status": "Out",
+      "primary_injury": "Knee"
+    },
+    {
+      "player_id": "00-0036309",
+      "player": "Darnell Mooney",
+      "team": "NYG",
+      "position": "WR",
+      "report_status": "Out",
+      "primary_injury": "Knee"
+    },
+    {
+      "player_id": "00-0041505",
+      "player": "Francis Mauigoa",
+      "team": "NYG",
+      "position": "T",
+      "report_status": "Out",
+      "primary_injury": "Shoulder"
+    },
+    {
+      "player_id": "00-0040196",
+      "player": "Tyler Baron",
+      "team": "NYJ",
+      "position": "DE",
+      "report_status": "Out",
+      "primary_injury": "Knee"
+    },
+    {
+      "player_id": "00-0041097",
+      "player": "Anez Cooper",
+      "team": "NYJ",
+      "position": "G",
+      "report_status": "Out",
+      "primary_injury": "Shoulder"
+    },
+    {
+      "player_id": "00-0034351",
+      "player": "Dallas Goedert",
+      "team": "PHI",
+      "position": "TE",
+      "report_status": "Out",
+      "primary_injury": "Shoulder"
+    },
+    {
+      "player_id": "00-0037079",
+      "player": "Riq Woolen",
+      "team": "PHI",
+      "position": "CB",
+      "report_status": "Out",
+      "primary_injury": "Quadricep"
+    },
+    {
+      "player_id": "00-0039140",
+      "player": "Kelee Ringo",
+      "team": "PHI",
+      "position": "CB",
+      "report_status": "Out",
+      "primary_injury": "Hamstring"
+    },
+    {
+      "player_id": "00-0040024",
+      "player": "Darius Cooper",
+      "team": "PHI",
+      "position": "WR",
+      "report_status": "Out",
+      "primary_injury": "Knee"
+    },
+    {
+      "player_id": "00-0035239",
+      "player": "Sean Murphy-Bunting",
+      "team": "PIT",
+      "position": "CB",
+      "report_status": "Out",
+      "primary_injury": "Quadricep"
+    },
+    {
+      "player_id": "00-0040160",
+      "player": "Jack Sawyer",
+      "team": "PIT",
+      "position": "LB",
+      "report_status": "Out",
+      "primary_injury": "Knee"
+    },
+    {
+      "player_id": "00-0040232",
+      "player": "Donte Kent",
+      "team": "PIT",
+      "position": "CB",
+      "report_status": "Out",
+      "primary_injury": "Knee"
+    },
+    {
+      "player_id": "00-0031411",
+      "player": "DeMarcus Lawrence",
+      "team": "SEA",
+      "position": "LB",
+      "report_status": "Out",
+      "primary_injury": "Shoulder"
+    },
+    {
+      "player_id": "00-0038765",
+      "player": "Ty Okada",
+      "team": "SEA",
+      "position": "S",
+      "report_status": "Out",
+      "primary_injury": "Knee"
+    },
+    {
+      "player_id": "00-0039795",
+      "player": "Nehemiah Pritchett",
+      "team": "SEA",
+      "position": "CB",
+      "report_status": "Out",
+      "primary_injury": "Hamstring"
+    },
+    {
+      "player_id": "00-0036563",
+      "player": "Deommodore Lenoir",
+      "team": "SF",
+      "position": "CB",
+      "report_status": "Out",
+      "primary_injury": "Knee"
+    },
+    {
+      "player_id": "00-0034989",
+      "player": "Justin Skule",
+      "team": "TB",
+      "position": "T",
+      "report_status": "Out",
+      "primary_injury": "Calf"
+    },
+    {
+      "player_id": "00-0036411",
+      "player": "Antoine Winfield Jr.",
+      "team": "TB",
+      "position": "S",
+      "report_status": "Out",
+      "primary_injury": "Ankle"
+    },
+    {
+      "player_id": "00-0039361",
+      "player": "Bucky Irving",
+      "team": "TB",
+      "position": "RB",
+      "report_status": "Out",
+      "primary_injury": "Ankle"
+    },
+    {
+      "player_id": "00-0038514",
+      "player": "Truman Jones",
+      "team": "TEN",
+      "position": "DE",
+      "report_status": "Out",
+      "primary_injury": "Hamstring"
+    },
+    {
+      "player_id": "00-0035279",
+      "player": "Charles Omenihu",
+      "team": "WAS",
+      "position": "DE",
+      "report_status": "Out",
+      "primary_injury": "Calf"
+    },
+    {
+      "player_id": "00-0036626",
+      "player": "Dyami Brown",
+      "team": "WAS",
+      "position": "WR",
+      "report_status": "Out",
+      "primary_injury": "Knee"
+    }
+  ],
+  "slate_games": [
+    "2026_15_CIN_CAR",
+    "2026_15_MIA_GB",
+    "2026_15_JAX_HOU",
+    "2026_15_CLE_NYG",
+    "2026_15_BAL_PIT",
+    "2026_15_NO_TB",
+    "2026_15_IND_TEN",
+    "2026_15_ATL_WAS",
+    "2026_15_NYJ_ARI",
+    "2026_15_DAL_LA",
+    "2026_15_DEN_LV",
+    "2026_15_DET_MIN"
+  ],
+  "coverage": {
+    "games_with_prices": [
+      "2026_15_ATL_WAS",
+      "2026_15_BAL_PIT",
+      "2026_15_CIN_CAR",
+      "2026_15_CLE_NYG",
+      "2026_15_DAL_LA",
+      "2026_15_DEN_LV",
+      "2026_15_DET_MIN",
+      "2026_15_IND_TEN",
+      "2026_15_JAX_HOU",
+      "2026_15_MIA_GB",
+      "2026_15_NO_TB",
+      "2026_15_NYJ_ARI"
+    ],
+    "games_pending": [],
+    "priced_player_games": 399,
+    "unmatched_player_rows": 63
+  },
+  "model_status": "pending: no predictions parquet supplied",
+  "rb_revert": {
+    "rule": "served blend_probability on RB rows equals the cross-book median exactly (AI Studio ruling, MOD-45-WRTE, section 6; frozen blend RB shard on 2025: -0.00476 [-0.00856, -0.00117], n=1,876)",
+    "claim_basis": "UNCHANGED: the price-outlier claim above was graded on the pre-revert blend; qualification does not involve the blend, so the qualifying set is unchanged",
+    "priced_rows_rb_reverted": 0
+  },
+  "qualifying_before_screen": 13,
+  "excluded_qualifiers": [],
+  "rows": 13,
+  "status": "card emitted (shadow only)"
+}

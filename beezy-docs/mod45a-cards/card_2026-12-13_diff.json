@@ -1,0 +1,111 @@
+{
+  "card": "Week 14 MOD-45a card re-issue (Item 1b, Dec 12, 2026)",
+  "served_card": "cards/card_2026-12-13_corrected.csv (re-run with fixed code; original banked card_2026-12-13.csv unchanged)",
+  "method": "blend_fixed_same_prices recomputes each original row's blend from the FIXED model probability at the ORIGINAL card's banked prices, isolating the code fix from BestBook tape drift in the re-run",
+  "rows": [
+    {
+      "player": "raheim sanders",
+      "player_id": "00-0040466",
+      "game_id": "2026_14_ATL_CLE",
+      "note": "no model probability on original card or no fixed prediction; row unchanged"
+    },
+    {
+      "player": "jared wayne",
+      "player_id": "00-0038728",
+      "game_id": "2026_14_CHI_MIA",
+      "position": "WR",
+      "best_american": 1725,
+      "median_implied": 0.2774,
+      "p_anytime_old": 0.2728,
+      "p_anytime_fixed": 0.275,
+      "blend_old": 0.2955,
+      "blend_fixed_same_prices": 0.2965,
+      "blend_delta": 0.001
+    },
+    {
+      "player": "ollie gordon",
+      "player_id": "00-0040198",
+      "game_id": "2026_14_CHI_MIA",
+      "position": "RB",
+      "best_american": 186,
+      "median_implied": 0.4255,
+      "p_anytime_old": 0.7772,
+      "p_anytime_fixed": 0.7789,
+      "blend_old": 0.4172,
+      "blend_fixed_same_prices": 0.4255,
+      "blend_delta": 0.0083
+    },
+    {
+      "player": "jonah coleman",
+      "player_id": "00-0041496",
+      "game_id": "2026_14_DEN_NYJ",
+      "position": "RB",
+      "best_american": -110,
+      "median_implied": 0.5918,
+      "p_anytime_old": 0.411,
+      "p_anytime_fixed": 0.413,
+      "blend_old": 0.5303,
+      "blend_fixed_same_prices": 0.5918,
+      "blend_delta": 0.0615
+    },
+    {
+      "player": "xavier hutchinson",
+      "player_id": "00-0038618",
+      "game_id": "2026_14_HOU_WAS",
+      "note": "no model probability on original card or no fixed prediction; row unchanged"
+    },
+    {
+      "player": "anthony richardson",
+      "player_id": "00-0039164",
+      "game_id": "2026_14_IND_PHI",
+      "note": "no model probability on original card or no fixed prediction; row unchanged"
+    },
+    {
+      "player": "seth mcgowan",
+      "player_id": "00-0041125",
+      "game_id": "2026_14_IND_PHI",
+      "position": "RB",
+      "best_american": 950,
+      "median_implied": 0.16,
+      "p_anytime_old": 0.6416,
+      "p_anytime_fixed": 0.6437,
+      "blend_old": 0.2367,
+      "blend_fixed_same_prices": 0.16,
+      "blend_delta": -0.0767
+    },
+    {
+      "player": "brashard smith",
+      "player_id": "00-0040078",
+      "game_id": "2026_14_KC_CIN",
+      "note": "no model probability on original card or no fixed prediction; row unchanged"
+    },
+    {
+      "player": "sione vaki",
+      "player_id": "00-0039364",
+      "game_id": "2026_14_TEN_DET",
+      "position": "RB",
+      "best_american": 175,
+      "median_implied": 0.4961,
+      "p_anytime_old": 0.1921,
+      "p_anytime_fixed": 0.1932,
+      "blend_old": 0.4084,
+      "blend_fixed_same_prices": 0.4961,
+      "blend_delta": 0.0877
+    },
+    {
+      "player": "jahmyr gibbs",
+      "player_id": "00-0039139",
+      "game_id": "2026_14_TEN_DET",
+      "position": "RB",
+      "best_american": -344,
+      "median_implied": 0.8564,
+      "p_anytime_old": 0.6039,
+      "p_anytime_fixed": 0.606,
+      "blend_old": 0.7102,
+      "blend_fixed_same_prices": 0.8564,
+      "blend_delta": 0.1462
+    }
+  ],
+  "rb_revert_note": "Original banked predictions parquet had no position column, so the original card could NOT apply the RB revert and its RB blends are pre-revert values. The fixed predictions parquet carries position, so on the re-issued card RB rows serve the market median exactly (Gibbs 0.7102->0.8564, Vaki 0.4084->0.4961, McGowan 0.2367->0.1600, Coleman 0.5303->0.5918, Gordon 0.4172->0.4255).",
+  "jared_wayne_note": "Wayne blend is essentially unchanged (0.2955->0.2965 at same prices; model p 0.2728->0.2750). His row did NOT come from the low-sample prior: banked 2026 snap_counts show 29-61% offense snaps for HOU in Weeks 1-5 and 15%/11% for MIA in Weeks 7/9, so he took the experienced-player share branch, and the 0.296 blend is mainly the global band recalibration lift (recal 0.273->~0.334) on a real carried share. The two code defects are confirmed in code, but the ruling's attribution of this specific row to them is not reproduced."
+}
