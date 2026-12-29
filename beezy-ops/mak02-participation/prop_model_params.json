@@ -1,0 +1,81 @@
+{
+  "reb": {
+    "lg": {
+      "lg_pace": 99.63356164383562,
+      "miss_lg": 0.4656106654620794
+    },
+    "links": {
+      "2024-25": {
+        "alpha": 0.027763486355608255,
+        "platt": [
+          -0.03881682405188362,
+          0.3103540038082385
+        ],
+        "fit_on": "priced 2023-24",
+        "kappa_fit": 0.9999971747851493
+      },
+      "2025-26": {
+        "alpha": 0.024102472988290373,
+        "platt": [
+          -0.05449287584632148,
+          0.32825598690709423
+        ],
+        "fit_on": "priced 2024-25",
+        "kappa_fit": 1.000076480567717
+      },
+      "2026-27": {
+        "alpha": 0.02007488002095563,
+        "platt": [
+          -0.04758846159400458,
+          0.2901718365184184
+        ],
+        "fit_on": "fold2 2025-26",
+        "kappa_fit": 1.000025798220691
+      }
+    }
+  },
+  "ast": {
+    "r_pop": 3.8382874439045045,
+    "s_hat": 0.9,
+    "alpha_base": 0.08,
+    "beta_cal": {
+      "a": 0.05448680951034816,
+      "b": 0.405447285628861
+    },
+    "hinge": {
+      "a": -0.0009896800155715247,
+      "b": 0.2998378837814303,
+      "c": 0.32956265373282595
+    },
+    "chosen_calibration": "new_hinge"
+  },
+  "tpm": {
+    "r_pop": 1.8825706529969277,
+    "s_hat": 0.975,
+    "alpha_base": 0.13,
+    "beta_cal": {
+      "a": 0.03968164987007725,
+      "b": 0.6071258743485503
+    },
+    "hinge": {
+      "a": 0.03691847934238174,
+      "b": 0.6027784907569422,
+      "c": 0.01852739830847094
+    },
+    "chosen_calibration": "new_hinge"
+  },
+  "provenance": {
+    "reb_bridge_meta": "/home/hatch/workspace/beezy/mod-reb-v2/outputs/bridge_meta.json",
+    "reb_bridge_meta_miss_key": "miss_per_poss_lg",
+    "reb_lg_pace_source": "/home/hatch/workspace/beezy/engine-build/tables/team_game.parquet (mean poss for game_date < 2023-10-01)",
+    "reb_metrics": "/home/hatch/workspace/beezy/mod-reb-v2/outputs/metrics.json",
+    "reb_rows_all": "/home/hatch/workspace/beezy/mod-reb-v2/outputs/rows_all.parquet",
+    "reb_chain_builder": "/home/hatch/workspace/beezy/rebounds-shadow-arms/reb_row_builder.py (load_chain(cache))",
+    "reb_chain_cache": "/home/hatch/workspace/beezy/rebounds-shadow-arms/reb_chain_fit.json",
+    "reb_platt_eps": 1e-06,
+    "ast_tpm_fitted_params": "/home/hatch/workspace/beezy/mod-ast-3pm-v2/outputs/fitted_params.json",
+    "ast_tpm_reference": "/home/hatch/workspace/beezy/mod-ast-3pm-v2/build_refits.py",
+    "ast_anchor_excluded": true,
+    "ast_anchor_note": "MOD-AST-v2 anchor in fitted_params.json is intentionally excluded; it is not part of graded p_raw_new/p_cal_new/p_hinge_new."
+  }
+}

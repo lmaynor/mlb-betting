@@ -60,7 +60,8 @@ S2_KILLED = "S2_STOP_KILLED"
 # unchanged.
 CONSTRUCTED_PRICE_SOURCES = frozenset({
     "direct_1book_corroborated", "midpoint_bracket",
-    "midpoint_single_book_bracket"})
+    "midpoint_single_book_bracket",
+    "anchored_dist_prop", "prot_adjusted"})
 
 
 @dataclass(frozen=True)
@@ -82,6 +83,17 @@ class S2LegInput:
     bracket_sync_delta_sec: float | None = None
     key_number_flag: bool = False
     prot_p_c: float | None = None
+    anchor_line: float | None = None
+    anchor_p_mkt: float | None = None
+    anchor_p_model: float | None = None
+    anchor_scale: float | None = None
+    anchor_divergence: bool = False
+    witness_p: float | None = None
+    prot_class: str | None = None
+    prot_minutes_class: str | None = None
+    prot_injury_tags: tuple | None = None
+    prot_base_source: str | None = None
+    prop_refusal: str | None = None
 
 
 @dataclass(frozen=True)

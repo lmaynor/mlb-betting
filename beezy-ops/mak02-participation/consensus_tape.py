@@ -1078,6 +1078,23 @@ class TapeConsensus:
         Read-only: never claims or poisons any key."""
         return self._keyed.get(key)
 
+    def prop_identity(self, ticker: str) -> dict | None:
+        """Parse `ticker` into identity candidates and PROT flag without claiming or poisoning."""
+        parsed = _ticker_key_candidates(ticker, self._catalog_floors)
+        if parsed is None:
+            return None
+        candidates, is_prot = parsed
+        return {"candidates": list(candidates), "is_prot": bool(is_prot)}
+
+    def lines_for(self, bb_event: str, market: str, period: str, subject: str) -> list[float]:
+        """Return sorted distinct line values among keyed rows matching the exact prefix."""
+        prefix = (bb_event, market, period, subject)
+        return sorted({float(k[4]) for k in self._keyed if k[:4] == prefix})
+
+    def player_names_for_key(self, key: tuple) -> set[str]:
+        """Return a copy of the distinct tape player names indexed under `(bb_event, market, name_code)`."""
+        return set(self._keyed_names.get((key[0], key[1], key[3]), set()))
+
     def construction_plan(self, ticker: str) -> dict | None:
         """Decide whether `ticker` is eligible for game-market midpoint construction
         and describe how to fetch its demanded line and two bracket lines.

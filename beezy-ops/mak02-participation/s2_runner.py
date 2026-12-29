@@ -37,12 +37,15 @@ if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
 
 import candidate as cand                                           # noqa: E402
+import consensus_tape                                              # noqa: E402
 import manifest                                                    # noqa: E402
+import prop_models                                                 # noqa: E402
+import prop_pricing                                                # noqa: E402
 import settlement                                                  # noqa: E402
 from admission import DeadlineEventQueue, GameScheduleCache        # noqa: E402
 from consensus_tape import DEFAULT_TAPE_PATH, TapeConsensus        # noqa: E402
 from engine import ENABLE_ENV_FLAG                                 # noqa: E402
-from pricing_construction import construct_price                   # noqa: E402
+from pricing_construction import construct_price, line_consensus   # noqa: E402
 from fee_reconcile import FeeReconciler                            # noqa: E402
 from funnel import FunnelStore, FunnelWriter                       # noqa: E402
 from journal import (                                              # noqa: E402
@@ -213,6 +216,7 @@ CLV_MISSING_PRINT_AGE_S = 120.0
 SETTLEMENT_POLL_INTERVAL_S = 15.0
 RECOVERY_SWEEP_INTERVAL_S = 15.0
 DEFAULT_S2_JOURNAL_PATH = os.path.expanduser(os.path.join(S2_STATE_DIR, "journal.sqlite3"))
+DEFAULT_PROP_SERVING_DIR = os.path.expanduser(os.path.join(S2_STATE_DIR, "prop_serving"))
 
 # SHARED-4: Because the venue has no quote TTL, an in-process sweep cannot enforce expiry
 # if the runner process hangs or crashes. Service installation MUST register an independent
@@ -266,6 +270,7 @@ class S2Runner(ParticipationRunner):
         s2_cfg: S2Config | None = None,
         clv_store: S2ClvStore | None = None,
         mono_clock=time.monotonic,
+        prop_serving_dir: str | None = None,
         **kwargs,
     ):
         self.s2_cfg = default_s2_config() if s2_cfg is None else s2_cfg
@@ -280,6 +285,14 @@ class S2Runner(ParticipationRunner):
         self._accept_mono: dict[str, float] = {}
         self._pinned_constituents: dict[str, dict] = {}
         self._recorded_operating_days: set[str] = set()
+        serving_dir = DEFAULT_PROP_SERVING_DIR if prop_serving_dir is None else prop_serving_dir
+        try:
+            self.prop_store: prop_pricing.PropServingStore | None = prop_pricing.PropServingStore(serving_dir)
+            self.prop_params: dict | None = prop_models.load_params()
+        except Exception as exc:  # noqa: BLE001 -- fail-closed: disable prop path
+            self.prop_store = None
+            self.prop_params = None
+            self._log("error", "prop_serving_init_failed", error=repr(exc))
 
     def handle_event(
         self,
@@ -347,6 +360,153 @@ class S2Runner(ParticipationRunner):
             "n_books": len(qualifying),
         }
 
+    def _try_prop_pricing(
+        self,
+        ticker: str,
+        raw_leg: dict,
+        snap,
+        now: float,
+    ) -> tuple[S2LegInput | None, str | None]:
+        """Attempt anchored player-prop pricing (and Q5 PROT adjustment when applicable).
+
+        Returns ``(S2LegInput, None)`` on success, ``(None, refusal)`` for a
+        post-serving-hit refusal, or ``(None, None)`` for routine misses.
+        """
+        if self.prop_store is None or self.prop_params is None:
+            return None, None
+        ident = self.tape.prop_identity(ticker)
+        if ident is None or len(ident["candidates"]) != 1:
+            return None, None
+        key = ident["candidates"][0]
+        bb_event, market, period, subject, demanded_line = key
+        family = prop_pricing.FAMILY_BY_MARKET.get(market)
+        if family is None:
+            return None, None
+        names = self.tape.player_names_for_key(key)
+        if len(names) != 1:
+            return None, None
+        player_full = next(iter(names))
+        surname = prop_pricing.surname_of(player_full)
+        serving = self.prop_store.row_for(bb_event, surname, family)
+        if serving is None or serving.get("model_row") is None:
+            return None, None
+
+        anchor_candidates: list[tuple[float, dict]] = []
+        for line in self.tape.lines_for(bb_event, market, period, subject):
+            c = line_consensus(
+                self.tape.raw_books_for_key((bb_event, market, period, subject, line)),
+                now=now,
+                max_age_s=self.s2_cfg.max_leg_staleness_s,
+                pair_sum_cap=consensus_tape.MAX_PAIR_SUM,
+            )
+            if c is not None and c["n_books"] >= 2:
+                anchor_candidates.append((float(line), c))
+        if not anchor_candidates:
+            return None, "anchor_books"
+        main_line, main_c = max(
+            anchor_candidates,
+            key=lambda item: (item[1]["n_books"], -abs(item[0] - float(demanded_line))),
+        )
+        p_mkt = float(main_c["p"])
+        anchor_ts = float(main_c["conservative_ts"])
+        anchor_books = int(main_c["n_books"])
+
+        dem_c = line_consensus(
+            self.tape.raw_books_for_key(key),
+            now=now,
+            max_age_s=self.s2_cfg.max_leg_staleness_s,
+            pair_sum_cap=consensus_tape.MAX_PAIR_SUM,
+        )
+        witness_p = float(dem_c["p"]) if (dem_c is not None and dem_c["n_books"] == 1) else None
+        direct_fair = float(dem_c["p"]) if (dem_c is not None and dem_c["n_books"] >= 3) else None
+
+        anchored, anchor_refusal = prop_pricing.anchored_price(
+            family,
+            serving["model_row"],
+            self.prop_params,
+            p_mkt,
+            main_line,
+            demanded_line,
+            witness_p,
+        )
+        if anchored is None:
+            return None, anchor_refusal
+
+        game_key = bb_event_to_game_key(bb_event)
+        if not game_key:
+            return None, None
+        gs = _espn_game_state(snap, game_key)
+        if gs is None or not gs.start_ts:
+            return None, None
+        start_ts = float(gs.start_ts)
+        status = map_espn_status(gs.state)
+        side = str(raw_leg["side"]).lower()
+        event_ticker = raw_leg.get("event_ticker") or None
+
+        if ident["is_prot"]:
+            if direct_fair is not None and dem_c is not None:
+                base = direct_fair
+                prot_base_source = "direct"
+                src_ts = float(dem_c["conservative_ts"])
+                nb = int(dem_c["n_books"])
+            else:
+                base = float(anchored["p_cons_yes"])
+                prot_base_source = "anchored_dist_prop"
+                src_ts = anchor_ts
+                nb = anchor_books
+            adj = prop_pricing.prot_adjust(base, serving)
+            if adj[0] is None:
+                return None, adj[1]
+            p_prot, p_c, prot_class = adj
+            use_anchor = prot_base_source == "anchored_dist_prop"
+            return S2LegInput(
+                ticker=ticker,
+                side=side,
+                sport="nba",
+                game_key=game_key,
+                p_cons_yes=float(p_prot),
+                source_ts=src_ts,
+                game_start_ts=start_ts,
+                game_status=status,
+                player_norm=player_full,
+                event_ticker=event_ticker,
+                n_books=nb,
+                price_source="prot_adjusted",
+                prot_p_c=float(p_c),
+                anchor_line=float(anchored["anchor_line"]) if use_anchor else None,
+                anchor_p_mkt=float(anchored["anchor_p_mkt"]) if use_anchor else None,
+                anchor_p_model=float(anchored["anchor_p_model"]) if use_anchor else None,
+                anchor_scale=float(anchored["scale"]) if use_anchor else None,
+                anchor_divergence=bool(anchored["anchor_divergence"]) if use_anchor else False,
+                witness_p=anchored["witness_p"] if use_anchor else None,
+                prot_class=prot_class,
+                prot_minutes_class=serving.get("minutes_class"),
+                prot_injury_tags=tuple(serving["injury_tags"]),
+                prot_base_source=prot_base_source,
+            ), None
+
+        return S2LegInput(
+            ticker=ticker,
+            side=side,
+            sport="nba",
+            game_key=game_key,
+            p_cons_yes=float(anchored["p_cons_yes"]),
+            source_ts=anchor_ts,
+            game_start_ts=start_ts,
+            game_status=status,
+            player_norm=player_full,
+            event_ticker=event_ticker,
+            n_books=anchor_books,
+            price_source="anchored_dist_prop",
+            anchor_line=float(anchored["anchor_line"]),
+            anchor_p_mkt=float(anchored["anchor_p_mkt"]),
+            anchor_p_model=float(anchored["anchor_p_model"]),
+            anchor_scale=float(anchored["scale"]),
+            anchor_divergence=bool(anchored["anchor_divergence"]),
+            witness_p=anchored["witness_p"],
+            prot_minutes_class=serving.get("minutes_class"),
+        ), None
+
     def _build_leg_inputs_partial(
         self,
         raw_legs: list[dict],
@@ -360,6 +520,7 @@ class S2Runner(ParticipationRunner):
         """
         built: list[S2LegInput] = []
         book_counts: dict[str, int] = {}
+        prop_refusals: dict[str, str] = {}
         all_complete = True
         for raw_leg in raw_legs:
             ticker = str(raw_leg["market_ticker"])
@@ -448,6 +609,17 @@ class S2Runner(ParticipationRunner):
                     ))
                     continue
 
+            prop_leg, prop_refusal = self._try_prop_pricing(ticker, raw_leg, snap, now)
+            if prop_leg is not None:
+                book_counts[ticker] = int(prop_leg.n_books or 0)
+                built.append(prop_leg)
+                continue
+            if prop_refusal is not None:
+                prop_refusals[ticker] = prop_refusal
+                p_ident = self.tape.prop_identity(ticker)
+                if p_ident is not None and p_ident["is_prot"]:
+                    self._log("info", "prop_pricing_refusal", ticker=ticker, reason=prop_refusal)
+
             if cons is None:
                 all_complete = False
                 continue
@@ -487,6 +659,7 @@ class S2Runner(ParticipationRunner):
                 player_norm=player_norm,
                 event_ticker=raw_leg.get("event_ticker") or None,
                 n_books=n_books,
+                prop_refusal=prop_refusals.get(ticker),
             ))
             if gs is None or start_ts is None:
                 all_complete = False
