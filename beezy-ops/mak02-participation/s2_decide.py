@@ -90,6 +90,24 @@ FV_PRICE_SOURCES = frozenset({
     "model_fv_prop", "prot_model_fv",
     "lastknown_tape", "parlayapi_ref"})
 
+# OPS-226 timestamp-integrity fix (Astra D4/D5): explicit freshness-rule markers
+# distinguishing legs with an external market observation from model-implied legs.
+FRESHNESS_RULE_OBSERVED = "observed"
+FRESHNESS_RULE_MODEL_IMPLIED = "model_implied_no_observation"
+
+
+def leg_freshness_rule(leg) -> str:
+    """Return the freshness-guard rule governing `leg`."""
+    explicit = getattr(leg, "freshness_rule", None)
+    if explicit is not None:
+        return str(explicit)
+    if (
+        getattr(leg, "approx_kind", None) == "model_implied_anchor"
+        or getattr(leg, "anchor_source", None) == "model"
+    ):
+        return FRESHNESS_RULE_MODEL_IMPLIED
+    return FRESHNESS_RULE_OBSERVED
+
 
 @dataclass(frozen=True)
 class S2LegInput:
@@ -98,7 +116,7 @@ class S2LegInput:
     sport: str
     game_key: str
     p_cons_yes: float
-    source_ts: float
+    source_ts: float | None
     game_start_ts: float | None
     game_status: str = "pregame"
     player_norm: str | None = None
@@ -141,6 +159,9 @@ class S2LegInput:
     witness_divergence: float | None = None # p_cons_yes - witness_p when both exist
     witness_within_fuzz: bool | None = None # abs(witness_divergence) <= WITNESS_FUZZ
     artifact_states_asof: str | None = None # serving artifact states_asof for FV legs
+    assembled_ts: float | None = None       # runner build time (epoch seconds)
+    provider_fetch_ts: float | None = None  # ParlayAPI cache fetch time (kept separate per D5)
+    freshness_rule: str | None = None       # explicit guard-treatment marker when set by builder
 
 
 @dataclass(frozen=True)
@@ -333,8 +354,14 @@ def decide_s2(
         return abstain(S2_SLATE, shape=shape, target_cost_excludes_fees=excl_flag)
     assert event_date is not None
 
-    # Staleness: both bounds (reject future timestamps and inputs > max_leg_staleness_s)
+    # Staleness: both bounds (reject future timestamps and inputs > max_leg_staleness_s).
+    # Model-implied legs have no external observation to age; skip under the named rule.
+    # Any other leg with source_ts None fails closed (S2_STALE_INPUT).
     for l in legs:
+        if l.source_ts is None:
+            if leg_freshness_rule(l) == FRESHNESS_RULE_MODEL_IMPLIED:
+                continue
+            return abstain(S2_STALE_INPUT, shape=shape, target_cost_excludes_fees=excl_flag)
         age = float(now) - float(l.source_ts)
         if not math.isfinite(age) or age < 0.0 or age > c.max_leg_staleness_s + 1e-9:
             return abstain(S2_STALE_INPUT, shape=shape, target_cost_excludes_fees=excl_flag)

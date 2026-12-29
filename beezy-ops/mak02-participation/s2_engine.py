@@ -47,6 +47,7 @@ from s2_config import (
     s2_risk_config,
 )
 from s2_decide import (
+    FRESHNESS_RULE_MODEL_IMPLIED,
     S2Decision,
     S2RFQInput,
     S2_ABSTAIN,
@@ -155,10 +156,13 @@ def _parse_no_contracts_fp(resp: object) -> int | None:
 class S2TransportGuard:
     """S2 transport wrapper providing:
       * Send-boundary quote-stop, per-leg staleness, and snapshot data-age enforcement
-        (re-reading clock before send). Snapshot data age is derived from the constituent
-        timestamps (the newest of the legs' oldest-constituent witness receive stamps);
-        `snapshot_ts` (assembly time) is accepted for signature compatibility and is no
-        longer a freshness input.
+        (re-reading clock before send). `constituent_timestamps` carries the observed
+        constituent stamps only; legs under the model-implied no-observation rule carry
+        no stamp and are excluded by the caller; an all-unobserved basket never reaches
+        the guard (`process_rfq` aborts first); the guard's empty-list raise remains as
+        backstop. Snapshot data age is derived from those observed stamps (the newest
+        of the legs' true observation stamps); `snapshot_ts` (assembly time) is accepted
+        for signature compatibility and is no longer a freshness input.
       * `get_quote` read-back surface wrapping base transport/client (probe-confirmed;
         maker-fee schedule remains a non-gating known-unknown via `known_unknowns`)
       * Monotonic-clock deadline enforcement immediately before `confirm_quote`
@@ -701,7 +705,9 @@ class S2Engine(Engine):
             return d
 
         # Send-boundary freshness guard: re-read clock immediately before transport call
-        pinned_ts = [float(l.source_ts) for l in rfq.legs]
+        observed_ts = [float(l.source_ts) for l in rfq.legs if l.source_ts is not None]
+        n_model_implied = sum(1 for l in rfq.legs if l.source_ts is None)
+        pinned_ts = observed_ts
         send_now = float(self._clock())
         decision_to_send_ms = round((send_now - cur_now) * 1000.0, 3)
         oldest_age_s = max(send_now - t for t in pinned_ts) if pinned_ts else 0.0
@@ -718,6 +724,13 @@ class S2Engine(Engine):
             "snapshot_book_data_age_s": round(book_snapshot_age_s, 4) if book_snapshot_age_s is not None else None,
             "book_stamps_legs": len(pinned_qts),
             "book_age_complete": bool(pinned_qts) and len(pinned_qts) == len(rfq.legs),
+        }
+        freshness_fields = {
+            "freshness_observed_legs": len(observed_ts),
+            "freshness_model_implied_legs": n_model_implied,
+            "freshness_model_implied_rule": (
+                FRESHNESS_RULE_MODEL_IMPLIED if n_model_implied else None
+            ),
         }
 
         fresh_fail_reason: str | None = None
@@ -741,6 +754,7 @@ class S2Engine(Engine):
                 snapshot_data_ts=snapshot_data_ts,
                 snapshot_data_age_s=snapshot_data_age_s,
                 book_fields=book_fields,
+                freshness_fields=freshness_fields,
             )
 
         try:
@@ -748,7 +762,7 @@ class S2Engine(Engine):
                 rfq.rfq_id,
                 "0.0000",
                 f"{d.quote_price:.4f}",
-                constituent_timestamps=pinned_ts,
+                constituent_timestamps=observed_ts,
                 snapshot_ts=snapshot_ts,
             )
         except (S2SendFreshnessError, S2QuotesStopped) as exc:
@@ -762,6 +776,7 @@ class S2Engine(Engine):
                 snapshot_data_ts=snapshot_data_ts,
                 snapshot_data_age_s=snapshot_data_age_s,
                 book_fields=book_fields,
+                freshness_fields=freshness_fields,
             )
         except Exception as exc:  # noqa: BLE001 -- venue call attempted; ambiguous outcome
             self.journal.set_quote_state(quote_id, Q_SEND_UNCERTAIN, send_now, note=f"send outcome unknown: {exc!r}")
@@ -778,6 +793,7 @@ class S2Engine(Engine):
                 "snapshot_data_age_s": round(snapshot_data_age_s, 4),
                 "snapshot_data_max_age_s": self.s2_cfg.snapshot_data_max_age_s,
                 **book_fields,
+                **freshness_fields,
             },
             send_now,
         )
@@ -813,6 +829,7 @@ class S2Engine(Engine):
         snapshot_data_ts: float | None = None,
         snapshot_data_age_s: float | None = None,
         book_fields: dict | None = None,
+        freshness_fields: dict | None = None,
     ) -> S2Decision:
         self.journal.set_quote_state(quote_id, Q_UNSENT, now, note=f"send_freshness_aborted:{detail}")
         self.ledger.release_quote(quote_id, now=now)
@@ -831,6 +848,8 @@ class S2Engine(Engine):
         }
         if book_fields:
             payload.update(book_fields)
+        if freshness_fields:
+            payload.update(freshness_fields)
         self.journal.event(
             "s2_send_freshness_aborted",
             d.rfq_id,

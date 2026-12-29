@@ -121,6 +121,7 @@ from s2_config import (                                            # noqa: E402
 )
 from s2_decide import (                                            # noqa: E402
     CONSTRUCTED_PRICE_SOURCES,
+    FRESHNESS_RULE_MODEL_IMPLIED,
     FV_PRICE_SOURCES,
     S2Decision,
     S2LegInput,
@@ -533,7 +534,9 @@ class S2Runner(ParticipationRunner):
         approx_kind: str | None = None
         anchor_ts_val: float | None = None
         anchor_age_sec: float | None = None
-        src_ts: float = now
+        src_ts: float | None = None
+        provider_fetch_ts: float | None = None
+        leg_freshness_rule_val: str | None = None
         anchor_books: int = 0
         main_c: dict | None = None
         is_model_fv = False
@@ -597,7 +600,7 @@ class S2Runner(ParticipationRunner):
                     approx_kind = "last_known_anchor"
                     anchor_ts_val = float(lk_c["conservative_ts"])
                     anchor_age_sec = float(now) - anchor_ts_val
-                    src_ts = float(now)
+                    src_ts = anchor_ts_val
                     anchor_books = int(lk_c["n_books"])
 
             # (ii) ParlayAPI anchor
@@ -621,11 +624,14 @@ class S2Runner(ParticipationRunner):
                         pa_ts = (
                             float(pa["books_last_update_max"])
                             if pa.get("books_last_update_max") is not None
-                            else float(pa["fetch_ts"])
+                            else None
                         )
                         anchor_ts_val = pa_ts
-                        anchor_age_sec = float(now) - pa_ts
-                        src_ts = float(pa["fetch_ts"])
+                        anchor_age_sec = (
+                            float(now) - pa_ts if pa_ts is not None else None
+                        )
+                        src_ts = pa_ts
+                        provider_fetch_ts = float(pa["fetch_ts"])
                         anchor_books = int(pa["n_books"])
 
             # (iii) Unanchored model FV
@@ -643,7 +649,8 @@ class S2Runner(ParticipationRunner):
                     approx_kind = "model_implied_anchor"
                     anchor_ts_val = None
                     anchor_age_sec = None
-                    src_ts = float(now)
+                    src_ts = None
+                    leg_freshness_rule_val = FRESHNESS_RULE_MODEL_IMPLIED
                     anchor_books = 0
                     is_model_fv = True
                     artifact_states_asof = serving.get("states_asof")
@@ -668,7 +675,7 @@ class S2Runner(ParticipationRunner):
                 base = direct_fair
                 prot_base_source = "direct"
                 prot_price_source = "prot_adjusted"
-                prot_src_ts = float(dem_c["conservative_ts"])
+                prot_src_ts: float | None = float(dem_c["conservative_ts"])
                 nb = int(dem_c["n_books"])
                 base_c = dem_c
                 leg_anchor_source = "tape"
@@ -676,6 +683,8 @@ class S2Runner(ParticipationRunner):
                 leg_anchor_ts = None
                 leg_anchor_age = None
                 leg_asof = None
+                leg_provider_fetch_ts = None
+                leg_freshness_rule_out = None
             elif is_model_fv:
                 base = float(chosen["p_cons_yes"])
                 prot_base_source = "model_fv_prop"
@@ -688,6 +697,8 @@ class S2Runner(ParticipationRunner):
                 leg_anchor_ts = anchor_ts_val
                 leg_anchor_age = anchor_age_sec
                 leg_asof = artifact_states_asof
+                leg_provider_fetch_ts = None
+                leg_freshness_rule_out = leg_freshness_rule_val
             else:
                 base = float(chosen["p_cons_yes"])
                 prot_base_source = "anchored_dist_prop"
@@ -700,6 +711,8 @@ class S2Runner(ParticipationRunner):
                 leg_anchor_ts = anchor_ts_val
                 leg_anchor_age = anchor_age_sec
                 leg_asof = serving.get("states_asof") if anchor_source == "parlayapi" else None
+                leg_provider_fetch_ts = provider_fetch_ts
+                leg_freshness_rule_out = leg_freshness_rule_val
             adj = prop_pricing.prot_adjust(base, serving)
             if adj[0] is None:
                 return None, adj[1]
@@ -744,6 +757,9 @@ class S2Runner(ParticipationRunner):
                 anchor_age_sec=leg_anchor_age,
                 anchor_ts=leg_anchor_ts,
                 artifact_states_asof=leg_asof,
+                assembled_ts=float(now),
+                provider_fetch_ts=leg_provider_fetch_ts,
+                freshness_rule=leg_freshness_rule_out,
                 **w_fields,
                 **base_q_fields,
             ), None
@@ -784,6 +800,9 @@ class S2Runner(ParticipationRunner):
             anchor_age_sec=anchor_age_sec,
             anchor_ts=anchor_ts_val,
             artifact_states_asof=artifact_states_asof if is_model_fv else None,
+            assembled_ts=float(now),
+            provider_fetch_ts=provider_fetch_ts,
+            freshness_rule=leg_freshness_rule_val,
             **w_fields,
             **anchor_q_fields,
         ), None
@@ -841,6 +860,7 @@ class S2Runner(ParticipationRunner):
                     n_books=int(q_detail["n_books"]),
                     price_source="direct_2book",
                     anchor_source="tape",
+                    assembled_ts=float(now),
                     **_book_age_fields(
                         q_detail["oldest_quote_ts"],
                         q_detail["newest_quote_ts"],
@@ -916,6 +936,7 @@ class S2Runner(ParticipationRunner):
                             devig_power_p=float(c_result["devig_power_p"]),
                             devig_abs_diff=float(c_result["devig_abs_diff"]),
                             anchor_source="tape",
+                            assembled_ts=float(now),
                             **c_q_fields,
                         ))
                         leg_failures[ticker] = "book_count"
@@ -952,6 +973,7 @@ class S2Runner(ParticipationRunner):
                         devig_abs_diff=float(c_result["devig_abs_diff"]),
                         anchor_source="tape",
                         approx_kind=c_approx,
+                        assembled_ts=float(now),
                         **c_q_fields,
                     ))
                     continue
@@ -1016,7 +1038,7 @@ class S2Runner(ParticipationRunner):
                             sport="nba",
                             game_key=q2_game_key,
                             p_cons_yes=q2_p,
-                            source_ts=float(now),
+                            source_ts=q2_anchor_ts,
                             game_start_ts=q2_start_ts,
                             game_status=map_espn_status(q2_gs.state),
                             player_norm=self.tape.player_for(ticker),
@@ -1027,6 +1049,7 @@ class S2Runner(ParticipationRunner):
                             approx_kind="last_known_anchor",
                             anchor_ts=q2_anchor_ts,
                             anchor_age_sec=float(now) - q2_anchor_ts,
+                            assembled_ts=float(now),
                             **_witness_fields(q2_p, q2_w),
                             **_book_age_fields(
                                 q2["oldest_quote_ts"],
@@ -1063,7 +1086,7 @@ class S2Runner(ParticipationRunner):
                             gp_anchor_ts = (
                                 float(gp["books_last_update_max"])
                                 if gp.get("books_last_update_max") is not None
-                                else float(gp["fetch_ts"])
+                                else None
                             )
                             gp_p = float(gp["p"])
                             gp_w = self._game_tape_witness(ticker, single_game_key, now)
@@ -1074,7 +1097,7 @@ class S2Runner(ParticipationRunner):
                                 sport="nba",
                                 game_key=gp_game_key,
                                 p_cons_yes=gp_p,
-                                source_ts=float(gp["fetch_ts"]),
+                                source_ts=gp_anchor_ts,
                                 game_start_ts=gp_start_ts,
                                 game_status=map_espn_status(gp_gs.state),
                                 player_norm=self.tape.player_for(ticker),
@@ -1083,7 +1106,11 @@ class S2Runner(ParticipationRunner):
                                 price_source="parlayapi_ref",
                                 anchor_source="parlayapi",
                                 anchor_ts=gp_anchor_ts,
-                                anchor_age_sec=float(now) - gp_anchor_ts,
+                                anchor_age_sec=(
+                                    float(now) - gp_anchor_ts if gp_anchor_ts is not None else None
+                                ),
+                                assembled_ts=float(now),
+                                provider_fetch_ts=float(gp["fetch_ts"]),
                                 **_witness_fields(gp_p, gp_w),
                                 **_book_age_fields(None, None, None, now),
                             ))
@@ -1170,6 +1197,7 @@ class S2Runner(ParticipationRunner):
                 event_ticker=raw_leg.get("event_ticker") or None,
                 n_books=n_books,
                 prop_refusal=prop_refusals.get(ticker),
+                assembled_ts=float(now),
                 **_book_age_fields(p_old_qts, p_new_qts, p_n_miss, now),
                 **shadow_kw,
             ))

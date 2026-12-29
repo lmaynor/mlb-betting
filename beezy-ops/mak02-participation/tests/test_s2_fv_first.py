@@ -381,11 +381,17 @@ def test_runner_traced_a_empty_tape_model_fv_quotes(tmp_path):
             received_ts=NOW,
         )
         assert d is not None
-        assert d.action == S2_QUOTE, f"expected QUOTE, got {d.action}/{d.reason}"
-        assert len(t.sent) == 1
+        # Updated for OPS-226 S2 timestamp-integrity fix (Astra D4/D5): model-implied
+        # legs no longer fabricate source_ts = float(now), so an all-model basket has
+        # no observable snapshot age and aborts unsent at the send boundary instead of
+        # sending (decide_s2 itself still records QUOTE in the decisions table).
+        assert d.action == S2_ABSTAIN, f"expected ABSTAIN/SEND_FRESHNESS_ABORTED, got {d.action}/{d.reason}"
+        assert d.reason == "S2_SEND_FRESHNESS_ABORTED"
+        assert t.sent == []
 
         dec_row = j.decision_for_rfq("rfq-fv-model")
         assert dec_row is not None
+        assert dec_row["action"] == S2_QUOTE
         legs = dec_row["legs"]
         assert len(legs) == 2
         for l in legs:
@@ -393,13 +399,12 @@ def test_runner_traced_a_empty_tape_model_fv_quotes(tmp_path):
             assert l["anchor_source"] == "model"
             assert l["approx_kind"] == "model_implied_anchor"
             assert l["artifact_states_asof"] == "2026-12-29T15:30:00Z"
+            assert l["source_ts"] is None
 
-        # CLV reserve honesty check: actual fair_no - quote_price
+        # CLV outbox is voided when send is aborted unsent (OPS-226 S2 timestamp-integrity fix).
         pr = clv.get_print("rfq-fv-model")
         assert pr is not None
-        assert pr["reserve"] == pytest.approx(
-            float(dec_row["fair_no"]) - float(dec_row["quote_price"]), abs=1e-12
-        )
+        assert pr["state"] == "void"
     finally:
         clv.close()
         eng.ledger.close()
