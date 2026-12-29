@@ -18,8 +18,15 @@ import dataclasses
 import json
 import math
 import os
+import sys
 import time
 from typing import Callable, Sequence
+
+_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
+
+from mlb.execution.kalshi.client import KalshiAPIError  # noqa: E402
 
 import candidate as cand
 from engine import ENABLE_ENV_FLAG, DisabledTransport, Engine
@@ -100,6 +107,8 @@ ENVELOPE_HALT_META_KEY = "s2_envelope_halt"
 READBACK_UNAVAILABLE = "READBACK_UNAVAILABLE"
 READBACK_BREACH = "READBACK_BREACH"
 SEND_FRESHNESS_ABORTED = "S2_SEND_FRESHNESS_ABORTED"
+SEND_REJECTED_FINAL = "S2_SEND_REJECTED_FINAL"
+SHARD_BALANCE_ABSTAIN = "S2_ABSTAIN_SHARD_BALANCE"
 
 # Unsent proof constants mirroring S1 (s1_runner.py): require >= 2 clean absent
 # venue lookups spanning >= 120s before releasing Q_SEND_UNCERTAIN as Q_UNSENT.
@@ -140,6 +149,33 @@ def _write_alert_file(state_dir: str | None, filename: str, payload: dict) -> No
         fh.write("\n")
         fh.flush()
     os.replace(tmp_path, path)
+
+
+def _final_venue_rejection(exc: BaseException) -> tuple[int, str] | None:
+    """Return `(status, body)` iff `exc` is a terminal structured Kalshi 4xx rejection.
+
+    Requires `KalshiAPIError`, `400 <= status < 500`, and a JSON object `body`
+    containing an `"error"` key. Non-JSON 4xx bodies (e.g. CDN HTML blocks), 5xx,
+    timeouts, connection errors, and unparseable success responses return `None`
+    so they stay ambiguous. A structured 429 classifies final under this rule: the
+    venue rejects before processing, and the transport still records `last_429`,
+    so the runner-level 429 hard stop is unaffected.
+    """
+    if not isinstance(exc, KalshiAPIError):
+        return None
+    status = exc.status
+    if isinstance(status, bool) or not isinstance(status, int) or not (400 <= status < 500):
+        return None
+    body = exc.body
+    if not isinstance(body, str):
+        return None
+    try:
+        parsed = json.loads(body)
+    except (ValueError, TypeError):
+        return None
+    if not isinstance(parsed, dict) or "error" not in parsed:
+        return None
+    return status, body
 
 
 def _parse_no_contracts_fp(resp: object) -> int | None:
@@ -192,6 +228,14 @@ class S2TransportGuard:
         fn = getattr(self._transport, "_note_if_429", None)
         if callable(fn):
             fn(exc)
+
+    def _request_client(self):
+        if hasattr(self._transport, "request") and callable(self._transport.request):
+            return self._transport
+        client = getattr(self._transport, "client", None)
+        if client is not None and hasattr(client, "request") and callable(client.request):
+            return client
+        return None
 
     def send_quote(
         self,
@@ -267,12 +311,55 @@ class S2TransportGuard:
         return bool(client is not None and hasattr(client, "get_quotes") and callable(client.get_quotes))
 
     def get_quotes(self, status: str = "open") -> list[dict]:
+        req_client = self._request_client()
+        if req_client is not None:
+            quotes: list[dict] = []
+            cursor: str | None = None
+            for _page in range(20):
+                params: dict = {
+                    "status": status,
+                    "user_filter": "self",
+                    "limit": 500,
+                }
+                if cursor:
+                    params["cursor"] = cursor
+                try:
+                    resp = req_client.request("GET", "/communications/quotes", params=params)
+                except KalshiAPIError as exc:
+                    self._note_429_if_needed(exc)
+                    raise
+                if not isinstance(resp, dict):
+                    raise RuntimeError(
+                        f"get_quotes(status={status!r}) received non-dict response: {type(resp).__name__}"
+                    )
+                page_rows = resp.get("quotes")
+                if isinstance(page_rows, list):
+                    quotes.extend(page_rows)
+                next_cursor = resp.get("cursor")
+                if not next_cursor:
+                    return quotes
+                cursor = str(next_cursor)
+            raise RuntimeError(
+                f"get_quotes(status={status!r}) exceeded 20-page cap with cursor still outstanding"
+            )
         if hasattr(self._transport, "get_quotes") and callable(self._transport.get_quotes):
             return self._transport.get_quotes(status=status)
         client = getattr(self._transport, "client", None)
         if client is not None and hasattr(client, "get_quotes") and callable(client.get_quotes):
             return client.get_quotes(status=status) or []
         return []
+
+    def get_portfolio_balance(self) -> dict | None:
+        """GET `/portfolio/balance` via the request surface; return dict or None."""
+        req_client = self._request_client()
+        if req_client is None:
+            return None
+        try:
+            resp = req_client.request("GET", "/portfolio/balance")
+        except Exception as exc:  # noqa: BLE001
+            self._note_429_if_needed(exc)
+            return None
+        return resp if isinstance(resp, dict) else None
 
     def get_leg_market_status(self, ticker: str) -> dict | None:
         """Fetch authoritative market lifecycle status for `ticker` via transport or client.
@@ -465,6 +552,61 @@ class S2Engine(Engine):
                 else None
             )
         )
+        self._shard_cash: float | None = None
+        self._shard_cash_ts: float = 0.0
+        self.refresh_shard_balance()
+
+    def refresh_shard_balance(self, now: float | None = None) -> float | None:
+        """Fail-soft refresh of cached quoting-shard cash from `/portfolio/balance`."""
+        try:
+            reader = self.transport if self.armed else getattr(self, "_venue_reader", None)
+            if reader is None or not callable(getattr(reader, "get_portfolio_balance", None)):
+                return self._shard_cash
+            if isinstance(reader, S2TransportGuard) and reader._request_client() is None:
+                return self._shard_cash
+            cur_now = float(self._clock()) if now is None else float(now)
+            if (
+                self._shard_cash is not None
+                and (cur_now - self._shard_cash_ts) < self.s2_cfg.shard_balance_refresh_s
+            ):
+                return self._shard_cash
+            resp = reader.get_portfolio_balance()
+            if not isinstance(resp, dict):
+                return self._shard_cash
+            breakdown = resp.get("balance_breakdown")
+            if not isinstance(breakdown, list):
+                return self._shard_cash
+            idx = self.s2_cfg.quoting_exchange_index
+            raw_balance = None
+            for entry in breakdown:
+                if not isinstance(entry, dict):
+                    continue
+                entry_idx = entry.get("exchange_index")
+                if not isinstance(entry_idx, bool) and entry_idx == idx:
+                    raw_balance = entry.get("balance")
+                    break
+            if raw_balance is None:
+                return self._shard_cash
+            cash = float(raw_balance)
+            if not math.isfinite(cash):
+                return self._shard_cash
+            self.journal.event(
+                "s2_shard_balance",
+                None,
+                {
+                    "exchange_index": idx,
+                    "shard_cash": cash,
+                    "balance_dollars": resp.get("balance_dollars"),
+                    "portfolio_value_dollars": resp.get("portfolio_value_dollars"),
+                    "balance_breakdown": breakdown,
+                },
+                cur_now,
+            )
+            self._shard_cash = cash
+            self._shard_cash_ts = cur_now
+            return cash
+        except Exception:  # noqa: BLE001 -- fail-soft: never raise
+            return self._shard_cash
 
     # ---- durable halt helpers -------------------------------------------------------
     @property
@@ -757,6 +899,38 @@ class S2Engine(Engine):
                 freshness_fields=freshness_fields,
             )
 
+        # Pre-send shard balance check: self-throttled refresh. If the cache is None
+        # (balance surface never read successfully), transmit as today: an unknown
+        # balance is not a known shortfall, and after Defect 1 a surprise venue
+        # rejection is final-classified and cannot wedge the arm.
+        self.refresh_shard_balance(send_now)
+        reserve = float(res_wc)
+        if self._shard_cash is not None and self._shard_cash + 1e-9 < reserve:
+            cash = self._shard_cash
+            idx = self.s2_cfg.quoting_exchange_index
+            self.journal.set_quote_state(
+                quote_id,
+                Q_UNSENT,
+                send_now,
+                note=(
+                    f"shard_balance_insufficient:shard_cash={cash:.4f}"
+                    f":reserve={reserve:.4f}:exchange_index={idx}"
+                ),
+            )
+            self.ledger.release_quote(quote_id, now=send_now)
+            self.journal.event(
+                "s2_shard_balance_abstain",
+                rfq.rfq_id,
+                {
+                    "quote_id": quote_id,
+                    "shard_cash": cash,
+                    "reserve": reserve,
+                    "exchange_index": idx,
+                },
+                send_now,
+            )
+            return dataclasses.replace(d, action=S2_ABSTAIN, reason=SHARD_BALANCE_ABSTAIN, arm=None)
+
         try:
             venue_quote_id, ack_ms = self.transport.send_quote(
                 rfq.rfq_id,
@@ -779,6 +953,30 @@ class S2Engine(Engine):
                 freshness_fields=freshness_fields,
             )
         except Exception as exc:  # noqa: BLE001 -- venue call attempted; ambiguous outcome
+            final_rej = _final_venue_rejection(exc)
+            if final_rej is not None:
+                status, body = final_rej
+                parsed_err = json.loads(body).get("error")
+                venue_error_code = (
+                    parsed_err.get("code")
+                    if isinstance(parsed_err, dict) and isinstance(parsed_err.get("code"), str)
+                    else None
+                )
+                note = f"venue_rejected_final:{status}:{body}"[:400]
+                self.journal.set_quote_state(quote_id, Q_UNSENT, send_now, note=note)
+                self.journal.event(
+                    "s2_send_rejected_final",
+                    rfq.rfq_id,
+                    {
+                        "quote_id": quote_id,
+                        "venue_status": status,
+                        "venue_error": body,
+                        "venue_error_code": venue_error_code,
+                    },
+                    send_now,
+                )
+                self.ledger.release_quote(quote_id, now=send_now)
+                return dataclasses.replace(d, action=S2_ABSTAIN, reason=SEND_REJECTED_FINAL, arm=None)
             self.journal.set_quote_state(quote_id, Q_SEND_UNCERTAIN, send_now, note=f"send outcome unknown: {exc!r}")
             self.journal.meta_set("sends_paused", "send_uncertain")
             return d
@@ -792,6 +990,7 @@ class S2Engine(Engine):
                 "snapshot_data_ts": snapshot_data_ts,
                 "snapshot_data_age_s": round(snapshot_data_age_s, 4),
                 "snapshot_data_max_age_s": self.s2_cfg.snapshot_data_max_age_s,
+                "quoting_shard_cash": self._shard_cash,
                 **book_fields,
                 **freshness_fields,
             },
@@ -1362,6 +1561,7 @@ class S2Engine(Engine):
 
     def tick(self, now: float | None = None) -> list[str]:
         cur_now = float(self._clock()) if now is None else float(now)
+        self.refresh_shard_balance(cur_now)
         out = []
         for q in self.journal.quotes_in((Q_SENT, Q_ACKED, Q_ACCEPTED, Q_CONFIRMED)):
             anchor = q["sent_ts"] or q["created_ts"]

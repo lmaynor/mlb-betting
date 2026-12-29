@@ -135,6 +135,8 @@ class S2Config:
     resolved_max_qty: int = RESOLVED_MAX_QTY
     fee_rate: float = 0.07
     require_probe_confirmation: bool = REQUIRE_PROBE_CONFIRMATION
+    quoting_exchange_index: int = 1  # KXMVECROSSCATEGORY's shard, verified 2026-12-29
+    shard_balance_refresh_s: float = 300.0
 
     def __post_init__(self) -> None:
         if not isinstance(self.candidate_id, str) or not self.candidate_id.strip():
@@ -233,6 +235,10 @@ class S2Config:
         if fr <= 0.0 or fr >= 1.0:
             raise ValueError("fee_rate must be in (0, 1)")
         _check_bool("require_probe_confirmation", self.require_probe_confirmation)
+        if _check_int("quoting_exchange_index", self.quoting_exchange_index) < 0:
+            raise ValueError("quoting_exchange_index must be >= 0")
+        if _check_finite_float("shard_balance_refresh_s", self.shard_balance_refresh_s) <= 0.0:
+            raise ValueError("shard_balance_refresh_s must be > 0")
 
     @property
     def quotes_stop_ts(self) -> float:
@@ -275,6 +281,8 @@ class S2Config:
             "resolved_max_qty": self.resolved_max_qty,
             "fee_rate": self.fee_rate,
             "require_probe_confirmation": self.require_probe_confirmation,
+            "quoting_exchange_index": self.quoting_exchange_index,
+            "shard_balance_refresh_s": self.shard_balance_refresh_s,
         }
 
 
@@ -317,6 +325,8 @@ _OPTIONAL_OVERRIDE_KEYS = (
     "resolved_min_qty",
     "resolved_max_qty",
     "fee_rate",
+    "quoting_exchange_index",
+    "shard_balance_refresh_s",
 )
 
 
