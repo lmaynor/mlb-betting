@@ -88,8 +88,9 @@ def _trow(
     period: str = "full",
     removed: bool = False,
     is_placeholder_cap: bool = False,
+    quote_ts: float | None = None,
 ) -> dict:
-    return {
+    row = {
         "tk": tk,
         "book": book,
         "side": side,
@@ -100,6 +101,9 @@ def _trow(
         "removed": removed,
         "is_placeholder_cap": is_placeholder_cap,
     }
+    if quote_ts is not None:
+        row["quote_ts"] = quote_ts
+    return row
 
 
 def _krow(
@@ -373,9 +377,14 @@ def test_single_book_both_brackets(tmp_path):
         market="total",
     )
     assert res is not None
-    assert res["price_source"] == "midpoint_single_book_bracket"
+    assert res["price_source"] == "midpoint_single_book_shadow"
     assert res["n_books"] == 1
     assert res["p_cons_yes"] == pytest.approx(((0.54 / 1.04) + (0.50 / 1.04)) / 2.0, abs=1e-12)
+    assert res["bracket_low_books"] == ["dk"]
+    assert res["bracket_high_books"] == ["dk"]
+    assert res["bracket_low_p"] == pytest.approx(0.54 / 1.04)
+    assert res["bracket_high_p"] == pytest.approx(0.50 / 1.04)
+    assert res["devig_power_p"] is not None and res["devig_abs_diff"] >= 0.0
 
 
 # --- 6. Corroboration pass ---
@@ -729,7 +738,8 @@ def test_construction_plan_ineligible_classes(tmp_path):
     assert tape.construction_plan("KXNBATOTAL-26DEC26CHIMIA-225-EXTRA") is None
     assert "midpoint_bracket" in PRICE_SOURCE_TAGS
     assert "direct_1book_corroborated" in PRICE_SOURCE_TAGS
-    assert "midpoint_single_book_bracket" in PRICE_SOURCE_TAGS
+    assert "midpoint_single_book_shadow" in PRICE_SOURCE_TAGS
+    assert "midpoint_single_book_bracket" not in PRICE_SOURCE_TAGS
 
 
 def test_bb_event_disagreement_fails_closed(tmp_path):
@@ -817,9 +827,9 @@ def test_runner_quote_midpoint_1plus1_nbooks_2(tmp_path):
         _close(j, eng)
 
 
-# --- 18. Runner level: single-book brackets (n_books=1) + direct ML -> QUOTE ---
+# --- 18. Runner level: single-book brackets (n_books=1) are shadow-only ---
 
-def test_runner_quote_single_book_bracket_nbooks_1(tmp_path):
+def test_runner_single_book_bracket_shadow_only(tmp_path):
     ml_tk = "KXNBAGAME-26DEC26PORBOS-POR"
     demanded_total = "KXNBATOTAL-26DEC26CHIMIA-225"
     low_tk = "KXNBATOTAL-26DEC26CHIMIA-224"
@@ -846,16 +856,21 @@ def test_runner_quote_single_book_bracket_nbooks_1(tmp_path):
             },
             received_ts=NOW,
         )
-        assert d.action == S2_QUOTE
-        assert d.fair_no == pytest.approx(0.70, abs=1e-9)
-        assert len(t.sent) == 1
+        assert d.action == S2_ABSTAIN
+        assert d.reason == S2_BOOK_COUNT
+        assert len(t.sent) == 0
 
         row = j._c.execute(
             "SELECT legs_json FROM decisions WHERE rfq_id = ?", ("rfq-single-book-bracket",)
         ).fetchone()
         by_tk = {l["ticker"]: l for l in json.loads(row["legs_json"])}
-        assert by_tk[demanded_total]["price_source"] == "midpoint_single_book_bracket"
-        assert by_tk[demanded_total]["n_books"] == 1
+        tot = by_tk[demanded_total]
+        assert tot["price_source"] is None
+        assert tot["shadow_price_source"] == "midpoint_single_book_shadow"
+        assert tot["shadow_p_cons_yes"] == pytest.approx(0.50)
+        assert tot["bracket_low_books"] == ["dk"]
+        assert tot["bracket_high_books"] == ["dk"]
+        assert tot["n_books"] == 1
     finally:
         _close(j, eng)
 

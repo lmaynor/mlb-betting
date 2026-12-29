@@ -707,6 +707,18 @@ class S2Engine(Engine):
         oldest_age_s = max(send_now - t for t in pinned_ts) if pinned_ts else 0.0
         snapshot_data_ts = max(pinned_ts) if pinned_ts else None
         snapshot_data_age_s = (send_now - snapshot_data_ts) if snapshot_data_ts is not None else None
+        pinned_qts = [float(l.source_quote_ts) for l in rfq.legs
+                      if getattr(l, "source_quote_ts", None) is not None]
+        oldest_book_age_s = (send_now - min(pinned_qts)) if pinned_qts else None
+        book_snapshot_ts = max(pinned_qts) if pinned_qts else None
+        book_snapshot_age_s = (send_now - book_snapshot_ts) if book_snapshot_ts is not None else None
+        book_fields = {
+            "oldest_constituent_book_age_s": round(oldest_book_age_s, 4) if oldest_book_age_s is not None else None,
+            "snapshot_book_data_ts": book_snapshot_ts,
+            "snapshot_book_data_age_s": round(book_snapshot_age_s, 4) if book_snapshot_age_s is not None else None,
+            "book_stamps_legs": len(pinned_qts),
+            "book_age_complete": bool(pinned_qts) and len(pinned_qts) == len(rfq.legs),
+        }
 
         fresh_fail_reason: str | None = None
         if send_now >= self.s2_cfg.quotes_stop_ts:
@@ -728,6 +740,7 @@ class S2Engine(Engine):
                 oldest_age_s,
                 snapshot_data_ts=snapshot_data_ts,
                 snapshot_data_age_s=snapshot_data_age_s,
+                book_fields=book_fields,
             )
 
         try:
@@ -748,6 +761,7 @@ class S2Engine(Engine):
                 oldest_age_s,
                 snapshot_data_ts=snapshot_data_ts,
                 snapshot_data_age_s=snapshot_data_age_s,
+                book_fields=book_fields,
             )
         except Exception as exc:  # noqa: BLE001 -- venue call attempted; ambiguous outcome
             self.journal.set_quote_state(quote_id, Q_SEND_UNCERTAIN, send_now, note=f"send outcome unknown: {exc!r}")
@@ -763,6 +777,7 @@ class S2Engine(Engine):
                 "snapshot_data_ts": snapshot_data_ts,
                 "snapshot_data_age_s": round(snapshot_data_age_s, 4),
                 "snapshot_data_max_age_s": self.s2_cfg.snapshot_data_max_age_s,
+                **book_fields,
             },
             send_now,
         )
@@ -797,25 +812,29 @@ class S2Engine(Engine):
         *,
         snapshot_data_ts: float | None = None,
         snapshot_data_age_s: float | None = None,
+        book_fields: dict | None = None,
     ) -> S2Decision:
         self.journal.set_quote_state(quote_id, Q_UNSENT, now, note=f"send_freshness_aborted:{detail}")
         self.ledger.release_quote(quote_id, now=now)
+        payload = {
+            "quote_id": quote_id,
+            "detail": detail,
+            "decision_to_send_ms": decision_to_send_ms,
+            "oldest_constituent_age_s": round(oldest_age_s, 4),
+            "snapshot_data_ts": snapshot_data_ts,
+            "snapshot_data_age_s": (
+                round(snapshot_data_age_s, 4)
+                if snapshot_data_age_s is not None and math.isfinite(snapshot_data_age_s)
+                else snapshot_data_age_s
+            ),
+            "snapshot_data_max_age_s": self.s2_cfg.snapshot_data_max_age_s,
+        }
+        if book_fields:
+            payload.update(book_fields)
         self.journal.event(
             "s2_send_freshness_aborted",
             d.rfq_id,
-            {
-                "quote_id": quote_id,
-                "detail": detail,
-                "decision_to_send_ms": decision_to_send_ms,
-                "oldest_constituent_age_s": round(oldest_age_s, 4),
-                "snapshot_data_ts": snapshot_data_ts,
-                "snapshot_data_age_s": (
-                    round(snapshot_data_age_s, 4)
-                    if snapshot_data_age_s is not None and math.isfinite(snapshot_data_age_s)
-                    else snapshot_data_age_s
-                ),
-                "snapshot_data_max_age_s": self.s2_cfg.snapshot_data_max_age_s,
-            },
+            payload,
             now,
         )
         return dataclasses.replace(d, action=S2_ABSTAIN, reason=SEND_FRESHNESS_ABORTED, arm=None)

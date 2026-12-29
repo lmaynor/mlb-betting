@@ -411,6 +411,29 @@ def _winner_side_row(sides: dict[str, _SideRow]) -> _SideRow | None:
     return sides.get("no")
 
 
+def _parse_quote_ts(raw) -> float | None:
+    """Normalize a raw tape `quote_ts` to epoch seconds; None when unusable.
+
+    Live rows carry epoch milliseconds; a value above 1e11 is treated as ms,
+    a value in (1e9, 1e11] as seconds; anything else (missing, non-numeric,
+    non-finite, non-positive, implausibly small) is None. Instrumentation
+    only: None never excludes a row or a book anywhere.
+    """
+    if raw is None or isinstance(raw, bool):
+        return None
+    try:
+        val = float(raw)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(val) or val <= 0.0:
+        return None
+    if val > 1e11:
+        return val / 1000.0
+    if val > 1e9:
+        return val
+    return None
+
+
 @dataclass(slots=True)
 class _SideRow:
     prob: float
@@ -418,6 +441,7 @@ class _SideRow:
     removed: bool
     is_placeholder_cap: bool
     bb_event: str
+    quote_ts: float | None = None
 
 
 class TapeConsensus:
@@ -521,6 +545,7 @@ class TapeConsensus:
         removed: bool,
         placeholder: bool,
         bb_event: str,
+        quote_ts: float | None = None,
     ) -> None:
         sides = books.get(book_s)
         if sides is None:
@@ -534,6 +559,7 @@ class TapeConsensus:
                 removed=removed,
                 is_placeholder_cap=placeholder,
                 bb_event=bb_event,
+                quote_ts=quote_ts,
             )
 
     def _ingest_line(self, raw: bytes) -> bool:
@@ -566,6 +592,7 @@ class TapeConsensus:
             t = 0.0
         if not math.isfinite(t):
             t = 0.0
+        qts = _parse_quote_ts(row.get("quote_ts"))
         bb_event = str(row.get("bb_event") or "")
         book_s = str(book).lower()
         player = row.get("player")
@@ -586,7 +613,7 @@ class TapeConsensus:
             self._store_row(
                 books, book_s, side,
                 prob=prob, t=t, removed=removed, placeholder=placeholder,
-                bb_event=bb_event,
+                bb_event=bb_event, quote_ts=qts,
             )
             if player_s:
                 self._keyed_player[key] = player_s
@@ -628,7 +655,7 @@ class TapeConsensus:
         self._store_row(
             books, book_s, side,
             prob=prob, t=t, removed=removed, placeholder=placeholder,
-            bb_event=bb_event,
+            bb_event=bb_event, quote_ts=qts,
         )
         if player_s:
             self._player_by_tk[tk_s] = player_s
@@ -950,6 +977,8 @@ class TapeConsensus:
                 "fair": float(y.prob / denom),
                 "ts_a": float(y.t),
                 "ts_b": float(n.t),
+                "qts_a": y.quote_ts,
+                "qts_b": n.quote_ts,
                 "bb_event": y.bb_event,
             })
         if len(book_rows) < MIN_CONTRIBUTING_BOOKS or len(events) != 1:
@@ -994,6 +1023,8 @@ class TapeConsensus:
                 "fair": float(row_t.prob / denom),
                 "ts_a": float(row_t.t),
                 "ts_b": float(row_c.t),
+                "qts_a": row_t.quote_ts,
+                "qts_b": row_c.quote_ts,
                 "bb_event": row_t.bb_event,
             })
         if len(book_rows) < MIN_CONTRIBUTING_BOOKS or len(events) != 1:

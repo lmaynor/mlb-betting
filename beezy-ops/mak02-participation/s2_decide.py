@@ -58,9 +58,12 @@ S2_KILLED = "S2_STOP_KILLED"
 # pricing_construction.construct_price, and is exempt from
 # cfg.min_books_per_leg in decide_s2's book-count gate; all other legs are
 # unchanged.
+# Dec 29, 2026 Astra tightening (Luc-approved, 08:41 CT): removed the
+# single-book live sub-tier (`midpoint_single_book_bracket`);
+# `midpoint_single_book_shadow` is intentionally omitted so a shadow-tagged
+# leg can never satisfy the book-count exemption (fail-closed).
 CONSTRUCTED_PRICE_SOURCES = frozenset({
     "direct_1book_corroborated", "midpoint_bracket",
-    "midpoint_single_book_bracket",
     "anchored_dist_prop", "prot_adjusted"})
 
 
@@ -94,6 +97,19 @@ class S2LegInput:
     prot_injury_tags: tuple | None = None
     prot_base_source: str | None = None
     prop_refusal: str | None = None
+    bracket_low_books: tuple | None = None
+    bracket_high_books: tuple | None = None
+    bracket_low_p: float | None = None
+    bracket_high_p: float | None = None
+    source_quote_ts: float | None = None
+    newest_quote_ts: float | None = None
+    book_oldest_age_sec: float | None = None
+    book_newest_age_sec: float | None = None
+    n_quote_missing: int | None = None
+    shadow_price_source: str | None = None
+    shadow_p_cons_yes: float | None = None
+    devig_power_p: float | None = None
+    devig_abs_diff: float | None = None
 
 
 @dataclass(frozen=True)

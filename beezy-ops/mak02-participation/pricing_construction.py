@@ -13,6 +13,15 @@ De-vig coordinator decision:
     standard)"; that parenthetical is inconsistent with the ruling's own evidence
     base and with this package, both of which use proportional. No power de-vig
     is used anywhere here.
+
+Dec 29, 2026 Astra tightening (Luc-approved, 08:41 CT):
+    Single-book midpoint constructions are now shadow-only
+    (`midpoint_single_book_shadow`, excluded from `CONSTRUCTED_PRICE_SOURCES`
+    so they cannot clear live book-count gating), requiring at least 2 distinct
+    books for live constructed legs. The power/log de-vig variant
+    (`power_devig_fair`) is now computed strictly as a shadow journal field
+    (`devig_power_p`, `devig_abs_diff`) for the settling test while the
+    shipped pricing method remains proportional.
 """
 
 from __future__ import annotations
@@ -32,10 +41,36 @@ PRICE_SOURCE_TAGS = (
     "direct_2book",
     "direct_1book_corroborated",
     "midpoint_bracket",
-    "midpoint_single_book_bracket",
+    "midpoint_single_book_shadow",
     "anchored_dist_prop",
     "prot_adjusted",
 )
+
+
+def power_devig_fair(p_yes: float, p_no: float) -> float:
+    """Power/log de-vig fair for one two-sided book (shadow measurement only).
+
+    Solves k >= 1 by bisection so p_yes**k + p_no**k == 1 and returns
+    p_yes**k normalized. When the pair carries no overround
+    (p_yes + p_no <= 1 + 1e-12) it equals the proportional fair.
+    Never used for a shipped price in this build.
+    """
+    total = p_yes + p_no
+    if total <= 1.0 + 1e-12:
+        return float(p_yes / total)
+    lo = 1.0
+    hi = 64.0
+    for _ in range(80):
+        mid = (lo + hi) * 0.5
+        f_mid = (p_yes ** mid) + (p_no ** mid) - 1.0
+        if f_mid > 0.0:
+            lo = mid
+        else:
+            hi = mid
+    k = (lo + hi) * 0.5
+    yk = p_yes ** k
+    nk = p_no ** k
+    return float(yk / (yk + nk))
 
 
 def line_consensus(
@@ -90,8 +125,11 @@ def line_consensus(
         included.append({
             "book": book,
             "fair": float(y_prob / denom),
+            "fair_power": power_devig_fair(y_prob, n_prob),
             "ts_a": float(y.t),
             "ts_b": float(n.t),
+            "qts_a": y.quote_ts,
+            "qts_b": n.quote_ts,
             "bb_event": str(y.bb_event),
         })
 
@@ -113,12 +151,31 @@ def line_consensus(
     if not fresh:
         return None
 
+    oldest_qts: float | None = None
+    newest_qts: float | None = None
+    n_quote_missing = 0
+    for b in fresh:
+        qa = b["qts_a"]
+        qb = b["qts_b"]
+        if qa is None or qb is None:
+            n_quote_missing += 1
+        stamps = [float(s) for s in (qa, qb) if s is not None]
+        if stamps:
+            lo_b = min(stamps)
+            hi_b = max(stamps)
+            oldest_qts = lo_b if oldest_qts is None else min(oldest_qts, lo_b)
+            newest_qts = hi_b if newest_qts is None else max(newest_qts, hi_b)
+
     return {
         "p": float(statistics.median(b["fair"] for b in fresh)),
+        "p_power": float(statistics.median(b["fair_power"] for b in fresh)),
         "n_books": len(fresh),
         "book_names": frozenset(b["book"] for b in fresh),
         "conservative_ts": float(min(min(b["ts_a"], b["ts_b"]) for b in fresh)),
         "newest_ts": float(max(max(b["ts_a"], b["ts_b"]) for b in fresh)),
+        "oldest_quote_ts": oldest_qts,
+        "newest_quote_ts": newest_qts,
+        "n_quote_missing": n_quote_missing,
         "bb_event": next(iter(events)),
     }
 
@@ -186,32 +243,59 @@ def construct_price(
         return None
 
     midpoint = (low["p"] + high["p"]) / 2.0
+
+    def _combine_quote_stats(lines: tuple[dict, ...]) -> tuple[float | None, float | None, int]:
+        old_vals = [float(ln["oldest_quote_ts"]) for ln in lines if ln["oldest_quote_ts"] is not None]
+        new_vals = [float(ln["newest_quote_ts"]) for ln in lines if ln["newest_quote_ts"] is not None]
+        missing = sum(int(ln["n_quote_missing"]) for ln in lines)
+        return (min(old_vals) if old_vals else None, max(new_vals) if new_vals else None, missing)
+
     detail = {
         "bracket_gap": float(gap),
         "max_bracket_age_sec": float(age_constructed),
         "bracket_sync_delta_sec": float(sync_delta),
         "key_number_flag": bool(gap > KEY_NUMBER_GAP_FLAG),
         "bb_event": str(low["bb_event"]),
+        "bracket_low_books": sorted(low["book_names"]),
+        "bracket_high_books": sorted(high["book_names"]),
+        "bracket_low_p": float(low["p"]),
+        "bracket_high_p": float(high["p"]),
     }
 
     if direct_n == 1:
         assert direct is not None
         if abs(direct["p"] - midpoint) <= CORROBORATION_TOL:
+            oldest_qts, newest_qts, n_missing = _combine_quote_stats((low, high, direct))
+            p_cons_yes = float(direct["p"])
+            devig_power_p = float(direct["p_power"])
             return {
-                "p_cons_yes": float(direct["p"]),
+                "p_cons_yes": p_cons_yes,
                 "price_source": "direct_1book_corroborated",
                 "source_ts": float(direct["conservative_ts"]),
                 "n_books": len(direct["book_names"] | low["book_names"] | high["book_names"]),
                 **detail,
+                "oldest_quote_ts": oldest_qts,
+                "newest_quote_ts": newest_qts,
+                "n_quote_missing": n_missing,
+                "devig_power_p": devig_power_p,
+                "devig_abs_diff": abs(p_cons_yes - devig_power_p),
             }
         return None
 
     distinct = low["book_names"] | high["book_names"]
-    tag = "midpoint_bracket" if len(distinct) >= 2 else "midpoint_single_book_bracket"
+    tag = "midpoint_bracket" if len(distinct) >= 2 else "midpoint_single_book_shadow"
+    oldest_qts, newest_qts, n_missing = _combine_quote_stats((low, high))
+    p_cons_yes = float(midpoint)
+    devig_power_p = float((low["p_power"] + high["p_power"]) / 2.0)
     return {
-        "p_cons_yes": float(midpoint),
+        "p_cons_yes": p_cons_yes,
         "price_source": tag,
         "source_ts": float(min(low["conservative_ts"], high["conservative_ts"])),
         "n_books": len(distinct),
         **detail,
+        "oldest_quote_ts": oldest_qts,
+        "newest_quote_ts": newest_qts,
+        "n_quote_missing": n_missing,
+        "devig_power_p": devig_power_p,
+        "devig_abs_diff": abs(p_cons_yes - devig_power_p),
     }

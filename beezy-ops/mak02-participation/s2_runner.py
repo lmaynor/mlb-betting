@@ -211,6 +211,38 @@ def _espn_snapshot_stale(snap, now: float) -> bool:
     return age is None or age > ESPN_SNAPSHOT_MAX_AGE_SEC
 
 
+def _quote_aggregates(books) -> tuple[float | None, float | None, int]:
+    """(oldest_quote_ts, newest_quote_ts, n_quote_missing) over per-book
+    constituent dicts carrying qts_a/qts_b, same convention as
+    pricing_construction.line_consensus. Missing stamps never exclude."""
+    oldest_qts: float | None = None
+    newest_qts: float | None = None
+    n_missing = 0
+    for b in books:
+        qa = b.get("qts_a")
+        qb = b.get("qts_b")
+        if qa is None or qb is None:
+            n_missing += 1
+        stamps = [float(s) for s in (qa, qb) if s is not None]
+        if stamps:
+            lo_b = min(stamps)
+            hi_b = max(stamps)
+            oldest_qts = lo_b if oldest_qts is None else min(oldest_qts, lo_b)
+            newest_qts = hi_b if newest_qts is None else max(newest_qts, hi_b)
+    return oldest_qts, newest_qts, n_missing
+
+
+def _book_age_fields(oldest_qts, newest_qts, n_missing, now) -> dict:
+    """S2LegInput kwargs for the book-age instrumentation fields."""
+    return {
+        "source_quote_ts": oldest_qts,
+        "newest_quote_ts": newest_qts,
+        "n_quote_missing": n_missing,
+        "book_oldest_age_sec": (float(now) - float(oldest_qts)) if oldest_qts is not None else None,
+        "book_newest_age_sec": (float(now) - float(newest_qts)) if newest_qts is not None else None,
+    }
+
+
 CLV_SWEEP_INTERVAL_S = 15.0
 CLV_MISSING_PRINT_AGE_S = 120.0
 SETTLEMENT_POLL_INTERVAL_S = 15.0
@@ -352,10 +384,14 @@ class S2Runner(ParticipationRunner):
         newest_ts = float(
             max(max(float(b["ts_a"]), float(b["ts_b"])) for b in qualifying)
         )
+        oldest_qts, newest_qts, n_quote_missing = _quote_aggregates(qualifying)
         return {
             "p_cons_yes": p_cons_yes,
             "conservative_ts": conservative_ts,
             "newest_ts": newest_ts,
+            "oldest_quote_ts": oldest_qts,
+            "newest_quote_ts": newest_qts,
+            "n_quote_missing": n_quote_missing,
             "bb_event": str(cons["bb_event"]),
             "n_books": len(qualifying),
         }
@@ -459,6 +495,17 @@ class S2Runner(ParticipationRunner):
                 return None, adj[1]
             p_prot, p_c, prot_class = adj
             use_anchor = prot_base_source == "anchored_dist_prop"
+            base_c = main_c if use_anchor else dem_c
+            base_q_fields = (
+                _book_age_fields(
+                    base_c["oldest_quote_ts"],
+                    base_c["newest_quote_ts"],
+                    base_c["n_quote_missing"],
+                    now,
+                )
+                if base_c is not None
+                else _book_age_fields(None, None, None, now)
+            )
             return S2LegInput(
                 ticker=ticker,
                 side=side,
@@ -483,8 +530,15 @@ class S2Runner(ParticipationRunner):
                 prot_minutes_class=serving.get("minutes_class"),
                 prot_injury_tags=tuple(serving["injury_tags"]),
                 prot_base_source=prot_base_source,
+                **base_q_fields,
             ), None
 
+        anchor_q_fields = _book_age_fields(
+            main_c["oldest_quote_ts"],
+            main_c["newest_quote_ts"],
+            main_c["n_quote_missing"],
+            now,
+        )
         return S2LegInput(
             ticker=ticker,
             side=side,
@@ -505,6 +559,7 @@ class S2Runner(ParticipationRunner):
             anchor_divergence=bool(anchored["anchor_divergence"]),
             witness_p=anchored["witness_p"],
             prot_minutes_class=serving.get("minutes_class"),
+            **anchor_q_fields,
         ), None
 
     def _build_leg_inputs_partial(
@@ -521,6 +576,7 @@ class S2Runner(ParticipationRunner):
         built: list[S2LegInput] = []
         book_counts: dict[str, int] = {}
         prop_refusals: dict[str, str] = {}
+        shadow_candidates: dict[str, dict] = {}
         all_complete = True
         for raw_leg in raw_legs:
             ticker = str(raw_leg["market_ticker"])
@@ -554,6 +610,12 @@ class S2Runner(ParticipationRunner):
                     event_ticker=raw_leg.get("event_ticker") or None,
                     n_books=int(q_detail["n_books"]),
                     price_source="direct_2book",
+                    **_book_age_fields(
+                        q_detail["oldest_quote_ts"],
+                        q_detail["newest_quote_ts"],
+                        q_detail["n_quote_missing"],
+                        now,
+                    ),
                 ))
                 continue
 
@@ -581,6 +643,7 @@ class S2Runner(ParticipationRunner):
                     market=plan["market"],
                 )
             if c_result is not None:
+                is_shadow = str(c_result["price_source"]) == "midpoint_single_book_shadow"
                 c_bb_event = str(cons["bb_event"]) if cons is not None else str(c_result["bb_event"])
                 c_game_key = bb_event_to_game_key(c_bb_event)
                 c_gs = _espn_game_state(snap, c_game_key) if c_game_key else None
@@ -589,6 +652,42 @@ class S2Runner(ParticipationRunner):
                     c_status = map_espn_status(c_gs.state)
                     player_norm = self.tape.player_for(ticker)
                     book_counts[ticker] = int(c_result["n_books"])
+                    c_q_fields = _book_age_fields(
+                        c_result["oldest_quote_ts"],
+                        c_result["newest_quote_ts"],
+                        c_result["n_quote_missing"],
+                        now,
+                    )
+                    if is_shadow:
+                        built.append(S2LegInput(
+                            ticker=ticker,
+                            side=side,
+                            sport="nba",
+                            game_key=c_game_key,
+                            p_cons_yes=float(c_result["p_cons_yes"]),
+                            source_ts=float(c_result["source_ts"]),
+                            game_start_ts=c_start_ts,
+                            game_status=c_status,
+                            player_norm=player_norm,
+                            event_ticker=raw_leg.get("event_ticker") or None,
+                            n_books=int(c_result["n_books"]),
+                            price_source=None,
+                            shadow_price_source="midpoint_single_book_shadow",
+                            shadow_p_cons_yes=float(c_result["p_cons_yes"]),
+                            bracket_gap=float(c_result["bracket_gap"]),
+                            max_bracket_age_sec=float(c_result["max_bracket_age_sec"]),
+                            bracket_sync_delta_sec=float(c_result["bracket_sync_delta_sec"]),
+                            key_number_flag=bool(c_result["key_number_flag"]),
+                            bracket_low_books=tuple(c_result["bracket_low_books"]),
+                            bracket_high_books=tuple(c_result["bracket_high_books"]),
+                            bracket_low_p=float(c_result["bracket_low_p"]),
+                            bracket_high_p=float(c_result["bracket_high_p"]),
+                            devig_power_p=float(c_result["devig_power_p"]),
+                            devig_abs_diff=float(c_result["devig_abs_diff"]),
+                            **c_q_fields,
+                        ))
+                        all_complete = False
+                        continue
                     built.append(S2LegInput(
                         ticker=ticker,
                         side=side,
@@ -606,8 +705,17 @@ class S2Runner(ParticipationRunner):
                         max_bracket_age_sec=float(c_result["max_bracket_age_sec"]),
                         bracket_sync_delta_sec=float(c_result["bracket_sync_delta_sec"]),
                         key_number_flag=bool(c_result["key_number_flag"]),
+                        bracket_low_books=tuple(c_result["bracket_low_books"]),
+                        bracket_high_books=tuple(c_result["bracket_high_books"]),
+                        bracket_low_p=float(c_result["bracket_low_p"]),
+                        bracket_high_p=float(c_result["bracket_high_p"]),
+                        devig_power_p=float(c_result["devig_power_p"]),
+                        devig_abs_diff=float(c_result["devig_abs_diff"]),
+                        **c_q_fields,
                     ))
                     continue
+                if is_shadow:
+                    shadow_candidates[ticker] = c_result
 
             prop_leg, prop_refusal = self._try_prop_pricing(ticker, raw_leg, snap, now)
             if prop_leg is not None:
@@ -621,6 +729,16 @@ class S2Runner(ParticipationRunner):
                     self._log("info", "prop_pricing_refusal", ticker=ticker, reason=prop_refusal)
 
             if cons is None:
+                if ticker in shadow_candidates:
+                    sc = shadow_candidates[ticker]
+                    self._log(
+                        "info",
+                        "midpoint_shadow_candidate",
+                        ticker=ticker,
+                        shadow_p_cons_yes=float(sc["p_cons_yes"]),
+                        bracket_low_books=list(sc["bracket_low_books"]),
+                        bracket_high_books=list(sc["bracket_high_books"]),
+                    )
                 all_complete = False
                 continue
             bb_event = str(cons["bb_event"])
@@ -643,9 +761,29 @@ class S2Runner(ParticipationRunner):
             if valid_books:
                 p_cons = float(statistics.median(float(b["fair"]) for b in valid_books))
                 src_ts = float(min(min(float(b["ts_a"]), float(b["ts_b"])) for b in valid_books))
+                q_books = valid_books
             else:
                 p_cons = float(statistics.median(float(b["fair"]) for b in cons["books"])) if cons["books"] else 0.5
                 src_ts = float(min(min(float(b["ts_a"]), float(b["ts_b"])) for b in cons["books"])) if cons["books"] else 0.0
+                q_books = cons["books"]
+            p_old_qts, p_new_qts, p_n_miss = _quote_aggregates(q_books)
+            shadow_kw: dict = {}
+            if ticker in shadow_candidates:
+                sc = shadow_candidates[ticker]
+                shadow_kw = {
+                    "shadow_price_source": str(sc["price_source"]),
+                    "shadow_p_cons_yes": float(sc["p_cons_yes"]),
+                    "bracket_gap": float(sc["bracket_gap"]),
+                    "max_bracket_age_sec": float(sc["max_bracket_age_sec"]),
+                    "bracket_sync_delta_sec": float(sc["bracket_sync_delta_sec"]),
+                    "key_number_flag": bool(sc["key_number_flag"]),
+                    "bracket_low_books": tuple(sc["bracket_low_books"]),
+                    "bracket_high_books": tuple(sc["bracket_high_books"]),
+                    "bracket_low_p": float(sc["bracket_low_p"]),
+                    "bracket_high_p": float(sc["bracket_high_p"]),
+                    "devig_power_p": float(sc["devig_power_p"]),
+                    "devig_abs_diff": float(sc["devig_abs_diff"]),
+                }
             book_counts[ticker] = n_books
             built.append(S2LegInput(
                 ticker=ticker,
@@ -660,6 +798,8 @@ class S2Runner(ParticipationRunner):
                 event_ticker=raw_leg.get("event_ticker") or None,
                 n_books=n_books,
                 prop_refusal=prop_refusals.get(ticker),
+                **_book_age_fields(p_old_qts, p_new_qts, p_n_miss, now),
+                **shadow_kw,
             ))
             if gs is None or start_ts is None:
                 all_complete = False
