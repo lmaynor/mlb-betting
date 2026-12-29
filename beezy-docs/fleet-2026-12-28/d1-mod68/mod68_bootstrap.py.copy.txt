@@ -1,0 +1,408 @@
+"""MOD-68 settling test: regulation/OT pace-efficiency NBA totals.
+
+Desktop-runner package for registry lane MOD-68 (BayesRatings Borrow 3).
+Reimplementation from the design in
+~/workspace/research_notes/bayesratings-comb/REPORT.md only; no source
+code from the AGPL repo is used. Test and bar frozen in the lane PREREG
+(mod-68-nba-pace-efficiency-totals/PREREG.md):
+
+  Comparator: ENGINE-01 T1 total mean (grading frame total_mean), the
+    totals path of record after MOD-39's candidate was graded
+    REVERT_TO_REFINEMENT (Dec 4, 2026).
+  Variant: regulation total = expected possessions x expected PPP from
+    decayed pace / off-eff / def-eff states (120-day half-life, 20-game
+    prior-weight shrinkage toward the league state), plus an OT lift =
+    P(OT) from the T1 margin distribution's tie mass x fit-window mean
+    OT total increment (weekly Tuesday refit of the OT constants).
+  Bar: pooled paired dMAE 95% day-clustered bootstrap CI entirely below
+    zero AND no season's dRMSE CI entirely above zero (2000 resamples,
+    seed 20261224), else the null publishes.
+
+Resume-safe: the possessions aggregation (the heavy step) is staged to
+the outputs prefix once and reused on rerun; the walk-forward pass is
+deterministic and reruns in minutes.
+
+Modes: --gcs (default) or --local IN_DIR OUT_DIR; --grade-only reuses a
+staged aggregation in OUT_DIR.
+"""
+import argparse
+import json
+import math
+import os
+import subprocess
+import sys
+import tempfile
+
+import numpy as np
+import pandas as pd
+
+BUCKET = "concrete-crow-445205-m4-mlb-data"
+JOB_ID = "mod68-pace-totals-test"
+INPUT_PREFIX = f"gs://{BUCKET}/desktop-runner/inputs/mod-68"
+OUTPUT_PREFIX = f"gs://{BUCKET}/desktop-runner/outputs/{JOB_ID}"
+SEED = 20261224
+HALF_LIFE_STATE = 120.0
+PRIOR_GAMES = 20.0
+N_BOOT = 2000
+SEASONS = ["2022-23", "2023-24", "2024-25", "2025-26"]
+
+
+def gcloud_cp(src, dst):
+    subprocess.run(["gcloud", "storage", "cp", src, dst], check=True,
+                   capture_output=True, text=True)
+
+
+def gcloud_ls(prefix):
+    out = subprocess.run(["gcloud", "storage", "ls", prefix],
+                         capture_output=True, text=True)
+    if out.returncode != 0:
+        return []
+    return [ln.strip() for ln in out.stdout.splitlines() if ln.strip()]
+
+
+def gcloud_objects_json(uri):
+    out = subprocess.run(["gcloud", "storage", "objects", "list", uri,
+                          "--format=json(name,generation,size,crc32c)"],
+                         capture_output=True, text=True)
+    if out.returncode != 0 or not out.stdout.strip():
+        return []
+    return json.loads(out.stdout)
+
+
+def norm_cdf(z):
+    return 0.5 * (1.0 + math.erf(z / math.sqrt(2.0)))
+
+
+# ------------------------------------------------------------- aggregate
+def aggregate_regulation(poss_dir, team_game):
+    """Per (game, team) regulation possessions and points.
+
+    Possessions: count of possessions with start_period <= 4 by offense
+    team. Points: MOD-39's score-based reconstruction (the bank's points
+    column under-records isolated possessions; the score columns do
+    not): for OT games, the score_home_start / score_away_start of the
+    first possession with start_period >= 5; for non-OT games, the
+    team_game final points (final = regulation)."""
+    frames = []
+    for season in SEASONS:
+        path = (f"{poss_dir}/season={season}/season_type=regular_season"
+                f"/data.parquet")
+        d = pd.read_parquet(path, columns=["game_id", "offense_team_id",
+                                           "start_period",
+                                           "score_home_start",
+                                           "score_away_start", "poss_seq"])
+        frames.append(d)
+    p = pd.concat(frames)
+    reg = p[p["start_period"] <= 4]
+    off = (reg.groupby(["game_id", "offense_team_id"])
+           .agg(reg_poss=("score_home_start", "size"))
+           .reset_index()
+           .rename(columns={"offense_team_id": "team_id"}))
+    # first OT possession's start scores, per game
+    ot = p[p["start_period"] >= 5].sort_values("poss_seq")
+    first_ot = ot.groupby("game_id").first().reset_index()[
+        ["game_id", "score_home_start", "score_away_start"]]
+    tg = team_game[team_game["season_type"] == "regular_season"]
+    home = tg[tg["is_home"] == 1][["game_id", "team_id", "pts"]] \
+        .rename(columns={"team_id": "home_id", "pts": "home_pts"})
+    away = tg[tg["is_home"] == 0][["game_id", "team_id", "pts"]] \
+        .rename(columns={"team_id": "away_id", "pts": "away_pts"})
+    gm = home.merge(away, on="game_id").merge(
+        first_ot, on="game_id", how="left")
+    gm["reg_home"] = gm["score_home_start"].fillna(gm["home_pts"])
+    gm["reg_away"] = gm["score_away_start"].fillna(gm["away_pts"])
+    pts = pd.concat([
+        gm[["game_id", "home_id", "reg_home"]].rename(
+            columns={"home_id": "team_id", "reg_home": "reg_pts"}),
+        gm[["game_id", "away_id", "reg_away"]].rename(
+            columns={"away_id": "team_id", "reg_away": "reg_pts"})])
+    return off.merge(pts, on=["game_id", "team_id"], how="inner")
+
+
+# ---------------------------------------------------------------- states
+class StateBook:
+    """Decayed team states from earlier games only (120-day half-life,
+    20-game prior-weight shrinkage toward the league state)."""
+
+    def __init__(self):
+        self.team = {}   # tid -> dict with decayed sums + last date
+        self.league = {"pts": 0.0, "poss": 0.0, "pace_sum": 0.0,
+                       "gw": 0.0, "date": None}
+
+    def _decay(self, last, date):
+        if last is None:
+            return 1.0
+        return 0.5 ** ((date - last).days / HALF_LIFE_STATE)
+
+    def _team(self, tid, date):
+        t = self.team.setdefault(tid, {"pts": 0.0, "poss": 0.0,
+                                       "opts": 0.0, "oposs": 0.0,
+                                       "pace_sum": 0.0, "gw": 0.0,
+                                       "date": None})
+        f = self._decay(t["date"], date)
+        for kkey in ("pts", "poss", "opts", "oposs", "pace_sum", "gw"):
+            t[kkey] *= f
+        t["date"] = date
+        return t
+
+    def _league(self, date):
+        lg = self.league
+        f = self._decay(lg["date"], date)
+        for kkey in ("pts", "poss", "pace_sum", "gw"):
+            lg[kkey] *= f
+        lg["date"] = date
+        return lg
+
+    def predict(self, home_id, away_id, date):
+        lg = self._league(date)
+        if lg["poss"] <= 0 or lg["gw"] <= 0:
+            return None
+        lg_ppp = lg["pts"] / lg["poss"]
+        lg_pace = lg["pace_sum"] / lg["gw"]
+        prior_poss = PRIOR_GAMES * lg_pace
+
+        def state(tid):
+            t = self._team(tid, date)
+            off = (t["pts"] + prior_poss * lg_ppp) / (t["poss"]
+                                                      + prior_poss)
+            deff = (t["opts"] + prior_poss * lg_ppp) / (t["oposs"]
+                                                        + prior_poss)
+            pace = (t["pace_sum"] + PRIOR_GAMES * lg_pace) / (t["gw"]
+                                                              + PRIOR_GAMES)
+            return off, deff, pace
+
+        off_h, def_h, pace_h = state(home_id)
+        off_a, def_a, pace_a = state(away_id)
+        poss_g = 0.5 * (pace_h + pace_a)
+        ppp_h = min(max(lg_ppp + (off_h - lg_ppp) + (def_a - lg_ppp),
+                        0.80), 1.40)
+        ppp_a = min(max(lg_ppp + (off_a - lg_ppp) + (def_h - lg_ppp),
+                        0.80), 1.40)
+        return poss_g * (ppp_h + ppp_a)
+
+    def update(self, home_id, away_id, date, h_poss, h_pts, a_poss, a_pts):
+        game_pace = 0.5 * (h_poss + a_poss)
+        lg = self._league(date)
+        lg["pts"] += h_pts + a_pts
+        lg["poss"] += h_poss + a_poss
+        lg["pace_sum"] += game_pace
+        lg["gw"] += 1.0
+        th = self._team(home_id, date)
+        th["pts"] += h_pts
+        th["poss"] += h_poss
+        th["opts"] += a_pts
+        th["oposs"] += a_poss
+        th["pace_sum"] += game_pace
+        th["gw"] += 1.0
+        ta = self._team(away_id, date)
+        ta["pts"] += a_pts
+        ta["poss"] += a_poss
+        ta["opts"] += h_pts
+        ta["oposs"] += h_poss
+        ta["pace_sum"] += game_pace
+        ta["gw"] += 1.0
+
+
+# ----------------------------------------------------------------- grade
+def day_bootstrap(df, col, seasons):
+    d = df[col].to_numpy()
+    out = {}
+    for label, sub_idx in seasons.items():
+        sub = df.loc[sub_idx]
+        dd = sub[col].to_numpy()
+        days = sub.groupby("game_date").indices
+        keys = list(days.keys())
+        sums = np.array([dd[days[k]].sum() for k in keys])
+        ns = np.array([len(days[k]) for k in keys], dtype=float)
+        rng = np.random.default_rng(SEED)
+        pick = rng.integers(0, len(keys), size=(N_BOOT, len(keys)))
+        means = sums[pick].sum(axis=1) / ns[pick].sum(axis=1)
+        out[label] = {"mean": float(dd.mean()),
+                      "ci95": [float(np.percentile(means, 2.5)),
+                               float(np.percentile(means, 97.5))],
+                      "n": int(len(sub))}
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--local", nargs=2, metavar=("IN_DIR", "OUT_DIR"))
+    args = ap.parse_args()
+
+    work = tempfile.mkdtemp(prefix="mod68-")
+    in_dir = work + "/inputs"
+    out_dir = work + "/outputs"
+    os.makedirs(in_dir)
+    os.makedirs(out_dir)
+    resolved = []
+    poss_dir = in_dir + "/possessions"
+    if args.local:
+        in_dir, out_dir = args.local
+        os.makedirs(out_dir, exist_ok=True)
+        poss_dir = in_dir + "/possessions"
+    else:
+        gcloud_cp(f"{INPUT_PREFIX}/grading_frame.parquet", in_dir + "/")
+        gcloud_cp(f"{INPUT_PREFIX}/team_game.parquet", in_dir + "/")
+        gcloud_cp(f"{INPUT_PREFIX}/vault_game_ids.json", in_dir + "/")
+        subprocess.run(["gcloud", "storage", "cp", "-r",
+                        f"{INPUT_PREFIX}/possessions", in_dir + "/"],
+                       check=True, capture_output=True, text=True)
+        resolved = gcloud_objects_json(INPUT_PREFIX)
+
+    agg_path = f"{out_dir}/reg_team_games.parquet"
+    staged = os.path.exists(agg_path)
+    if not staged and not args.local:
+        existing = gcloud_ls(f"{OUTPUT_PREFIX}/reg_team_games.parquet")
+        if existing:
+            gcloud_cp(existing[0], agg_path)
+            staged = True
+    tg_all = pd.read_parquet(f"{in_dir}/team_game.parquet")
+    if staged:
+        reg = pd.read_parquet(agg_path)
+        print("aggregation reused from staging", flush=True)
+    else:
+        reg = aggregate_regulation(poss_dir, tg_all)
+        reg.to_parquet(agg_path, index=False)
+        if not args.local:
+            gcloud_cp(agg_path, f"{OUTPUT_PREFIX}/reg_team_games.parquet")
+        print(f"aggregation built: {len(reg)} team-games", flush=True)
+
+    frame = pd.read_parquet(f"{in_dir}/grading_frame.parquet")
+    vault = set(json.load(open(f"{in_dir}/vault_game_ids.json")))
+    frame["game_date"] = pd.to_datetime(frame["game_date"])
+    assert not (set(frame["game_id"]) & vault), "vault game in frame"
+    frame = frame[frame["season_type"] == "regular_season"].copy()
+
+    reg_map = {(r.game_id, r.team_id): (r.reg_poss, r.reg_pts)
+               for r in reg.itertuples()}
+    rows = []
+    excluded = {"no_poss": 0, "reg_mismatch": 0, "ot_tie_fail": 0}
+    for g in frame.itertuples():
+        h = reg_map.get((g.game_id, g.home_team_id))
+        a = reg_map.get((g.game_id, g.away_team_id))
+        if h is None or a is None:
+            excluded["no_poss"] += 1
+            continue
+        if h[1] + a[1] != g.reg_total:
+            excluded["reg_mismatch"] += 1
+            continue
+        if g.n_periods > 4 and h[1] - a[1] != 0:
+            excluded["ot_tie_fail"] += 1
+            continue
+        rows.append({"game_id": g.game_id, "game_date": g.game_date,
+                     "season": g.season, "home_team_id": g.home_team_id,
+                     "away_team_id": g.away_team_id,
+                     "real_total": g.real_total, "reg_total": g.reg_total,
+                     "total_mean": g.total_mean,
+                     "margin_mean": g.margin_mean,
+                     "real_margin": g.real_margin,
+                     "h_poss": h[0], "h_pts": h[1],
+                     "a_poss": a[0], "a_pts": a[1]})
+    ev = pd.DataFrame(rows).sort_values("game_date")
+    print(f"evaluation games: {len(ev)}; excluded: {excluded}", flush=True)
+
+    # Full game list for state history (all banked regular-season games,
+    # not just frame games), from team_game + the regulation aggregation.
+    tg = pd.read_parquet(f"{in_dir}/team_game.parquet")
+    tg = tg[(tg["season_type"] == "regular_season")
+            & (tg["season"].isin(SEASONS))]
+    tg["game_date"] = pd.to_datetime(tg["game_date"])
+    home = tg[tg["is_home"] == 1][["game_id", "game_date", "team_id"]]
+    away = tg[tg["is_home"] == 0][["game_id", "team_id"]]
+    allg = home.merge(away, on="game_id", suffixes=("_home", "_away"))
+    all_rows = []
+    for g in allg.itertuples():
+        h = reg_map.get((g.game_id, g.team_id_home))
+        a = reg_map.get((g.game_id, g.team_id_away))
+        if h is None or a is None:
+            continue
+        all_rows.append({"game_id": g.game_id, "game_date": g.game_date,
+                         "home_team_id": g.team_id_home,
+                         "away_team_id": g.team_id_away,
+                         "h_poss": h[0], "h_pts": h[1],
+                         "a_poss": a[0], "a_pts": a[1]})
+    allg = pd.DataFrame(all_rows).sort_values("game_date")
+    print(f"state-history games: {len(allg)}", flush=True)
+    ev_by_id = {g.game_id: g for g in ev.itertuples()}
+
+    # walk-forward: states update game by game over ALL banked games;
+    # predictions recorded for frame games only. OT constants refit
+    # weekly (Tuesday anchor) from earlier frame games.
+    book = StateBook()
+    preds = {}
+    ot_inc_hist = []   # (date, final - regulation) for OT frame games
+    resid_hist = []    # (date, real_margin - margin_mean), frame games
+    cur_tue = None
+    ot_inc_mean = 0.0
+    margin_sd = 12.0
+    for g in allg.itertuples():
+        date = g.game_date
+        fg = ev_by_id.get(g.game_id)
+        if fg is not None:
+            tue = date - pd.Timedelta(days=(date.weekday() - 1) % 7)
+            if tue != cur_tue:
+                cur_tue = tue
+                inc = [v for (d0, v) in ot_inc_hist if d0 < tue]
+                if inc:
+                    ot_inc_mean = float(np.mean(inc))
+                res = [v for (d0, v) in resid_hist if d0 < tue]
+                if len(res) > 100:
+                    margin_sd = float(np.std(res))
+            reg_pred = book.predict(g.home_team_id, g.away_team_id, date)
+            if reg_pred is not None:
+                p_ot = (norm_cdf((0.5 - fg.margin_mean) / margin_sd)
+                        - norm_cdf((-0.5 - fg.margin_mean) / margin_sd))
+                p_ot = min(max(p_ot, 0.0), 0.30)
+                preds[g.game_id] = reg_pred + p_ot * ot_inc_mean
+            if fg.real_total != fg.reg_total:
+                ot_inc_hist.append((date, fg.real_total - fg.reg_total))
+            resid_hist.append((date, fg.real_margin - fg.margin_mean))
+        book.update(g.home_team_id, g.away_team_id, date,
+                    g.h_poss, g.h_pts, g.a_poss, g.a_pts)
+    ev["pred_variant"] = ev["game_id"].map(preds)
+    ev = ev.dropna(subset=["pred_variant"]).copy()
+    ev["ae_comp"] = (ev["total_mean"] - ev["real_total"]).abs()
+    ev["ae_var"] = (ev["pred_variant"] - ev["real_total"]).abs()
+    ev["se_comp"] = (ev["total_mean"] - ev["real_total"]) ** 2
+    ev["se_var"] = (ev["pred_variant"] - ev["real_total"]) ** 2
+    ev["d_ae"] = ev["ae_var"] - ev["ae_comp"]
+    ev["d_se"] = ev["se_var"] - ev["se_comp"]
+
+    season_idx = {s: ev.index[ev["season"] == s].tolist()
+                  for s in sorted(ev["season"].unique())}
+    season_idx["pooled"] = ev.index.tolist()
+    grade = {"job_id": JOB_ID, "n": int(len(ev)), "excluded": excluded,
+             "mae": {"comparator": float(ev["ae_comp"].mean()),
+                     "variant": float(ev["ae_var"].mean())},
+             "rmse": {"comparator": float(np.sqrt(ev["se_comp"].mean())),
+                      "variant": float(np.sqrt(ev["se_var"].mean()))},
+             "delta_mae": day_bootstrap(ev, "d_ae", season_idx),
+             "delta_rmse_note": "intervals on mean paired squared-error "
+                                "difference; RMSE deltas derived per season",
+             "delta_se": day_bootstrap(ev, "d_se", season_idx),
+             "rmse_by_season": {}, "inputs_resolved": resolved}
+    for s in sorted(ev["season"].unique()):
+        sub = ev[ev["season"] == s]
+        grade["rmse_by_season"][s] = {
+            "comparator": float(np.sqrt(sub["se_comp"].mean())),
+            "variant": float(np.sqrt(sub["se_var"].mean())),
+            "n": int(len(sub))}
+    pooled = grade["delta_mae"]["pooled"]
+    rmse_bad = any(grade["delta_se"][s]["ci95"][0] > 0
+                   for s in season_idx if s != "pooled")
+    grade["bar"] = ("pooled dMAE CI entirely below zero AND no season "
+                    "dSE CI entirely above zero")
+    grade["bar_met"] = bool(pooled["ci95"][1] < 0 and not rmse_bad)
+    with open(f"{out_dir}/grade.json", "w") as f:
+        json.dump(grade, f, indent=1)
+    ev.to_csv(f"{out_dir}/per_game_rows.csv", index=False)
+    if not args.local:
+        gcloud_cp(f"{out_dir}/grade.json", f"{OUTPUT_PREFIX}/grade.json")
+        gcloud_cp(f"{out_dir}/per_game_rows.csv",
+                  f"{OUTPUT_PREFIX}/per_game_rows.csv")
+    print(json.dumps(grade, indent=1))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
