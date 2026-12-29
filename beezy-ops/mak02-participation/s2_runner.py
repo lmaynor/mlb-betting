@@ -458,7 +458,9 @@ class S2Runner(ParticipationRunner):
     ) -> tuple[S2LegInput | None, str | None]:
         """Attempt anchored/FV player-prop pricing (and Q5 PROT adjustment when applicable).
 
-        Anchor order: strict tape anchor -> last-known tape anchor -> ParlayAPI anchor -> model FV.
+        Anchor order: strict tape anchor -> ParlayAPI anchor -> unanchored model FV; a
+        last-known tape anchor is computed and shadow-journaled (s2_prop_anchor_shadow)
+        but never prices a prop leg live (Luc split fuzzy policy, Dec 29, 2026).
         Returns ``(S2LegInput, None)`` on success, ``(None, refusal)`` for a
         post-serving-hit refusal, or ``(None, None)`` for routine misses.
         """
@@ -541,6 +543,25 @@ class S2Runner(ParticipationRunner):
         main_c: dict | None = None
         is_model_fv = False
         artifact_states_asof: str | None = None
+        lk_shadow: dict | None = None
+
+        def _emit_lk_shadow(live_basis: str, live_anchor_source: str | None) -> None:
+            nonlocal lk_shadow
+            if lk_shadow is None:
+                return
+            payload = lk_shadow
+            lk_shadow = None
+            payload["live_basis"] = live_basis
+            payload["live_anchor_source"] = live_anchor_source
+            try:
+                self.journal.event("s2_prop_anchor_shadow", ticker, payload, now)
+            except Exception as exc:  # noqa: BLE001 -- shadow audit must never break pricing
+                self._log(
+                    "error",
+                    "s2_prop_anchor_shadow_failed",
+                    ticker=ticker,
+                    error=repr(exc),
+                )
 
         if anchor_candidates:
             main_line, main_c = max(
@@ -568,7 +589,7 @@ class S2Runner(ParticipationRunner):
             approx_kind = None
         else:
             orig_refusal = "anchor_books"
-            # (i) Last-known tape anchor (bounded staleness window)
+            # (i) Last-known tape anchor (shadow-only per split fuzzy policy, Dec 29, 2026)
             lk_candidates: list[tuple[float, dict]] = []
             for line in self.tape.lines_for(bb_event, market, period, subject):
                 c = line_consensus(
@@ -594,14 +615,33 @@ class S2Runner(ParticipationRunner):
                     witness_p_strict,
                 )
                 if anchored_lk is not None:
-                    chosen = anchored_lk
-                    main_c = lk_c
-                    anchor_source = "last_known_tape"
-                    approx_kind = "last_known_anchor"
-                    anchor_ts_val = float(lk_c["conservative_ts"])
-                    anchor_age_sec = float(now) - anchor_ts_val
-                    src_ts = anchor_ts_val
-                    anchor_books = int(lk_c["n_books"])
+                    lk_anchor_ts = float(lk_c["conservative_ts"])
+                    shadow_p_prot: float | None = None
+                    if ident["is_prot"]:
+                        lk_prot_adj = prop_pricing.prot_adjust(
+                            float(anchored_lk["p_cons_yes"]), serving
+                        )
+                        if lk_prot_adj[0] is not None:
+                            shadow_p_prot = float(lk_prot_adj[0])
+                    lk_shadow = {
+                        "ticker": ticker,
+                        "bb_event": bb_event,
+                        "market": market,
+                        "period": period,
+                        "subject": subject,
+                        "demanded_line": float(demanded_line),
+                        "shadow_kind": "last_known_anchor",
+                        "shadow_price_source": (
+                            "prot_adjusted" if ident["is_prot"] else "anchored_dist_prop"
+                        ),
+                        "shadow_p_cons_yes": float(anchored_lk["p_cons_yes"]),
+                        "shadow_anchor_line": float(lk_line),
+                        "shadow_anchor_p_mkt": float(lk_c["p"]),
+                        "shadow_anchor_ts": lk_anchor_ts,
+                        "shadow_anchor_age_sec": float(now) - lk_anchor_ts,
+                        "shadow_n_books": int(lk_c["n_books"]),
+                        "shadow_p_prot": shadow_p_prot,
+                    }
 
             # (ii) ParlayAPI anchor
             if chosen is None and self.parlay is not None:
@@ -656,13 +696,16 @@ class S2Runner(ParticipationRunner):
                     artifact_states_asof = serving.get("states_asof")
 
             if chosen is None:
+                _emit_lk_shadow("unpriced", None)
                 return None, orig_refusal
 
         game_key = bb_event_to_game_key(bb_event)
         if not game_key:
+            _emit_lk_shadow("unpriced", None)
             return None, None
         gs = _espn_game_state(snap, game_key)
         if gs is None or not gs.start_ts:
+            _emit_lk_shadow("unpriced", None)
             return None, None
         start_ts = float(gs.start_ts)
         status = map_espn_status(gs.state)
@@ -715,6 +758,7 @@ class S2Runner(ParticipationRunner):
                 leg_freshness_rule_out = leg_freshness_rule_val
             adj = prop_pricing.prot_adjust(base, serving)
             if adj[0] is None:
+                _emit_lk_shadow("unpriced", None)
                 return None, adj[1]
             p_prot, p_c, prot_class = adj
             use_anchor = prot_base_source == "anchored_dist_prop"
@@ -729,6 +773,7 @@ class S2Runner(ParticipationRunner):
                 else _book_age_fields(None, None, None, now)
             )
             w_fields = _witness_fields(float(p_prot), witness_p_journal) if (use_anchor or is_model_fv) else _witness_fields(float(p_prot), None)
+            _emit_lk_shadow(prot_price_source, leg_anchor_source)
             return S2LegInput(
                 ticker=ticker,
                 side=side,
@@ -776,6 +821,8 @@ class S2Runner(ParticipationRunner):
         )
         p_out = float(chosen["p_cons_yes"])
         w_fields = _witness_fields(p_out, witness_p_journal)
+        live_price_source = "model_fv_prop" if is_model_fv else "anchored_dist_prop"
+        _emit_lk_shadow(live_price_source, anchor_source)
         return S2LegInput(
             ticker=ticker,
             side=side,
@@ -788,7 +835,7 @@ class S2Runner(ParticipationRunner):
             player_norm=leg_player_norm,
             event_ticker=event_ticker,
             n_books=anchor_books,
-            price_source="model_fv_prop" if is_model_fv else "anchored_dist_prop",
+            price_source=live_price_source,
             anchor_line=float(chosen["anchor_line"]) if chosen["anchor_line"] is not None else None,
             anchor_p_mkt=float(chosen["anchor_p_mkt"]) if chosen["anchor_p_mkt"] is not None else None,
             anchor_p_model=float(chosen["anchor_p_model"]) if chosen["anchor_p_model"] is not None else None,
