@@ -1,0 +1,179 @@
+series_ticker,category,fee_type,fee_multiplier,last_updated_ts
+KXA100MAX,Science and Technology,quadratic_with_maker_fees,1,2026-12-07T23:06:58.430447Z
+KXA100MON,Science and Technology,quadratic_with_maker_fees,1,2026-10-20T19:17:01.652825Z
+KXA100MS,Financials,quadratic_with_maker_fees,1,2026-12-22T13:19:44.129596Z
+KXA100Q,Science and Technology,quadratic_with_maker_fees,1,2026-10-15T08:00:30.718899Z
+KXA100W,Science and Technology,quadratic_with_maker_fees,1,2026-10-20T19:17:01.799558Z
+KXA100WS,Financials,quadratic_with_maker_fees,1,2026-12-22T13:19:44.129596Z
+KXAAAGASM,Economics,quadratic_with_maker_fees,1,2026-12-21T15:08:20.203262Z
+KXAOMENSINGLES,Sports,quadratic_with_maker_fees,1,2026-12-27T18:32:20.730922Z
+KXATPMATCH,Sports,quadratic_with_maker_fees,1,2026-12-26T19:32:51.897977Z
+KXB200MAX,Science and Technology,quadratic_with_maker_fees,1,2026-12-07T23:06:58.686947Z
+KXB200MON,Science and Technology,quadratic_with_maker_fees,1,2026-10-20T19:17:01.883094Z
+KXB200MS,Financials,quadratic_with_maker_fees,1,2026-12-22T13:19:44.129596Z
+KXB200Q,Science and Technology,quadratic_with_maker_fees,1,2026-10-15T08:00:30.718899Z
+KXB200W,Science and Technology,quadratic_with_maker_fees,1,2026-10-20T19:17:02.022018Z
+KXB200WS,Financials,quadratic_with_maker_fees,1,2026-12-22T13:19:44.129596Z
+KXBALLONDOR,Sports,quadratic_with_maker_fees,1,2026-10-27T15:45:17.690052Z
+KXBTCMAX125,Crypto,quadratic_with_maker_fees,1,2026-11-23T23:58:09.648383Z
+KXBTCMAX150,Crypto,quadratic_with_maker_fees,1,2026-11-23T23:58:09.648383Z
+KXBTCY,Crypto,quadratic,0,2026-12-28T18:24:17.423313Z
+KXBUNDESLIGA,Sports,quadratic_with_maker_fees,1,2026-12-16T00:08:16.203236Z
+KXBUNDESLIGAGAME,Sports,quadratic_with_maker_fees,1,2026-12-16T20:19:46.935673Z
+KXCITRINI,Economics,quadratic,0,2026-12-22T14:25:58.472382Z
+KXCLUBWC,Sports,quadratic_with_maker_fees,1,2026-12-27T18:32:21.461738Z
+KXCONNSMYTHE,Sports,quadratic_with_maker_fees,1,2026-10-15T08:08:18.921908Z
+KXCPI,Economics,quadratic_with_maker_fees,1,2026-12-18T01:05:24.755856Z
+KXCPIYOY,Economics,quadratic_with_maker_fees,1,2026-12-22T13:19:44.114139Z
+KXDOED,Politics,quadratic,0,2026-12-04T01:53:48.052529Z
+KXEGGS,Economics,quadratic_with_maker_fees,1,2026-10-15T07:57:20.40478Z
+KXELECTIRAN,Elections,quadratic,0,2026-12-04T01:52:48.8081Z
+KXEMMYCACTO,Entertainment,quadratic_with_maker_fees,1,2026-12-22T13:19:44.196939Z
+KXEMMYCACTR,Entertainment,quadratic_with_maker_fees,1,2026-12-22T13:19:44.196939Z
+KXEMMYCSERIES,Entertainment,quadratic_with_maker_fees,1,2026-12-22T13:19:44.196939Z
+KXEMMYDACTO,Entertainment,quadratic_with_maker_fees,1,2026-12-22T13:19:44.196939Z
+KXEMMYDACTR,Entertainment,quadratic_with_maker_fees,1,2026-12-22T13:19:44.196939Z
+KXEMMYDSERIES,Entertainment,quadratic_with_maker_fees,1,2026-12-22T13:19:44.196939Z
+KXEPLGAME,Sports,quadratic_with_maker_fees,1,2026-12-16T20:19:48.394679Z
+KXEPLTOP4,Sports,quadratic_with_maker_fees,1,2026-10-15T08:08:18.921908Z
+KXETHY,Crypto,quadratic,0,2026-12-28T18:24:17.473197Z
+KXEXPAND,Politics,quadratic,0,2026-10-15T08:02:28.792359Z
+KXF1RACE,Sports,quadratic_with_maker_fees,1,2026-12-04T03:27:46.552263Z
+KXF1RACEPODIUM,Sports,quadratic_with_maker_fees,1,2026-12-04T03:27:46.661486Z
+KXFED,Economics,quadratic_with_maker_fees,1,2026-12-22T14:25:58.472382Z
+KXFEDDECISION,Economics,quadratic_with_maker_fees,1,2026-12-22T14:25:58.472382Z
+KXFOMEN,Sports,quadratic_with_maker_fees,1,2026-12-27T18:32:21.067516Z
+KXFOMENSINGLES,Sports,quadratic_with_maker_fees,1,2026-12-27T18:32:21.936292Z
+KXFOWOMEN,Sports,quadratic_with_maker_fees,1,2026-12-27T18:32:21.472496Z
+KXFOWOMENSINGLES,Sports,quadratic_with_maker_fees,1,2026-12-27T18:32:20.344437Z
+KXGAMBLINGREPEAL,Politics,quadratic,0,2026-12-28T18:02:49.321547Z
+KXGDP,Economics,quadratic_with_maker_fees,1,2026-12-22T13:19:44.114139Z
+KXGDPYEAR,Economics,quadratic,0,2026-12-18T00:38:55.004912Z
+KXGREENLAND,Politics,quadratic,0,2026-12-04T01:50:48.044671Z
+KXH100MAX,Science and Technology,quadratic_with_maker_fees,1,2026-12-07T23:06:59.070531Z
+KXH100MON,Science and Technology,quadratic_with_maker_fees,1,2026-10-20T19:17:01.861128Z
+KXH100MS,Financials,quadratic_with_maker_fees,1,2026-12-22T13:19:44.129596Z
+KXH100Q,Science and Technology,quadratic_with_maker_fees,1,2026-10-15T08:00:30.718899Z
+KXH100W,Science and Technology,quadratic_with_maker_fees,1,2026-10-20T19:17:01.968245Z
+KXH100WS,Financials,quadratic_with_maker_fees,1,2026-12-22T13:19:44.129596Z
+KXH200MAX,Science and Technology,quadratic_with_maker_fees,1,2026-12-07T23:06:59.330363Z
+KXH200MON,Science and Technology,quadratic_with_maker_fees,1,2026-10-20T19:17:02.136288Z
+KXH200MS,Financials,quadratic_with_maker_fees,1,2026-12-22T13:19:44.129596Z
+KXH200Q,Science and Technology,quadratic_with_maker_fees,1,2026-10-15T08:00:30.718899Z
+KXH200W,Science and Technology,quadratic_with_maker_fees,1,2026-10-20T19:17:01.918509Z
+KXH200WS,Financials,quadratic_with_maker_fees,1,2026-12-22T13:19:44.129596Z
+KXHEISMAN,Sports,quadratic_with_maker_fees,1,2026-12-15T03:54:26.000195Z
+KXINDY500,Sports,quadratic_with_maker_fees,1,2026-10-15T08:08:18.921908Z
+KXINXY,Financials,quadratic_with_maker_fees,1,2026-12-17T18:27:19.82947Z
+KXIPO,Financials,quadratic_with_maker_fees,1,2026-12-04T19:00:02.341689Z
+KXIRANDEMOCRACY,Politics,quadratic,0,2026-12-28T18:10:12.671223Z
+KXLALIGA,Sports,quadratic_with_maker_fees,1,2026-12-16T00:08:15.844053Z
+KXLALIGAGAME,Sports,quadratic_with_maker_fees,1,2026-12-16T20:19:47.250824Z
+KXLAYOFFSYINFO,Economics,quadratic,0,2026-12-22T14:25:58.472382Z
+KXLIGUE1,Sports,quadratic_with_maker_fees,1,2026-12-16T00:08:16.023313Z
+KXLIGUE1GAME,Sports,quadratic_with_maker_fees,1,2026-12-16T20:19:47.429699Z
+KXLLM1,Science and Technology,quadratic_with_maker_fees,1,2026-12-22T13:19:44.114139Z
+KXMARMAD,Sports,quadratic_with_maker_fees,1,2026-12-04T20:48:48.244332Z
+KXMENWORLDCUP,Sports,quadratic_with_maker_fees,1,2026-10-15T08:08:18.921908Z
+KXMLB,Sports,quadratic_with_maker_fees,1,2026-11-03T17:38:40.383189Z
+KXMLBAL,Sports,quadratic_with_maker_fees,1,2026-12-28T19:33:08.962092Z
+KXMLBASGAME,Sports,quadratic_with_maker_fees,1,2026-10-15T08:00:30.718899Z
+KXMLBEXTRAS,Sports,quadratic,0.5,2026-10-15T08:00:30.718899Z
+KXMLBGAME,Sports,quadratic_with_maker_fees,1,2026-12-15T17:43:06.097687Z
+KXMLBHRDERBY,Sports,quadratic_with_maker_fees,1,2026-10-15T08:08:18.921908Z
+KXMLBNL,Sports,quadratic_with_maker_fees,1,2026-12-28T19:33:08.906937Z
+KXMLBSERIES,Sports,quadratic_with_maker_fees,1,2026-10-15T08:13:22.437741Z
+KXMVECROSSCATEGORY,Exotics,quadratic_with_combo_maker_fees,1,2026-10-29T22:30:10.545695Z
+KXMVECROSSCATEGORY-SHARD1,Exotics,quadratic_with_combo_maker_fees,1,2026-10-29T22:30:10.48372Z
+KXMVESPORTSMULTIGAMEEXTENDED,Exotics,quadratic_with_combo_maker_fees,1,2026-10-29T22:30:10.536455Z
+KXNASCAR,Sports,quadratic_with_maker_fees,1,2026-10-15T08:02:28.792359Z
+KXNASCARRACE,Sports,quadratic_with_maker_fees,1,2026-11-06T18:50:11.247484Z
+KXNASCARRACEOLD,Sports,quadratic_with_maker_fees,1,2026-10-15T08:08:18.921908Z
+KXNASDAQ100Y,Financials,quadratic_with_maker_fees,1,2026-12-22T13:19:44.146535Z
+KXNATHANDOGS,Sports,quadratic_with_maker_fees,1,2026-10-15T08:08:18.921908Z
+KXNATHANSHD,Sports,quadratic_with_maker_fees,1,2026-10-15T08:08:18.921908Z
+KXNBA,Sports,quadratic_with_maker_fees,1,2026-11-03T17:38:40.39149Z
+KXNBACOY,Sports,quadratic_with_maker_fees,1,2026-12-17T18:26:51.84572Z
+KXNBAEAST,Sports,quadratic_with_maker_fees,1,2026-11-03T17:38:40.299904Z
+KXNBAFINALSMVP,Sports,quadratic_with_maker_fees,1,2026-10-15T08:08:18.921908Z
+KXNBAGAME,Sports,quadratic_with_maker_fees,1,2026-12-28T20:59:17.910371Z
+KXNBAMVP,Sports,quadratic_with_maker_fees,1,2026-12-17T18:26:51.830593Z
+KXNBAROY,Sports,quadratic_with_maker_fees,1,2026-12-17T18:26:51.874776Z
+KXNBASERIES,Sports,quadratic_with_maker_fees,1,2026-10-15T08:46:29.400547Z
+KXNBASPREAD,Sports,quadratic_with_maker_fees,1,2026-12-17T21:04:49.93115Z
+KXNBATOTAL,Sports,quadratic_with_maker_fees,1,2026-12-17T21:04:50.094742Z
+KXNBAWEST,Sports,quadratic_with_maker_fees,1,2026-11-03T17:38:40.34162Z
+KXNCAAF,Sports,quadratic_with_maker_fees,1,2026-10-15T08:02:28.792359Z
+KXNCAAFACC,Sports,quadratic_with_maker_fees,1,2026-10-15T08:02:28.792359Z
+KXNCAAFB10,Sports,quadratic_with_maker_fees,1,2026-10-15T08:02:28.792359Z
+KXNCAAFB12,Sports,quadratic_with_maker_fees,1,2026-10-15T08:02:28.792359Z
+KXNCAAFGAME,Sports,quadratic_with_maker_fees,1,2026-12-21T16:28:15.800379Z
+KXNCAAFPLAYOFF,Sports,quadratic_with_maker_fees,1,2026-10-15T08:02:28.792359Z
+KXNCAAFSEC,Sports,quadratic_with_maker_fees,1,2026-10-15T08:02:28.792359Z
+KXNCAAFSPREAD,Sports,quadratic_with_maker_fees,1,2026-12-17T21:04:52.846831Z
+KXNCAAFTOTAL,Sports,quadratic_with_maker_fees,1,2026-12-17T21:04:52.914867Z
+KXNCAAMBGAME,Sports,quadratic_with_maker_fees,1,2026-12-28T20:59:17.857318Z
+KXNCAAMBSPREAD,Sports,quadratic_with_maker_fees,1,2026-12-17T21:04:51.3442Z
+KXNCAAMBTOTAL,Sports,quadratic_with_maker_fees,1,2026-12-17T21:04:51.414256Z
+KXNEXTIRANLEADER,Elections,quadratic,0,2026-11-13T23:04:10.982334Z
+KXNFL2TD,Sports,quadratic_with_maker_fees,1,2026-10-15T08:08:18.921908Z
+KXNFLAFCCHAMP,Sports,quadratic_with_maker_fees,1,2026-10-15T08:02:28.792359Z
+KXNFLAFCEAST,Sports,quadratic_with_maker_fees,1,2026-10-15T08:02:28.792359Z
+KXNFLAFCNORTH,Sports,quadratic_with_maker_fees,1,2026-10-15T08:02:28.792359Z
+KXNFLAFCSOUTH,Sports,quadratic_with_maker_fees,1,2026-10-15T08:02:28.792359Z
+KXNFLAFCWEST,Sports,quadratic_with_maker_fees,1,2026-10-15T08:02:28.792359Z
+KXNFLANYTD,Sports,quadratic_with_maker_fees,1,2026-10-15T08:02:28.792359Z
+KXNFLCOTY,Sports,quadratic_with_maker_fees,1,2026-10-15T08:02:28.792359Z
+KXNFLCPOTY,Sports,quadratic_with_maker_fees,1,2026-10-15T08:02:28.792359Z
+KXNFLDPOTY,Sports,quadratic_with_maker_fees,1,2026-10-15T08:02:28.792359Z
+KXNFLDROTY,Sports,quadratic_with_maker_fees,1,2026-10-15T08:02:28.792359Z
+KXNFLFIRSTTD,Sports,quadratic_with_maker_fees,1,2026-12-01T16:59:03.762037Z
+KXNFLGAME,Sports,quadratic_with_maker_fees,1,2026-12-21T16:28:15.911697Z
+KXNFLMVP,Sports,quadratic_with_maker_fees,1,2026-10-15T08:02:28.792359Z
+KXNFLNFCCHAMP,Sports,quadratic_with_maker_fees,1,2026-10-15T08:02:28.792359Z
+KXNFLNFCEAST,Sports,quadratic_with_maker_fees,1,2026-10-15T08:02:28.792359Z
+KXNFLNFCNORTH,Sports,quadratic_with_maker_fees,1,2026-10-15T08:02:28.792359Z
+KXNFLNFCSOUTH,Sports,quadratic_with_maker_fees,1,2026-10-15T08:02:28.792359Z
+KXNFLNFCWEST,Sports,quadratic_with_maker_fees,1,2026-10-15T08:02:28.792359Z
+KXNFLOPOTY,Sports,quadratic_with_maker_fees,1,2026-10-15T08:02:28.792359Z
+KXNFLOROTY,Sports,quadratic_with_maker_fees,1,2026-10-15T08:02:28.792359Z
+KXNFLSPREAD,Sports,quadratic_with_maker_fees,1,2026-12-17T21:04:52.316191Z
+KXNFLTOTAL,Sports,quadratic_with_maker_fees,1,2026-12-17T21:04:52.38555Z
+KXNHL,Sports,quadratic_with_maker_fees,1,2026-11-03T17:38:40.264862Z
+KXNHLEAST,Sports,quadratic_with_maker_fees,1,2026-10-15T08:08:18.921908Z
+KXNHLGAME,Sports,quadratic_with_maker_fees,1,2026-12-15T17:43:06.515792Z
+KXNHLSERIES,Sports,quadratic_with_maker_fees,1,2026-12-27T18:32:20.791163Z
+KXNHLWEST,Sports,quadratic_with_maker_fees,1,2026-10-15T08:08:18.921908Z
+KXPAHLAVIHEAD,Politics,quadratic,0,2026-12-14T17:04:37.855634Z
+KXPAYROLLS,Economics,quadratic_with_maker_fees,1,2026-12-22T13:19:44.114139Z
+KXPGA,Sports,quadratic_with_maker_fees,1,2026-12-27T18:32:21.089211Z
+KXPGARYDER,Sports,quadratic_with_maker_fees,1,2026-10-15T08:08:18.921908Z
+KXPGASOLHEIM,Sports,quadratic_with_maker_fees,1,2026-10-15T08:13:22.466671Z
+KXPGATOUR,Sports,quadratic_with_maker_fees,1,2026-12-27T18:32:21.634955Z
+KXRATECUTCOUNT,Economics,quadratic_with_maker_fees,1,2026-12-22T14:25:58.472382Z
+KXRTX5090MAX,Science and Technology,quadratic_with_maker_fees,1,2026-12-07T23:06:59.586112Z
+KXRTX5090MON,Science and Technology,quadratic_with_maker_fees,1,2026-10-20T19:17:01.946519Z
+KXRTX5090MS,Financials,quadratic_with_maker_fees,1,2026-12-22T13:19:44.129596Z
+KXRTX5090Q,Science and Technology,quadratic_with_maker_fees,1,2026-10-15T08:00:30.718899Z
+KXRTX5090W,Science and Technology,quadratic_with_maker_fees,1,2026-10-20T19:17:02.046277Z
+KXRTX5090WS,Financials,quadratic_with_maker_fees,1,2026-12-22T13:19:44.129596Z
+KXSB,Sports,quadratic_with_maker_fees,1,2026-11-03T17:38:40.324367Z
+KXSERIEA,Sports,quadratic_with_maker_fees,1,2026-12-16T00:08:16.114364Z
+KXSERIEAGAME,Sports,quadratic_with_maker_fees,1,2026-12-16T20:19:48.738131Z
+KXSUPERBOWLHEADLINE,Entertainment,quadratic_with_maker_fees,1,2026-10-15T08:00:30.718899Z
+KXTHEOPEN,Sports,quadratic_with_maker_fees,1,2026-12-27T18:32:20.669323Z
+KXTOURDEFRANCE,Sports,quadratic_with_maker_fees,1,2026-10-15T08:14:10.229686Z
+KXTRUMPOUT,Politics,quadratic,0,2026-11-25T06:49:52.865118Z
+KXU3,Economics,quadratic_with_maker_fees,1,2026-12-22T13:19:44.114139Z
+KXUCL,Sports,quadratic_with_maker_fees,1,2026-12-16T00:08:16.301438Z
+KXUCLGAME,Sports,quadratic_with_maker_fees,1,2026-12-16T20:19:48.09409Z
+KXUEFACL,Sports,quadratic_with_maker_fees,1,2026-12-27T18:32:20.970879Z
+KXUSOMENSINGLES,Sports,quadratic_with_maker_fees,1,2026-12-27T18:32:20.40886Z
+KXUSOPEN,Sports,quadratic_with_maker_fees,1,2026-12-27T18:32:21.285404Z
+KXUSOWOMENSINGLES,Sports,quadratic_with_maker_fees,1,2026-12-27T18:32:20.610708Z
+KXWCGAME,Sports,quadratic_with_maker_fees,1,2026-12-16T20:19:48.418721Z
+KXWMENSINGLES,Sports,quadratic_with_maker_fees,1,2026-12-27T18:32:20.893548Z
+KXWNBA,Sports,quadratic_with_maker_fees,1,2026-11-03T17:38:40.399236Z
+KXWNBAGAME,Sports,quadratic_with_maker_fees,1,2026-12-28T20:59:18.169399Z
+KXWTAMATCH,Sports,quadratic_with_maker_fees,1,2026-12-26T19:32:51.958874Z
+KXWWOMENSINGLES,Sports,quadratic_with_maker_fees,1,2026-12-27T18:32:20.770614Z
