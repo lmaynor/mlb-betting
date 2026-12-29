@@ -1,0 +1,5711 @@
+{
+ "main": "6f90a2cc5f67937282044870daa74ec59ca3b74b",
+ "docs": "30553be01713b11a959d056f33067682fb0b823d",
+ "results": [
+  {
+   "branch": "beezy-ops/contest-api-fixture-timefix",
+   "tip": "d1e055315807bd4e34a9a0f59512e8fc5ff5724d",
+   "merge_base": "d1e055315807bd4e34a9a0f59512e8fc5ff5724d",
+   "ahead_main": 0,
+   "behind_main": 34,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-12-19",
+   "tip_subject": "Contest API tests: build fixture contest/game relative to runtime",
+   "prs": [
+    {
+     "n": 495,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-12-19"
+    }
+   ],
+   "tree": "1d767df31c261ebd2d1d58d3ee448586d51aebe4",
+   "tree_match_main": "13f3db7568283c316011b107fd1c3c05edb5b561",
+   "tree_match_docs": "13f3db7568283c316011b107fd1c3c05edb5b561",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "beezy-ops/contest-cadence-astra-policy",
+   "tip": "f79f3a33d8cee3f41c1aa4812bd1faf573bbda13",
+   "merge_base": "f79f3a33d8cee3f41c1aa4812bd1faf573bbda13",
+   "ahead_main": 0,
+   "behind_main": 27,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-12-19",
+   "tip_subject": "OPS-163: Astra cadence policy - two clocks, five tiers, minute-slot gate, 80s availability",
+   "prs": [
+    {
+     "n": 498,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-12-19"
+    }
+   ],
+   "tree": "5fe2b6b1baf33743dce2fbaa4231f715c36d8c5e",
+   "tree_match_main": "cd4b46da358274a8e1ebabfecf18516f42c6d2dd",
+   "tree_match_docs": "cd4b46da358274a8e1ebabfecf18516f42c6d2dd",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "beezy-ops/contest-live-altlines",
+   "tip": "c1511d32651ec55f725832a6d78be3bc1497a219",
+   "merge_base": "c1511d32651ec55f725832a6d78be3bc1497a219",
+   "ahead_main": 0,
+   "behind_main": 38,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-12-18",
+   "tip_subject": "Contest: live alt lines validate against the live main quote",
+   "prs": [
+    {
+     "n": 493,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-12-19"
+    }
+   ],
+   "tree": "11da892614d62d5b1878493817eb253c71396ebb",
+   "tree_match_main": "114e34f8ae543fb65af40897a3cf3f906bb1aa2c",
+   "tree_match_docs": "114e34f8ae543fb65af40897a3cf3f906bb1aa2c",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "beezy-ops/contest-live-cadence-fix",
+   "tip": "f3b8c451cc6c915cbcaab5c5e52870160e8e34b3",
+   "merge_base": "f3b8c451cc6c915cbcaab5c5e52870160e8e34b3",
+   "ahead_main": 0,
+   "behind_main": 29,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-12-19",
+   "tip_subject": "OPS-163: cadence - dormant engine_off no longer starves live quotes while live betting is ",
+   "prs": [
+    {
+     "n": 497,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-12-19"
+    }
+   ],
+   "tree": "a75216e7b9636efc1abc6d9a45da13a63f3d3649",
+   "tree_match_main": "7041d50a4668f635f43c59cf6f66111820e00b57",
+   "tree_match_docs": "7041d50a4668f635f43c59cf6f66111820e00b57",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "beezy-ops/contest-pool-hidden-copy",
+   "tip": "c1204b608c4a88ccbe0bd59a8d0137f4f59ae33d",
+   "merge_base": "c1204b608c4a88ccbe0bd59a8d0137f4f59ae33d",
+   "ahead_main": 0,
+   "behind_main": 23,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-12-19",
+   "tip_subject": "OPS-163 Contest: pool hidden legs render as one plain HIDDEN line",
+   "prs": [
+    {
+     "n": 503,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-12-21"
+    }
+   ],
+   "tree": "cddf8145c79590f09c9e96fca3bd6eae9e572419",
+   "tree_match_main": "c1204b608c4a88ccbe0bd59a8d0137f4f59ae33d",
+   "tree_match_docs": "c1204b608c4a88ccbe0bd59a8d0137f4f59ae33d",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "beezy-ops/contest-pool-settled",
+   "tip": "0df3deb1aa931475e1c05896aa181c6c1357230e",
+   "merge_base": "0df3deb1aa931475e1c05896aa181c6c1357230e",
+   "ahead_main": 0,
+   "behind_main": 36,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-12-19",
+   "tip_subject": "Contest: pool tab Settled column and My Bets leg dots",
+   "prs": [
+    {
+     "n": 494,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-12-19"
+    }
+   ],
+   "tree": "6cfa5d9393a7120ea7cb93438e7afcac50da8695",
+   "tree_match_main": "437268068c5dc5c195644e763b9cac901f5cd9db",
+   "tree_match_docs": "437268068c5dc5c195644e763b9cac901f5cd9db",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "beezy-ops/contest-sgp-alt-legs",
+   "tip": "48af179306b95b9f6eac08e872e43bfa46b26256",
+   "merge_base": "48af179306b95b9f6eac08e872e43bfa46b26256",
+   "ahead_main": 0,
+   "behind_main": 25,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-12-19",
+   "tip_subject": "OPS-163: alt legs inside same-game groups - ladder legs price through the shifted latent",
+   "prs": [
+    {
+     "n": 500,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-12-19"
+    }
+   ],
+   "tree": "bdf90a69c59ceb02a7af3086b886e65da703e55a",
+   "tree_match_main": "916f230e352d354ad8f60f488ee3f479a73205f5",
+   "tree_match_docs": "916f230e352d354ad8f60f488ee3f479a73205f5",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "beezy-ops/contest-slip-alt-accumulate",
+   "tip": "ad8d70a5a5d6c614dbbcb6318280281dd7f173e5",
+   "merge_base": "ad8d70a5a5d6c614dbbcb6318280281dd7f173e5",
+   "ahead_main": 0,
+   "behind_main": 22,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-12-20",
+   "tip_subject": "OPS-163: bring slip-alt-accumulate tree up to main ebc65c6 (PR #502 union) for merge",
+   "prs": [
+    {
+     "n": 501,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-12-21"
+    }
+   ],
+   "tree": "a63e509873303f066184a61e4bbaf6f481c4d231",
+   "tree_match_main": "49b5a2e8e8081312e97ef96d542cbe99de7d8653",
+   "tree_match_docs": "49b5a2e8e8081312e97ef96d542cbe99de7d8653",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "beezy-ops/mak-04-freshness-policy",
+   "tip": "2d52e45b79c813a88318b837c4d5c096235b50ee",
+   "merge_base": "2d52e45b79c813a88318b837c4d5c096235b50ee",
+   "ahead_main": 0,
+   "behind_main": 39,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-12-20",
+   "tip_subject": "MAK-04: paper clock follower, settlement grader, stage-1 reporting (sync of local 1fa045b,",
+   "prs": [
+    {
+     "n": 489,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-12-21"
+    }
+   ],
+   "tree": "a3d0a566afab47d1c75a9cfdd7ccd204702c18ec",
+   "tree_match_main": "2d52e45b79c813a88318b837c4d5c096235b50ee",
+   "tree_match_docs": "2d52e45b79c813a88318b837c4d5c096235b50ee",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "beezy-ops/nhl-sog-card-hillclimb",
+   "tip": "1e77814f7c6176d4e46849ea105c7c141bcbf142",
+   "merge_base": "1e77814f7c6176d4e46849ea105c7c141bcbf142",
+   "ahead_main": 0,
+   "behind_main": 21,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-12-20",
+   "tip_subject": "NHL-09: SOG card-layer hillclimb stack (consensus-confirmation floor, per-slate cap 10, co",
+   "prs": [
+    {
+     "n": 504,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-12-21"
+    }
+   ],
+   "tree": "05c09cb199b51cf87c6e8fdc46eed916ed27345d",
+   "tree_match_main": "1e77814f7c6176d4e46849ea105c7c141bcbf142",
+   "tree_match_docs": "1e77814f7c6176d4e46849ea105c7c141bcbf142",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "beezy-ops/ops-110-arbitrage-guards",
+   "tip": "c7d7e94a93f32aa309c4c3f0d372542e554adbb1",
+   "merge_base": "c7d7e94a93f32aa309c4c3f0d372542e554adbb1",
+   "ahead_main": 0,
+   "behind_main": 50,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-12-14",
+   "tip_subject": "OPS-110: contest arbitrage guards (overround floor, both-sides hedge guard, placement fres",
+   "prs": [
+    {
+     "n": 483,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-12-14"
+    }
+   ],
+   "tree": "2eaa2fb98ae4b0990b8c58251d22bc5d79a1a9ed",
+   "tree_match_main": "c9db0c9b92feddb0f072865c33f537a29fe3c55e",
+   "tree_match_docs": "c9db0c9b92feddb0f072865c33f537a29fe3c55e",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "beezy-ops/ops-115-board-search",
+   "tip": "a7337e50e7d9ccbc30fafe9f762f9b34ddd04241",
+   "merge_base": "a7337e50e7d9ccbc30fafe9f762f9b34ddd04241",
+   "ahead_main": 0,
+   "behind_main": 151,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-12-08",
+   "tip_subject": "OPS-115 board search: team/conference search over the slate, conference data via the ESPN ",
+   "prs": [
+    {
+     "n": 428,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-12-08"
+    }
+   ],
+   "tree": "bccbf923fb42241b6d8f7c2a079db6ad36beca59",
+   "tree_match_main": "909bb5b618d7e34e065b48abdcbba0550c5a8f9b",
+   "tree_match_docs": "909bb5b618d7e34e065b48abdcbba0550c5a8f9b",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "beezy-ops/ops-119-main-site-cutover",
+   "tip": "13698dacb099942ae41453ca70295020a8acfc71",
+   "merge_base": "13698dacb099942ae41453ca70295020a8acfc71",
+   "ahead_main": 0,
+   "behind_main": 146,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-12-08",
+   "tip_subject": "OPS-119 main-site cutover: remove the bottom-nav Contest tab (the contest lives only at co",
+   "prs": [
+    {
+     "n": 432,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-12-08"
+    }
+   ],
+   "tree": "6603cbc9caab48c18fdf3e41b15ba2905e1e291a",
+   "tree_match_main": "13698dacb099942ae41453ca70295020a8acfc71",
+   "tree_match_docs": "13698dacb099942ae41453ca70295020a8acfc71",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "beezy-ops/ops-120-gated-signup",
+   "tip": "510a674913b7c5069675859f862c31917eaeea5a",
+   "merge_base": "510a674913b7c5069675859f862c31917eaeea5a",
+   "ahead_main": 0,
+   "behind_main": 139,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-12-08",
+   "tip_subject": "OPS-120 invite-code-gated account creation: case-insensitive invite codes at the backend, ",
+   "prs": [
+    {
+     "n": 433,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-12-08"
+    }
+   ],
+   "tree": "b6ef47755da9e7394a505284d567d98c55d05a92",
+   "tree_match_main": "6c9d78b439e01140566b51337c4a6f178b51be4f",
+   "tree_match_docs": "6c9d78b439e01140566b51337c4a6f178b51be4f",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "beezy-ops/ops-121-live-betting",
+   "tip": "dc7523fa9805f51f2413b161556ba61984772062",
+   "merge_base": "6c9d78b439e01140566b51337c4a6f178b51be4f",
+   "ahead_main": 8,
+   "behind_main": 138,
+   "ahead_docs": 8,
+   "ancestor_main": false,
+   "ancestor_docs": false,
+   "tip_date": "2026-12-09",
+   "tip_subject": "OPS-121 delivery: remove file deleted on main (OPS-151 auth rebuild)",
+   "prs": [
+    {
+     "n": 458,
+     "state": "CLOSED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": ""
+    }
+   ],
+   "tree": "0b1f58a7b8fbdc9346d2487df619226a2816ef08",
+   "tree_match_main": "97cbc783cb1c9bc73d9f2640395bd0d1c836d2ef",
+   "tree_match_docs": "97cbc783cb1c9bc73d9f2640395bd0d1c836d2ef",
+   "files_changed": 139,
+   "own_commits": 8,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [
+    "dc7523fa9805f51f2413b161556ba61984772062",
+    "fefa25f68f046010b376bed26779fb20e2472e5b",
+    "ddca7955a65893a454615d4b221700039477c8b7",
+    "75c137827beb1881b9fe907c067a2f83bb62e96d",
+    "54b99471f362ff104838a76ce8c22d353500b8c2",
+    "996ad5c6681ecd420cf603c1403785e70c942d4a",
+    "18c14975e6a3f60d1460f95e21de389c82601898",
+    "c9bc0d0465bf26638858aede06bf176d8f09b02a"
+   ],
+   "cum_patchid": "f08746b47f6d1f54b3a3d444aa0100d03c1f6ad8",
+   "cum_patchid_main": null,
+   "cum_patchid_docs": null,
+   "per_file": {
+    "identical_at_docs_tip": 78,
+    "same_path_blob_in_docs_history": 54,
+    "deleted_and_absent_at_docs": 7,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R2-tree-identical-to-main-commit",
+    "R5-every-changed-file-blob-reachable-in-docs-history"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "beezy-ops/ops-122-sgp-cashout-mirror",
+   "tip": "d2aea30f9293bfd6910fd529888fe72e55130601",
+   "merge_base": "d2aea30f9293bfd6910fd529888fe72e55130601",
+   "ahead_main": 0,
+   "behind_main": 141,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-12-08",
+   "tip_subject": "Merge branch 'main' into beezy-ops/ops-122-sgp-cashout-mirror",
+   "prs": [
+    {
+     "n": 431,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-12-08"
+    }
+   ],
+   "tree": "a5317e56568184d1a20be096110e643c4c8b7153",
+   "tree_match_main": "f759ee3cf196f532b481aedf2dced75551ce2f3d",
+   "tree_match_docs": "f759ee3cf196f532b481aedf2dced75551ce2f3d",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "beezy-ops/ops-123-membership-repair",
+   "tip": "104ede59017960aae07af73a2690e14a6bab4e89",
+   "merge_base": "104ede59017960aae07af73a2690e14a6bab4e89",
+   "ahead_main": 0,
+   "behind_main": 137,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-12-08",
+   "tip_subject": "OPS-123: organiser remove-entry op for membership repair",
+   "prs": [
+    {
+     "n": 434,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-12-08"
+    }
+   ],
+   "tree": "8127dfa1ce524d025c997d61819ad17655cc1386",
+   "tree_match_main": "16767a8ad647cfeff25d2a57e852207626aa5230",
+   "tree_match_docs": "16767a8ad647cfeff25d2a57e852207626aa5230",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "beezy-ops/ops-125-onboarding-stepper",
+   "tip": "089a3b00566c776c52991a302e4321b323aa8ffb",
+   "merge_base": "089a3b00566c776c52991a302e4321b323aa8ffb",
+   "ahead_main": 0,
+   "behind_main": 135,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-12-08",
+   "tip_subject": "OPS-125 onboarding stepper pop-up for the contest: three-step modal (invite code, create a",
+   "prs": [
+    {
+     "n": 435,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-12-08"
+    }
+   ],
+   "tree": "3c888b32d7f431c6c87d71989afc5881df031659",
+   "tree_match_main": "6fc8f87e1a8955e059aa3493a1c3ab18091296ea",
+   "tree_match_docs": "6fc8f87e1a8955e059aa3493a1c3ab18091296ea",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "beezy-ops/ops-126-login-clerk-csp",
+   "tip": "d2cfb3319ab8dcaa438ca233348d54c7ba811035",
+   "merge_base": "d2cfb3319ab8dcaa438ca233348d54c7ba811035",
+   "ahead_main": 0,
+   "behind_main": 133,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-12-08",
+   "tip_subject": "OPS-126: allow Clerk custom domain (clerk.beezy.fyi) in CSP script-src so sign-in/sign-up ",
+   "prs": [
+    {
+     "n": 436,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-12-08"
+    }
+   ],
+   "tree": "57872433e6ee09771dc94b24cafb03a05312da78",
+   "tree_match_main": "00693534d0a8b2a8d65acec2919ab1ebcce4293f",
+   "tree_match_docs": "00693534d0a8b2a8d65acec2919ab1ebcce4293f",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "beezy-ops/ops-131-bridge-signup-link",
+   "tip": "518b6eb133159977df144c5a771324be57cd30bc",
+   "merge_base": "518b6eb133159977df144c5a771324be57cd30bc",
+   "ahead_main": 0,
+   "behind_main": 131,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-12-08",
+   "tip_subject": "OPS-131: bridge login's Sign up link goes to the contest entry, not the waitlist",
+   "prs": [
+    {
+     "n": 437,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-12-08"
+    }
+   ],
+   "tree": "a443716b67a685d8ad6b238d6f4c54f5a9370603",
+   "tree_match_main": "fb6f07ccc814feb394b7467861e7fe954caf43da",
+   "tree_match_docs": "fb6f07ccc814feb394b7467861e7fe954caf43da",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "beezy-ops/ops-134-rfq-blend-edit",
+   "tip": "5685bbb7832619e5edcfb4f2bae2565111253df3",
+   "merge_base": "5685bbb7832619e5edcfb4f2bae2565111253df3",
+   "ahead_main": 0,
+   "behind_main": 127,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-12-08",
+   "tip_subject": "OPS-134: market-implied SGP correlation blend for the RFQ pricer (prepared, default-off)",
+   "prs": [
+    {
+     "n": 441,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-12-13"
+    }
+   ],
+   "tree": "a369b64eeca4359f8ed29bef1f5f048224434666",
+   "tree_match_main": "5685bbb7832619e5edcfb4f2bae2565111253df3",
+   "tree_match_docs": "5685bbb7832619e5edcfb4f2bae2565111253df3",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "beezy-ops/ops-135-signup-captcha",
+   "tip": "695306a835499a0e2c9b06f149f8587ac03fee2c",
+   "merge_base": "695306a835499a0e2c9b06f149f8587ac03fee2c",
+   "ahead_main": 0,
+   "behind_main": 125,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-12-08",
+   "tip_subject": "OPS-135: allow Cloudflare Turnstile in CSP so Clerk sign-up captcha can load",
+   "prs": [
+    {
+     "n": 442,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-12-08"
+    }
+   ],
+   "tree": "cbbf0ee1ef16e4bd45755fc41db1e0a01204fbc8",
+   "tree_match_main": "d39b4d94cc95d9a90af8e28e4273fc764aa55d83",
+   "tree_match_docs": "d39b4d94cc95d9a90af8e28e4273fc764aa55d83",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "beezy-ops/ops-136-landing-tiles",
+   "tip": "eee53c57279da415ff9f391ec6e791abefc76760",
+   "merge_base": "eee53c57279da415ff9f391ec6e791abefc76760",
+   "ahead_main": 0,
+   "behind_main": 123,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-12-08",
+   "tip_subject": "OPS-136: landing page cleanup, feature tiles replace the gate-chart grid",
+   "prs": [
+    {
+     "n": 443,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-12-08"
+    }
+   ],
+   "tree": "5c1aa7d276ef0709b4b3dd38d4b4101526dcc3d2",
+   "tree_match_main": "6264d38bd9134e58c71a5ebd65c90b8d79509ecf",
+   "tree_match_docs": "6264d38bd9134e58c71a5ebd65c90b8d79509ecf",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "beezy-ops/ops-137-post-signup",
+   "tip": "c030bdcd47a76c0838cf2248d56de421203cc3d9",
+   "merge_base": "c030bdcd47a76c0838cf2248d56de421203cc3d9",
+   "ahead_main": 0,
+   "behind_main": 120,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-12-08",
+   "tip_subject": "OPS-137: contest app copy pass",
+   "prs": [
+    {
+     "n": 444,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-12-08"
+    }
+   ],
+   "tree": "250279cddfd8340e151b1a7994010c69f5be6e8f",
+   "tree_match_main": "e4f8ae7a4775e5e027a414362674429d5dfdb20f",
+   "tree_match_docs": "e4f8ae7a4775e5e027a414362674429d5dfdb20f",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "beezy-ops/ops-140-witness-board-persist",
+   "tip": "2974b3bbd53df52898b068b55285d9600d1e0596",
+   "merge_base": "2974b3bbd53df52898b068b55285d9600d1e0596",
+   "ahead_main": 0,
+   "behind_main": 116,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-12-08",
+   "tip_subject": "OPS-140: witness board survives restarts; fleet deep proof sees frozen boards",
+   "prs": [
+    {
+     "n": 446,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-12-08"
+    }
+   ],
+   "tree": "1496f7af56c85e0ff52ae3e2c0d8b037b383c63b",
+   "tree_match_main": "2861d489576c5f5f199c0ef6305f162047a91453",
+   "tree_match_docs": "2861d489576c5f5f199c0ef6305f162047a91453",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "beezy-ops/ops-143-onboarding-redesign",
+   "tip": "86ab08796e51bc2abde502f373f7f8c6cef00286",
+   "merge_base": "18ac29d4b4124819a43615249899de73c02ad8d2",
+   "ahead_main": 8,
+   "behind_main": 113,
+   "ahead_docs": 8,
+   "ancestor_main": false,
+   "ancestor_docs": false,
+   "tip_date": "2026-12-08",
+   "tip_subject": "OPS-143: remove files deleted in the onboarding/auth redesign",
+   "prs": [
+    {
+     "n": 448,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-12-09"
+    }
+   ],
+   "tree": "34c3c745b63f09ddb90990a04d31d47d2c648830",
+   "tree_match_main": "76cf40bbfab932bb03ff410ac0230f529e3c4c51",
+   "tree_match_docs": "76cf40bbfab932bb03ff410ac0230f529e3c4c51",
+   "files_changed": 53,
+   "own_commits": 8,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [
+    "86ab08796e51bc2abde502f373f7f8c6cef00286",
+    "9cb33015846f910c6ac80d7c76ced00ca53cb757",
+    "aaed032f4f96620559455d6a2148e6342cfb6c29",
+    "85d2ab0a3e7cd650d54737b41cfd1531492dab2b",
+    "6b37ba7ef4ecc40416f681365d6dc7f11be4a364",
+    "2519f40eca984e527f326e87eddda0d833142918",
+    "d0846ec1eac4551f19c54772848f2e533acc4b82",
+    "0f071b57e162620bb68291dff84640d5f6c751ab"
+   ],
+   "cum_patchid": "ac127a551923a933cc33b2967fb7200b13f98051",
+   "cum_patchid_main": "76cf40bbfab932bb03ff410ac0230f529e3c4c51",
+   "cum_patchid_docs": "76cf40bbfab932bb03ff410ac0230f529e3c4c51",
+   "per_file": {
+    "identical_at_docs_tip": 27,
+    "same_path_blob_in_docs_history": 19,
+    "deleted_and_absent_at_docs": 7,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R2-tree-identical-to-main-commit",
+    "R4-cumulative-patchid-equals-main-commit",
+    "R5-every-changed-file-blob-reachable-in-docs-history"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "beezy-ops/ops-144-crossing-performance",
+   "tip": "4f178a25997e9b97b48b86ae112a3212842a0ca9",
+   "merge_base": "76cf40bbfab932bb03ff410ac0230f529e3c4c51",
+   "ahead_main": 2,
+   "behind_main": 112,
+   "ahead_docs": 2,
+   "ancestor_main": false,
+   "ancestor_docs": false,
+   "tip_date": "2026-12-08",
+   "tip_subject": "OPS-144: remove the React handoff shell (replaced by the self-contained shell served from ",
+   "prs": [
+    {
+     "n": 449,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-12-09"
+    }
+   ],
+   "tree": "cbdf9b5bf3efc6fff856ea118fd876fd949364ef",
+   "tree_match_main": "6f93df381881d15667feabbb9511a93fce11729a",
+   "tree_match_docs": "6f93df381881d15667feabbb9511a93fce11729a",
+   "files_changed": 12,
+   "own_commits": 2,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [
+    "4f178a25997e9b97b48b86ae112a3212842a0ca9",
+    "26218601a5e0031f862bfdc19702325926ac7a55"
+   ],
+   "cum_patchid": "e031c3b452dbc25e8e77d82e2743eef35b7949e8",
+   "cum_patchid_main": "6f93df381881d15667feabbb9511a93fce11729a",
+   "cum_patchid_docs": "6f93df381881d15667feabbb9511a93fce11729a",
+   "per_file": {
+    "identical_at_docs_tip": 5,
+    "same_path_blob_in_docs_history": 6,
+    "deleted_and_absent_at_docs": 1,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R2-tree-identical-to-main-commit",
+    "R4-cumulative-patchid-equals-main-commit",
+    "R5-every-changed-file-blob-reachable-in-docs-history"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "beezy-ops/ops-148-protect-csp",
+   "tip": "7e0eb01b1206e19adc8f23596c7f0ac3c70c7c9b",
+   "merge_base": "6f93df381881d15667feabbb9511a93fce11729a",
+   "ahead_main": 1,
+   "behind_main": 111,
+   "ahead_docs": 1,
+   "ancestor_main": false,
+   "ancestor_docs": false,
+   "tip_date": "2026-12-08",
+   "tip_subject": "OPS-148: allow Clerk Protect CDN in both apps' CSP; handoff shell holds one deadline to mi",
+   "prs": [
+    {
+     "n": 451,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-12-09"
+    }
+   ],
+   "tree": "d206ed2536dca5b95cb66f9d05d4cac18c049948",
+   "tree_match_main": "690e448e680d4f0b00f1c261d1ab31620770c65a",
+   "tree_match_docs": "690e448e680d4f0b00f1c261d1ab31620770c65a",
+   "files_changed": 6,
+   "own_commits": 1,
+   "commits_patchid_on_docs": 1,
+   "commits_patchid_missing": [],
+   "cum_patchid": "16508b614664ce5231bf22a9019dcd6ec0bdc124",
+   "cum_patchid_main": "690e448e680d4f0b00f1c261d1ab31620770c65a",
+   "cum_patchid_docs": "690e448e680d4f0b00f1c261d1ab31620770c65a",
+   "per_file": {
+    "identical_at_docs_tip": 4,
+    "same_path_blob_in_docs_history": 2,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R2-tree-identical-to-main-commit",
+    "R3-all-commit-patchids-on-docs",
+    "R4-cumulative-patchid-equals-main-commit",
+    "R5-every-changed-file-blob-reachable-in-docs-history"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "beezy-ops/ops-151-clerk-oidc-crossing",
+   "tip": "44eea63497061b5888ba2c0bf6db14a2d6581b9b",
+   "merge_base": "690e448e680d4f0b00f1c261d1ab31620770c65a",
+   "ahead_main": 1,
+   "behind_main": 110,
+   "ahead_docs": 1,
+   "ancestor_main": false,
+   "ancestor_docs": false,
+   "tip_date": "2026-12-09",
+   "tip_subject": "OPS-151: contest crossing becomes OIDC authorization code flow (Clerk as IdP); ClerkJS she",
+   "prs": [
+    {
+     "n": 452,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-12-09"
+    }
+   ],
+   "tree": "e42487399bc44335111e3f5bca8786cddb7718be",
+   "tree_match_main": "2d6d4828f23ea38468156f3d14b2a76425b1ca6d",
+   "tree_match_docs": "2d6d4828f23ea38468156f3d14b2a76425b1ca6d",
+   "files_changed": 8,
+   "own_commits": 1,
+   "commits_patchid_on_docs": 1,
+   "commits_patchid_missing": [],
+   "cum_patchid": "d6962b6f57e404e2830f2d90246a9d6dc0a19b04",
+   "cum_patchid_main": "2d6d4828f23ea38468156f3d14b2a76425b1ca6d",
+   "cum_patchid_docs": "2d6d4828f23ea38468156f3d14b2a76425b1ca6d",
+   "per_file": {
+    "identical_at_docs_tip": 2,
+    "same_path_blob_in_docs_history": 6,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R2-tree-identical-to-main-commit",
+    "R3-all-commit-patchids-on-docs",
+    "R4-cumulative-patchid-equals-main-commit",
+    "R5-every-changed-file-blob-reachable-in-docs-history"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "beezy-ops/ops-155-contest-mobile-ui",
+   "tip": "937d48c87867cec2fe6401cb3c7591db0a2b142e",
+   "merge_base": "595cfef1f8bae22d2bb176f6237866b04751947a",
+   "ahead_main": 4,
+   "behind_main": 108,
+   "ahead_docs": 4,
+   "ancestor_main": false,
+   "ancestor_docs": false,
+   "tip_date": "2026-12-09",
+   "tip_subject": "OPS-155: contest mobile sportsbook UI, Bowl Mania nav & bet slip polish",
+   "prs": [
+    {
+     "n": 454,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-12-10"
+    }
+   ],
+   "tree": "0a2828d105850e94105339515aec98bb10687d5f",
+   "tree_match_main": "b5b5b0f211671d91794cd2f514f85dc9e729fb77",
+   "tree_match_docs": "b5b5b0f211671d91794cd2f514f85dc9e729fb77",
+   "files_changed": 12,
+   "own_commits": 4,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [
+    "937d48c87867cec2fe6401cb3c7591db0a2b142e",
+    "fa01694a8a718f24ab47313a2cfee27e5b096cb9",
+    "1181bb7077a166702e83d452ca5b6d44118c1743",
+    "ff73da6ad0256307e91d601c51d90e2444c4efc3"
+   ],
+   "cum_patchid": "530ea089f6dd620c9a9b1225b4de497462877b86",
+   "cum_patchid_main": "b5b5b0f211671d91794cd2f514f85dc9e729fb77",
+   "cum_patchid_docs": "b5b5b0f211671d91794cd2f514f85dc9e729fb77",
+   "per_file": {
+    "identical_at_docs_tip": 1,
+    "same_path_blob_in_docs_history": 11,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R2-tree-identical-to-main-commit",
+    "R4-cumulative-patchid-equals-main-commit",
+    "R5-every-changed-file-blob-reachable-in-docs-history"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "beezy-ops/ops-158-parlay-expansion",
+   "tip": "3af1deb4fb5b0fea39b059169f6e77ce65248fd5",
+   "merge_base": "3af1deb4fb5b0fea39b059169f6e77ce65248fd5",
+   "ahead_main": 0,
+   "behind_main": 106,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-12-09",
+   "tip_subject": "OPS-158: contest parlay expansion -- same-game groups, 10-leg cap, (margin,total) latent p",
+   "prs": [
+    {
+     "n": 455,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-12-10"
+    }
+   ],
+   "tree": "6389742436298775da8c710844cb1d59e3c6298c",
+   "tree_match_main": "5a53a264d30466d930029863d78b6af5aa2c83c9",
+   "tree_match_docs": "5a53a264d30466d930029863d78b6af5aa2c83c9",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "beezy-ops/ops-161-sgpx",
+   "tip": "c19ca0e288b3a95cbf746cba060a64f8df5f1d15",
+   "merge_base": "c19ca0e288b3a95cbf746cba060a64f8df5f1d15",
+   "ahead_main": 0,
+   "behind_main": 102,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-12-09",
+   "tip_subject": "OPS-161: SGPx as a first-class bet kind -- shape-derived kind in app and backend, stored a",
+   "prs": [
+    {
+     "n": 457,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-12-10"
+    }
+   ],
+   "tree": "e96f93e6392415e4c719f244cfb34236a6c6d018",
+   "tree_match_main": "c19ca0e288b3a95cbf746cba060a64f8df5f1d15",
+   "tree_match_docs": "c19ca0e288b3a95cbf746cba060a64f8df5f1d15",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "beezy-ops/ops-178-chat-polling",
+   "tip": "61225ba74dd85cef2cba20babcc37567a1a67bca",
+   "merge_base": "df8264ff26da671acb774b970c98a49bb079bc62",
+   "ahead_main": 2,
+   "behind_main": 76,
+   "ahead_docs": 2,
+   "ancestor_main": false,
+   "ancestor_docs": false,
+   "tip_date": "2026-12-10",
+   "tip_subject": "OPS-178: delete chat stream proxy route (SSE removed)",
+   "prs": [
+    {
+     "n": 466,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-12-10"
+    }
+   ],
+   "tree": "dcbd22358f3067e9be97adf0991563bca0c4540a",
+   "tree_match_main": "20e992343d1f71d3669f96831622ae0d86db2fa1",
+   "tree_match_docs": "20e992343d1f71d3669f96831622ae0d86db2fa1",
+   "files_changed": 10,
+   "own_commits": 2,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [
+    "61225ba74dd85cef2cba20babcc37567a1a67bca",
+    "1dbc3122f8377498dd63e38bdeac7ee190b643b4"
+   ],
+   "cum_patchid": "c7a8a8098f10c00a05610d6e2cce10a3648fcc61",
+   "cum_patchid_main": "20e992343d1f71d3669f96831622ae0d86db2fa1",
+   "cum_patchid_docs": "20e992343d1f71d3669f96831622ae0d86db2fa1",
+   "per_file": {
+    "identical_at_docs_tip": 7,
+    "same_path_blob_in_docs_history": 2,
+    "deleted_and_absent_at_docs": 1,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R2-tree-identical-to-main-commit",
+    "R4-cumulative-patchid-equals-main-commit",
+    "R5-every-changed-file-blob-reachable-in-docs-history"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "beezy-ops/ops-205-market-close-rule",
+   "tip": "8f613103420385cf56f8aa4b2de38b8cd9a1ba93",
+   "merge_base": "8f613103420385cf56f8aa4b2de38b8cd9a1ba93",
+   "ahead_main": 0,
+   "behind_main": 71,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-12-12",
+   "tip_subject": "OPS-205: unblock the full suite (store tests off the old buffer) and key market status off",
+   "prs": [
+    {
+     "n": 476,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-12-12"
+    }
+   ],
+   "tree": "125ad2c4c056b4945ee265fe8a604e9f89a66f1e",
+   "tree_match_main": "2ed835b20a7d4dfd85fdea66e04e1540b1cf3bcf",
+   "tree_match_docs": "2ed835b20a7d4dfd85fdea66e04e1540b1cf3bcf",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "beezy-ops/ops-215-contest-snapshots",
+   "tip": "f9c527cf2f485c163dd548f931ccd3dc17efa6bb",
+   "merge_base": "f9c527cf2f485c163dd548f931ccd3dc17efa6bb",
+   "ahead_main": 0,
+   "behind_main": 52,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-12-14",
+   "tip_subject": "[OPS-215] Contest snapshot and rollback capability",
+   "prs": [
+    {
+     "n": 482,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-12-14"
+    }
+   ],
+   "tree": "eb236585b030483b99a5b9e079be92732a8f6e8c",
+   "tree_match_main": "8c4c2d132da763a445d6af2bd233e85b162de198",
+   "tree_match_docs": "8c4c2d132da763a445d6af2bd233e85b162de198",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "beezy-ops/ops-216-adaptive-cadence-switch",
+   "tip": "2baba63ec37e9d26262581ad0ff74af31e2ef618",
+   "merge_base": "2baba63ec37e9d26262581ad0ff74af31e2ef618",
+   "ahead_main": 0,
+   "behind_main": 48,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-12-14",
+   "tip_subject": "OPS-216: adaptive contest refresh cadence + engine_armed master switch",
+   "prs": [
+    {
+     "n": 485,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-12-14"
+    }
+   ],
+   "tree": "08de09ab1a64bfbbd5a137f432f538975a5493a5",
+   "tree_match_main": "170633d47036d68e7064feb2c3a8d595bc7e4bdc",
+   "tree_match_docs": "170633d47036d68e7064feb2c3a8d595bc7e4bdc",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "beezy-ops/ops-221-cashout-payout-legs",
+   "tip": "248021dbabd67debba3fcab29cd6f65cded6f40f",
+   "merge_base": "248021dbabd67debba3fcab29cd6f65cded6f40f",
+   "ahead_main": 0,
+   "behind_main": 9,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-12-22",
+   "tip_subject": "OPS-221: cashout two leg sets - settled winners stay in the payout",
+   "prs": [
+    {
+     "n": 506,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-12-23"
+    }
+   ],
+   "tree": "a624102163501829dca4b39b860c31e76e3644a2",
+   "tree_match_main": "a5a93f2d9fa489158db439e99542039cfce16505",
+   "tree_match_docs": "a5a93f2d9fa489158db439e99542039cfce16505",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "beezy-ops/ops-222-keypad-fresh-entry",
+   "tip": "dbe7694c663abd2473baa5788be34a74feba382f",
+   "merge_base": "dbe7694c663abd2473baa5788be34a74feba382f",
+   "ahead_main": 0,
+   "behind_main": 7,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-12-22",
+   "tip_subject": "OPS-222: keypad fresh entry - first digit replaces the pre-filled default stake instead of",
+   "prs": [
+    {
+     "n": 507,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-12-23"
+    }
+   ],
+   "tree": "6301cbe13e20cf7a63d5a888e2894d771a947af3",
+   "tree_match_main": "6cf8819d5af694fa714443f71e90ffa410e2cf13",
+   "tree_match_docs": "6cf8819d5af694fa714443f71e90ffa410e2cf13",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/aeo-02-compare",
+   "tip": "42fb4656b2da855fac5b56de04adbe3000efb83d",
+   "merge_base": "42fb4656b2da855fac5b56de04adbe3000efb83d",
+   "ahead_main": 0,
+   "behind_main": 277,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-23",
+   "tip_subject": "[AEO-02] Item 3: compare page real table + BettingPros section",
+   "prs": [
+    {
+     "n": 363,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-23"
+    }
+   ],
+   "tree": "b643982e0fe8c57e3c1fcb43a045fd2193936026",
+   "tree_match_main": "42fb4656b2da855fac5b56de04adbe3000efb83d",
+   "tree_match_docs": "42fb4656b2da855fac5b56de04adbe3000efb83d",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/aeo-02-home",
+   "tip": "71b0cdf45b9abc73f0db3e0bd87626bbac6fdf35",
+   "merge_base": "71b0cdf45b9abc73f0db3e0bd87626bbac6fdf35",
+   "ahead_main": 0,
+   "behind_main": 277,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-23",
+   "tip_subject": "[AEO-02] Item 2: homepage story block (Variant A) + pre-launch banner reconciliation",
+   "prs": [
+    {
+     "n": 362,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-23"
+    }
+   ],
+   "tree": "c68ea1827b383d437eefbbfd40c7ba76be3c89a0",
+   "tree_match_main": "71b0cdf45b9abc73f0db3e0bd87626bbac6fdf35",
+   "tree_match_docs": "71b0cdf45b9abc73f0db3e0bd87626bbac6fdf35",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/aeo-02-picks",
+   "tip": "c34efac0c170eabdf2b9370291132d2a104f3cbf",
+   "merge_base": "c34efac0c170eabdf2b9370291132d2a104f3cbf",
+   "ahead_main": 0,
+   "behind_main": 277,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-23",
+   "tip_subject": "[AEO-02] Item 5: /picks/games SSR header block + sitemap entry; render lines freshness fro",
+   "prs": [
+    {
+     "n": 364,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-23"
+    }
+   ],
+   "tree": "ef599c56be93e26d4ca9f7de2d9426585b8febbd",
+   "tree_match_main": "c34efac0c170eabdf2b9370291132d2a104f3cbf",
+   "tree_match_docs": "c34efac0c170eabdf2b9370291132d2a104f3cbf",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/aeo-02-redirect",
+   "tip": "755f308474bf7b1ffd80d16cf5db71f631ff8bd4",
+   "merge_base": "755f308474bf7b1ffd80d16cf5db71f631ff8bd4",
+   "ahead_main": 0,
+   "behind_main": 278,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-23",
+   "tip_subject": "[AEO-02] Item 4: /tools permanent redirect to /ev",
+   "prs": [
+    {
+     "n": 361,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-23"
+    }
+   ],
+   "tree": "7d69f41b81e805f18b3ed2fa44879e6f14ea60ff",
+   "tree_match_main": "755f308474bf7b1ffd80d16cf5db71f631ff8bd4",
+   "tree_match_docs": "755f308474bf7b1ffd80d16cf5db71f631ff8bd4",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/aeo-02-results",
+   "tip": "9dc9fc45dfff25b5cf30cfdadba034a56bb2c868",
+   "merge_base": "9dc9fc45dfff25b5cf30cfdadba034a56bb2c868",
+   "ahead_main": 0,
+   "behind_main": 278,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-23",
+   "tip_subject": "[AEO-02] Item 1: /results headline ledger summary, All Time default, empty-filter fallback",
+   "prs": [
+    {
+     "n": 360,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-23"
+    }
+   ],
+   "tree": "f8e46a727143ec7d7dcc758cddf61d5cd91747a8",
+   "tree_match_main": "1accd6b18a98d409487fe3bc63c20c8fa54c5a8e",
+   "tree_match_docs": "1accd6b18a98d409487fe3bc63c20c8fa54c5a8e",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/aeo-llms-pricing-title",
+   "tip": "b99dc520c28db93b56ccd5d13e2654d5c360f3a2",
+   "merge_base": "b99dc520c28db93b56ccd5d13e2654d5c360f3a2",
+   "ahead_main": 0,
+   "behind_main": 326,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-18",
+   "tip_subject": "AEO: add llms.txt and put prices in the /pricing page title",
+   "prs": [
+    {
+     "n": 341,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-18"
+    }
+   ],
+   "tree": "cbee58877051c7f678e9fcbc1238bb07edf374d2",
+   "tree_match_main": "b99dc520c28db93b56ccd5d13e2654d5c360f3a2",
+   "tree_match_docs": "b99dc520c28db93b56ccd5d13e2654d5c360f3a2",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/arm-t-graded-run",
+   "tip": "d861ba2ea37e7d38a3bb84f3c61ae78f2a2a32d2",
+   "merge_base": "d861ba2ea37e7d38a3bb84f3c61ae78f2a2a32d2",
+   "ahead_main": 0,
+   "behind_main": 523,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-13",
+   "tip_subject": "Arm T graded run: fix dev combiner merge column collision (step 9)",
+   "prs": [
+    {
+     "n": 261,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-14"
+    }
+   ],
+   "tree": "7e667d44ca45cc82042a3a55a9b98bf74727179b",
+   "tree_match_main": "d861ba2ea37e7d38a3bb84f3c61ae78f2a2a32d2",
+   "tree_match_docs": "d861ba2ea37e7d38a3bb84f3c61ae78f2a2a32d2",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/aut-01-closing-panel",
+   "tip": "c015e08fcf2cf7940f6586254dfbbd4163a3fde4",
+   "merge_base": "c015e08fcf2cf7940f6586254dfbbd4163a3fde4",
+   "ahead_main": 0,
+   "behind_main": 427,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-15",
+   "tip_subject": "AUT-01 step c: daily NHL/NBA props closing panel from OddsAccum raw snapshots",
+   "prs": [
+    {
+     "n": 308,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-16"
+    }
+   ],
+   "tree": "19672397cb205237874b94b1e6e6014fb7b9bff0",
+   "tree_match_main": "c015e08fcf2cf7940f6586254dfbbd4163a3fde4",
+   "tree_match_docs": "c015e08fcf2cf7940f6586254dfbbd4163a3fde4",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/aut-01-dec1-scoring",
+   "tip": "a8b112ad2e4a24fd1b627c47fafc91c6d0c8bbb2",
+   "merge_base": "a8b112ad2e4a24fd1b627c47fafc91c6d0c8bbb2",
+   "ahead_main": 0,
+   "behind_main": 280,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-19",
+   "tip_subject": "AUT-01: Dec 1 scoring runner + one-shot provisioning (amended evaluator, drag-free)",
+   "prs": [
+    {
+     "n": 357,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-24"
+    }
+   ],
+   "tree": "70ae069994335b5927e1f29d048ca9c7ffe388a3",
+   "tree_match_main": "a8b112ad2e4a24fd1b627c47fafc91c6d0c8bbb2",
+   "tree_match_docs": "a8b112ad2e4a24fd1b627c47fafc91c6d0c8bbb2",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/aut-01-evaluator-amendment",
+   "tip": "329f63f65cba5e5951caff11c24e5608879c2779",
+   "merge_base": "329f63f65cba5e5951caff11c24e5608879c2779",
+   "ahead_main": 0,
+   "behind_main": 405,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-16",
+   "tip_subject": "AUT-01: amended Phase 0 evaluator per RUL-20261116-autopilot-clv-drift",
+   "prs": [
+    {
+     "n": 317,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-16"
+    }
+   ],
+   "tree": "42ebc3d84954532d479a4ec5ed20a511a386fd7e",
+   "tree_match_main": "329f63f65cba5e5951caff11c24e5608879c2779",
+   "tree_match_docs": "329f63f65cba5e5951caff11c24e5608879c2779",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/aut-01-phase0-shadow",
+   "tip": "e01282fec951b98b2109a1f44d2ff75367995249",
+   "merge_base": "e01282fec951b98b2109a1f44d2ff75367995249",
+   "ahead_main": 0,
+   "behind_main": 427,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-15",
+   "tip_subject": "AUT-01 Phase 0 shadow: AUTOPILOT_ELIGIBLE stream, shadow execution ledger, dual-bar CLV ev",
+   "prs": [
+    {
+     "n": 309,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-16"
+    }
+   ],
+   "tree": "02472c9881e1e218347ba18b94cecbf67262f302",
+   "tree_match_main": "e01282fec951b98b2109a1f44d2ff75367995249",
+   "tree_match_docs": "e01282fec951b98b2109a1f44d2ff75367995249",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/aut-01-shadow-runner",
+   "tip": "92694fba8456cc00dd1676de7f8f02b85b46b96e",
+   "merge_base": "92694fba8456cc00dd1676de7f8f02b85b46b96e",
+   "ahead_main": 0,
+   "behind_main": 407,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-16",
+   "tip_subject": "AUT-01: live shadow runner (ev.autopilot.shadow_job) + provisioning script; arming is the ",
+   "prs": [
+    {
+     "n": 314,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-16"
+    }
+   ],
+   "tree": "4f82be36914112aa5d92681576685ab6e965e188",
+   "tree_match_main": "53e81264f250df262a949237feac80663c022d45",
+   "tree_match_docs": "53e81264f250df262a949237feac80663c022d45",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/aut-09-own-account-bettor",
+   "tip": "27626848d8d6b3b725c556cfb960d4db26729b3d",
+   "merge_base": "27626848d8d6b3b725c556cfb960d4db26729b3d",
+   "ahead_main": 0,
+   "behind_main": 395,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-16",
+   "tip_subject": "AUT-09 own-account bettor v1: full execution path in dry-run, live switch OFF",
+   "prs": [
+    {
+     "n": 325,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-16"
+    }
+   ],
+   "tree": "4dca0ae8a8a26c7ee18c33f83f8bc2f32bd60f77",
+   "tree_match_main": "27626848d8d6b3b725c556cfb960d4db26729b3d",
+   "tree_match_docs": "27626848d8d6b3b725c556cfb960d4db26729b3d",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/aut-10-ownbettor-paper-runner",
+   "tip": "bf713cdad112187693079a3fb2f60dadb30cfeed",
+   "merge_base": "bf713cdad112187693079a3fb2f60dadb30cfeed",
+   "ahead_main": 0,
+   "behind_main": 394,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-16",
+   "tip_subject": "AUT-10 ownbettor paper operation: scheduled paper runner + tests + deploy script",
+   "prs": [
+    {
+     "n": 327,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-16"
+    }
+   ],
+   "tree": "813aad8f5adb5bce9a4074a8472dc7f8be8698b1",
+   "tree_match_main": "bf713cdad112187693079a3fb2f60dadb30cfeed",
+   "tree_match_docs": "bf713cdad112187693079a3fb2f60dadb30cfeed",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/aut-11-kalshi-prop-mapping",
+   "tip": "5215b7aaf08177102920d4f5f9fae30701a1a3f9",
+   "merge_base": "5215b7aaf08177102920d4f5f9fae30701a1a3f9",
+   "ahead_main": 0,
+   "behind_main": 393,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-16",
+   "tip_subject": "AUT-11 kalshi-prop-mapping: verified Kalshi player-prop table for AUT-09/AUT-10",
+   "prs": [
+    {
+     "n": 328,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-16"
+    }
+   ],
+   "tree": "c6c209777fa06f48129c1717b4d5a794f5c4b998",
+   "tree_match_main": "5215b7aaf08177102920d4f5f9fae30701a1a3f9",
+   "tree_match_docs": "5215b7aaf08177102920d4f5f9fae30701a1a3f9",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/aut-11-max-coverage",
+   "tip": "b8e5a312dc6adacc1b51c1877e902d71678be0d6",
+   "merge_base": "aa7a30e8cbeaf79c7addb4fa35a1351da13bfa61",
+   "ahead_main": 4,
+   "behind_main": 396,
+   "ahead_docs": 4,
+   "ancestor_main": false,
+   "ancestor_docs": false,
+   "tip_date": "2026-11-16",
+   "tip_subject": "AUT-11: token-based team agreement for Kalshi's truncated city names",
+   "prs": [],
+   "tree": "c6c209777fa06f48129c1717b4d5a794f5c4b998",
+   "tree_match_main": "5215b7aaf08177102920d4f5f9fae30701a1a3f9",
+   "tree_match_docs": "5215b7aaf08177102920d4f5f9fae30701a1a3f9",
+   "files_changed": 23,
+   "own_commits": 4,
+   "commits_patchid_on_docs": 2,
+   "commits_patchid_missing": [
+    "b8e5a312dc6adacc1b51c1877e902d71678be0d6",
+    "e2c01e4c8c93e075ec9b99d194b6208f37edbf7c"
+   ],
+   "cum_patchid": "67f6eac0dfe14fb0f3e10ff56f1b6cbb861672b8",
+   "cum_patchid_main": null,
+   "cum_patchid_docs": null,
+   "per_file": {
+    "identical_at_docs_tip": 23,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R2-tree-identical-to-main-commit",
+    "R5-every-changed-file-blob-reachable-in-docs-history"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/aut-12-kalshi-demo-paper-taker",
+   "tip": "c50dae7d9dd0c3fc868160a9276cad8f7ab8503b",
+   "merge_base": "c50dae7d9dd0c3fc868160a9276cad8f7ab8503b",
+   "ahead_main": 0,
+   "behind_main": 303,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-19",
+   "tip_subject": "AUT-12: Kalshi DEMO paper taker \u2014 supervised loop, Blade 4 caps, bucket ledger + kill swit",
+   "prs": [
+    {
+     "n": 355,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-19"
+    }
+   ],
+   "tree": "325f59bbf21cc739b6f68aae14c2ec7c407d1a1e",
+   "tree_match_main": "c50dae7d9dd0c3fc868160a9276cad8f7ab8503b",
+   "tree_match_docs": "c50dae7d9dd0c3fc868160a9276cad8f7ab8503b",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/bnk-11-an-daily-banking",
+   "tip": "6f2fccc8ae381ec1df8d9235a82f1d53918521f0",
+   "merge_base": "6f2fccc8ae381ec1df8d9235a82f1d53918521f0",
+   "ahead_main": 0,
+   "behind_main": 404,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-16",
+   "tip_subject": "BNK-11 daily: forward Action Network banking \u2014 banker lookback window, daily jobs/schedule",
+   "prs": [
+    {
+     "n": 319,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-16"
+    }
+   ],
+   "tree": "6b82c0655e1b400ded805ac52f30169ecb9c14f7",
+   "tree_match_main": "6f2fccc8ae381ec1df8d9235a82f1d53918521f0",
+   "tree_match_docs": "6f2fccc8ae381ec1df8d9235a82f1d53918521f0",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/bnk-14-kalshi-futures-banking",
+   "tip": "fd78a77372fa04e716e34f84cabb0e29fb22ddf5",
+   "merge_base": "fd78a77372fa04e716e34f84cabb0e29fb22ddf5",
+   "ahead_main": 0,
+   "behind_main": 304,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-19",
+   "tip_subject": "BNK-14: Kalshi futures banking \u2014 daily snapshotter (bid/ask/last separate)",
+   "prs": [
+    {
+     "n": 354,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-19"
+    }
+   ],
+   "tree": "f1a3b43bf078bd7f59dcca59dd89d6bc2f09e0d6",
+   "tree_match_main": "fd78a77372fa04e716e34f84cabb0e29fb22ddf5",
+   "tree_match_docs": "fd78a77372fa04e716e34f84cabb0e29fb22ddf5",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/bnk12-canonical-odds-layer",
+   "tip": "543b29975fd780345d2a49139f4af3fbddd9f184",
+   "merge_base": "543b29975fd780345d2a49139f4af3fbddd9f184",
+   "ahead_main": 0,
+   "behind_main": 304,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-19",
+   "tip_subject": "BNK-12: canonical odds layer \u2014 schema, writers, read views, two-tier backfill translation",
+   "prs": [
+    {
+     "n": 349,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-19"
+    }
+   ],
+   "tree": "536e7f5dac6406b4e86d7d91b235662658061c98",
+   "tree_match_main": "543b29975fd780345d2a49139f4af3fbddd9f184",
+   "tree_match_docs": "543b29975fd780345d2a49139f4af3fbddd9f184",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/clean-copy-cuts",
+   "tip": "9c162775ca49bf02276fa17401b76172f4c98c62",
+   "merge_base": "9c162775ca49bf02276fa17401b76172f4c98c62",
+   "ahead_main": 0,
+   "behind_main": 602,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-12",
+   "tip_subject": "Remove the Form definition from the board legend",
+   "prs": [
+    {
+     "n": 247,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-13"
+    }
+   ],
+   "tree": "07624b6a9cbcea0c467c93834cd7a56a9dd4e48e",
+   "tree_match_main": "9c162775ca49bf02276fa17401b76172f4c98c62",
+   "tree_match_docs": "9c162775ca49bf02276fa17401b76172f4c98c62",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/dec-09-first-scorer-grader",
+   "tip": "cc9656a08c04e59bf9d2c7252dafacc43d17b647",
+   "merge_base": "cc9656a08c04e59bf9d2c7252dafacc43d17b647",
+   "ahead_main": 0,
+   "behind_main": 405,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-16",
+   "tip_subject": "DEC-09: first-scorer grader for the DEC-08 banking (Power-devig book arm, game-clustered b",
+   "prs": [
+    {
+     "n": 318,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-16"
+    }
+   ],
+   "tree": "e987c0a99dd4b516b0b911de11a7bc559c904600",
+   "tree_match_main": "cc9656a08c04e59bf9d2c7252dafacc43d17b647",
+   "tree_match_docs": "cc9656a08c04e59bf9d2c7252dafacc43d17b647",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/dec03-two-stage",
+   "tip": "a7a629f845d2bbcb00d9ef2b10dad3bf74db5962",
+   "merge_base": "a7a629f845d2bbcb00d9ef2b10dad3bf74db5962",
+   "ahead_main": 0,
+   "behind_main": 445,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-14",
+   "tip_subject": "DEC-03 two-stage claim auditor (RUL-20261113) + eval harness fix + live re-eval record",
+   "prs": [
+    {
+     "n": 295,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-15"
+    }
+   ],
+   "tree": "e250a6ce9ac759c57b19efe28f84e2c11a39b418",
+   "tree_match_main": "a7a629f845d2bbcb00d9ef2b10dad3bf74db5962",
+   "tree_match_docs": "a7a629f845d2bbcb00d9ef2b10dad3bf74db5962",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/decisions-client",
+   "tip": "1f00298d975cadee4b983267a73a800cec613bb0",
+   "merge_base": "1f00298d975cadee4b983267a73a800cec613bb0",
+   "ahead_main": 0,
+   "behind_main": 524,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-13",
+   "tip_subject": "Decisions evals: shared offline fixture-evaluation harness",
+   "prs": [
+    {
+     "n": 263,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-14"
+    }
+   ],
+   "tree": "46af400e505ecb4fb7194171303e4c9630437f20",
+   "tree_match_main": "1f00298d975cadee4b983267a73a800cec613bb0",
+   "tree_match_docs": "1f00298d975cadee4b983267a73a800cec613bb0",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/decisions-compliance-gate",
+   "tip": "3db0c59e7512bad428855eee00caa55df3f73745",
+   "merge_base": "3db0c59e7512bad428855eee00caa55df3f73745",
+   "ahead_main": 0,
+   "behind_main": 525,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-13",
+   "tip_subject": "Build #3: PublicationComplianceGate (Decisions-API) + decisions stack (prep, generic clien",
+   "prs": [
+    {
+     "n": 272,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-14"
+    }
+   ],
+   "tree": "acc4083dd44a1a544b058fc87f740db2f9bd6fe5",
+   "tree_match_main": "3db0c59e7512bad428855eee00caa55df3f73745",
+   "tree_match_docs": "3db0c59e7512bad428855eee00caa55df3f73745",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/decisions-correction-sentinel",
+   "tip": "44543aa25d7cb91dbaf851356220c6770b278812",
+   "merge_base": "44543aa25d7cb91dbaf851356220c6770b278812",
+   "ahead_main": 0,
+   "behind_main": 524,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-13",
+   "tip_subject": "DEC-06: lock canonical correction template (RUL-20261113-dec-gate-design Q2) + live re-eva",
+   "prs": [
+    {
+     "n": 275,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-14"
+    }
+   ],
+   "tree": "cae27d8d054aa19d0f6e84a27fef758d98278c10",
+   "tree_match_main": "44543aa25d7cb91dbaf851356220c6770b278812",
+   "tree_match_docs": "44543aa25d7cb91dbaf851356220c6770b278812",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/decisions-ladder-adjudicator",
+   "tip": "1dbab38fa543ef10fbff6d066f14e8fa3c83e574",
+   "merge_base": "1dbab38fa543ef10fbff6d066f14e8fa3c83e574",
+   "ahead_main": 0,
+   "behind_main": 524,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-13",
+   "tip_subject": "DEC-05: Snapshot-History Block + short-circuit (RUL-20261113-dec-gate-design Q4) + live ga",
+   "prs": [
+    {
+     "n": 277,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-14"
+    }
+   ],
+   "tree": "fd237c5fc7cd9f9557a39f16b5e39f37ca4696ef",
+   "tree_match_main": "1dbab38fa543ef10fbff6d066f14e8fa3c83e574",
+   "tree_match_docs": "1dbab38fa543ef10fbff6d066f14e8fa3c83e574",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/decisions-settlement-auditor",
+   "tip": "d8db927dcbbd6ea3d7bb6548743320c28dbc6e01",
+   "merge_base": "d8db927dcbbd6ea3d7bb6548743320c28dbc6e01",
+   "ahead_main": 0,
+   "behind_main": 525,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-13",
+   "tip_subject": "Build #1: SettlementRulesAuditor (Decisions-API) + decisions stack (prep, generic client, ",
+   "prs": [
+    {
+     "n": 271,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-14"
+    }
+   ],
+   "tree": "76f33d9d2f9cbf4a51333a53327b5a40858a25b6",
+   "tree_match_main": "d8db927dcbbd6ea3d7bb6548743320c28dbc6e01",
+   "tree_match_docs": "d8db927dcbbd6ea3d7bb6548743320c28dbc6e01",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/decisions-weather",
+   "tip": "a500d8235a7790f714a1c7e81b158cb103aa0a4c",
+   "merge_base": "a500d8235a7790f714a1c7e81b158cb103aa0a4c",
+   "ahead_main": 0,
+   "behind_main": 525,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-13",
+   "tip_subject": "Build #4: weather guidance-shift classifier + gate + backtest harness (Decisions-API) + de",
+   "prs": [
+    {
+     "n": 279,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-14"
+    }
+   ],
+   "tree": "ed37fcc28b16879ca8d73b5eb7b0dcf94fa956e3",
+   "tree_match_main": "a500d8235a7790f714a1c7e81b158cb103aa0a4c",
+   "tree_match_docs": "a500d8235a7790f714a1c7e81b158cb103aa0a4c",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/first-basket-pbp-mirror",
+   "tip": "e5be38cdb6d6a6fc8efc8e7f4d76c5c338cf4699",
+   "merge_base": "e5be38cdb6d6a6fc8efc8e7f4d76c5c338cf4699",
+   "ahead_main": 0,
+   "behind_main": 606,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-11",
+   "tip_subject": "feat(nba): mirror ESPN play-by-play by default (pbp extra -> core) for first-basket outcom",
+   "prs": [
+    {
+     "n": 235,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-13"
+    }
+   ],
+   "tree": "24831bf82a4da3de656bf35a6b31e9890123f861",
+   "tree_match_main": "e5be38cdb6d6a6fc8efc8e7f4d76c5c338cf4699",
+   "tree_match_docs": "e5be38cdb6d6a6fc8efc8e7f4d76c5c338cf4699",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/first-scorer-outcomes",
+   "tip": "c9e4355d615b411b6baf666cd1553499f5427ddc",
+   "merge_base": "c9e4355d615b411b6baf666cd1553499f5427ddc",
+   "ahead_main": 0,
+   "behind_main": 606,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-11",
+   "tip_subject": "feat(data): first-scorer outcomes job -- NBA first basket (both variants) + NFL first TD f",
+   "prs": [
+    {
+     "n": 238,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-13"
+    }
+   ],
+   "tree": "92bde92a9eeeade0d61c70a7e240a09fa7128324",
+   "tree_match_main": "c9e4355d615b411b6baf666cd1553499f5427ddc",
+   "tree_match_docs": "c9e4355d615b411b6baf666cd1553499f5427ddc",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/first-scorer-price-banking",
+   "tip": "e471aa82670ce7c3d73610165d0fcc032b7dda1f",
+   "merge_base": "e471aa82670ce7c3d73610165d0fcc032b7dda1f",
+   "ahead_main": 0,
+   "behind_main": 606,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-11",
+   "tip_subject": "feat(odds): first-scorer micro-market accumulator (first basket + first TD), raw-first, di",
+   "prs": [
+    {
+     "n": 236,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-13"
+    }
+   ],
+   "tree": "2add1a63d428ad9033582e83f0fc3cde85d5aa6e",
+   "tree_match_main": "e471aa82670ce7c3d73610165d0fcc032b7dda1f",
+   "tree_match_docs": "e471aa82670ce7c3d73610165d0fcc032b7dda1f",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/futures-sleeve-board-feed",
+   "tip": "cae52c3908584c778b1262aca16360df087aaef4",
+   "merge_base": "cae52c3908584c778b1262aca16360df087aaef4",
+   "ahead_main": 0,
+   "behind_main": 304,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-19",
+   "tip_subject": "RES-12 PR-C: futures sleeve board feed, shadow signals (NO_BET_NO_PSIM), and cross-venue b",
+   "prs": [
+    {
+     "n": 350,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-19"
+    }
+   ],
+   "tree": "4042daf8a81b44c5dfec897b66064915b8613d0d",
+   "tree_match_main": "cae52c3908584c778b1262aca16360df087aaef4",
+   "tree_match_docs": "cae52c3908584c778b1262aca16360df087aaef4",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/ia-03-design-pass",
+   "tip": "6917f9fd62675ae09a052dafe340f4d25ed7ea2c",
+   "merge_base": "6917f9fd62675ae09a052dafe340f4d25ed7ea2c",
+   "ahead_main": 0,
+   "behind_main": 488,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-13",
+   "tip_subject": "[IA-03] /edge Inspector: sentence-case panel titles, stat pills and matrix headers, no em ",
+   "prs": [
+    {
+     "n": 283,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-14"
+    }
+   ],
+   "tree": "a6681ad33a5adb0d4ee7f43783a42c3745632895",
+   "tree_match_main": "6917f9fd62675ae09a052dafe340f4d25ed7ea2c",
+   "tree_match_docs": "6917f9fd62675ae09a052dafe340f4d25ed7ea2c",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/ia-04-logo-mapping",
+   "tip": "2128617c9e2b1bf7698dca118a9db0cce60d2a73",
+   "merge_base": "2128617c9e2b1bf7698dca118a9db0cce60d2a73",
+   "ahead_main": 0,
+   "behind_main": 477,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-13",
+   "tip_subject": "[IA-04] Card logos: league+abbrev mapping",
+   "prs": [
+    {
+     "n": 291,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-14"
+    }
+   ],
+   "tree": "1e49d875e3084c7fba1e645f5393afe1d3e7355f",
+   "tree_match_main": "2128617c9e2b1bf7698dca118a9db0cce60d2a73",
+   "tree_match_docs": "2128617c9e2b1bf7698dca118a9db0cce60d2a73",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/ia-07-daily-card-screenshot",
+   "tip": "4c7fd1d6c2ea6246a27fa539bb188bbe8c91395e",
+   "merge_base": "4c7fd1d6c2ea6246a27fa539bb188bbe8c91395e",
+   "ahead_main": 0,
+   "behind_main": 438,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-15",
+   "tip_subject": "IA-07 Daily Card screenshot pass: strip card copy, compact play rows, five plays in one fr",
+   "prs": [
+    {
+     "n": 298,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-15"
+    }
+   ],
+   "tree": "acb9741659a255c5f3d7f3c12cb43cfe3aba236e",
+   "tree_match_main": "c04e8b9e83f5d019cbe29302277ff5a203a341fe",
+   "tree_match_docs": "c04e8b9e83f5d019cbe29302277ff5a203a341fe",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/ia-08-nba-prop-card-view",
+   "tip": "9b247cdb2c479db364a03a021920c1f272a3778d",
+   "merge_base": "057a615c530f46c73d31dd3985a7b63fede5cee6",
+   "ahead_main": 1,
+   "behind_main": 366,
+   "ahead_docs": 1,
+   "ancestor_main": false,
+   "ancestor_docs": false,
+   "tip_date": "2026-11-18",
+   "tip_subject": "Merge pull request #336 from lmaynor/feat/ia-09-card-unification-step1",
+   "prs": [
+    {
+     "n": 335,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": false,
+     "merged_at": "2026-11-18"
+    }
+   ],
+   "tree": "1a79768f3a02dda516a6c6181aac2ae6ccb8ffe4",
+   "tree_match_main": "057a615c530f46c73d31dd3985a7b63fede5cee6",
+   "tree_match_docs": "057a615c530f46c73d31dd3985a7b63fede5cee6",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "cum_patchid": null,
+   "cum_patchid_main": null,
+   "cum_patchid_docs": null,
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R2-tree-identical-to-main-commit",
+    "R5-every-changed-file-blob-reachable-in-docs-history"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/ia-09-card-unification-step1",
+   "tip": "057a615c530f46c73d31dd3985a7b63fede5cee6",
+   "merge_base": "057a615c530f46c73d31dd3985a7b63fede5cee6",
+   "ahead_main": 0,
+   "behind_main": 366,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-16",
+   "tip_subject": "IA-09 card unification step 1: shared shell, outlier shadow badge + telemetry, prop status",
+   "prs": [
+    {
+     "n": 352,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-19"
+    },
+    {
+     "n": 336,
+     "state": "MERGED",
+     "base": "feat/ia-08-nba-prop-card-view",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-18"
+    }
+   ],
+   "tree": "1a79768f3a02dda516a6c6181aac2ae6ccb8ffe4",
+   "tree_match_main": "057a615c530f46c73d31dd3985a7b63fede5cee6",
+   "tree_match_docs": "057a615c530f46c73d31dd3985a7b63fede5cee6",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/ia-10-ladder-presentation",
+   "tip": "5dbf9004a15e475a7cb661a1185bca84e1dc8d7d",
+   "merge_base": "5dbf9004a15e475a7cb661a1185bca84e1dc8d7d",
+   "ahead_main": 0,
+   "behind_main": 304,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-19",
+   "tip_subject": "IA-10: ladder presentation \u2014 Novig-safe hero, gate floor label, Discord ladder pings (RUL-",
+   "prs": [
+    {
+     "n": 353,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-19"
+    }
+   ],
+   "tree": "3f0dc15c37cad015e986b962c878d098786a9609",
+   "tree_match_main": "5dbf9004a15e475a7cb661a1185bca84e1dc8d7d",
+   "tree_match_docs": "5dbf9004a15e475a7cb661a1185bca84e1dc8d7d",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/ia-s6-discovery",
+   "tip": "a9a70cbfbbfe0819ad3a4823f005309f79872d3c",
+   "merge_base": "a9a70cbfbbfe0819ad3a4823f005309f79872d3c",
+   "ahead_main": 0,
+   "behind_main": 519,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-13",
+   "tip_subject": "IA S6: player-entity search (T-4) with /edge inspector deep links, league stat pills (T-2)",
+   "prs": [
+    {
+     "n": 276,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-14"
+    }
+   ],
+   "tree": "f43d8d6b77a283570abeb571014096b825df129b",
+   "tree_match_main": "a9a70cbfbbfe0819ad3a4823f005309f79872d3c",
+   "tree_match_docs": "a9a70cbfbbfe0819ad3a4823f005309f79872d3c",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/kalshi-liquidity-probe",
+   "tip": "f6eaa5b7a175786e3efc712c2a11c06d023a0b45",
+   "merge_base": "f6eaa5b7a175786e3efc712c2a11c06d023a0b45",
+   "ahead_main": 0,
+   "behind_main": 280,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-22",
+   "tip_subject": "Kalshi liquidity probe (RUL-20261122 Step 1): read-only pre-game orderbook sampler + class",
+   "prs": [
+    {
+     "n": 359,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-24"
+    }
+   ],
+   "tree": "8c71daf89b770eb471bbd8a9b8166e125020d2a0",
+   "tree_match_main": "f6eaa5b7a175786e3efc712c2a11c06d023a0b45",
+   "tree_match_docs": "f6eaa5b7a175786e3efc712c2a11c06d023a0b45",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/kalshi-resting-engine",
+   "tip": "5768310daf020e3993cacab491c783b138446cf3",
+   "merge_base": "5768310daf020e3993cacab491c783b138446cf3",
+   "ahead_main": 0,
+   "behind_main": 615,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-11",
+   "tip_subject": "feat(kalshi): resting engine \u2014 tiered post-only combo maker (demo-only)",
+   "prs": [
+    {
+     "n": 224,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-13"
+    }
+   ],
+   "tree": "ade4f0dd43d7ffee6379f176e4a2b632ae7b3683",
+   "tree_match_main": "5768310daf020e3993cacab491c783b138446cf3",
+   "tree_match_docs": "5768310daf020e3993cacab491c783b138446cf3",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/kalshi-resting-simulator",
+   "tip": "453b2f425c9a22b03a3a88475f2f275fd10b7148",
+   "merge_base": "453b2f425c9a22b03a3a88475f2f275fd10b7148",
+   "ahead_main": 0,
+   "behind_main": 615,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-11",
+   "tip_subject": "feat(kalshi): tape-delayed resting simulator (Argon Prong 2 instrument)",
+   "prs": [
+    {
+     "n": 226,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-13"
+    }
+   ],
+   "tree": "9b7ba40ff2095a36e136a14e41408cb35b7aa9d7",
+   "tree_match_main": "453b2f425c9a22b03a3a88475f2f275fd10b7148",
+   "tree_match_docs": "453b2f425c9a22b03a3a88475f2f275fd10b7148",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/lad-02-frontend-replacement",
+   "tip": "8972fe011294163cbc90d511877440d4fa3a74b0",
+   "merge_base": "8972fe011294163cbc90d511877440d4fa3a74b0",
+   "ahead_main": 0,
+   "behind_main": 498,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-13",
+   "tip_subject": "Ladders v1 frontend: Alt Ladders mode redesign, LadderCard, hybrid seam (replacement for #",
+   "prs": [
+    {
+     "n": 280,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-14"
+    }
+   ],
+   "tree": "5cbaa55d1b1037cf7fd7256441ab8faeede7e5d8",
+   "tree_match_main": "98bf64f4e8284a88caace1ee82fdf0ece19ea3a4",
+   "tree_match_docs": "98bf64f4e8284a88caace1ee82fdf0ece19ea3a4",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/mak-01-settlement-capture",
+   "tip": "0fa173c5e7e4e09c678503ce2b094b36562e8bc0",
+   "merge_base": "0fa173c5e7e4e09c678503ce2b094b36562e8bc0",
+   "ahead_main": 0,
+   "behind_main": 260,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-24",
+   "tip_subject": "MAK-01 settlement/fee-capture module (RUL-20261124 s.(e)): per-fill ledger, venue fee mode",
+   "prs": [
+    {
+     "n": 367,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-25"
+    }
+   ],
+   "tree": "56ffc4de6e08c83d65d6c6304c16e3823cdfe3f1",
+   "tree_match_main": "70c08182ccfa9ef1c95b89e94bbf1cfcc323b797",
+   "tree_match_docs": "70c08182ccfa9ef1c95b89e94bbf1cfcc323b797",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/mak-02-rfq-fill-test",
+   "tip": "4d9599cffd5594c0069908299c895c7b92c969f2",
+   "merge_base": "4d9599cffd5594c0069908299c895c7b92c969f2",
+   "ahead_main": 0,
+   "behind_main": 213,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-26",
+   "tip_subject": "MAK-02 fill test: --espn-base-url placement knob (site.api Akamai-blocked from some egress",
+   "prs": [
+    {
+     "n": 389,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-26"
+    }
+   ],
+   "tree": "3d218c9e143e023ce3600eb8b2cf3c624c752847",
+   "tree_match_main": "05f205d497db6778d9266edeb0c977ca65ae9bdb",
+   "tree_match_docs": "05f205d497db6778d9266edeb0c977ca65ae9bdb",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/min-07-injury-pdf-provenance",
+   "tip": "61821996c59e2d174e629ec0e4c27a502c6bb425",
+   "merge_base": "61821996c59e2d174e629ec0e4c27a502c6bb425",
+   "ahead_main": 0,
+   "behind_main": 483,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-13",
+   "tip_subject": "MIN-07: injury-PDF ingestion \u2014 provenance, quarter-hour grid, era flag fix",
+   "prs": [
+    {
+     "n": 286,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-14"
+    }
+   ],
+   "tree": "8616321ecb78fb31a56361fcb3d8dc00a4bf07d6",
+   "tree_match_main": "61821996c59e2d174e629ec0e4c27a502c6bb425",
+   "tree_match_docs": "61821996c59e2d174e629ec0e4c27a502c6bb425",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/min-08-t60-capture",
+   "tip": "8d66f95c820d5fa9df4a5d63fa8f1620884dfa90",
+   "merge_base": "8d66f95c820d5fa9df4a5d63fa8f1620884dfa90",
+   "ahead_main": 0,
+   "behind_main": 476,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-13",
+   "tip_subject": "MIN-08 stack: carry the MIN-07 fixture-expectation update",
+   "prs": [
+    {
+     "n": 288,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-14"
+    }
+   ],
+   "tree": "6337e2e607c9d4d7134355c97fca05f21ddf6cad",
+   "tree_match_main": "8d66f95c820d5fa9df4a5d63fa8f1620884dfa90",
+   "tree_match_docs": "8d66f95c820d5fa9df4a5d63fa8f1620884dfa90",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/minutes-arm-s-harness",
+   "tip": "319a0c6bc6216f2165dfee6d57c62e22f8e37f4c",
+   "merge_base": "319a0c6bc6216f2165dfee6d57c62e22f8e37f4c",
+   "ahead_main": 0,
+   "behind_main": 615,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-11",
+   "tip_subject": "feat(nba): Arm S minutes-restriction backtest harness (cases, Ridge walk-forward, pre-regi",
+   "prs": [
+    {
+     "n": 229,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-11"
+    }
+   ],
+   "tree": "f848b67681b059a1395ce3ce3b5b66d3f8119c26",
+   "tree_match_main": "319a0c6bc6216f2165dfee6d57c62e22f8e37f4c",
+   "tree_match_docs": "319a0c6bc6216f2165dfee6d57c62e22f8e37f4c",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/mod-03-all-rows-store",
+   "tip": "adb9cd3725c3098c15b206ee3c44803b27a8ffac",
+   "merge_base": "adb9cd3725c3098c15b206ee3c44803b27a8ffac",
+   "ahead_main": 0,
+   "behind_main": 252,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-25",
+   "tip_subject": "[MOD-03b-ii] All-rows probability banking store + best-effort ALL_ROWS_BANK=1 hook (defaul",
+   "prs": [
+    {
+     "n": 373,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-25"
+    }
+   ],
+   "tree": "99f9923455077bdf26fe580498957401524f8f2b",
+   "tree_match_main": "adb9cd3725c3098c15b206ee3c44803b27a8ffac",
+   "tree_match_docs": "adb9cd3725c3098c15b206ee3c44803b27a8ffac",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/mod-03-combo-joint",
+   "tip": "bc3ac8a111f20e5ca16dae58cbd19e3c4bdd763f",
+   "merge_base": "bc3ac8a111f20e5ca16dae58cbd19e3c4bdd763f",
+   "ahead_main": 0,
+   "behind_main": 252,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-25",
+   "tip_subject": "[MOD-03a] NegBin joint combo distribution module (mod03_joint_v1) + holdout-gated study ha",
+   "prs": [
+    {
+     "n": 374,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-25"
+    }
+   ],
+   "tree": "eac04923bb5168a1a6e492019dc32b2ae1d16085",
+   "tree_match_main": "bc3ac8a111f20e5ca16dae58cbd19e3c4bdd763f",
+   "tree_match_docs": "bc3ac8a111f20e5ca16dae58cbd19e3c4bdd763f",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/mod-03-feature-points",
+   "tip": "17402fed901064fa77bd14f7a9ad427a9471f0d4",
+   "merge_base": "17402fed901064fa77bd14f7a9ad427a9471f0d4",
+   "ahead_main": 0,
+   "behind_main": 252,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-25",
+   "tip_subject": "[MOD-03d] NBA points minutes/usage variation study (pre-registered mod03_points_mu_v1, hol",
+   "prs": [
+    {
+     "n": 375,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-25"
+    }
+   ],
+   "tree": "7c408731f7e36e3ec9f746377f788beffaa0eef1",
+   "tree_match_main": "17402fed901064fa77bd14f7a9ad427a9471f0d4",
+   "tree_match_docs": "17402fed901064fa77bd14f7a9ad427a9471f0d4",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/mod-03-measurement",
+   "tip": "8811aa91a70fdde130e0e5838a99ea434112299a",
+   "merge_base": "8811aa91a70fdde130e0e5838a99ea434112299a",
+   "ahead_main": 0,
+   "behind_main": 252,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-25",
+   "tip_subject": "[MOD-03b-i] NFL outcome matching via nflverse crosswalk, snaps, and weekly rosters",
+   "prs": [
+    {
+     "n": 372,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-25"
+    }
+   ],
+   "tree": "54b971bb193c1573679f088f2c22928d213cfd47",
+   "tree_match_main": "4c6107dfab8a3c4d7f0e7a6987c9b8245fc3ec5e",
+   "tree_match_docs": "4c6107dfab8a3c4d7f0e7a6987c9b8245fc3ec5e",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/mod-04-cluster-a",
+   "tip": "3eee22ed7ec0782121cf6202476bad3734bbe199",
+   "merge_base": "3eee22ed7ec0782121cf6202476bad3734bbe199",
+   "ahead_main": 0,
+   "behind_main": 244,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-25",
+   "tip_subject": "[MOD-04] Cluster (a): Expected Exposure backbone + Hurdle-NB GBDT shadow stack (NBA steals",
+   "prs": [
+    {
+     "n": 377,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-25"
+    }
+   ],
+   "tree": "e52819603d21e8dea5c7e2bbe3be09222ae7c633",
+   "tree_match_main": "4a7496aaefde78696d554c3885fbdd7d5a4c0c17",
+   "tree_match_docs": "4a7496aaefde78696d554c3885fbdd7d5a4c0c17",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/mod-04-cluster-b",
+   "tip": "1af885780d6c0e2b111a3ef7c032129c8ed9d71c",
+   "merge_base": "1af885780d6c0e2b111a3ef7c032129c8ed9d71c",
+   "ahead_main": 0,
+   "behind_main": 243,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-25",
+   "tip_subject": "[MOD-04] Cluster (b) follow-ups to #378: walk-forward backtests (saves/SOG/rebounds), shad",
+   "prs": [
+    {
+     "n": 383,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-25"
+    },
+    {
+     "n": 378,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": false,
+     "merged_at": "2026-11-25"
+    }
+   ],
+   "tree": "98b05363f7bca771f06d08e291131fe83a0c4e3e",
+   "tree_match_main": "1af885780d6c0e2b111a3ef7c032129c8ed9d71c",
+   "tree_match_docs": "1af885780d6c0e2b111a3ef7c032129c8ed9d71c",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/mod-04-cluster-c",
+   "tip": "8c11df17a8058441e987d0e523ff2140bd7a120e",
+   "merge_base": "8c11df17a8058441e987d0e523ff2140bd7a120e",
+   "ahead_main": 0,
+   "behind_main": 244,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-25",
+   "tip_subject": "[MOD-04] Cluster (c) playmaking: NBA creation x conversion + NHL assist-split heads (shado",
+   "prs": [
+    {
+     "n": 379,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-25"
+    }
+   ],
+   "tree": "b28e86850ff949240a896a3a7883e526463425f1",
+   "tree_match_main": "8c11df17a8058441e987d0e523ff2140bd7a120e",
+   "tree_match_docs": "8c11df17a8058441e987d0e523ff2140bd7a120e",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/mod-04-cluster-e",
+   "tip": "b9b57e8a85c46d15d66910995da56a68fdd50447",
+   "merge_base": "b9b57e8a85c46d15d66910995da56a68fdd50447",
+   "ahead_main": 0,
+   "behind_main": 243,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-25",
+   "tip_subject": "[MOD-04e] Follow-ups to #381: E1 injury-status crash fix + E1 resilient chunking (per-fold",
+   "prs": [
+    {
+     "n": 382,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-25"
+    },
+    {
+     "n": 381,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": false,
+     "merged_at": "2026-11-25"
+    }
+   ],
+   "tree": "e72dcec7b12942ede881aff2803fc2c824809d7f",
+   "tree_match_main": "b9b57e8a85c46d15d66910995da56a68fdd50447",
+   "tree_match_docs": "b9b57e8a85c46d15d66910995da56a68fdd50447",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/nba-designation-banking",
+   "tip": "13836209afa3a4e04beaaefdbe7190dae2f9cc0d",
+   "merge_base": "13836209afa3a4e04beaaefdbe7190dae2f9cc0d",
+   "ahead_main": 0,
+   "behind_main": 615,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-11",
+   "tip_subject": "Bank NBA designations: guarded runner, source adapters, poppler in image",
+   "prs": [
+    {
+     "n": 230,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-11"
+    }
+   ],
+   "tree": "645e42dda1f7fafe16b28e58c47d2449172c825b",
+   "tree_match_main": "ddb5f96db57efb06149a7b4ce8651601fea6da44",
+   "tree_match_docs": "ddb5f96db57efb06149a7b4ce8651601fea6da44",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/nbcsports-prose-archive",
+   "tip": "d94055e1c87ff679030254c553362423a62ce7ba",
+   "merge_base": "d94055e1c87ff679030254c553362423a62ce7ba",
+   "ahead_main": 0,
+   "behind_main": 605,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-12",
+   "tip_subject": "fix(nba): generalize NBC player ids (numeric + Brightspot UUID) and add sitemap index extr",
+   "prs": [
+    {
+     "n": 241,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-13"
+    }
+   ],
+   "tree": "03027e376fe8c5a4cdeb0928659fd70e0996b89f",
+   "tree_match_main": "d94055e1c87ff679030254c553362423a62ce7ba",
+   "tree_match_docs": "d94055e1c87ff679030254c553362423a62ce7ba",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/nov03-maker-launch",
+   "tip": "7c4dba78829ed5f7b1d6cd90bef57dde18e6bb2e",
+   "merge_base": "7c4dba78829ed5f7b1d6cd90bef57dde18e6bb2e",
+   "ahead_main": 0,
+   "behind_main": 444,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-14",
+   "tip_subject": "[NOV-03] Fix maker job provisioning: create via Run Admin API from the NBA job spec (gclou",
+   "prs": [
+    {
+     "n": 294,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-14"
+    }
+   ],
+   "tree": "dc0b2776adf3a7a8f63a8e3f6a26e0c64ffb164e",
+   "tree_match_main": "88d4eb9978c82ecd2468eebb1161170fd3712f5e",
+   "tree_match_docs": "88d4eb9978c82ecd2468eebb1161170fd3712f5e",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/novig-nhl-taker-wiring",
+   "tip": "a88fd0412f9601fe713cdaf331e3364e2566b266",
+   "merge_base": "a88fd0412f9601fe713cdaf331e3364e2566b266",
+   "ahead_main": 0,
+   "behind_main": 606,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-12",
+   "tip_subject": "Wire NHL (SOG + saves) into the Novig taker executor",
+   "prs": [
+    {
+     "n": 244,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-13"
+    }
+   ],
+   "tree": "b8656e08ca2e860c8f3d624d7d8f8e3f48e07da2",
+   "tree_match_main": "a88fd0412f9601fe713cdaf331e3364e2566b266",
+   "tree_match_docs": "a88fd0412f9601fe713cdaf331e3364e2566b266",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/ops-10-crawler-policy",
+   "tip": "74a8fd9ea85bc70c98605e89749d43e720a07fa0",
+   "merge_base": "74a8fd9ea85bc70c98605e89749d43e720a07fa0",
+   "ahead_main": 0,
+   "behind_main": 427,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-15",
+   "tip_subject": "OPS-10: crawler policy \u2014 robots.txt per RUL-20261115-crawler-policy + bare /ev/projections",
+   "prs": [
+    {
+     "n": 306,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-16"
+    }
+   ],
+   "tree": "e896e434255ca7e46d47bf60bebf201589354f22",
+   "tree_match_main": "74a8fd9ea85bc70c98605e89749d43e720a07fa0",
+   "tree_match_docs": "74a8fd9ea85bc70c98605e89749d43e720a07fa0",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/ops-12-mission-hurdle-ledger",
+   "tip": "dd0098336d962e6ff1791c7aacfff35505601bd0",
+   "merge_base": "dd0098336d962e6ff1791c7aacfff35505601bd0",
+   "ahead_main": 0,
+   "behind_main": 395,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-16",
+   "tip_subject": "OPS-12 mission-hurdle profit ledger: three-stream monthly scoreboard",
+   "prs": [
+    {
+     "n": 326,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-16"
+    }
+   ],
+   "tree": "f133a6f12a86b8c66757cb3928d5fc2bf5d000a0",
+   "tree_match_main": "dd0098336d962e6ff1791c7aacfff35505601bd0",
+   "tree_match_docs": "dd0098336d962e6ff1791c7aacfff35505601bd0",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/prd-04-slice1-blend-tiers",
+   "tip": "97c914bb57cf4265dffeae80e0d13c696aae80f4",
+   "merge_base": "97c914bb57cf4265dffeae80e0d13c696aae80f4",
+   "ahead_main": 0,
+   "behind_main": 433,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-15",
+   "tip_subject": "PRD-04 slice 1: blend unification, MAX_BLEND_EV cap, tiered officials gate (shadow)",
+   "prs": [
+    {
+     "n": 300,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-15"
+    }
+   ],
+   "tree": "5215604b9176797117eedf257236198ac7029927",
+   "tree_match_main": "97c914bb57cf4265dffeae80e0d13c696aae80f4",
+   "tree_match_docs": "97c914bb57cf4265dffeae80e0d13c696aae80f4",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/prd-04-slice2-sharp-consensus",
+   "tip": "899ff79d5431e3a68fee3f790a5c3bf75a4bae9a",
+   "merge_base": "899ff79d5431e3a68fee3f790a5c3bf75a4bae9a",
+   "ahead_main": 0,
+   "behind_main": 427,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-15",
+   "tip_subject": "PRD-04 slice 2: sharp-weighted consensus stamps, fail-closed sharp check, Kalshi fallback ",
+   "prs": [
+    {
+     "n": 303,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-16"
+    }
+   ],
+   "tree": "308b8dce7ebcf2cf92aa561c6fefbd85ac515096",
+   "tree_match_main": "899ff79d5431e3a68fee3f790a5c3bf75a4bae9a",
+   "tree_match_docs": "899ff79d5431e3a68fee3f790a5c3bf75a4bae9a",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/prophetx-live-quotes",
+   "tip": "426219894fc4eaa2ca77907ec288aa4284618bfc",
+   "merge_base": "426219894fc4eaa2ca77907ec288aa4284618bfc",
+   "ahead_main": 0,
+   "behind_main": 74,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-12-11",
+   "tip_subject": "MAK-04 ProphetX live two-sided quoting package (built dark, enablement OFF) + fee model re",
+   "prs": [
+    {
+     "n": 474,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-12-13"
+    }
+   ],
+   "tree": "27510a1b65dfab77b6cf300c740d10fb1ad275e5",
+   "tree_match_main": "426219894fc4eaa2ca77907ec288aa4284618bfc",
+   "tree_match_docs": "426219894fc4eaa2ca77907ec288aa4284618bfc",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/res-08-p4-consensus-outlier-replay",
+   "tip": "42afd978db5ba4832ec6bd9030cc39f320001cce",
+   "merge_base": "42afd978db5ba4832ec6bd9030cc39f320001cce",
+   "ahead_main": 0,
+   "behind_main": 401,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-16",
+   "tip_subject": "RES-08: consensus-outlier replay (P4 stage 1) \u2014 AN closing-panel offline test",
+   "prs": [
+    {
+     "n": 321,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-16"
+    }
+   ],
+   "tree": "59dcef67ced0a55112ea66fc690b68a486cf8fbe",
+   "tree_match_main": "42afd978db5ba4832ec6bd9030cc39f320001cce",
+   "tree_match_docs": "42afd978db5ba4832ec6bd9030cc39f320001cce",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/res-09-discovery-screen",
+   "tip": "d5af0ac5fad612361dba1004d19af2564f0259bc",
+   "merge_base": "d5af0ac5fad612361dba1004d19af2564f0259bc",
+   "ahead_main": 0,
+   "behind_main": 403,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-16",
+   "tip_subject": "RES-09: discovery screen engine + first-scan tests",
+   "prs": [
+    {
+     "n": 320,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-16"
+    }
+   ],
+   "tree": "972909d2ffff49b822d0ffbe27fb202ea37a87f1",
+   "tree_match_main": "d5af0ac5fad612361dba1004d19af2564f0259bc",
+   "tree_match_docs": "d5af0ac5fad612361dba1004d19af2564f0259bc",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/res-10-distribution-pop-screen",
+   "tip": "fba21a3f250959681b99d6d2814bf539d0b8a168",
+   "merge_base": "fba21a3f250959681b99d6d2814bf539d0b8a168",
+   "ahead_main": 0,
+   "behind_main": 395,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-16",
+   "tip_subject": "RES-10 distribution pop screen: frozen production distributions vs every AN book price",
+   "prs": [
+    {
+     "n": 322,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-16"
+    }
+   ],
+   "tree": "cc42daa9e721a4f31cea5ad5f2a7cf98192a3dcf",
+   "tree_match_main": "fba21a3f250959681b99d6d2814bf539d0b8a168",
+   "tree_match_docs": "fba21a3f250959681b99d6d2814bf539d0b8a168",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/res-11-intraday-pop-replay",
+   "tip": "4ea85488ee203bd8cfb181306ae27cd066e5f5cd",
+   "merge_base": "4ea85488ee203bd8cfb181306ae27cd066e5f5cd",
+   "ahead_main": 0,
+   "behind_main": 395,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-16",
+   "tip_subject": "RES-11 Stage 1: intraday distribution-pop replay (RUL-20261116)",
+   "prs": [
+    {
+     "n": 323,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-16"
+    }
+   ],
+   "tree": "0adada3cf59a1b3516859bfdeea310b9ca55b390",
+   "tree_match_main": "4ea85488ee203bd8cfb181306ae27cd066e5f5cd",
+   "tree_match_docs": "4ea85488ee203bd8cfb181306ae27cd066e5f5cd",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/res-11-stage2-shadow",
+   "tip": "835b2fcff88705d5e66b9186600ca4319e3c112f",
+   "merge_base": "835b2fcff88705d5e66b9186600ca4319e3c112f",
+   "ahead_main": 0,
+   "behind_main": 394,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-16",
+   "tip_subject": "RES-11 Stage 2: forward shadow logger (variant 2, G6 veto) on Cloud Run + scheduler",
+   "prs": [
+    {
+     "n": 324,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-16"
+    }
+   ],
+   "tree": "011acf6cdcb9b2eb8ae70807381abd9dfa78c477",
+   "tree_match_main": "835b2fcff88705d5e66b9186600ca4319e3c112f",
+   "tree_match_docs": "835b2fcff88705d5e66b9186600ca4319e3c112f",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/res-12-profitable-market-engine",
+   "tip": "30135e30efcce6b45200ba8e185c0dfb4ba38adb",
+   "merge_base": "30135e30efcce6b45200ba8e185c0dfb4ba38adb",
+   "ahead_main": 0,
+   "behind_main": 309,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-18",
+   "tip_subject": "RES-12c: Novig waterfall, news sniper, futures sleeve, discovery screen (Batch 3)",
+   "prs": [
+    {
+     "n": 342,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-18"
+    }
+   ],
+   "tree": "e50205e5e1b2d34a5af4fc78f8033a6f9e8150c1",
+   "tree_match_main": "f7a6028eea5ebd8655cfc9de0191249e9b08af48",
+   "tree_match_docs": "f7a6028eea5ebd8655cfc9de0191249e9b08af48",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/res-12-rfq-ingest-filter",
+   "tip": "2fd644e8d7fe411a3d47fbd54bd559c9d9a2b6b9",
+   "merge_base": "2fd644e8d7fe411a3d47fbd54bd559c9d9a2b6b9",
+   "ahead_main": 0,
+   "behind_main": 217,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-26",
+   "tip_subject": "MAK-02 RFQ ingest filter: Window-1 shadow classifier, ratified fire re-grade, shadow prici",
+   "prs": [
+    {
+     "n": 388,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-26"
+    }
+   ],
+   "tree": "9f4fc34c8c2b21f19af21628f4fe999b33e636df",
+   "tree_match_main": "dc419195f5b013966764c41513b9ec6f327aba2b",
+   "tree_match_docs": "dc419195f5b013966764c41513b9ec6f327aba2b",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/res17-settlement-alias",
+   "tip": "b72642df2f12f7056be2b2936f69568d27f073cc",
+   "merge_base": "b72642df2f12f7056be2b2936f69568d27f073cc",
+   "ahead_main": 0,
+   "behind_main": 280,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-22",
+   "tip_subject": "RES-17: settlement alias rescue (exact-first, canonical-fallback) in finalize_day",
+   "prs": [
+    {
+     "n": 358,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-22"
+    }
+   ],
+   "tree": "61966aa54252b56ac725eeda4ef068c5cbbc3948",
+   "tree_match_main": "33d375071f39d49f7de5e4459ab9515e981f92e6",
+   "tree_match_docs": "33d375071f39d49f7de5e4459ab9515e981f92e6",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/rfq-nfl-pricing-unlocks",
+   "tip": "f6030df4424f76ded4c6078bfef86801aba5c708",
+   "merge_base": "f6030df4424f76ded4c6078bfef86801aba5c708",
+   "ahead_main": 0,
+   "behind_main": 268,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-24",
+   "tip_subject": "RES-12: RUL-20261123 item 15 -- NFL pricing unlocks for the taker fair book (local 5fb8554",
+   "prs": [
+    {
+     "n": 366,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-24"
+    }
+   ],
+   "tree": "40d290f8c3a8b6c3cddf01503db72ec61bcb281f",
+   "tree_match_main": "f6030df4424f76ded4c6078bfef86801aba5c708",
+   "tree_match_docs": "f6030df4424f76ded4c6078bfef86801aba5c708",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/rfq-prelock-wiring",
+   "tip": "c28c6619885b93d2d51b7582dfe98854b4062bbf",
+   "merge_base": "c28c6619885b93d2d51b7582dfe98854b4062bbf",
+   "ahead_main": 0,
+   "behind_main": 268,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-24",
+   "tip_subject": "RES-12: RUL-20261123 pre-lock wiring -- wired shadow, sign guard, isolation, timing, stres",
+   "prs": [
+    {
+     "n": 365,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-24"
+    }
+   ],
+   "tree": "1b52de65e4c83261215ddb07a5c0f96332e269bf",
+   "tree_match_main": "c28c6619885b93d2d51b7582dfe98854b4062bbf",
+   "tree_match_docs": "c28c6619885b93d2d51b7582dfe98854b4062bbf",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/rfq-recorder-tape-v2",
+   "tip": "774b6742cb2267f49e9cd778a6a59a1f19436e15",
+   "merge_base": "774b6742cb2267f49e9cd778a6a59a1f19436e15",
+   "ahead_main": 0,
+   "behind_main": 255,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-25",
+   "tip_subject": "fix(rfq-recorder): copy scripts/rfq_tape_finalize.py into the recorder image",
+   "prs": [
+    {
+     "n": 368,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-26"
+    }
+   ],
+   "tree": "af146e1a67bb9868ac359c44858e3d9e7f6e35ed",
+   "tree_match_main": "774b6742cb2267f49e9cd778a6a59a1f19436e15",
+   "tree_match_docs": "774b6742cb2267f49e9cd778a6a59a1f19436e15",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/rfq-taker-replay-harness",
+   "tip": "647f615526eeabbdf1861a3c2f7043831968e207",
+   "merge_base": "647f615526eeabbdf1861a3c2f7043831968e207",
+   "ahead_main": 0,
+   "behind_main": 304,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-18",
+   "tip_subject": "RES-12: RFQ taker replay harness + taker chain tests",
+   "prs": [
+    {
+     "n": 345,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-19"
+    }
+   ],
+   "tree": "c67d1d21ad15e65d4b34fcb4a00ea0afa2d3f7fc",
+   "tree_match_main": "647f615526eeabbdf1861a3c2f7043831968e207",
+   "tree_match_docs": "647f615526eeabbdf1861a3c2f7043831968e207",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/rfq-taker-window2",
+   "tip": "4a65bde5e0b7b5482dc4d38943726f2a54175b07",
+   "merge_base": "4a65bde5e0b7b5482dc4d38943726f2a54175b07",
+   "ahead_main": 0,
+   "behind_main": 304,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-19",
+   "tip_subject": "RES-12: RFQ taker Window 2 machinery \u2014 composite admission, ROTTEN_LEG_V2 shadow, ROI cali",
+   "prs": [
+    {
+     "n": 346,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-19"
+    }
+   ],
+   "tree": "6a6196ea65fdf717268f7f5c35757152150fb7e7",
+   "tree_match_main": "4a65bde5e0b7b5482dc4d38943726f2a54175b07",
+   "tree_match_docs": "4a65bde5e0b7b5482dc4d38943726f2a54175b07",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/rotowire-prose-puller",
+   "tip": "3ff4a2d8fa523e994f1e98a1120605f32929314e",
+   "merge_base": "3ff4a2d8fa523e994f1e98a1120605f32929314e",
+   "ahead_main": 0,
+   "behind_main": 614,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-11",
+   "tip_subject": "Use a generic browser User-Agent for the RotoWire puller; drop identifying headers and ref",
+   "prs": [
+    {
+     "n": 228,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-11"
+    }
+   ],
+   "tree": "8cefeacc3f340318eb319b3eb210082a1b32cc59",
+   "tree_match_main": "3ff4a2d8fa523e994f1e98a1120605f32929314e",
+   "tree_match_docs": "3ff4a2d8fa523e994f1e98a1120605f32929314e",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/ui-aria-pilot-hyd4",
+   "tip": "eda8acb4a0ae39e6be65fdc8b7702ec61df70c3a",
+   "merge_base": "eda8acb4a0ae39e6be65fdc8b7702ec61df70c3a",
+   "ahead_main": 0,
+   "behind_main": 606,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-12",
+   "tip_subject": "React Aria pilot: MatchupSelect listbox + four tab strips (audit areas 1-2)",
+   "prs": [
+    {
+     "n": 246,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-13"
+    }
+   ],
+   "tree": "aabc45634bfade3214c57b836d577891783085d8",
+   "tree_match_main": "5aa3ddd0486dc9ea7d749d99782faf4453306562",
+   "tree_match_docs": "5aa3ddd0486dc9ea7d749d99782faf4453306562",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "fix/dec08-feeds-dockerfile",
+   "tip": "e0fe9cd1894106e0725291caa8b4d3108f738106",
+   "merge_base": "e0fe9cd1894106e0725291caa8b4d3108f738106",
+   "ahead_main": 0,
+   "behind_main": 477,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-13",
+   "tip_subject": "[DEC-08] Copy first-scorer runners into the feeds image",
+   "prs": [
+    {
+     "n": 289,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-14"
+    }
+   ],
+   "tree": "e415e88d3d6607a1360783fdcb66534bc3ce6ee1",
+   "tree_match_main": "e0fe9cd1894106e0725291caa8b4d3108f738106",
+   "tree_match_docs": "e0fe9cd1894106e0725291caa8b4d3108f738106",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "fix/ia-06-mobile-filters-dates",
+   "tip": "28c17793a79e422b7d6ca79589b2ae68414c8276",
+   "merge_base": "28c17793a79e422b7d6ca79589b2ae68414c8276",
+   "ahead_main": 0,
+   "behind_main": 445,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-14",
+   "tip_subject": "IA-06 mobile filter scroll, slimmer date chips, filter sheet chips, top-plays fixes",
+   "prs": [
+    {
+     "n": 296,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-14"
+    }
+   ],
+   "tree": "ba9f1c1b7a73ff8d38978e146dff5e497fc71327",
+   "tree_match_main": "28c17793a79e422b7d6ca79589b2ae68414c8276",
+   "tree_match_docs": "28c17793a79e422b7d6ca79589b2ae68414c8276",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "fix/kalshi-resting-prereqs",
+   "tip": "56353816a65f75f8dc322adf5ab5c050ad7861a6",
+   "merge_base": "56353816a65f75f8dc322adf5ab5c050ad7861a6",
+   "ahead_main": 0,
+   "behind_main": 615,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-11",
+   "tip_subject": "fix(kalshi): resting-order prerequisites - market_ticker cancel, GTC/post-only venue path,",
+   "prs": [
+    {
+     "n": 225,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-13"
+    }
+   ],
+   "tree": "f693a600262d321d0f4d89b0761ea208f708475f",
+   "tree_match_main": "56353816a65f75f8dc322adf5ab5c050ad7861a6",
+   "tree_match_docs": "56353816a65f75f8dc322adf5ab5c050ad7861a6",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "fix/mod04d-ci-ll-assertion",
+   "tip": "0393cf588157353391cc2f107d1485a46371ed73",
+   "merge_base": "0393cf588157353391cc2f107d1485a46371ed73",
+   "ahead_main": 0,
+   "behind_main": 228,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-25",
+   "tip_subject": "[MOD-04] Cluster (d) CI fix: pin GBDT intercept + shrink dispersion alpha(x) toward global",
+   "prs": [
+    {
+     "n": 384,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-25"
+    }
+   ],
+   "tree": "698141b1d91033a8a177c42880dbdb39eb755677",
+   "tree_match_main": "5e9749b6d0641408f0e491c4c35336a3ccd71bc4",
+   "tree_match_docs": "5e9749b6d0641408f0e491c4c35336a3ccd71bc4",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "fix/nhl-saves-hardening-reconcile",
+   "tip": "ddb46a0f102deab319ae89f70945b73fc1b13b30",
+   "merge_base": "ddb46a0f102deab319ae89f70945b73fc1b13b30",
+   "ahead_main": 0,
+   "behind_main": 527,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-13",
+   "tip_subject": "feat(nhl): D1 saves hardening, reconciled onto current main (replaces #223)",
+   "prs": [
+    {
+     "n": 256,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-13"
+    }
+   ],
+   "tree": "624bac72081922c1f6de07272179face7d452cab",
+   "tree_match_main": "ada59aa864f02006f5a97202572341f456a61bcc",
+   "tree_match_docs": "ada59aa864f02006f5a97202572341f456a61bcc",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "fix/ops-01-bestbook-token-monitor",
+   "tip": "b066cefcace0788df94a1b1a05e9ecd47e0ef1c8",
+   "merge_base": "b066cefcace0788df94a1b1a05e9ecd47e0ef1c8",
+   "ahead_main": 0,
+   "behind_main": 493,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-13",
+   "tip_subject": "[OPS-01] BestBook token persistence (browser-gated issuance), monitor_ops feed check, publ",
+   "prs": [
+    {
+     "n": 284,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-14"
+    }
+   ],
+   "tree": "e1108b89e50adc3a62cdddf941aeea2837841202",
+   "tree_match_main": "b066cefcace0788df94a1b1a05e9ecd47e0ef1c8",
+   "tree_match_docs": "b066cefcace0788df94a1b1a05e9ecd47e0ef1c8",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "fix/ops-01-bestbook-write-order",
+   "tip": "8cc5151617518bac7226d09dd40531947802c54b",
+   "merge_base": "8cc5151617518bac7226d09dd40531947802c54b",
+   "ahead_main": 0,
+   "behind_main": 433,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-15",
+   "tip_subject": "OPS-01: write BestBook history archive before the latest pointer",
+   "prs": [
+    {
+     "n": 301,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-15"
+    }
+   ],
+   "tree": "db546b55ec56628b0f29f9def4a04b782d325912",
+   "tree_match_main": "5f36bfc8650f02b5ab667ae078e77deb30322efa",
+   "tree_match_docs": "5f36bfc8650f02b5ab667ae078e77deb30322efa",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "fix/ops-05-vercel-origin-transfer",
+   "tip": "ba295f11069908d6bc2e85282ad869a70fb88c93",
+   "merge_base": "ba295f11069908d6bc2e85282ad869a70fb88c93",
+   "ahead_main": 0,
+   "behind_main": 440,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-14",
+   "tip_subject": "OPS-05 live-board proxies revalidate by ETag instead of re-sending full boards on every po",
+   "prs": [
+    {
+     "n": 297,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-15"
+    }
+   ],
+   "tree": "93fce206c89fa6d0f465fbb984160e24cd78727d",
+   "tree_match_main": "4b5baaad734c9f5dc123b6e0896c9ff6585e7b3b",
+   "tree_match_docs": "4b5baaad734c9f5dc123b6e0896c9ff6585e7b3b",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "fix/ops-08-vercel-invocations",
+   "tip": "aa21654c5e4220575aa1b3842678bf1b8d8c7f9a",
+   "merge_base": "aa21654c5e4220575aa1b3842678bf1b8d8c7f9a",
+   "ahead_main": 0,
+   "behind_main": 433,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-15",
+   "tip_subject": "OPS-08: cut Vercel function invocations (longer board polls, in-flight dedupe, OG edge cac",
+   "prs": [
+    {
+     "n": 302,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-16"
+    }
+   ],
+   "tree": "ae517906b86b2d39e34c856a337ca41d29dd1fef",
+   "tree_match_main": "aa21654c5e4220575aa1b3842678bf1b8d8c7f9a",
+   "tree_match_docs": "aa21654c5e4220575aa1b3842678bf1b8d8c7f9a",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "fix/ops-09-ci-env-failures",
+   "tip": "a38488bdb55f6fbe56e28cdd8f82a73eb85379cc",
+   "merge_base": "a38488bdb55f6fbe56e28cdd8f82a73eb85379cc",
+   "ahead_main": 0,
+   "behind_main": 427,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-15",
+   "tip_subject": "OPS-09: N3 source-doc lint treats workspace-absolute citations as external references",
+   "prs": [
+    {
+     "n": 304,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-16"
+    }
+   ],
+   "tree": "f509e9f25f5c480dd466e6f7a02337be99fc5aee",
+   "tree_match_main": "a38488bdb55f6fbe56e28cdd8f82a73eb85379cc",
+   "tree_match_docs": "a38488bdb55f6fbe56e28cdd8f82a73eb85379cc",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "fix/ops-11-isr-revalidate",
+   "tip": "72f4db147857917dca5332716863398884a57e20",
+   "merge_base": "72f4db147857917dca5332716863398884a57e20",
+   "ahead_main": 0,
+   "behind_main": 409,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-15",
+   "tip_subject": "OPS-11: lengthen ISR revalidate intervals (60s to 300s data pages, 600s quasi-static)",
+   "prs": [
+    {
+     "n": 313,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-16"
+    }
+   ],
+   "tree": "4085315f29595170def886b1e32183ed53c08a5f",
+   "tree_match_main": "7a1ce1b4f14610aca3e509888b9da9cd9d9272a1",
+   "tree_match_docs": "7a1ce1b4f14610aca3e509888b9da9cd9d9272a1",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "fix/ops-13-alt-ladder-incremental",
+   "tip": "edefe0995410b4c7a91e41703f09c716e349c065",
+   "merge_base": "edefe0995410b4c7a91e41703f09c716e349c065",
+   "ahead_main": 0,
+   "behind_main": 395,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-16",
+   "tip_subject": "OPS-13 alt-ladder sink: skip re-extraction of unchanged days (fingerprint-gated, output-eq",
+   "prs": [
+    {
+     "n": 329,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-16"
+    }
+   ],
+   "tree": "740bba30043701d133624c894d4da272ebc3ae42",
+   "tree_match_main": "edefe0995410b4c7a91e41703f09c716e349c065",
+   "tree_match_docs": "edefe0995410b4c7a91e41703f09c716e349c065",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "fix/ops-17-ev-games-cdn-cache",
+   "tip": "f7f747d3bea3fd57470943ba5b85cefddd40bd9a",
+   "merge_base": "f7f747d3bea3fd57470943ba5b85cefddd40bd9a",
+   "ahead_main": 0,
+   "behind_main": 394,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-16",
+   "tip_subject": "OPS-17: extend /ev/games CDN cache to canonical navigation variants",
+   "prs": [
+    {
+     "n": 333,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-16"
+    }
+   ],
+   "tree": "340a95980d2154849ab5e6bb2300ec763dd6e727",
+   "tree_match_main": "f7f747d3bea3fd57470943ba5b85cefddd40bd9a",
+   "tree_match_docs": "f7f747d3bea3fd57470943ba5b85cefddd40bd9a",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "fix/picks-surfaces-alignment-v2",
+   "tip": "2e124e18198e2f07a456981701479ea581b7b17a",
+   "merge_base": "2e124e18198e2f07a456981701479ea581b7b17a",
+   "ahead_main": 0,
+   "behind_main": 531,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-13",
+   "tip_subject": "Picks surfaces alignment (replacement for #250, reconciled with #247)",
+   "prs": [
+    {
+     "n": 254,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-13"
+    }
+   ],
+   "tree": "656ddba2bfd13dcebccea05b979a549e5b5d5194",
+   "tree_match_main": "9901524c946eff9425c19c7a3d70d16ef2bf9be6",
+   "tree_match_docs": "9901524c946eff9425c19c7a3d70d16ef2bf9be6",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "fix/prd-03-card-fetch-completeness",
+   "tip": "5fbbadbce6a7e8df109f1be2fef670b4c9f87f5a",
+   "merge_base": "5fbbadbce6a7e8df109f1be2fef670b4c9f87f5a",
+   "ahead_main": 0,
+   "behind_main": 437,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-15",
+   "tip_subject": "PRD-03 card fetch completeness: page loadLedgerBets through the full ledger day so logged ",
+   "prs": [
+    {
+     "n": 299,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-15"
+    }
+   ],
+   "tree": "7cf13f3de93bec62be3eb328a5bcbcb5bb81f861",
+   "tree_match_main": "5fbbadbce6a7e8df109f1be2fef670b4c9f87f5a",
+   "tree_match_docs": "5fbbadbce6a7e8df109f1be2fef670b4c9f87f5a",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "fix/prd04-trained-skater-weights-revert",
+   "tip": "3d696f758ca0c1f24f111f70ca2b0904dadbe3ef",
+   "merge_base": "3d696f758ca0c1f24f111f70ca2b0904dadbe3ef",
+   "ahead_main": 0,
+   "behind_main": 304,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-18",
+   "tip_subject": "PRD-04: revert invented trained-skater blend weights to the measured BLEND_C_TRAINED value",
+   "prs": [
+    {
+     "n": 344,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-19"
+    }
+   ],
+   "tree": "ad78f9464ebf75daaacb4a07a3daf926d6f6db8d",
+   "tree_match_main": "a20b5c54dc12876eda36daca5170300ee7b83a67",
+   "tree_match_docs": "a20b5c54dc12876eda36daca5170300ee7b83a67",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "fix/preexisting-test-failures",
+   "tip": "8e3068396a9ae16bc9a8bf97811ec92f345c8465",
+   "merge_base": "8e3068396a9ae16bc9a8bf97811ec92f345c8465",
+   "ahead_main": 0,
+   "behind_main": 525,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-13",
+   "tip_subject": "test: parquet engine canary for the game-log fixtures",
+   "prs": [
+    {
+     "n": 257,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-13"
+    }
+   ],
+   "tree": "449ef08a1afa56434479465cbb0512aee4fabb91",
+   "tree_match_main": "55694c8ddf3a7a983e2d6c1863d0611bae4f3176",
+   "tree_match_docs": "55694c8ddf3a7a983e2d6c1863d0611bae4f3176",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "fix/remove-tools-tab-v2",
+   "tip": "44d816556ecb51d691842cc67b1acf5e1596a36e",
+   "merge_base": "44d816556ecb51d691842cc67b1acf5e1596a36e",
+   "ahead_main": 0,
+   "behind_main": 533,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-13",
+   "tip_subject": "Remove the Tools tab (replacement for #249): delete beezy-vip/components/ui/tool-header.ts",
+   "prs": [
+    {
+     "n": 253,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-13"
+    }
+   ],
+   "tree": "f32e1e894489fb921475a0bdfe7e44ca2dc8638f",
+   "tree_match_main": "3595cafe6211c23e08d65f6cb468702bb39c22b4",
+   "tree_match_docs": "3595cafe6211c23e08d65f6cb468702bb39c22b4",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "fix/rotowire-resolver-typeahead",
+   "tip": "e3634411410dbf32a6345680ab57846e46467b20",
+   "merge_base": "e3634411410dbf32a6345680ab57846e46467b20",
+   "ahead_main": 0,
+   "behind_main": 605,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-11",
+   "tip_subject": "fix(nba): seed RotoWire archive cursor, void-safe parser, team-calendar case builder",
+   "prs": [
+    {
+     "n": 240,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-13"
+    }
+   ],
+   "tree": "5ee37d4cf0ee4bd12b993ac0f555acf1e7114607",
+   "tree_match_main": "e3634411410dbf32a6345680ab57846e46467b20",
+   "tree_match_docs": "e3634411410dbf32a6345680ab57846e46467b20",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "fix/sgp-linemates-reconcile",
+   "tip": "f39a3f9d957cd2ffde7672592760cfbb41d8edc7",
+   "merge_base": "f39a3f9d957cd2ffde7672592760cfbb41d8edc7",
+   "ahead_main": 0,
+   "behind_main": 529,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-13",
+   "tip_subject": "NHL SGP: real even-strength lines for the linemate stack (PR-B reconciled with PR-A #248)",
+   "prs": [
+    {
+     "n": 255,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-13"
+    }
+   ],
+   "tree": "ad3fc9eedc6dc65b83302c98e3eeec1b86e48d9b",
+   "tree_match_main": "0408bf690b918691d84f2d0a8b733802f1c681d8",
+   "tree_match_docs": "0408bf690b918691d84f2d0a8b733802f1c681d8",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "fix/sgp-suppress-bad-nhl-shapes",
+   "tip": "9f0c507db456e2c3a04a64bcd040ce2ef1aaed41",
+   "merge_base": "9f0c507db456e2c3a04a64bcd040ce2ef1aaed41",
+   "ahead_main": 0,
+   "behind_main": 604,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-12",
+   "tip_subject": "SGP proxies: remove NHL 1G+1A shape, disable fake linemate stack (both engines)",
+   "prs": [
+    {
+     "n": 248,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-13"
+    }
+   ],
+   "tree": "aca027d214617e1130a6f23c9c6915ab640a7689",
+   "tree_match_main": "9f0c507db456e2c3a04a64bcd040ce2ef1aaed41",
+   "tree_match_docs": "9f0c507db456e2c3a04a64bcd040ce2ef1aaed41",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "ops-15-scheduler-dispatcher",
+   "tip": "97c99426578cce78fae4ed1521314956c9cdf7d5",
+   "merge_base": "97c99426578cce78fae4ed1521314956c9cdf7d5",
+   "ahead_main": 0,
+   "behind_main": 395,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-16",
+   "tip_subject": "OPS-15 scheduler dispatcher: fire the <=2/day tail from one checked-in table",
+   "prs": [
+    {
+     "n": 330,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-16"
+    }
+   ],
+   "tree": "1b9b97451de3c24dd85b56b977d0273829ea337d",
+   "tree_match_main": "97c99426578cce78fae4ed1521314956c9cdf7d5",
+   "tree_match_docs": "97c99426578cce78fae4ed1521314956c9cdf7d5",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "ops15/bp-live-parallel",
+   "tip": "627ae0515ce8b2faf18aed3ffd9bf8ddb0b400d9",
+   "merge_base": "627ae0515ce8b2faf18aed3ffd9bf8ddb0b400d9",
+   "ahead_main": 0,
+   "behind_main": 385,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-16",
+   "tip_subject": "OPS-15: parallelize BettingPros live crawls under a shared rate limiter",
+   "prs": [
+    {
+     "n": 334,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-18"
+    }
+   ],
+   "tree": "0b4863363bd8d1259f3bbde8d4f62c9b2fcb06cb",
+   "tree_match_main": "627ae0515ce8b2faf18aed3ffd9bf8ddb0b400d9",
+   "tree_match_docs": "627ae0515ce8b2faf18aed3ffd9bf8ddb0b400d9",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/res17-betmgm-under-shadow",
+   "tip": "1d30fb9f36150f3a078d0a3861b3152efb32581e",
+   "merge_base": "1d30fb9f36150f3a078d0a3861b3152efb32581e",
+   "ahead_main": 0,
+   "behind_main": 304,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-19",
+   "tip_subject": "RES-17: BetMGM unders shadow \u2014 logging + grading pass (RUL-20261119)",
+   "prs": [
+    {
+     "n": 351,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-19"
+    }
+   ],
+   "tree": "61fe9f39d7295d2b434a7b9b29f1faa58c6ae1c1",
+   "tree_match_main": "1d30fb9f36150f3a078d0a3861b3152efb32581e",
+   "tree_match_docs": "1d30fb9f36150f3a078d0a3861b3152efb32581e",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  },
+  {
+   "branch": "feat/mod-02-phase2",
+   "tip": "6d717ba7d2f47738c6fd1261d24337cbd67fc238",
+   "merge_base": "6d717ba7d2f47738c6fd1261d24337cbd67fc238",
+   "ahead_main": 0,
+   "behind_main": 256,
+   "ahead_docs": 0,
+   "ancestor_main": true,
+   "ancestor_docs": true,
+   "tip_date": "2026-11-24",
+   "tip_subject": "[MOD-02] Phase 2 recalibration: refit/grade harness + holdout-gated ship set (nhl sog .29,",
+   "prs": [
+    {
+     "n": 370,
+     "state": "MERGED",
+     "base": "main",
+     "head_eq_tip": true,
+     "merged_at": "2026-11-25"
+    }
+   ],
+   "tree": "28da55c5ecd9ac2b13c5d74a5151e38e42340c9a",
+   "tree_match_main": "6a1b0df79f6e8bb4de0e6c0164d66fb920145fd4",
+   "tree_match_docs": "6a1b0df79f6e8bb4de0e6c0164d66fb920145fd4",
+   "files_changed": 0,
+   "own_commits": 0,
+   "commits_patchid_on_docs": 0,
+   "commits_patchid_missing": [],
+   "per_file": {
+    "identical_at_docs_tip": 0,
+    "same_path_blob_in_docs_history": 0,
+    "deleted_and_absent_at_docs": 0,
+    "unique": []
+   },
+   "unique_files": [],
+   "rule_hits": [
+    "R1-ancestor-of-main"
+   ],
+   "classification": "delete-safe"
+  }
+ ]
+}
