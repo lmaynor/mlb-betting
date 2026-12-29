@@ -1084,6 +1084,10 @@ def test_metrics_recorder_valid_and_late_decisions(tmp_path):
 
         # Move clock past deadline (TIP - 600 = NOW + 1200) -> decision counts as late, not valid.
         clock[0] = TIP - 300.0
+        # The live poller re-fetches on its 60 s loop, so the snapshot a
+        # decision consumes at the moved clock was fetched at that clock,
+        # not at NOW (ESPN snapshot-age gate, gate-map row 43, Dec 28, 2026).
+        runner._espn_state = lambda: _espn_snap(fetched_at=clock[0])
         rfq_late = _live_rfq_id("met-late")
         runner.handle_event("rfq_created", _rfq_msg(rfq_late), received_ts=clock[0])
         snap2 = metrics.snapshot()

@@ -944,6 +944,30 @@ class QuotesStopTransportGuard:
         return self._transport.confirm_quote(venue_quote_id, rfq_id)
 
 
+# --- ESPN snapshot-age gate (gate-map row 43; B6 gate-proofing, Dec 28, 2026) -------
+# Luc authorized this fix Dec 28, 2026, 21:44 CT. Legs must be built from a
+# CURRENT ESPN snapshot: the poller keeps serving its last good snapshot after
+# poll failures, so without an age check a basket can be priced off hours-old
+# game state. The bound mirrors TipoffGate's default max_snapshot_age_sec in
+# mlb/execution/kalshi/espn_tipoff.py (180 s, fail-closed: no snapshot, or a
+# fetched_at of 0.0 from a poller that has never fetched, is stale).
+ESPN_SNAPSHOT_MAX_AGE_SEC = 180.0
+R_ESPN_SNAPSHOT_STALE = "ABSTAIN_ESPN_SNAPSHOT_STALE"
+
+
+def _espn_snapshot_age_sec(snap, now: float) -> float | None:
+    """Age of an ESPN GameStateSnapshot at `now`; None when there is no snapshot."""
+    if snap is None:
+        return None
+    return float(now) - float(snap.fetched_at)
+
+
+def _espn_snapshot_stale(snap, now: float) -> bool:
+    """Fail-closed TipoffGate age semantics: missing or over-age snapshot is stale."""
+    age = _espn_snapshot_age_sec(snap, now)
+    return age is None or age > ESPN_SNAPSHOT_MAX_AGE_SEC
+
+
 class ParticipationRunner:
     """Testable event-handling core for the frozen mak02_nearfair_participation_v1 Engine."""
 
@@ -994,6 +1018,7 @@ class ParticipationRunner:
             "skipped_non_nba": 0,
             "skipped_unmapped": 0,
             "skipped_no_espn": 0,
+            "skipped_espn_snapshot_stale": 0,
             "skipped_stale": 0,
             "quotes_sent": 0,
             "executions": 0,
@@ -1034,6 +1059,24 @@ class ParticipationRunner:
             self._rfq_leg_specs[rfq_id] = specs
             return specs
         return []
+
+    def _journal_espn_snapshot(self, rfq_id, snap, age_sec, ts, decision) -> None:
+        """Audit row for the Jan 20 read: snapshot fetch time and age at decision."""
+        try:
+            self.journal.event(
+                "espn_snapshot",
+                rfq_id,
+                {
+                    "espn_snapshot_fetched_at": (None if snap is None else float(snap.fetched_at)),
+                    "espn_snapshot_age_sec": age_sec,
+                    "espn_snapshot_max_age_sec": ESPN_SNAPSHOT_MAX_AGE_SEC,
+                    "action": decision.action,
+                    "reason": decision.reason,
+                },
+                ts,
+            )
+        except Exception as exc:  # noqa: BLE001 -- audit write must not break the decision path
+            self._log("error", "espn_snapshot_journal_failed", rfq_id=rfq_id, error=repr(exc))
 
     def _basket_state_for_rfq(self, rfq_id: str, now: float) -> tuple[float | None, bool, bool]:
         specs = self._leg_specs_for_rfq(rfq_id)
@@ -1346,6 +1389,29 @@ class ParticipationRunner:
             admission=admission,
         )
 
+        gate_now = self._clock()
+        snap_age = _espn_snapshot_age_sec(snap, gate_now)
+        if _espn_snapshot_stale(snap, gate_now):
+            existing = self.journal.decision_for_rfq(rfq_id)
+            if existing is not None:
+                return cand.Decision(existing["action"], existing["reason"], rfq_id)
+            decision = cand.Decision(
+                cand.ABSTAIN, R_ESPN_SNAPSHOT_STALE, rfq_id, component_games=())
+            self.journal.record_decision(decision, [], gate_now)
+            self._journal_espn_snapshot(rfq_id, snap, snap_age, gate_now, decision)
+            self.counters["skipped_espn_snapshot_stale"] += 1
+            self._log(
+                "info", "rfq_skipped", rfq_id=rfq_id, action="ABSTAIN",
+                reason=R_ESPN_SNAPSHOT_STALE, espn_snapshot_age_sec=snap_age,
+            )
+            self._funnel_finish(
+                rfq_id,
+                {"check": "espn_snapshot_age", "result": R_ESPN_SNAPSHOT_STALE},
+                decision=decision,
+                started=latency_base,
+            )
+            return decision
+
         if self.fee_reconciler is not None and self.fee_reconciler.paused:
             self._funnel_finish(
                 rfq_id,
@@ -1433,6 +1499,7 @@ class ParticipationRunner:
         # authorized the fix Dec 26, 20:31 CT.
         snapshot_ts = now
         decision = self.engine.process_rfq(rfq_input, snapshot_ts=snapshot_ts, now=now)
+        self._journal_espn_snapshot(rfq_id, snap, snap_age, now, decision)
         self._check_429()
         if self.metrics is not None:
             deadline = (

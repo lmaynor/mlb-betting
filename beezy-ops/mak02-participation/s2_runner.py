@@ -123,6 +123,7 @@ from s2_decide import (                                            # noqa: E402
     S2_LEG_BUILD_FAILED,
     S2_QUOTES_STOPPED,
     S2_STALE_INPUT,
+    S2_ESPN_SNAPSHOT_STALE,
 )
 from s2_engine import (                                            # noqa: E402
     KNOWN_UNKNOWN_MARKERS,
@@ -180,6 +181,29 @@ def _espn_game_state(snap, game_key: str):
             if gs is not None:
                 return gs
     return None
+
+
+# --- ESPN snapshot-age gate (gate-map row 32; B6 gate-proofing, Dec 28, 2026) -------
+# Luc authorized this fix Dec 28, 2026, 21:44 CT. Legs must be built from a
+# CURRENT ESPN snapshot: the poller keeps serving its last good snapshot after
+# poll failures, so without an age check a basket can be priced off hours-old
+# game state. The bound mirrors TipoffGate's default max_snapshot_age_sec in
+# mlb/execution/kalshi/espn_tipoff.py (180 s, fail-closed: no snapshot, or a
+# fetched_at of 0.0 from a poller that has never fetched, is stale).
+ESPN_SNAPSHOT_MAX_AGE_SEC = 180.0
+
+
+def _espn_snapshot_age_sec(snap, now: float) -> float | None:
+    """Age of an ESPN GameStateSnapshot at `now`; None when there is no snapshot."""
+    if snap is None:
+        return None
+    return float(now) - float(snap.fetched_at)
+
+
+def _espn_snapshot_stale(snap, now: float) -> bool:
+    """Fail-closed TipoffGate age semantics: missing or over-age snapshot is stale."""
+    age = _espn_snapshot_age_sec(snap, now)
+    return age is None or age > ESPN_SNAPSHOT_MAX_AGE_SEC
 
 
 CLV_SWEEP_INTERVAL_S = 15.0
@@ -407,6 +431,24 @@ class S2Runner(ParticipationRunner):
             all_complete = False
         return built, book_counts, all_complete
 
+    def _journal_espn_snapshot(self, rfq_id, snap, age_sec, ts, decision) -> None:
+        """Audit row for the Jan 20 read: snapshot fetch time and age at decision."""
+        try:
+            self.journal.event(
+                "espn_snapshot",
+                rfq_id,
+                {
+                    "espn_snapshot_fetched_at": (None if snap is None else float(snap.fetched_at)),
+                    "espn_snapshot_age_sec": age_sec,
+                    "espn_snapshot_max_age_sec": ESPN_SNAPSHOT_MAX_AGE_SEC,
+                    "action": decision.action,
+                    "reason": decision.reason,
+                },
+                ts,
+            )
+        except Exception as exc:  # noqa: BLE001 -- audit write must not break the decision path
+            self._log("error", "espn_snapshot_journal_failed", rfq_id=rfq_id, error=repr(exc))
+
     def _record_abstain_with_funnel(
         self,
         *,
@@ -444,6 +486,8 @@ class S2Runner(ParticipationRunner):
                 },
                 now,
             )
+            self._journal_espn_snapshot(
+                rfq_id, snap, _espn_snapshot_age_sec(snap, entry_ts), now, decision)
         self._funnel_finish(
             rfq_id,
             {"check": "s2_gate", "result": decision.reason},
@@ -487,6 +531,29 @@ class S2Runner(ParticipationRunner):
             return S2Decision(existing["action"], existing["reason"], rfq_id)
 
         snap = self._espn_state()
+        snap_age = _espn_snapshot_age_sec(snap, entry_ts)
+        if _espn_snapshot_stale(snap, entry_ts):
+            d_stale = S2Decision(
+                action=S2_ABSTAIN,
+                reason=S2_ESPN_SNAPSHOT_STALE,
+                rfq_id=rfq_id,
+                target_cost_dollars=parsed["target_cost_dollars"],
+                target_cost_excludes_fees=parsed["target_cost_excludes_fees"],
+                component_games=(),
+                minutes_out=None,
+                timing_known=False,
+            )
+            return self._record_abstain_with_funnel(
+                parsed=parsed,
+                raw_legs=raw_legs,
+                snap=snap,
+                received_ts=received_ts,
+                entry_ts=entry_ts,
+                latency_base=latency_base,
+                admission=admission,
+                leg_inputs=[],
+                decision=d_stale,
+            )
         built_legs, book_counts, all_complete = self._build_leg_inputs_partial(
             raw_legs, snap, now=entry_ts
         )
@@ -600,6 +667,7 @@ class S2Runner(ParticipationRunner):
             now=entry_ts,
             book_counts=book_counts,
         )
+        self._journal_espn_snapshot(rfq_id, snap, snap_age, entry_ts, decision)
         self._check_429()
 
         if self.clv_store is not None:
