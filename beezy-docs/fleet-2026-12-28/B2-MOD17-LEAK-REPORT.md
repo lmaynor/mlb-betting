@@ -76,7 +76,7 @@ line 68).
 
 a) DUCK-02 rows are players who appeared. DUCK-01 builds player_game from a `universe` of
 (roster UNION expo): roster = players with play-by-play events, expo = players on the floor in
-possessions (beezy-ops/refit-program/duck01/build_duck01.py lines 34-47 and 120-141, "universe AS
+possessions (beezy-ops/refit-program/duck01/build_duck01.py lines 34-47 and 121-141 (universe AS at line 133), "universe AS
 (SELECT ... FROM roster UNION SELECT ... FROM expo)"). Nobody who never touched an event or the floor
 is in it. DUCK-02 repairs that table (112,345 rows over 5,255 games, duck02/BUILD-REPORT.md lines 38-48)
 and keeps the universe. The DUCK-02 report itself shows the box lists DNP players who are absent from
@@ -84,10 +84,10 @@ the table (Mason Jones, game 22400285, duck02/BUILD-REPORT.md line 80).
 
 b) The "pre-game" tables MOD-17 joins are indexed on that same appeared set, row for row.
 priors_v2_snapshots is built "FROM '{PG}' p" with PG = player_game_repaired
-(engine-build/code/stage1_priors.py lines 24, 36); the snapshot values are pre-game state but the ROW
+(engine-build/code/stage1_priors.py lines 26, 36); the snapshot values are pre-game state but the ROW
 EXISTS only for players who appeared. t2_minutes_mixture likewise starts from the DUCK-02 rows
-(engine-build/code/stage3_t2.py line 40). Row counts agree: priors_v2_snapshots 112,345
-(engine-build/BUILD-REPORT.md line 101) = T2 112,345 (line 205) = DUCK-02 112,345.
+(engine-build/code/stage3_t2.py lines 33, 40). Row counts agree: priors_v2_snapshots 112,345
+(engine-build/BUILD-REPORT.md line 101) = T2 112,345 (line 202) = DUCK-02 112,345.
 
 c) A second channel inside T2, found by reading the code: T2 normalizes expected minutes over the
 players who appeared. stage3_t2.py lines 141-144 divide each team's player means so they sum to exactly
