@@ -13,7 +13,7 @@ No premise is contradicted. Everything the item states checked out against the f
   `beezy-docs/argon-rulings/2026-12-28-mod36-nba-pra-refinement-NEON-RULING.md`) and says PRA has not earned c = 0.06.
 
 One thing the item did not know, and Luc should: **an earlier ruling already decided this.** The Dec 27 MOD-03 Phase 3 ruling,
-Question 4 (`beezy-docs/argon-rulings/2026-12-27-mod03-phase3-design-review-NEON-RULING.md`, lines 81-91), says in so many words that
+Question 4 (`beezy-docs/argon-rulings/2026-12-27-mod03-phase3-design-review-NEON-RULING.md`, lines 81-89), says in so many words that
 `"pra": 0.06` "should be retired to 0.00 as a standalone hygiene fix when Luc authorizes the next serving-table cleanup, without
 waiting for a replacement model", and that the 0.06 "is an artifact of MOD-02's gate killing the demotion commit, not evidence of a
 validated joint model." That ruling also says the cleanup PR is "not authorized by this ruling" and asks for a check that the deployed
@@ -139,7 +139,7 @@ Search terms run over the whole checkout (`git grep -n`): `BLEND_C_BY_SPORT_STAT
 |---|---|---|---|
 | `blend_c()` | `ev/daily_projections.py:1195-1203` | table lookup | returns 0.00 |
 | `blend_p_over()` | `ev/daily_projections.py:1212-1248` | uses it when `c` is None | blend equals market probability for PRA |
-| board assembly | `ev/daily_projections.py:1996-1997` | stamps `p_over_blend`, `p_blend_side`, `blend_ev` (then `blend_ev_shrunk`, line ~2000-2005) on every NBA row | those four fields move for the 137 PRA rows |
+| board assembly | `ev/daily_projections.py:1996-1997` | stamps `p_over_blend`, `p_blend_side`, `blend_ev` (then `blend_ev_shrunk`, line 2003) on every NBA row | those four fields move for the 137 PRA rows |
 | `prd04_officials.shadow_verdict` | `ev/prd04_officials.py:311, 319` | records `blend_c` and `blend_c_zero` in the shadow record; PRA is Tier 3 (blocked), docstring line 18 | shadow record shows `blend_c` 0.0 and `blend_c_zero` True; PRA stays blocked either way |
 | `_unified_blend_c` / `market_blend_prob` | `mlb_core/risk/calibration.py:118-150` | default c for the RFQ pricer's `blend_true_prob` (`ev/kalshi_rfq_pricer.py:322-336`) | none today: Kalshi RFQ prop legs are built with `p_model_yes=None` (`ev/kalshi_rfq_props.py:140`), so `blend_true_prob` returns the market for PRA already. Becomes 0.00 if anyone ever passes a PRA model probability |
 | Offline research scripts | `beezy-ops/nba05-work/fwd_analyze.py:74`, `hist_analyze.py:105` (`DP.blend_c("nba", stat)`) | read live c for replays | replays of PRA would use 0.00 |
@@ -229,7 +229,7 @@ Rollback: restore 0.06 (or revert the commit) and redeploy; no data is lost, the
 
 ## 7. Adjacent items noticed, not acted on
 
-- NBA points is also at 0.06 and the same Dec 27 MOD-03 ruling (lines 115 and Q4 text) calls it a "lingering non-zero points weight"
+- NBA points is also at 0.06 and the same Dec 27 MOD-03 ruling (line 115 and the Q4 text) calls it a "lingering non-zero points weight"
   mismatched with MOD-02's LEVEL-ONLY label, "for the same hygiene cleanup pass". The MOD-02 grade has points c = 0 as the LEVEL-ONLY
   candidate (`fixed_zero_plus_ref`); the Nov 24 sota-models ruling line 213 says the same. A PRA-only cleanup leaves points at 0.06;
   Luc may want to decide both in one pass. The four test files above also pin points 0.06 (`test_argon_d3_d4_gates.py:58`,
