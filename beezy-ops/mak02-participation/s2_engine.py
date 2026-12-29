@@ -120,7 +120,7 @@ class S2QuotesStopped(RuntimeError):
 
 
 class S2SendFreshnessError(RuntimeError):
-    """Raised by `S2TransportGuard` when leg staleness or snapshot latency fails at send."""
+    """Raised by `S2TransportGuard` when leg staleness or snapshot data age fails at send."""
 
 
 class S2ConfirmDeadlineExpired(RuntimeError):
@@ -154,7 +154,11 @@ def _parse_no_contracts_fp(resp: object) -> int | None:
 
 class S2TransportGuard:
     """S2 transport wrapper providing:
-      * Send-boundary freshness + quote-stop enforcement (re-reading clock before send)
+      * Send-boundary quote-stop, per-leg staleness, and snapshot data-age enforcement
+        (re-reading clock before send). Snapshot data age is derived from the constituent
+        timestamps (the newest of the legs' oldest-constituent witness receive stamps);
+        `snapshot_ts` (assembly time) is accepted for signature compatibility and is no
+        longer a freshness input.
       * `get_quote` read-back surface wrapping base transport/client (probe-confirmed;
         maker-fee schedule remains a non-gating known-unknown via `known_unknowns`)
       * Monotonic-clock deadline enforcement immediately before `confirm_quote`
@@ -206,11 +210,19 @@ class S2TransportGuard:
                     raise S2SendFreshnessError(
                         f"send-boundary leg staleness exceeded for {rfq_id}: age={age:.3f}s"
                     )
-        if snapshot_ts is not None:
-            lat_ms = (now - float(snapshot_ts)) * 1000.0
-            if not math.isfinite(lat_ms) or lat_ms < 0.0 or lat_ms > self._cfg.snapshot_to_transmission_max_ms + 1e-9:
+            if not constituent_timestamps:
                 raise S2SendFreshnessError(
-                    f"send-boundary snapshot latency exceeded for {rfq_id}: {lat_ms:.2f}ms"
+                    f"send-boundary snapshot data age unknown for {rfq_id}: no constituent timestamps"
+                )
+            snapshot_data_ts = max(float(ts) for ts in constituent_timestamps)
+            age = now - snapshot_data_ts
+            if (
+                not math.isfinite(age)
+                or age < -1e-9
+                or age > self._cfg.snapshot_data_max_age_s + 1e-9
+            ):
+                raise S2SendFreshnessError(
+                    f"send-boundary snapshot data age exceeded for {rfq_id}: age={age:.3f}s"
                 )
         return self._transport.send_quote(rfq_id, yes_bid, no_bid)
 
@@ -693,19 +705,29 @@ class S2Engine(Engine):
         send_now = float(self._clock())
         decision_to_send_ms = round((send_now - cur_now) * 1000.0, 3)
         oldest_age_s = max(send_now - t for t in pinned_ts) if pinned_ts else 0.0
-        snap_lat_ms = (send_now - float(snapshot_ts)) * 1000.0
+        snapshot_data_ts = max(pinned_ts) if pinned_ts else None
+        snapshot_data_age_s = (send_now - snapshot_data_ts) if snapshot_data_ts is not None else None
 
         fresh_fail_reason: str | None = None
         if send_now >= self.s2_cfg.quotes_stop_ts:
             fresh_fail_reason = "quotes_stop_reached"
-        elif snap_lat_ms > self.s2_cfg.snapshot_to_transmission_max_ms + 1e-9 or snap_lat_ms < -1e-9:
-            fresh_fail_reason = f"snapshot_latency_{snap_lat_ms:.2f}ms"
+        elif snapshot_data_age_s is None or not math.isfinite(snapshot_data_age_s):
+            fresh_fail_reason = "snapshot_data_age_unknown"
+        elif snapshot_data_age_s < -1e-9 or snapshot_data_age_s > self.s2_cfg.snapshot_data_max_age_s + 1e-9:
+            fresh_fail_reason = f"snapshot_data_age_{snapshot_data_age_s:.3f}s"
         elif any((send_now - t) < -1e-9 or (send_now - t) > self.s2_cfg.max_leg_staleness_s + 1e-9 for t in pinned_ts):
             fresh_fail_reason = f"leg_age_{oldest_age_s:.3f}s"
 
         if fresh_fail_reason is not None:
             return self._abort_unsent_freshness(
-                d, quote_id, send_now, fresh_fail_reason, decision_to_send_ms, oldest_age_s
+                d,
+                quote_id,
+                send_now,
+                fresh_fail_reason,
+                decision_to_send_ms,
+                oldest_age_s,
+                snapshot_data_ts=snapshot_data_ts,
+                snapshot_data_age_s=snapshot_data_age_s,
             )
 
         try:
@@ -718,7 +740,14 @@ class S2Engine(Engine):
             )
         except (S2SendFreshnessError, S2QuotesStopped) as exc:
             return self._abort_unsent_freshness(
-                d, quote_id, float(self._clock()), repr(exc), decision_to_send_ms, oldest_age_s
+                d,
+                quote_id,
+                float(self._clock()),
+                repr(exc),
+                decision_to_send_ms,
+                oldest_age_s,
+                snapshot_data_ts=snapshot_data_ts,
+                snapshot_data_age_s=snapshot_data_age_s,
             )
         except Exception as exc:  # noqa: BLE001 -- venue call attempted; ambiguous outcome
             self.journal.set_quote_state(quote_id, Q_SEND_UNCERTAIN, send_now, note=f"send outcome unknown: {exc!r}")
@@ -731,7 +760,9 @@ class S2Engine(Engine):
             {
                 "decision_to_send_ms": decision_to_send_ms,
                 "oldest_constituent_age_s": round(oldest_age_s, 4),
-                "snapshot_latency_ms": round(snap_lat_ms, 3),
+                "snapshot_data_ts": snapshot_data_ts,
+                "snapshot_data_age_s": round(snapshot_data_age_s, 4),
+                "snapshot_data_max_age_s": self.s2_cfg.snapshot_data_max_age_s,
             },
             send_now,
         )
@@ -763,6 +794,9 @@ class S2Engine(Engine):
         detail: str,
         decision_to_send_ms: float,
         oldest_age_s: float,
+        *,
+        snapshot_data_ts: float | None = None,
+        snapshot_data_age_s: float | None = None,
     ) -> S2Decision:
         self.journal.set_quote_state(quote_id, Q_UNSENT, now, note=f"send_freshness_aborted:{detail}")
         self.ledger.release_quote(quote_id, now=now)
@@ -774,6 +808,13 @@ class S2Engine(Engine):
                 "detail": detail,
                 "decision_to_send_ms": decision_to_send_ms,
                 "oldest_constituent_age_s": round(oldest_age_s, 4),
+                "snapshot_data_ts": snapshot_data_ts,
+                "snapshot_data_age_s": (
+                    round(snapshot_data_age_s, 4)
+                    if snapshot_data_age_s is not None and math.isfinite(snapshot_data_age_s)
+                    else snapshot_data_age_s
+                ),
+                "snapshot_data_max_age_s": self.s2_cfg.snapshot_data_max_age_s,
             },
             now,
         )

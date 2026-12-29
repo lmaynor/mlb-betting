@@ -1,4 +1,6 @@
-"""Tests for S2 send-boundary freshness guard and monotonic confirm-deadline discipline."""
+"""Tests for S2 send-boundary freshness guard (snapshot data age & leg staleness)
+and monotonic confirm-deadline discipline.
+"""
 
 from __future__ import annotations
 
@@ -12,7 +14,12 @@ from journal import Journal, Q_CONFIRMED, Q_DECLINED, Q_SENT, Q_UNSENT
 from mlb.execution.kalshi.espn_tipoff import GameState, GameStateSnapshot
 from s2_config import S2Config
 from s2_decide import S2LegInput, S2RFQInput, S2_ABSTAIN, S2_QUOTE
-from s2_engine import SEND_FRESHNESS_ABORTED, S2Engine
+from s2_engine import (
+    SEND_FRESHNESS_ABORTED,
+    S2Engine,
+    S2SendFreshnessError,
+    S2TransportGuard,
+)
 from s2_runner import S2Runner
 
 NOW = 1798300000.0
@@ -81,28 +88,113 @@ def test_leg_crossing_600s_between_decision_and_send_aborts_unsent(tmp_path):
     j.close()
 
 
-def test_snapshot_latency_over_250ms_at_send_aborts_unsent(tmp_path):
+def test_snapshot_assembly_latency_no_longer_gates_send(tmp_path):
     j = Journal(str(tmp_path / "j.sqlite3"))
     t = _RecordingTransport()
     eng = S2Engine(
         j, cfg=_cfg(), transport=t, armed=True, env={ENABLE_ENV_FLAG: "1"},
-        clock=lambda: NOW + 0.30,
+        clock=lambda: NOW,
     )
     rfq = S2RFQInput(
-        "rfq-snap-late",
+        "rfq-asm-lag",
         "KXMVECROSS-S2",
         (
-            S2LegInput("L1", "yes", "nba", "nba:2026-12-26:CHI@MIA", 0.70, NOW, NOW + 3600, "pregame", n_books=3),
-            S2LegInput("L2", "yes", "nba", "nba:2026-12-26:POR@BOS", 0.50, NOW, NOW + 3600, "pregame", n_books=3),
+            S2LegInput("L1", "yes", "nba", "nba:2026-12-26:CHI@MIA", 0.70, NOW - 120.0, NOW + 3600, "pregame", n_books=3),
+            S2LegInput("L2", "yes", "nba", "nba:2026-12-26:POR@BOS", 0.50, NOW - 300.0, NOW + 3600, "pregame", n_books=3),
+        ),
+        target_cost_dollars=10.0,
+    )
+    d = eng.process_rfq(rfq, snapshot_ts=NOW - 5.0, now=NOW)
+    assert d.action == S2_QUOTE
+    assert len(t.sent) == 1
+    evs = j._c.execute("SELECT payload_json FROM events WHERE kind = 's2_send_freshness_ok'").fetchall()
+    assert len(evs) == 1
+    payload = json.loads(evs[0]["payload_json"])
+    assert payload["snapshot_data_age_s"] == pytest.approx(120.0, abs=0.01)
+    assert payload["snapshot_data_max_age_s"] == 500.0
+    eng.ledger.close()
+    j.close()
+
+
+def test_stale_snapshot_data_at_send_aborts_unsent(tmp_path):
+    j = Journal(str(tmp_path / "j.sqlite3"))
+    t = _RecordingTransport()
+    eng = S2Engine(
+        j, cfg=_cfg(), transport=t, armed=True, env={ENABLE_ENV_FLAG: "1"},
+        clock=lambda: NOW,
+    )
+    rfq = S2RFQInput(
+        "rfq-snap-stale",
+        "KXMVECROSS-S2",
+        (
+            S2LegInput("L1", "yes", "nba", "nba:2026-12-26:CHI@MIA", 0.70, NOW - 550.0, NOW + 3600, "pregame", n_books=3),
+            S2LegInput("L2", "yes", "nba", "nba:2026-12-26:POR@BOS", 0.50, NOW - 580.0, NOW + 3600, "pregame", n_books=3),
         ),
         target_cost_dollars=5.0,
     )
     d = eng.process_rfq(rfq, snapshot_ts=NOW, now=NOW)
     assert d.reason == SEND_FRESHNESS_ABORTED
     assert t.sent == []
-    assert j.get_quote("q:rfq-snap-late")["state"] == Q_UNSENT
+    assert j.get_quote("q:rfq-snap-stale")["state"] == Q_UNSENT
+    assert eng.ledger.snapshot(NOW)["concurrent_wc"] == 0.0
+    evs = j._c.execute("SELECT payload_json FROM events WHERE kind = 's2_send_freshness_aborted'").fetchall()
+    assert len(evs) == 1
+    payload = json.loads(evs[0]["payload_json"])
+    assert payload["detail"].startswith("snapshot_data_age_")
+    assert payload["snapshot_data_age_s"] == pytest.approx(550.0, abs=0.01)
     eng.ledger.close()
     j.close()
+
+
+class _StubBaseTransport:
+    def __init__(self):
+        self.calls: list[tuple[str, str, str]] = []
+
+    def send_quote(self, rfq_id: str, yes_bid: str, no_bid: str):
+        self.calls.append((rfq_id, yes_bid, no_bid))
+        return "vq-x", 1.0
+
+
+def test_transport_guard_rejects_stale_snapshot_data():
+    base = _StubBaseTransport()
+    guard = S2TransportGuard(base, cfg=_cfg(), clock=lambda: NOW)
+    with pytest.raises(S2SendFreshnessError):
+        guard.send_quote(
+            "r1",
+            "0.0000",
+            "0.5000",
+            constituent_timestamps=[NOW - 550.0, NOW - 580.0],
+            snapshot_ts=NOW,
+        )
+    assert base.calls == []
+
+
+def test_transport_guard_ignores_assembly_snapshot_ts():
+    base = _StubBaseTransport()
+    guard = S2TransportGuard(base, cfg=_cfg(), clock=lambda: NOW)
+    res = guard.send_quote(
+        "r2",
+        "0.0000",
+        "0.5000",
+        constituent_timestamps=[NOW - 550.0, NOW - 120.0],
+        snapshot_ts=NOW - 3600.0,
+    )
+    assert res == ("vq-x", 1.0)
+    assert base.calls == [("r2", "0.0000", "0.5000")]
+
+
+def test_transport_guard_rejects_empty_constituents():
+    base = _StubBaseTransport()
+    guard = S2TransportGuard(base, cfg=_cfg(), clock=lambda: NOW)
+    with pytest.raises(S2SendFreshnessError):
+        guard.send_quote(
+            "r3",
+            "0.0000",
+            "0.5000",
+            constituent_timestamps=[],
+            snapshot_ts=NOW,
+        )
+    assert base.calls == []
 
 
 def test_confirm_deadline_expiring_during_hook_work_declines_before_confirm_call(tmp_path):

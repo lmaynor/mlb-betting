@@ -557,15 +557,14 @@ class S2Runner(ParticipationRunner):
         built_legs, book_counts, all_complete = self._build_leg_inputs_partial(
             raw_legs, snap, now=entry_ts
         )
-        # The pricing snapshot for this decision is assembled HERE, at handler
-        # entry: legs are priced from the live tape and ESPN state as of now.
-        # The send-boundary freshness guard bounds snapshot-to-transmission
-        # latency, so snapshot_ts must be this assembly time -- NOT the RFQ's
-        # receipt time. With the decision queue running ~55 min behind the
-        # firehose, wiring receipt time here aborted every quote that passed
-        # the gates (3 of 3 sends on 2026-12-26, snapshot_latency 259s-2024s
-        # against a 250ms bound). Constituent freshness is enforced
-        # independently by the leg-age guard (max_leg_staleness_s) at send.
+        # Assembly timestamp for this handler entry. On 2026-12-26 wiring RFQ
+        # receipt time here aborted 3 of 3 sends (259s-2024s against the old
+        # 250ms assembly-to-transmission bound). Since the Dec 28, 2026
+        # amendment, the send guard no longer measures assembly-to-transmission
+        # latency; it measures the pricing snapshot's data age at send from the
+        # legs' source stamps (S2-FRESHNESS-AMENDMENT-2026-12-28.md).
+        # snapshot_ts is still passed to the engine, which forwards it to the
+        # transport guard, but it is no longer a freshness input.
         snapshot_ts = float(self._clock())
         games = tuple(sorted({l.game_key for l in built_legs if l.game_key}))
         starts = [float(l.game_start_ts) for l in built_legs if l.game_start_ts]
