@@ -8,9 +8,13 @@ use std::io::{BufWriter, Write};
 use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use crate::board_cache::roll_stamp_utc;
+use crate::log::{
+    self, StatusFile, StatusRecord, DEFAULT_ALERT_PATH, EXIT_DISK_EXHAUSTED,
+    RETENTION_CAP_BYTES, STATUS_DEGRADED_DISK_FULL, STATUS_OK,
+};
 use crate::model::{
     price_identity_eq, with_index, BoardState, Line, Msg, Price, Record,
 };
@@ -99,11 +103,30 @@ fn next_rotated_path(target: &Path, now: SystemTime) -> PathBuf {
     }
 }
 
+/// Minimal internal abstraction over a rolling tape output so unit tests
+/// can inject write/flush/probe failures without touching the filesystem.
+pub trait TapeSink {
+    fn write_all(&mut self, bytes: &[u8]) -> std::io::Result<()>;
+    fn flush(&mut self) -> std::io::Result<()>;
+    fn roll(&mut self) -> std::io::Result<()>;
+    fn probe(&mut self) -> std::io::Result<()>;
+    fn current_bytes(&self) -> u64;
+    fn effective_limit(&self) -> u64;
+    fn rolls(&self) -> u64;
+    fn max_roll_pause_ms(&self) -> f64;
+    fn add_bytes(&mut self, n: u64);
+    fn target_dir(&self) -> Option<&Path>;
+    fn protected_paths(&self) -> Vec<PathBuf>;
+    fn label(&self) -> &'static str;
+}
+
 pub struct RollingTape {
     orig_path: PathBuf,
     target_path: PathBuf,
+    target_parent: PathBuf,
     writer: Option<BufWriter<File>>,
     pub current_bytes: u64,
+    #[allow(dead_code)]
     pub roll_limit: u64,
     pub effective_limit: u64,
     pub rolls: u64,
@@ -122,9 +145,15 @@ impl RollingTape {
         let file = open_tape_file(&orig_path, append)?;
         let current_bytes = if append { file.metadata()?.len() } else { 0 };
         let target_path = resolve_tape_target(&orig_path);
+        let target_parent = target_path
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or_else(|| Path::new("."))
+            .to_path_buf();
         Ok(Self {
             orig_path,
             target_path,
+            target_parent,
             writer: Some(BufWriter::with_capacity(1024 * 1024, file)),
             current_bytes,
             roll_limit,
@@ -135,18 +164,17 @@ impl RollingTape {
         })
     }
 
-    /// Roll the current segment: flush, close, rename target to
-    /// `<target>.<UTC %Y%m%dT%H%M%SZ>.jsonl`, recreate target with mode 0660,
-    /// reopen through `orig_path` for subsequent writes.
+    /// Roll the current segment: flush (best-effort during recovery), close,
+    /// rename target to `<target>.<UTC %Y%m%dT%H%M%SZ>.jsonl`, recreate target
+    /// with mode 0660, reopen through `orig_path` for subsequent writes.
     pub fn roll(&mut self) -> std::io::Result<()> {
         let t0 = Instant::now();
         if let Some(mut w) = self.writer.take() {
-            flush_tape(&mut w, self.label);
+            let _ = w.flush();
             drop(w);
         }
         let rolled = next_rotated_path(&self.target_path, SystemTime::now());
         std::fs::rename(&self.target_path, &rolled)?;
-        // Recreate target explicitly with 0660 (including chmod to overcome umask).
         {
             let fresh = std::fs::OpenOptions::new()
                 .create(true)
@@ -168,24 +196,452 @@ impl RollingTape {
         Ok(())
     }
 
+    #[cfg(test)]
     pub fn write_row(&mut self, bytes: &[u8]) {
         if self.effective_limit > 0
             && self.current_bytes > 0
             && self.current_bytes.saturating_add(bytes.len() as u64) > self.effective_limit
         {
-            if let Err(e) = self.roll() {
-                panic!("{} roll failed: {e}", self.label);
-            }
+            self.roll().expect("test roll");
         }
-        if let Some(w) = self.writer.as_mut() {
-            write_tape(w, bytes, self.label);
-            self.current_bytes = self.current_bytes.saturating_add(bytes.len() as u64);
+        TapeSink::write_all(self, bytes).expect("test write");
+        self.add_bytes(bytes.len() as u64);
+    }
+
+    #[cfg(test)]
+    pub fn flush(&mut self) {
+        let _ = TapeSink::flush(self);
+    }
+}
+
+impl TapeSink for RollingTape {
+    fn write_all(&mut self, bytes: &[u8]) -> std::io::Result<()> {
+        match self.writer.as_mut() {
+            Some(w) => w.write_all(bytes),
+            None => Err(std::io::Error::new(
+                std::io::ErrorKind::BrokenPipe,
+                "tape writer closed",
+            )),
         }
     }
 
-    pub fn flush(&mut self) {
-        if let Some(w) = self.writer.as_mut() {
-            flush_tape(w, self.label);
+    fn flush(&mut self) -> std::io::Result<()> {
+        match self.writer.as_mut() {
+            Some(w) => w.flush(),
+            None => Ok(()),
+        }
+    }
+
+    fn roll(&mut self) -> std::io::Result<()> {
+        RollingTape::roll(self)
+    }
+
+    fn probe(&mut self) -> std::io::Result<()> {
+        let probe_path = self
+            .target_parent
+            .join(format!(".witness_probe.{}.tmp", std::process::id()));
+        let res = (|| -> std::io::Result<()> {
+            let mut f = std::fs::OpenOptions::new()
+                .create(true)
+                .truncate(true)
+                .write(true)
+                .open(&probe_path)?;
+            f.write_all(b"probe\n")?;
+            f.sync_all()?;
+            Ok(())
+        })();
+        let _ = std::fs::remove_file(&probe_path);
+        res
+    }
+
+    fn current_bytes(&self) -> u64 {
+        self.current_bytes
+    }
+
+    fn effective_limit(&self) -> u64 {
+        self.effective_limit
+    }
+
+    fn rolls(&self) -> u64 {
+        self.rolls
+    }
+
+    fn max_roll_pause_ms(&self) -> f64 {
+        self.max_roll_pause_ms
+    }
+
+    fn add_bytes(&mut self, n: u64) {
+        self.current_bytes = self.current_bytes.saturating_add(n);
+    }
+
+    fn target_dir(&self) -> Option<&Path> {
+        Some(&self.target_parent)
+    }
+
+    fn protected_paths(&self) -> Vec<PathBuf> {
+        vec![self.orig_path.clone(), self.target_path.clone()]
+    }
+
+    fn label(&self) -> &'static str {
+        self.label
+    }
+}
+
+fn now_epoch_s() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs()
+}
+
+fn format_recovery_gap(gap_start: &str, gap_end: &str, dropped_records: u64) -> String {
+    let mut s = String::with_capacity(160);
+    s.push_str("{\"type\": \"RECOVERY_GAP\", \"gap_start_utc\": ");
+    escape_json_string(gap_start, &mut s);
+    s.push_str(", \"gap_end_utc\": ");
+    escape_json_string(gap_end, &mut s);
+    s.push_str(&format!(", \"dropped_records\": {dropped_records}}}\n"));
+    s
+}
+
+/// EDQUOT/ENOSPC resilience state machine (OPS-232 Build 1, Item 4).
+pub struct DiskGuard {
+    pub degraded: bool,
+    pub degraded_since_epoch: u64,
+    pub last_probe_epoch: u64,
+    pub last_alert_epoch: u64,
+    pub dropped_records: u64,
+    pub dropped_bytes: u64,
+    pub episode_count: u64,
+    pub gap_start_utc: String,
+    pub gap_end_utc: String,
+    pub exhausted: bool,
+    status_file: Option<StatusFile>,
+    shadow_dir: Option<PathBuf>,
+    alert_path: PathBuf,
+    retry_delays: [Duration; 3],
+    probe_interval_s: u64,
+    alert_interval_s: u64,
+    degraded_exit_s: u64,
+    cap_bytes: u64,
+    tmp_min_age_s: u64,
+    exit_on_exhausted: bool,
+}
+
+impl Default for DiskGuard {
+    fn default() -> Self {
+        Self {
+            degraded: false,
+            degraded_since_epoch: 0,
+            last_probe_epoch: 0,
+            last_alert_epoch: 0,
+            dropped_records: 0,
+            dropped_bytes: 0,
+            episode_count: 0,
+            gap_start_utc: String::new(),
+            gap_end_utc: String::new(),
+            exhausted: false,
+            status_file: None,
+            shadow_dir: None,
+            alert_path: PathBuf::from(DEFAULT_ALERT_PATH),
+            retry_delays: [
+                Duration::from_millis(100),
+                Duration::from_millis(500),
+                Duration::from_millis(2000),
+            ],
+            probe_interval_s: 5,
+            alert_interval_s: 300,
+            degraded_exit_s: 900,
+            cap_bytes: RETENTION_CAP_BYTES,
+            tmp_min_age_s: 60,
+            exit_on_exhausted: true,
+        }
+    }
+}
+
+impl DiskGuard {
+    pub fn configure(&mut self, shadow_dir: &Path) {
+        self.shadow_dir = Some(shadow_dir.to_path_buf());
+        let status_path = shadow_dir.join("witness_status.bin");
+        match StatusFile::open_prealloc(&status_path) {
+            Ok(sf) => {
+                self.status_file = Some(sf);
+                self.write_status();
+            }
+            Err(e) => {
+                log::log_err(&format!(
+                    "[witness] status file prealloc failed ({}): {e}",
+                    status_path.display()
+                ));
+            }
+        }
+    }
+
+    pub fn write_status(&self) {
+        if let Some(sf) = &self.status_file {
+            sf.write(&StatusRecord {
+                state: if self.degraded {
+                    STATUS_DEGRADED_DISK_FULL
+                } else {
+                    STATUS_OK
+                },
+                degraded_since_epoch: self.degraded_since_epoch,
+                dropped_records: self.dropped_records,
+                dropped_bytes: self.dropped_bytes,
+                last_probe_epoch: self.last_probe_epoch,
+                episode_count: self.episode_count,
+            });
+        }
+    }
+
+    fn run_reclaim(&self, all: &dyn TapeSink, nba: &dyn TapeSink) {
+        let Some(shadow_dir) = &self.shadow_dir else {
+            return;
+        };
+        let mut tape_dirs = Vec::new();
+        if let Some(d) = all.target_dir() {
+            tape_dirs.push(d.to_path_buf());
+        }
+        if let Some(d) = nba.target_dir() {
+            if !tape_dirs.iter().any(|x| x == d) {
+                tape_dirs.push(d.to_path_buf());
+            }
+        }
+        let mut protected = all.protected_paths();
+        protected.extend(nba.protected_paths());
+        let rep = log::janitor_reclaim(
+            &tape_dirs,
+            shadow_dir,
+            &protected,
+            self.cap_bytes,
+            self.tmp_min_age_s,
+        );
+        log::log_err(&format!(
+            "[witness] janitor reclaim done: deleted={} freed_bytes={}",
+            rep.deleted_files, rep.freed_bytes
+        ));
+    }
+
+    fn enter_degraded(&mut self, rec_utc: &str, row_len: u64, now_epoch: u64, reason: &str) {
+        self.degraded = true;
+        self.episode_count += 1;
+        self.degraded_since_epoch = now_epoch;
+        self.last_probe_epoch = now_epoch;
+        self.last_alert_epoch = now_epoch;
+        if row_len > 0 {
+            self.dropped_records += 1;
+            self.dropped_bytes = self.dropped_bytes.saturating_add(row_len);
+        }
+        self.gap_start_utc = rec_utc.to_string();
+        self.gap_end_utc = rec_utc.to_string();
+        self.write_status();
+        let msg = format!(
+            "[witness] DEGRADED_DISK_FULL episode={} epoch={} reason={}",
+            self.episode_count, now_epoch, reason
+        );
+        log::fire_disk_alert(&self.alert_path, &msg);
+    }
+
+    fn maybe_recover_or_exhaust(
+        &mut self,
+        all: &mut dyn TapeSink,
+        nba: &mut dyn TapeSink,
+        now_epoch: u64,
+    ) -> bool {
+        if now_epoch.saturating_sub(self.last_probe_epoch) < self.probe_interval_s {
+            return false;
+        }
+        self.last_probe_epoch = now_epoch;
+        if all.probe().is_ok() && nba.probe().is_ok() {
+            let roll_all = all.roll();
+            let roll_nba = nba.roll();
+            if roll_all.is_ok() && roll_nba.is_ok() {
+                let gap = format_recovery_gap(
+                    &self.gap_start_utc,
+                    &self.gap_end_utc,
+                    self.dropped_records,
+                );
+                let gb = gap.as_bytes();
+                let w1 = all.write_all(gb).and_then(|_| all.flush());
+                let w2 = nba.write_all(gb).and_then(|_| nba.flush());
+                if w1.is_ok() && w2.is_ok() {
+                    all.add_bytes(gb.len() as u64);
+                    nba.add_bytes(gb.len() as u64);
+                    log::log_err(&format!(
+                        "[witness] RECOVERY_GAP emitted; resuming (dropped_records={} dropped_bytes={})",
+                        self.dropped_records, self.dropped_bytes
+                    ));
+                    self.degraded = false;
+                    self.degraded_since_epoch = 0;
+                    self.write_status();
+                    return true;
+                }
+            }
+        }
+        // Still unable to write.
+        if now_epoch.saturating_sub(self.degraded_since_epoch) >= self.degraded_exit_s {
+            self.write_status();
+            let msg = format!(
+                "[witness] DEGRADED_DISK_FULL_EXIT code={} degraded_s={} dropped_records={} dropped_bytes={}",
+                EXIT_DISK_EXHAUSTED,
+                now_epoch.saturating_sub(self.degraded_since_epoch),
+                self.dropped_records,
+                self.dropped_bytes
+            );
+            log::fire_disk_alert(&self.alert_path, &msg);
+            self.exhausted = true;
+            if self.exit_on_exhausted {
+                std::process::exit(EXIT_DISK_EXHAUSTED);
+            }
+            return false;
+        }
+        if now_epoch.saturating_sub(self.last_alert_epoch) >= self.alert_interval_s {
+            self.last_alert_epoch = now_epoch;
+            let msg = format!(
+                "[witness] DEGRADED_DISK_FULL_ALERT degraded_s={} dropped_records={} dropped_bytes={}",
+                now_epoch.saturating_sub(self.degraded_since_epoch),
+                self.dropped_records,
+                self.dropped_bytes
+            );
+            log::fire_disk_alert(&self.alert_path, &msg);
+        }
+        self.write_status();
+        false
+    }
+
+    fn write_one_with_roll(sink: &mut dyn TapeSink, bytes: &[u8]) -> std::io::Result<()> {
+        let lim = sink.effective_limit();
+        if lim > 0
+            && sink.current_bytes() > 0
+            && sink.current_bytes().saturating_add(bytes.len() as u64) > lim
+        {
+            sink.roll()?;
+        }
+        sink.write_all(bytes)?;
+        sink.add_bytes(bytes.len() as u64);
+        Ok(())
+    }
+
+    /// Emit a row to `all` (and `nba` if `is_nba`). Returns `(wrote_all, wrote_nba)`.
+    pub fn emit_row_pair(
+        &mut self,
+        all: &mut dyn TapeSink,
+        nba: &mut dyn TapeSink,
+        bytes: &[u8],
+        is_nba: bool,
+        rec_utc: &str,
+        now_epoch: u64,
+    ) -> (bool, bool) {
+        if self.degraded {
+            let recovered = self.maybe_recover_or_exhaust(all, nba, now_epoch);
+            if !recovered {
+                if !rec_utc.is_empty() {
+                    self.gap_end_utc = rec_utc.to_string();
+                }
+                self.dropped_records += 1;
+                self.dropped_bytes = self.dropped_bytes.saturating_add(bytes.len() as u64);
+                return (false, false);
+            }
+        }
+
+        // Write `all`.
+        if let Err(e) = Self::write_one_with_roll(all, bytes) {
+            log::log_err(&format!(
+                "[witness] {} failed ({e}); running reclaim + 3 retries",
+                all.label()
+            ));
+            self.run_reclaim(all, nba);
+            let mut ok = false;
+            let mut last_err = e;
+            for (i, delay) in self.retry_delays.iter().enumerate() {
+                if !delay.is_zero() {
+                    std::thread::sleep(*delay);
+                }
+                match Self::write_one_with_roll(all, bytes) {
+                    Ok(()) => {
+                        ok = true;
+                        break;
+                    }
+                    Err(e2) => {
+                        log::log_err(&format!(
+                            "[witness] {} retry {}/3 failed ({e2})",
+                            all.label(),
+                            i + 1
+                        ));
+                        last_err = e2;
+                    }
+                }
+            }
+            if !ok {
+                self.enter_degraded(rec_utc, bytes.len() as u64, now_epoch, &last_err.to_string());
+                return (false, false);
+            }
+        }
+
+        if !is_nba {
+            return (true, false);
+        }
+
+        // Write `nba`.
+        if let Err(e) = Self::write_one_with_roll(nba, bytes) {
+            log::log_err(&format!(
+                "[witness] {} failed ({e}); running reclaim + 3 retries",
+                nba.label()
+            ));
+            self.run_reclaim(all, nba);
+            let mut ok = false;
+            let mut last_err = e;
+            for (i, delay) in self.retry_delays.iter().enumerate() {
+                if !delay.is_zero() {
+                    std::thread::sleep(*delay);
+                }
+                match Self::write_one_with_roll(nba, bytes) {
+                    Ok(()) => {
+                        ok = true;
+                        break;
+                    }
+                    Err(e2) => {
+                        log::log_err(&format!(
+                            "[witness] {} retry {}/3 failed ({e2})",
+                            nba.label(),
+                            i + 1
+                        ));
+                        last_err = e2;
+                    }
+                }
+            }
+            if !ok {
+                self.enter_degraded(rec_utc, bytes.len() as u64, now_epoch, &last_err.to_string());
+                return (true, false);
+            }
+        }
+        (true, true)
+    }
+
+    pub fn flush_both(&mut self, all: &mut dyn TapeSink, nba: &mut dyn TapeSink, now_epoch: u64) {
+        if self.degraded {
+            return;
+        }
+        let res = all.flush().and_then(|_| nba.flush());
+        if let Err(e) = res {
+            log::log_err(&format!(
+                "[witness] flush failed ({e}); running reclaim + 3 retries"
+            ));
+            self.run_reclaim(all, nba);
+            let mut last_err = e;
+            for (i, delay) in self.retry_delays.iter().enumerate() {
+                if !delay.is_zero() {
+                    std::thread::sleep(*delay);
+                }
+                match all.flush().and_then(|_| nba.flush()) {
+                    Ok(()) => return,
+                    Err(e2) => {
+                        log::log_err(&format!("[witness] flush retry {}/3 failed ({e2})", i + 1));
+                        last_err = e2;
+                    }
+                }
+            }
+            self.enter_degraded("", 0, now_epoch, &last_err.to_string());
         }
     }
 }
@@ -325,53 +781,7 @@ fn parse_game_code(bb_event: &str) -> Option<String> {
     }
 }
 
-/// Write one tape row, retrying transient failures (the VM's
-/// disk quota answers EDQUOT in bursts) for up to ~60 s before
-/// giving up. Added 2026-12-28 (OPS-235 lane): the bare
-/// `.expect()` here panicked the production follower on every
-/// quota burst, and each supervisor restart rewound the fold to
-/// the last board-cache save, so the witness crash-looped
-/// through the night of Dec 27-28 instead of catching up. A
-/// successful write emits exactly the same bytes as before;
-/// only the failure path changed.
-fn write_tape(w: &mut BufWriter<File>, bytes: &[u8], what: &str) {
-    let mut attempt = 0;
-    loop {
-        match w.write_all(bytes) {
-            Ok(()) => return,
-            Err(e) => {
-                attempt += 1;
-                if attempt > 30 {
-                    panic!("{what}: {e}");
-                }
-                eprintln!(
-                    "[witness] {what} failed ({e}); retry {attempt}/30 in 2s"
-                );
-                std::thread::sleep(std::time::Duration::from_secs(2));
-            }
-        }
-    }
-}
-
-/// Flush a tape with the same retry discipline as write_tape.
-fn flush_tape(w: &mut BufWriter<File>, what: &str) {
-    let mut attempt = 0;
-    loop {
-        match w.flush() {
-            Ok(()) => return,
-            Err(e) => {
-                attempt += 1;
-                if attempt > 30 {
-                    panic!("{what}: {e}");
-                }
-                eprintln!(
-                    "[witness] {what} failed ({e}); retry {attempt}/30 in 2s"
-                );
-                std::thread::sleep(std::time::Duration::from_secs(2));
-            }
-        }
-    }
-}
+// Old write_tape / flush_tape retry-then-panic helpers replaced by DiskGuard (Build 1, Item 4).
 
 /// FNV-1a 64-bit, used only for catch-up shard partitioning.
 /// Deterministic across processes and runs; replicated in the
@@ -452,13 +862,15 @@ pub struct Witness {
     parse_cache: RefCell<FxHashMap<String, Option<String>>>,
     /// Witness._tk_cache (cleared on mapping reload).
     tk_cache: RefCell<FxHashMap<(PyKey, PyKey), Value>>,
-    out_all: RollingTape,
-    out_nba: RollingTape,
+    out_all: Box<dyn TapeSink>,
+    out_nba: Box<dyn TapeSink>,
+    pub disk: DiskGuard,
     pub emitted: u64,
     pub emitted_nba: u64,
 }
 
 impl Witness {
+    #[allow(dead_code)]
     pub fn new(
         mapping_path: &str,
         out_all: &str,
@@ -510,18 +922,19 @@ impl Witness {
             by_bb: FxHashMap::default(),
             parse_cache: RefCell::new(FxHashMap::default()),
             tk_cache: RefCell::new(FxHashMap::default()),
-            out_all: RollingTape::open(
+            out_all: Box::new(RollingTape::open(
                 out_all,
                 append,
                 roll_bytes,
                 "write shadow tape (all)",
-            )?,
-            out_nba: RollingTape::open(
+            )?),
+            out_nba: Box::new(RollingTape::open(
                 out_nba,
                 append,
                 roll_bytes,
                 "write shadow tape (nba)",
-            )?,
+            )?),
+            disk: DiskGuard::default(),
             emitted: 0,
             emitted_nba: 0,
         };
@@ -529,12 +942,21 @@ impl Witness {
         Ok(w)
     }
 
+    pub fn configure_disk_guard(&mut self, shadow_dir: &Path) {
+        self.disk.configure(shadow_dir);
+    }
+
+    pub fn reclaim_now(&self) {
+        self.disk
+            .run_reclaim(self.out_all.as_ref(), self.out_nba.as_ref());
+    }
+
     pub fn roll_count(&self) -> u64 {
-        self.out_all.rolls + self.out_nba.rolls
+        self.out_all.rolls() + self.out_nba.rolls()
     }
 
     pub fn max_roll_pause_ms(&self) -> f64 {
-        self.out_all.max_roll_pause_ms.max(self.out_nba.max_roll_pause_ms)
+        self.out_all.max_roll_pause_ms().max(self.out_nba.max_roll_pause_ms())
     }
 
     /// Load (or reload) bestbook_mapping.json's by_bb_event table
@@ -847,13 +1269,24 @@ impl Witness {
         }
         s.push('}');
         s.push('\n');
-        self.out_all.write_row(s.as_bytes());
-        self.emitted += 1;
-        if let Value::Str(ev) = ev_id {
-            if ev.starts_with("nba:") {
-                self.out_nba.write_row(s.as_bytes());
-                self.emitted_nba += 1;
-            }
+        let is_nba = matches!(ev_id, Value::Str(ev) if ev.starts_with("nba:"));
+        let utc_s = match rec_utc {
+            Value::Str(u) => u.as_ref(),
+            _ => "",
+        };
+        let (wrote_all, wrote_nba) = self.disk.emit_row_pair(
+            self.out_all.as_mut(),
+            self.out_nba.as_mut(),
+            s.as_bytes(),
+            is_nba,
+            utc_s,
+            now_epoch_s(),
+        );
+        if wrote_all {
+            self.emitted += 1;
+        }
+        if wrote_nba {
+            self.emitted_nba += 1;
         }
     }
 
@@ -1115,8 +1548,8 @@ impl Witness {
     }
 
     pub fn flush_outputs(&mut self) {
-        self.out_all.flush();
-        self.out_nba.flush();
+        self.disk
+            .flush_both(self.out_all.as_mut(), self.out_nba.as_mut(), now_epoch_s());
     }
 }
 
@@ -1210,5 +1643,183 @@ mod tests {
         );
         assert_eq!(effective_roll_limit(10 * 1024 * 1024), 6 * 1024 * 1024);
         assert_eq!(effective_roll_limit(4096), 4096);
+    }
+
+    struct FaultyTapeSink {
+        fail_writes: bool,
+        fail_probe: bool,
+        segments: Vec<Vec<u8>>,
+        cur: Vec<u8>,
+        rolls: u64,
+        label: &'static str,
+    }
+
+    impl FaultyTapeSink {
+        fn new(label: &'static str) -> Self {
+            Self {
+                fail_writes: false,
+                fail_probe: false,
+                segments: Vec::new(),
+                cur: Vec::new(),
+                rolls: 0,
+                label,
+            }
+        }
+    }
+
+    impl TapeSink for FaultyTapeSink {
+        fn write_all(&mut self, bytes: &[u8]) -> std::io::Result<()> {
+            if self.fail_writes {
+                return Err(std::io::Error::from_raw_os_error(122)); // EDQUOT
+            }
+            self.cur.extend_from_slice(bytes);
+            Ok(())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            if self.fail_writes {
+                return Err(std::io::Error::from_raw_os_error(122));
+            }
+            Ok(())
+        }
+        fn roll(&mut self) -> std::io::Result<()> {
+            let old = std::mem::take(&mut self.cur);
+            self.segments.push(old);
+            self.rolls += 1;
+            Ok(())
+        }
+        fn probe(&mut self) -> std::io::Result<()> {
+            if self.fail_probe {
+                return Err(std::io::Error::from_raw_os_error(122));
+            }
+            Ok(())
+        }
+        fn current_bytes(&self) -> u64 {
+            self.cur.len() as u64
+        }
+        fn effective_limit(&self) -> u64 {
+            u64::MAX
+        }
+        fn rolls(&self) -> u64 {
+            self.rolls
+        }
+        fn max_roll_pause_ms(&self) -> f64 {
+            0.0
+        }
+        fn add_bytes(&mut self, _n: u64) {}
+        fn target_dir(&self) -> Option<&Path> {
+            None
+        }
+        fn protected_paths(&self) -> Vec<PathBuf> {
+            Vec::new()
+        }
+        fn label(&self) -> &'static str {
+            self.label
+        }
+    }
+
+    #[test]
+    fn degraded_state_machine_emits_recovery_gap_on_clear() {
+        let dir = std::env::temp_dir().join(format!(
+            "bestbook_degraded_recover_{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let alert = dir.join("disk_full.alert");
+
+        let mut guard = DiskGuard::default();
+        guard.configure(&dir);
+        guard.alert_path = alert.clone();
+        guard.retry_delays = [Duration::ZERO, Duration::ZERO, Duration::ZERO];
+        guard.exit_on_exhausted = false;
+
+        let mut all = FaultyTapeSink::new("all");
+        let mut nba = FaultyTapeSink::new("nba");
+
+        // Healthy write.
+        let (wa, wn) = guard.emit_row_pair(&mut all, &mut nba, b"row0\n", true, "t0", 1000);
+        assert_eq!((wa, wn), (true, true));
+        assert!(!guard.degraded);
+
+        // Inject persistent EDQUOT on writes and probes.
+        all.fail_writes = true;
+        all.fail_probe = true;
+        let (wa, wn) = guard.emit_row_pair(&mut all, &mut nba, b"row1\n", true, "2026-12-30T00:00:01Z", 1001);
+        assert_eq!((wa, wn), (false, false));
+        assert!(guard.degraded);
+        assert_eq!(guard.episode_count, 1);
+        assert_eq!(guard.dropped_records, 1);
+        assert!(alert.exists(), "alert file must be written immediately");
+
+        // Second dropped record updates gap_end_utc.
+        let (wa, wn) = guard.emit_row_pair(&mut all, &mut nba, b"row2\n", true, "2026-12-30T00:00:04Z", 1004);
+        assert_eq!((wa, wn), (false, false));
+        assert_eq!(guard.dropped_records, 2);
+        assert_eq!(guard.gap_end_utc, "2026-12-30T00:00:04Z");
+
+        // Clear fault and advance clock past probe interval (5 s).
+        all.fail_writes = false;
+        all.fail_probe = false;
+        let (wa, wn) = guard.emit_row_pair(&mut all, &mut nba, b"row3\n", true, "2026-12-30T00:00:10Z", 1010);
+        assert_eq!((wa, wn), (true, true));
+        assert!(!guard.degraded);
+        assert_eq!(all.rolls, 1);
+        assert_eq!(nba.rolls, 1);
+
+        let expected_gap = "{\"type\": \"RECOVERY_GAP\", \"gap_start_utc\": \"2026-12-30T00:00:01Z\", \"gap_end_utc\": \"2026-12-30T00:00:04Z\", \"dropped_records\": 2}\n";
+        let all_str = String::from_utf8(all.cur.clone()).unwrap();
+        let nba_str = String::from_utf8(nba.cur.clone()).unwrap();
+        assert!(all_str.starts_with(expected_gap), "all_str={all_str}");
+        assert!(nba_str.starts_with(expected_gap), "nba_str={nba_str}");
+        assert!(all_str.ends_with("row3\n"));
+        assert!(nba_str.ends_with("row3\n"));
+
+        // Status file must be cleared to OK with cumulative counters intact.
+        let sf = guard.status_file.as_ref().unwrap();
+        let st = sf.read().unwrap();
+        assert_eq!(st.state, STATUS_OK);
+        assert_eq!(st.dropped_records, 2);
+        assert_eq!(st.episode_count, 1);
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn degraded_state_machine_sets_exhausted_after_timeout() {
+        let dir = std::env::temp_dir().join(format!(
+            "bestbook_degraded_timeout_{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+
+        let mut guard = DiskGuard::default();
+        guard.configure(&dir);
+        guard.alert_path = dir.join("disk_full.alert");
+        guard.retry_delays = [Duration::ZERO, Duration::ZERO, Duration::ZERO];
+        guard.degraded_exit_s = 900; // 15 min
+        guard.exit_on_exhausted = false;
+
+        let mut all = FaultyTapeSink::new("all");
+        let mut nba = FaultyTapeSink::new("nba");
+        all.fail_writes = true;
+        all.fail_probe = true;
+
+        guard.emit_row_pair(&mut all, &mut nba, b"r1\n", false, "t1", 1000);
+        assert!(guard.degraded);
+        assert!(!guard.exhausted);
+
+        // At 14m54s: not exhausted yet.
+        guard.emit_row_pair(&mut all, &mut nba, b"r2\n", false, "t2", 1000 + 894);
+        assert!(guard.degraded);
+        assert!(!guard.exhausted);
+
+        // At 15m00s (and >5s after last probe): exhausted flag set (production calls exit(78)).
+        guard.emit_row_pair(&mut all, &mut nba, b"r3\n", false, "t3", 1000 + 900);
+        assert!(guard.exhausted);
+        let st = guard.status_file.as_ref().unwrap().read().unwrap();
+        assert_eq!(st.state, STATUS_DEGRADED_DISK_FULL);
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
