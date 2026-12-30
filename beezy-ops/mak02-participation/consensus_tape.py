@@ -477,6 +477,13 @@ class TapeConsensus:
         # a second distinct ticker is poisoned for both.
         # identity key -> book -> side -> _SideRow
         self._keyed: dict[tuple, dict[str, dict[str, _SideRow]]] = {}
+        # (bb_event, market, period, subject) -> distinct float line values
+        # present in self._keyed. Adds-only is exact because no code path
+        # removes individual keys from self._keyed (_poison_key revokes claims
+        # without deleting keyed rows); _reset_state clears both. Every key
+        # comes from _tickerless_row_key, which constructs a 5-tuple with a
+        # finite float k[4].
+        self._lines_by_prefix: dict[tuple, set[float]] = {}
         # identity key -> latest non-empty player string (prop keys only)
         self._keyed_player: dict[tuple, str] = {}
         # (bb_event, market, name-code) -> distinct tape player names; a code
@@ -522,6 +529,7 @@ class TapeConsensus:
         self._tk_event.clear()
         self._tk_event_ts.clear()
         self._keyed.clear()
+        self._lines_by_prefix.clear()
         self._keyed_player.clear()
         self._keyed_names.clear()
         self._key_claims.clear()
@@ -617,6 +625,12 @@ class TapeConsensus:
             if books is None:
                 books = {}
                 self._keyed[key] = books
+                prefix = key[:4]
+                lines = self._lines_by_prefix.get(prefix)
+                if lines is None:
+                    self._lines_by_prefix[prefix] = {key[4]}
+                else:
+                    lines.add(key[4])
             self._keyed_generation += 1
             self._store_row(
                 books, book_s, side,
@@ -1153,7 +1167,7 @@ class TapeConsensus:
         """Return sorted distinct line values among keyed rows matching the exact prefix."""
         prefix = (bb_event, market, period, subject)
         with self._lock:
-            return sorted({float(k[4]) for k in self._keyed if k[:4] == prefix})
+            return sorted(self._lines_by_prefix.get(prefix, ()))
 
     def player_names_for_key(self, key: tuple) -> set[str]:
         """Return a copy of the distinct tape player names indexed under `(bb_event, market, name_code)`."""
