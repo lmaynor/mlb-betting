@@ -289,7 +289,10 @@ pub fn flush_delta(
         let meta = encode_header_json(state, pos);
         bytes_appended += write_delta_record(&mut w, TAG_COMMIT, &[], meta.as_bytes())?;
         w.flush()?;
-        w.get_ref().sync_data()?;
+        // Delta records are CRC-framed and load truncates a torn tail to the
+        // last valid COMMIT, so per-flush sync_data buys only power-loss
+        // durability the design does not require while costing seconds per
+        // flush on this disk.
     }
 
     let mut delta_size = std::fs::metadata(delta_path).map(|m| m.len()).unwrap_or(0);
