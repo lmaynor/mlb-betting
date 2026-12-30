@@ -107,15 +107,32 @@ fn cpu_seconds() -> f64 {
     0.0
 }
 
+fn resolve_roll_bytes(args: &[String]) -> u64 {
+    if let Some(s) = get_arg(args, "--roll-bytes") {
+        if let Ok(n) = s.parse::<u64>() {
+            return n;
+        }
+        eprintln!("invalid --roll-bytes value: {s}");
+        std::process::exit(2);
+    }
+    if let Ok(s) = std::env::var("WITNESS_ROLL_BYTES") {
+        if let Ok(n) = s.parse::<u64>() {
+            return n;
+        }
+    }
+    witness::DEFAULT_ROLL_BYTES
+}
+
 fn run_replay(
     mapping: &str,
     out_all: &str,
     out_nba: &str,
     max_records: u64,
     skip_records: u64,
+    roll_bytes: u64,
     files: &[String],
 ) -> std::io::Result<()> {
-    let mut w = Witness::new(mapping, out_all, out_nba)?;
+    let mut w = Witness::new_with_roll(mapping, out_all, out_nba, roll_bytes)?;
     let t0 = Instant::now();
     let mut records: u64 = 0;
     let mut skipped_parse: u64 = 0;
@@ -648,6 +665,7 @@ fn run_follow(
     shard: Option<(u64, u64)>,
     stop_at: Option<String>,
     ckpt_index: Option<String>,
+    roll_bytes: u64,
 ) -> std::io::Result<()> {
     std::fs::create_dir_all(shadow_dir)?;
     let explicit_pos = pos_json.is_some();
@@ -689,10 +707,11 @@ fn run_follow(
     let out_nba = Path::new(shadow_dir).join("bestbook_books_nba.jsonl");
     // Append mode for the shadow tapes: a follower restart resumes
     // its own tape, like the reference appends to its tapes.
-    let mut w = Witness::new_append(
+    let mut w = Witness::new_append_with_roll(
         mapping,
         out_all.to_str().unwrap(),
         out_nba.to_str().unwrap(),
+        roll_bytes,
     )?;
     w.shard = shard;
     let mut fol = Follower {
@@ -1051,12 +1070,21 @@ fn main() -> std::io::Result<()> {
             let skip_records: u64 = get_arg(&args, "--skip-records")
                 .and_then(|s| s.parse().ok())
                 .unwrap_or(0);
+            let roll_bytes = resolve_roll_bytes(&args);
             let dashdash = args
                 .iter()
                 .position(|a| a == "--")
                 .expect("replay requires `--` before the file list");
             let files: Vec<String> = args[dashdash + 1..].to_vec();
-            run_replay(&mapping, &out_all, &out_nba, max_records, skip_records, &files)
+            run_replay(
+                &mapping,
+                &out_all,
+                &out_nba,
+                max_records,
+                skip_records,
+                roll_bytes,
+                &files,
+            )
         }
         "cache" => {
             let load = get_arg(&args, "--load").expect("--load required");
@@ -1086,6 +1114,7 @@ fn main() -> std::io::Result<()> {
             });
             let stop_at = get_arg(&args, "--stop-at-key");
             let ckpt_index = get_arg(&args, "--ckpt-index");
+            let roll_bytes = resolve_roll_bytes(&args);
             run_follow(
                 &stream_dir,
                 &shadow_dir,
@@ -1096,6 +1125,7 @@ fn main() -> std::io::Result<()> {
                 shard,
                 stop_at,
                 ckpt_index,
+                roll_bytes,
             )
         }
         "merge-caches" => {

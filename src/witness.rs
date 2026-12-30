@@ -3,16 +3,192 @@
 //! flushes, and emit_price with its exact row layout.
 
 use std::cell::RefCell;
-use std::fs::File;
+use std::fs::{File, Permissions};
 use std::io::{BufWriter, Write};
+use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::time::{Duration, Instant, SystemTime};
 
+use crate::board_cache::roll_stamp_utc;
 use crate::model::{
     price_identity_eq, with_index, BoardState, Line, Msg, Price, Record,
 };
 use crate::value::{
     escape_json_string, py_dumps, py_eq, FxHashMap, FxHashSet, FxIndexMap, PyKey, Value,
 };
+
+/// Default tape segment roll ceiling: 2 GiB (non-negotiable production ceiling).
+pub const DEFAULT_ROLL_BYTES: u64 = 2 * 1024 * 1024 * 1024;
+/// Safety margin subtracted from `roll_limit` when `roll_limit > ROLL_RESERVE_BYTES`.
+pub const ROLL_RESERVE_BYTES: u64 = 4 * 1024 * 1024;
+
+/// Compute the effective segment size limit before rolling.
+/// For limits larger than 4 MiB, subtracts the 4 MiB reserve margin.
+/// Smaller limits (used only in tests) apply as-is so small roll thresholds work.
+pub fn effective_roll_limit(roll_limit: u64) -> u64 {
+    if roll_limit > ROLL_RESERVE_BYTES {
+        roll_limit - ROLL_RESERVE_BYTES
+    } else {
+        roll_limit
+    }
+}
+
+/// Resolve the canonical target path for a tape path that may be a symlink.
+/// When rolling, we rename/recreate this target while writes continue through
+/// the original path.
+pub fn resolve_tape_target(path: &Path) -> PathBuf {
+    if let Ok(canon) = std::fs::canonicalize(path) {
+        return canon;
+    }
+    if let Ok(meta) = std::fs::symlink_metadata(path) {
+        if meta.file_type().is_symlink() {
+            if let Ok(link) = std::fs::read_link(path) {
+                let abs = if link.is_absolute() {
+                    link
+                } else {
+                    path.parent().unwrap_or(Path::new(".")).join(link)
+                };
+                if let Some(parent) = abs.parent() {
+                    if let Ok(cp) = std::fs::canonicalize(parent) {
+                        if let Some(name) = abs.file_name() {
+                            return cp.join(name);
+                        }
+                    }
+                }
+                return abs;
+            }
+        }
+    }
+    if let Some(parent) = path.parent() {
+        let p = if parent.as_os_str().is_empty() {
+            Path::new(".")
+        } else {
+            parent
+        };
+        if let Ok(cp) = std::fs::canonicalize(p) {
+            if let Some(name) = path.file_name() {
+                return cp.join(name);
+            }
+        }
+    }
+    path.to_path_buf()
+}
+
+fn open_tape_file(path: &Path, append: bool) -> std::io::Result<File> {
+    let mut opts = std::fs::OpenOptions::new();
+    opts.create(true).write(true).mode(0o660);
+    if append {
+        opts.append(true);
+    } else {
+        opts.truncate(true);
+    }
+    opts.open(path)
+}
+
+fn next_rotated_path(target: &Path, now: SystemTime) -> PathBuf {
+    let base = target.as_os_str().to_string_lossy();
+    let mut ts = now;
+    loop {
+        let stamp = roll_stamp_utc(ts);
+        let candidate = PathBuf::from(format!("{base}.{stamp}.jsonl"));
+        if !candidate.exists() {
+            return candidate;
+        }
+        ts += Duration::from_secs(1);
+    }
+}
+
+pub struct RollingTape {
+    orig_path: PathBuf,
+    target_path: PathBuf,
+    writer: Option<BufWriter<File>>,
+    pub current_bytes: u64,
+    pub roll_limit: u64,
+    pub effective_limit: u64,
+    pub rolls: u64,
+    pub max_roll_pause_ms: f64,
+    label: &'static str,
+}
+
+impl RollingTape {
+    pub fn open(
+        orig_path: impl Into<PathBuf>,
+        append: bool,
+        roll_limit: u64,
+        label: &'static str,
+    ) -> std::io::Result<Self> {
+        let orig_path = orig_path.into();
+        let file = open_tape_file(&orig_path, append)?;
+        let current_bytes = if append { file.metadata()?.len() } else { 0 };
+        let target_path = resolve_tape_target(&orig_path);
+        Ok(Self {
+            orig_path,
+            target_path,
+            writer: Some(BufWriter::with_capacity(1024 * 1024, file)),
+            current_bytes,
+            roll_limit,
+            effective_limit: effective_roll_limit(roll_limit),
+            rolls: 0,
+            max_roll_pause_ms: 0.0,
+            label,
+        })
+    }
+
+    /// Roll the current segment: flush, close, rename target to
+    /// `<target>.<UTC %Y%m%dT%H%M%SZ>.jsonl`, recreate target with mode 0660,
+    /// reopen through `orig_path` for subsequent writes.
+    pub fn roll(&mut self) -> std::io::Result<()> {
+        let t0 = Instant::now();
+        if let Some(mut w) = self.writer.take() {
+            flush_tape(&mut w, self.label);
+            drop(w);
+        }
+        let rolled = next_rotated_path(&self.target_path, SystemTime::now());
+        std::fs::rename(&self.target_path, &rolled)?;
+        // Recreate target explicitly with 0660 (including chmod to overcome umask).
+        {
+            let fresh = std::fs::OpenOptions::new()
+                .create(true)
+                .truncate(true)
+                .write(true)
+                .mode(0o660)
+                .open(&self.target_path)?;
+            let _ = std::fs::set_permissions(&self.target_path, Permissions::from_mode(0o660));
+            drop(fresh);
+        }
+        let reopened = open_tape_file(&self.orig_path, true)?;
+        self.writer = Some(BufWriter::with_capacity(1024 * 1024, reopened));
+        self.current_bytes = 0;
+        self.rolls += 1;
+        let pause_ms = t0.elapsed().as_secs_f64() * 1000.0;
+        if pause_ms > self.max_roll_pause_ms {
+            self.max_roll_pause_ms = pause_ms;
+        }
+        Ok(())
+    }
+
+    pub fn write_row(&mut self, bytes: &[u8]) {
+        if self.effective_limit > 0
+            && self.current_bytes > 0
+            && self.current_bytes.saturating_add(bytes.len() as u64) > self.effective_limit
+        {
+            if let Err(e) = self.roll() {
+                panic!("{} roll failed: {e}", self.label);
+            }
+        }
+        if let Some(w) = self.writer.as_mut() {
+            write_tape(w, bytes, self.label);
+            self.current_bytes = self.current_bytes.saturating_add(bytes.len() as u64);
+        }
+    }
+
+    pub fn flush(&mut self) {
+        if let Some(w) = self.writer.as_mut() {
+            flush_tape(w, self.label);
+        }
+    }
+}
 
 // Team-abbreviation alias groups, copied in source order from
 // bestbook_query.ALIASES (iteration order matters if a code were
@@ -276,8 +452,8 @@ pub struct Witness {
     parse_cache: RefCell<FxHashMap<String, Option<String>>>,
     /// Witness._tk_cache (cleared on mapping reload).
     tk_cache: RefCell<FxHashMap<(PyKey, PyKey), Value>>,
-    out_all: BufWriter<File>,
-    out_nba: BufWriter<File>,
+    out_all: RollingTape,
+    out_nba: RollingTape,
     pub emitted: u64,
     pub emitted_nba: u64,
 }
@@ -288,18 +464,37 @@ impl Witness {
         out_all: &str,
         out_nba: &str,
     ) -> std::io::Result<Witness> {
-        Self::with_open_options(mapping_path, out_all, out_nba, false)
+        Self::with_open_options(mapping_path, out_all, out_nba, false, DEFAULT_ROLL_BYTES)
+    }
+
+    pub fn new_with_roll(
+        mapping_path: &str,
+        out_all: &str,
+        out_nba: &str,
+        roll_bytes: u64,
+    ) -> std::io::Result<Witness> {
+        Self::with_open_options(mapping_path, out_all, out_nba, false, roll_bytes)
     }
 
     /// Append-mode variant used by the follower: the reference
     /// witness opens its tapes in append mode, and a shadow
     /// follower restart resumes its own tape the same way.
+    #[allow(dead_code)]
     pub fn new_append(
         mapping_path: &str,
         out_all: &str,
         out_nba: &str,
     ) -> std::io::Result<Witness> {
-        Self::with_open_options(mapping_path, out_all, out_nba, true)
+        Self::with_open_options(mapping_path, out_all, out_nba, true, DEFAULT_ROLL_BYTES)
+    }
+
+    pub fn new_append_with_roll(
+        mapping_path: &str,
+        out_all: &str,
+        out_nba: &str,
+        roll_bytes: u64,
+    ) -> std::io::Result<Witness> {
+        Self::with_open_options(mapping_path, out_all, out_nba, true, roll_bytes)
     }
 
     fn with_open_options(
@@ -307,30 +502,39 @@ impl Witness {
         out_all: &str,
         out_nba: &str,
         append: bool,
+        roll_bytes: u64,
     ) -> std::io::Result<Witness> {
-        let open = |path: &str| -> std::io::Result<File> {
-            if append {
-                std::fs::OpenOptions::new()
-                    .create(true)
-                    .append(true)
-                    .open(path)
-            } else {
-                File::create(path)
-            }
-        };
         let mut w = Witness {
             state: BoardState::default(),
             shard: None,
             by_bb: FxHashMap::default(),
             parse_cache: RefCell::new(FxHashMap::default()),
             tk_cache: RefCell::new(FxHashMap::default()),
-            out_all: BufWriter::with_capacity(1024 * 1024, open(out_all)?),
-            out_nba: BufWriter::with_capacity(1024 * 1024, open(out_nba)?),
+            out_all: RollingTape::open(
+                out_all,
+                append,
+                roll_bytes,
+                "write shadow tape (all)",
+            )?,
+            out_nba: RollingTape::open(
+                out_nba,
+                append,
+                roll_bytes,
+                "write shadow tape (nba)",
+            )?,
             emitted: 0,
             emitted_nba: 0,
         };
         w.reload_mapping(mapping_path);
         Ok(w)
+    }
+
+    pub fn roll_count(&self) -> u64 {
+        self.out_all.rolls + self.out_nba.rolls
+    }
+
+    pub fn max_roll_pause_ms(&self) -> f64 {
+        self.out_all.max_roll_pause_ms.max(self.out_nba.max_roll_pause_ms)
     }
 
     /// Load (or reload) bestbook_mapping.json's by_bb_event table
@@ -643,11 +847,11 @@ impl Witness {
         }
         s.push('}');
         s.push('\n');
-        write_tape(&mut self.out_all, s.as_bytes(), "write shadow tape (all)");
+        self.out_all.write_row(s.as_bytes());
         self.emitted += 1;
         if let Value::Str(ev) = ev_id {
             if ev.starts_with("nba:") {
-                write_tape(&mut self.out_nba, s.as_bytes(), "write shadow tape (nba)");
+                self.out_nba.write_row(s.as_bytes());
                 self.emitted_nba += 1;
             }
         }
@@ -911,8 +1115,8 @@ impl Witness {
     }
 
     pub fn flush_outputs(&mut self) {
-        flush_tape(&mut self.out_all, "flush shadow tape (all)");
-        flush_tape(&mut self.out_nba, "flush shadow tape (nba)");
+        self.out_all.flush();
+        self.out_nba.flush();
     }
 }
 
@@ -925,4 +1129,86 @@ fn dump_kv(s: &mut String, first: bool, key: &str, v: &Value) {
     escape_json_string(key, s);
     s.push_str(": ");
     py_dumps(v, s);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn roll_boundary_concatenation_matches_unrolled_and_mode_0660() {
+        let dir = std::env::temp_dir().join(format!(
+            "bestbook_witness_roll_test_{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+
+        let target = dir.join("bestbook_books.jsonl");
+        let link = dir.join("link_bestbook_books.jsonl");
+        // Test rolling through a symlink pointing at target.
+        std::os::unix::fs::symlink(&target, &link).unwrap();
+
+        let rows: Vec<&[u8]> = vec![
+            b"{\"row\": 1, \"pad\": \"aaaaaaaaaa\"}\n",
+            b"{\"row\": 2, \"pad\": \"bbbbbbbbbb\"}\n",
+            b"{\"row\": 3, \"pad\": \"cccccccccc\"}\n",
+            b"{\"row\": 4, \"pad\": \"dddddddddd\"}\n",
+            b"{\"row\": 5, \"pad\": \"eeeeeeeeee\"}\n",
+        ];
+        // Each row is 35 bytes; limit of 70 allows 2 rows per segment before rolling.
+        let mut tape = RollingTape::open(&link, true, 70, "test tape").unwrap();
+        let mut expected = Vec::new();
+        for r in &rows {
+            tape.write_row(r);
+            expected.extend_from_slice(r);
+        }
+        tape.flush();
+        drop(tape);
+
+        // Symlink must still be a symlink to target.
+        assert!(std::fs::symlink_metadata(&link)
+            .unwrap()
+            .file_type()
+            .is_symlink());
+        // Fresh target should have mode 0660.
+        let mode = std::fs::metadata(&target).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o660, "expected mode 0660, got {mode:o}");
+
+        // Gather rotated files sorted by name (UTC stamp ascending), then target.
+        let mut rotated: Vec<PathBuf> = std::fs::read_dir(&dir)
+            .unwrap()
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| {
+                let name = p.file_name().unwrap().to_string_lossy();
+                name.starts_with("bestbook_books.jsonl.") && name.ends_with(".jsonl")
+            })
+            .collect();
+        rotated.sort();
+        assert_eq!(rotated.len(), 2, "expected 2 rotated segments, got {rotated:?}");
+
+        let mut combined = Vec::new();
+        for p in &rotated {
+            let b = std::fs::read(p).unwrap();
+            assert!(b.len() <= 70, "rotated segment exceeded limit: {}", b.len());
+            combined.extend_from_slice(&b);
+        }
+        let tail = std::fs::read(&target).unwrap();
+        assert!(tail.len() <= 70);
+        combined.extend_from_slice(&tail);
+        assert_eq!(combined, expected);
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn roll_limit_reserve_margin() {
+        assert_eq!(
+            effective_roll_limit(DEFAULT_ROLL_BYTES),
+            DEFAULT_ROLL_BYTES - ROLL_RESERVE_BYTES
+        );
+        assert_eq!(effective_roll_limit(10 * 1024 * 1024), 6 * 1024 * 1024);
+        assert_eq!(effective_roll_limit(4096), 4096);
+    }
 }

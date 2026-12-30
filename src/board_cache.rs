@@ -43,6 +43,22 @@ pub fn iso_utc(ts: SystemTime) -> String {
     let dur = ts.duration_since(UNIX_EPOCH).unwrap_or_default();
     let secs = dur.as_secs() as i64;
     let micros = dur.subsec_micros() as i64;
+    let (y, m, d, hh, mm, ss) = ymd_hms_utc(secs);
+    if micros == 0 {
+        format!("{y:04}-{m:02}-{d:02}T{hh:02}:{mm:02}:{ss:02}+00:00")
+    } else {
+        format!("{y:04}-{m:02}-{d:02}T{hh:02}:{mm:02}:{ss:02}.{micros:06}+00:00")
+    }
+}
+
+/// Compact UTC stamp used for rotated tape filenames (%Y%m%dT%H%M%SZ).
+pub fn roll_stamp_utc(ts: SystemTime) -> String {
+    let secs = ts.duration_since(UNIX_EPOCH).unwrap_or_default().as_secs() as i64;
+    let (y, m, d, hh, mm, ss) = ymd_hms_utc(secs);
+    format!("{y:04}{m:02}{d:02}T{hh:02}{mm:02}{ss:02}Z")
+}
+
+fn ymd_hms_utc(secs: i64) -> (i64, i64, i64, i64, i64, i64) {
     let days = secs.div_euclid(86_400);
     let sod = secs.rem_euclid(86_400);
     let (hh, mm, ss) = (sod / 3600, (sod % 3600) / 60, sod % 60);
@@ -59,11 +75,7 @@ pub fn iso_utc(ts: SystemTime) -> String {
     if m <= 2 {
         y += 1;
     }
-    if micros == 0 {
-        format!("{y:04}-{m:02}-{d:02}T{hh:02}:{mm:02}:{ss:02}+00:00")
-    } else {
-        format!("{y:04}-{m:02}-{d:02}T{hh:02}:{mm:02}:{ss:02}.{micros:06}+00:00")
-    }
+    (y, m, d, hh, mm, ss)
 }
 
 /// The cache representation of one board line, appended to
