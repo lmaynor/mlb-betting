@@ -753,6 +753,10 @@ struct Follower {
     /// checkpoint, so the merged run's rows can be sliced out of
     /// each shard tape at an arbitrary input position.
     ckpt_index: Option<PathBuf>,
+    polls_completed: u64,
+    last_poll_records: u64,
+    last_poll_wall: std::time::SystemTime,
+    last_poll_at_eof: bool,
 }
 
 impl Follower {
@@ -816,6 +820,8 @@ impl Follower {
         let state = format!(
             "{{\"pos\": {}, \"emitted\": {}, \"emitted_nba\": {}, \
              \"skipped_parse\": {}, \"nonstandard_skips\": {}, \"lines_in_state\": {}, \
+             \"heartbeat\": {{\"poll\": {}, \"last_poll_utc\": \"{}\", \
+             \"records_last_poll\": {}, \"at_eof\": {}}}, \
              \"books\": {}, {}}}",
             pos_to_json(&self.pos),
             self.w.emitted,
@@ -823,6 +829,10 @@ impl Follower {
             self.skipped_parse,
             NONSTANDARD_SKIPS.load(Ordering::Relaxed),
             self.w.state.lines.len(),
+            self.polls_completed,
+            board_cache::iso_utc(self.last_poll_wall),
+            self.last_poll_records,
+            self.last_poll_at_eof,
             books_text,
             self.stats.extra_json_fields(&self.w)
         );
@@ -921,6 +931,10 @@ fn run_follow(
         skipped_parse: 0,
         stats: RunStats::default(),
         ckpt_index: ckpt_index.map(PathBuf::from),
+        polls_completed: 0,
+        last_poll_records: 0,
+        last_poll_wall: std::time::SystemTime::now(),
+        last_poll_at_eof: true,
     };
     // Board cache startup order (Build 1, Item 2):
     // 1. New-format base+delta store (`bestbook_board.base` + `.delta`).
@@ -1085,6 +1099,10 @@ fn run_follow(
             }
             ReaderMsg::PollEnd { hit_stop } => {
                 fol.w.flush_outputs();
+                fol.polls_completed += 1;
+                fol.last_poll_records = processed_in_poll;
+                fol.last_poll_wall = std::time::SystemTime::now();
+                fol.last_poll_at_eof = processed_in_poll == 0;
                 fol.write_state();
                 fol.append_ckpt();
                 last_ckpt = Instant::now();
