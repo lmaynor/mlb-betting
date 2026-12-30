@@ -204,15 +204,16 @@ def build_admission_dict(env: dict[str, Any]) -> dict[str, Any]:
 async def connect_unix_with_backoff(
     path: str,
     *,
-    initial_backoff_s: float = 0.02,
-    max_backoff_s: float = 1.0,
+    initial_backoff_s: float = 0.1,
+    max_backoff_s: float = 2.0,
     timeout_s: float | None = 30.0,
     stop_event: asyncio.Event | None = None,
 ) -> tuple[asyncio.StreamReader, asyncio.StreamWriter]:
-    """Connect to a Unix domain socket with exponential backoff."""
+    """Connect to a Unix domain socket with bounded exponential backoff (100 ms -> 2 s)."""
     loop = asyncio.get_running_loop()
     deadline = None if timeout_s is None else (loop.time() + float(timeout_s))
     delay = max(0.005, float(initial_backoff_s))
+    cap = max(delay, float(max_backoff_s))
     last_err: BaseException | None = None
     while True:
         if stop_event is not None and stop_event.is_set():
@@ -234,7 +235,20 @@ async def connect_unix_with_backoff(
                 pass
         else:
             await asyncio.sleep(sleep_s)
-        delay = min(max_backoff_s, delay * 1.8)
+        delay = min(cap, delay * 2.0)
+
+
+async def _close_writer_quietly(writer: asyncio.StreamWriter | None) -> None:
+    if writer is None:
+        return
+    try:
+        writer.close()
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        await writer.wait_closed()
+    except Exception:  # noqa: BLE001
+        pass
 
 
 class RustIntakeClient:
@@ -244,8 +258,8 @@ class RustIntakeClient:
         self,
         socket_dir: str,
         *,
-        initial_backoff_s: float = 0.02,
-        max_backoff_s: float = 1.0,
+        initial_backoff_s: float = 0.1,
+        max_backoff_s: float = 2.0,
         connect_timeout_s: float | None = 30.0,
     ):
         self.socket_dir = os.path.expanduser(socket_dir)
@@ -263,12 +277,21 @@ class RustIntakeClient:
         self._dr_reader: asyncio.StreamReader | None = None
         self._dr_writer: asyncio.StreamWriter | None = None
         self._wk_write_lock = asyncio.Lock()
+        self._wk_reconnect_lock = asyncio.Lock()
         self._stop_event = asyncio.Event()
         self._closed = False
+        self._work_gen = 0
         self._credits_sent = 0
         self._dispatches_received = 0
         self._lifecycle_received = 0
         self._drops_received = 0
+        self._work_reconnects = 0
+        self._lifecycle_reconnects = 0
+        self._drops_reconnects = 0
+
+    @property
+    def work_gen(self) -> int:
+        return self._work_gen
 
     @property
     def credits_sent(self) -> int:
@@ -285,6 +308,18 @@ class RustIntakeClient:
     @property
     def drops_received(self) -> int:
         return self._drops_received
+
+    @property
+    def work_reconnects(self) -> int:
+        return self._work_reconnects
+
+    @property
+    def lifecycle_reconnects(self) -> int:
+        return self._lifecycle_reconnects
+
+    @property
+    def drops_reconnects(self) -> int:
+        return self._drops_reconnects
 
     async def connect(self, *, stop_event: asyncio.Event | None = None) -> None:
         """Connect to all three UDS lanes with reconnect/backoff."""
@@ -319,28 +354,102 @@ class RustIntakeClient:
         self._lc_reader, self._lc_writer = lc_r, lc_w
         self._wk_reader, self._wk_writer = wk_r, wk_w
         self._dr_reader, self._dr_writer = dr_r, dr_w
+        self._work_gen += 1
 
-    async def send_credit(self, n: int = 1, *, rfq_id: str | None = None) -> None:
+    async def _reconnect_lane(
+        self,
+        path: str,
+        *,
+        stop_event: asyncio.Event | None = None,
+    ) -> tuple[asyncio.StreamReader, asyncio.StreamWriter] | None:
+        evt = stop_event or self._stop_event
+        if self._closed or evt.is_set():
+            return None
+        try:
+            return await connect_unix_with_backoff(
+                path,
+                initial_backoff_s=self._initial_backoff_s,
+                max_backoff_s=self._max_backoff_s,
+                timeout_s=None,
+                stop_event=evt,
+            )
+        except ConnectionError:
+            return None
+
+    async def reconnect_work(
+        self,
+        *,
+        failed_gen: int | None = None,
+        stop_event: asyncio.Event | None = None,
+    ) -> int | None:
+        """Reconnect `work.sock` with bounded backoff and advance `work_gen`.
+
+        Returns the new work generation number, or `None` if closed/cancelled.
+        """
+        evt = stop_event or self._stop_event
+        async with self._wk_reconnect_lock:
+            if self._closed or evt.is_set():
+                return None
+            if (
+                failed_gen is not None
+                and self._work_gen > failed_gen
+                and self._wk_writer is not None
+            ):
+                return self._work_gen
+            old_writer = self._wk_writer
+            self._wk_reader = None
+            self._wk_writer = None
+            await _close_writer_quietly(old_writer)
+            conn = await self._reconnect_lane(self.work_path, stop_event=evt)
+            if conn is None or self._closed or evt.is_set():
+                if conn is not None:
+                    await _close_writer_quietly(conn[1])
+                return None
+            self._wk_reader, self._wk_writer = conn
+            self._work_gen += 1
+            self._work_reconnects += 1
+            return self._work_gen
+
+    async def send_credit(
+        self,
+        n: int = 1,
+        *,
+        rfq_id: str | None = None,
+        gen: int | None = None,
+    ) -> bool:
         """Send a credit control message on `work.sock`.
 
         When `rfq_id` is provided, `s2-intake` also releases it from `active_dispatched`.
+        When `gen` is provided and does not match the active `work_gen`, the credit
+        is discarded without touching the new connection.
         """
         if n <= 0 and not rfq_id:
-            return
-        if self._wk_writer is None:
+            return True
+        if self._work_gen == 0 and self._wk_writer is None:
             raise RuntimeError("work.sock is not connected")
+        if gen is not None and gen != self._work_gen:
+            return False
         msg: dict[str, Any] = {"type": "credit", "n": int(max(0, n))}
         if rfq_id:
             msg["rfq_id"] = str(rfq_id)
         async with self._wk_write_lock:
             if self._closed:
-                return
+                return False
+            if gen is not None and gen != self._work_gen:
+                return False
+            writer = self._wk_writer
+            if writer is None:
+                return False
             try:
-                await write_json_frame_async(self._wk_writer, msg)
+                await write_json_frame_async(writer, msg)
                 self._credits_sent += int(max(0, n))
+                return True
             except (BrokenPipeError, ConnectionResetError, OSError):
-                # Server closed during drain/shutdown.
-                pass
+                # Mark socket closed so recv_dispatch wakes with EOF/error and triggers reconnect.
+                if self._wk_writer is writer:
+                    self._wk_writer = None
+                await _close_writer_quietly(writer)
+                return False
 
     async def recv_dispatch(self) -> dict[str, Any] | None:
         """Read the next dispatch envelope from `work.sock`, or `None` on EOF."""
@@ -374,12 +483,45 @@ class RustIntakeClient:
     async def run_lifecycle_loop(
         self,
         handler: Callable[[dict[str, Any]], Awaitable[None] | None],
+        *,
+        reconnect: bool = True,
+        stop_event: asyncio.Event | None = None,
     ) -> None:
-        """Consume `lifecycle.sock` until EOF."""
-        while True:
-            env = await self.recv_lifecycle()
+        """Consume `lifecycle.sock`, reconnecting independently on EOF/error unless disabled."""
+        evt = stop_event or self._stop_event
+        while not self._closed and not evt.is_set():
+            if self._lc_reader is None:
+                if not reconnect:
+                    return
+                conn = await self._reconnect_lane(self.lifecycle_path, stop_event=evt)
+                if conn is None or self._closed or evt.is_set():
+                    if conn is not None:
+                        await _close_writer_quietly(conn[1])
+                    return
+                self._lc_reader, self._lc_writer = conn
+                self._lifecycle_reconnects += 1
+                continue
+            try:
+                env = await self.recv_lifecycle()
+            except (BrokenPipeError, ConnectionResetError, OSError, FrameError):
+                if not reconnect:
+                    raise
+                env = None
             if env is None:
-                return
+                if not reconnect or self._closed or evt.is_set():
+                    return
+                old_writer = self._lc_writer
+                self._lc_reader = None
+                self._lc_writer = None
+                await _close_writer_quietly(old_writer)
+                conn = await self._reconnect_lane(self.lifecycle_path, stop_event=evt)
+                if conn is None or self._closed or evt.is_set():
+                    if conn is not None:
+                        await _close_writer_quietly(conn[1])
+                    return
+                self._lc_reader, self._lc_writer = conn
+                self._lifecycle_reconnects += 1
+                continue
             res = handler(env)
             if asyncio.iscoroutine(res):
                 await res
@@ -387,12 +529,45 @@ class RustIntakeClient:
     async def run_drops_loop(
         self,
         handler: Callable[[list[dict[str, Any]]], Awaitable[None] | None],
+        *,
+        reconnect: bool = True,
+        stop_event: asyncio.Event | None = None,
     ) -> None:
-        """Consume `drops.sock` until EOF, passing adapted v2-shaped drop records."""
-        while True:
-            env = await self.recv_drops()
+        """Consume `drops.sock`, reconnecting independently on EOF/error unless disabled."""
+        evt = stop_event or self._stop_event
+        while not self._closed and not evt.is_set():
+            if self._dr_reader is None:
+                if not reconnect:
+                    return
+                conn = await self._reconnect_lane(self.drops_path, stop_event=evt)
+                if conn is None or self._closed or evt.is_set():
+                    if conn is not None:
+                        await _close_writer_quietly(conn[1])
+                    return
+                self._dr_reader, self._dr_writer = conn
+                self._drops_reconnects += 1
+                continue
+            try:
+                env = await self.recv_drops()
+            except (BrokenPipeError, ConnectionResetError, OSError, FrameError):
+                if not reconnect:
+                    raise
+                env = None
             if env is None:
-                return
+                if not reconnect or self._closed or evt.is_set():
+                    return
+                old_writer = self._dr_writer
+                self._dr_reader = None
+                self._dr_writer = None
+                await _close_writer_quietly(old_writer)
+                conn = await self._reconnect_lane(self.drops_path, stop_event=evt)
+                if conn is None or self._closed or evt.is_set():
+                    if conn is not None:
+                        await _close_writer_quietly(conn[1])
+                    return
+                self._dr_reader, self._dr_writer = conn
+                self._drops_reconnects += 1
+                continue
             raw_drops = env.get("drops") or []
             if not isinstance(raw_drops, list) or not raw_drops:
                 continue

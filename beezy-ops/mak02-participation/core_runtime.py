@@ -66,6 +66,7 @@ from consensus_tape import TapeSnapshotService  # noqa: E402
 from engine import ENABLE_ENV_FLAG  # noqa: E402
 from funnel import FunnelStore, FunnelWriter  # noqa: E402
 from intake_client import (  # noqa: E402
+    FrameError,
     RustIntakeClient,
     adapt_drop_record,
     build_admission_dict,
@@ -234,6 +235,7 @@ class _AssembledRFQ:
     t_committed: int = 0
     t_journal_enqueued: int = 0
     eval_path: str = "pool"
+    gen: int = 1
 
 
 def _load_espn_games_snapshot(path: str | None, clock: Callable[[], float]) -> Callable[[], GameStateSnapshot]:
@@ -279,6 +281,9 @@ class S2CoreRuntime:
         transport: Any = None,
         run_recovery: bool = True,
         start_tape_poller: bool = True,
+        reconnect: bool | None = None,
+        reconnect_initial_backoff_s: float = 0.1,
+        reconnect_max_backoff_s: float = 2.0,
     ):
         self.socket_dir = os.path.expanduser(socket_dir)
         self.state_dir = os.path.expanduser(state_dir)
@@ -286,6 +291,9 @@ class S2CoreRuntime:
         self.shadow = bool(shadow)
         self.serial = bool(serial)
         self.replay_mode = bool(replay_mode)
+        self._reconnect = (not self.replay_mode) if reconnect is None else bool(reconnect)
+        self._reconnect_initial_backoff_s = float(reconnect_initial_backoff_s)
+        self._reconnect_max_backoff_s = float(reconnect_max_backoff_s)
         self._clock = clock
         self._mono_clock = mono_clock
         self._run_recovery = bool(run_recovery)
@@ -336,6 +344,9 @@ class S2CoreRuntime:
         self._pending_commits: dict[int, tuple[_AssembledRFQ, Any]] = {}
         self._comp_version = 0
         self._inflight_tasks: set[asyncio.Task[Any]] = set()
+        self._work_gen = 0
+        self._abandoned_through_gen = 0
+        self._inflight_count = 0
 
         self.stats: dict[str, int] = {
             "dispatched": 0,
@@ -346,6 +357,10 @@ class S2CoreRuntime:
             "drops_funnel": 0,
             "drops_log_only": 0,
             "drops_non_nba": 0,
+            "abandoned_on_reconnect": 0,
+            "work_reconnects": 0,
+            "lifecycle_reconnects": 0,
+            "drops_reconnects": 0,
         }
         self.recovery_result: dict[str, Any] | None = None
         self.eval_mode: str = "serial" if self.serial else "pool"
@@ -552,7 +567,14 @@ class S2CoreRuntime:
             )
             self.stats["drops_funnel"] += len(funnel_batch)
 
-    def _assemble_rfq(self, seq: int, env: dict[str, Any], t_recv: int) -> _AssembledRFQ | None:
+    def _assemble_rfq(
+        self,
+        seq: int,
+        env: dict[str, Any],
+        t_recv: int,
+        *,
+        gen: int = 1,
+    ) -> _AssembledRFQ | None:
         """Mirror `S2Runner.handle_event` + `S2Runner.on_rfq_created` assembly path.
 
         Returns `_AssembledRFQ` when the RFQ reaches `engine.evaluate_rfq`, or
@@ -804,6 +826,7 @@ class S2CoreRuntime:
             t_dispatched=t_dispatched,
             t_recv=t_recv,
             eval_path=self.eval_mode,
+            gen=gen,
         )
 
     def _pool_eval_sync(self, slot_idx: int, asm: _AssembledRFQ) -> Any:
@@ -825,8 +848,32 @@ class S2CoreRuntime:
             )
         return reply["ev"]
 
-    def _commit_one(self, asm: _AssembledRFQ, ev: Any) -> None:
+    def _is_stale_gen(self, gen: int) -> bool:
+        return gen <= self._abandoned_through_gen or gen != self._work_gen
+
+    def _abandon_work_generation(self, old_gen: int) -> int:
+        """Abandon all uncommitted dispatches from `old_gen` and advance commit frontier."""
+        self._abandoned_through_gen = max(self._abandoned_through_gen, old_gen)
+        # Advance commit frontier past every seq already assigned on the dead connection
+        # so sequence-order commit bookkeeping can never deadlock waiting for an abandoned seq.
+        self._next_commit_seq = max(self._next_commit_seq, self._seq_counter)
+        discarded = 0
+        for seq in list(self._pending_commits.keys()):
+            asm, _ev = self._pending_commits[seq]
+            if seq < self._next_commit_seq or (asm is not None and asm.gen <= old_gen):
+                self._pending_commits.pop(seq, None)
+                if asm is not None:
+                    discarded += 1
+        if discarded:
+            self.stats["abandoned_on_reconnect"] += discarded
+        self._inflight_count = 0
+        return discarded
+
+    def _commit_one(self, asm: _AssembledRFQ, ev: Any) -> bool:
         assert self.runner is not None and self.engine is not None and self.journal is not None
+        if self._is_stale_gen(asm.gen):
+            self.stats["abandoned_on_reconnect"] += 1
+            return False
         runner = self.runner
         engine = self.engine
 
@@ -925,31 +972,51 @@ class S2CoreRuntime:
             "t_committed": asm.t_committed,
             "t_journal_enqueued": asm.t_journal_enqueued,
         })
+        return True
 
-    def _drain_ordered_commits(self) -> list[str]:
-        released: list[str] = []
+    def _drain_ordered_commits(self) -> list[tuple[str, int]]:
+        released: list[tuple[str, int]] = []
         while self._next_commit_seq in self._pending_commits:
             asm, ev = self._pending_commits.pop(self._next_commit_seq)
             self._next_commit_seq += 1
-            if asm is not None:
-                self._commit_one(asm, ev)
-                released.append(asm.rfq_id)
+            if asm is None:
+                continue
+            if self._is_stale_gen(asm.gen):
+                self.stats["abandoned_on_reconnect"] += 1
+                continue
+            if self._commit_one(asm, ev):
+                released.append((asm.rfq_id, asm.gen))
         return released
 
-    async def _flush_released_credits(self, rfq_ids: list[str]) -> None:
+    async def _flush_released_credits(self, released: list[tuple[str, int]]) -> None:
         assert self.client is not None
-        for rid in rfq_ids:
+        for rid, gen in released:
+            if self._is_stale_gen(gen):
+                # Credits belong to a connection generation; never release credit on a new conn.
+                continue
+            self._inflight_count = max(0, self._inflight_count - 1)
             if self._stop_requested:
-                await self.client.send_credit(0, rfq_id=rid)
+                await self.client.send_credit(0, rfq_id=rid, gen=gen)
             else:
-                await self.client.send_credit(1, rfq_id=rid)
+                await self.client.send_credit(1, rfq_id=rid, gen=gen)
 
-    async def _process_dispatch(self, seq: int, env: dict[str, Any], t_recv: int) -> None:
+    async def _process_dispatch(
+        self,
+        seq: int,
+        env: dict[str, Any],
+        t_recv: int,
+        *,
+        gen: int | None = None,
+    ) -> None:
         assert self.client is not None and self.engine is not None
+        dispatch_gen = self._work_gen if gen is None else gen
         rfq_id = str(env.get("rfq_id") or "")
         committed_early = False
+        if self._is_stale_gen(dispatch_gen):
+            self.stats["abandoned_on_reconnect"] += 1
+            return
         try:
-            asm = self._assemble_rfq(seq, env, t_recv)
+            asm = self._assemble_rfq(seq, env, t_recv, gen=dispatch_gen)
             if asm is None:
                 self.stats["early_exit"] += 1
                 self._pending_commits[seq] = (None, None)  # type: ignore[assignment]
@@ -971,12 +1038,15 @@ class S2CoreRuntime:
                     "t_journal_enqueued": t_done,
                 })
                 await self._flush_released_credits(released)
-                await self._flush_released_credits([rfq_id])
+                await self._flush_released_credits([(rfq_id, dispatch_gen)])
                 return
 
             if self.pool is not None and self._worker_slots is not None and self._worker_exec is not None:
                 slot = await self._worker_slots.get()
                 try:
+                    if self._is_stale_gen(dispatch_gen):
+                        self.stats["abandoned_on_reconnect"] += 1
+                        return
                     asm.t_eval_start = mono_raw_ns()
                     loop = asyncio.get_running_loop()
                     ev = await loop.run_in_executor(self._worker_exec, self._pool_eval_sync, slot, asm)
@@ -994,23 +1064,34 @@ class S2CoreRuntime:
                 )
                 asm.t_eval_done = mono_raw_ns()
 
+            if self._is_stale_gen(dispatch_gen):
+                self.stats["abandoned_on_reconnect"] += 1
+                return
+
             self._pending_commits[seq] = (asm, ev)
             released = self._drain_ordered_commits()
             committed_early = True
             await self._flush_released_credits(released)
         except Exception:
             # Never leave a gap in _pending_commits that would wedge later seqs.
-            if not committed_early and seq >= self._next_commit_seq:
+            if (
+                not committed_early
+                and not self._is_stale_gen(dispatch_gen)
+                and seq >= self._next_commit_seq
+            ):
                 self._pending_commits.setdefault(seq, (None, None))  # type: ignore[arg-type]
                 released = self._drain_ordered_commits()
                 await self._flush_released_credits(released)
-                await self._flush_released_credits([rfq_id])
+                await self._flush_released_credits([(rfq_id, dispatch_gen)])
             raise
 
     async def _run_work_loop(self) -> None:
         assert self.client is not None
+        current_gen = max(1, self.client.work_gen)
+        self._work_gen = current_gen
+        self._inflight_count = 0
         # Issue initial credits ONLY after recovery/hydration has finished.
-        await self.client.send_credit(self.pool_size)
+        await self.client.send_credit(self.pool_size, gen=current_gen)
 
         while not self._stop_requested:
             recv_task = asyncio.create_task(self.client.recv_dispatch())
@@ -1026,15 +1107,42 @@ class S2CoreRuntime:
 
             if stop_task in done and recv_task not in done:
                 break
-            env = recv_task.result()
-            if env is None:
-                break
+
+            caught_exc: BaseException | None = None
+            env: dict[str, Any] | None = None
+            try:
+                env = recv_task.result()
+            except (BrokenPipeError, ConnectionResetError, OSError, FrameError) as exc:
+                caught_exc = exc
+
+            if env is None or caught_exc is not None:
+                if not self._reconnect or self._stop_requested:
+                    if caught_exc is not None and not self._reconnect:
+                        raise caught_exc
+                    break
+                # Abandon in-flight work from the dead connection and advance commit frontier.
+                self._abandon_work_generation(current_gen)
+                new_gen = await self.client.reconnect_work(
+                    failed_gen=current_gen,
+                    stop_event=self._stop_event,
+                )
+                if new_gen is None or self._stop_requested:
+                    break
+                current_gen = new_gen
+                self._work_gen = new_gen
+                self._inflight_count = 0
+                self.stats["work_reconnects"] += 1
+                await self.client.send_credit(self.pool_size, gen=current_gen)
+                continue
 
             t_recv = mono_raw_ns()
             self.stats["dispatched"] += 1
+            self._inflight_count += 1
             seq = self._seq_counter
             self._seq_counter += 1
-            task = asyncio.create_task(self._process_dispatch(seq, env, t_recv))
+            task = asyncio.create_task(
+                self._process_dispatch(seq, env, t_recv, gen=current_gen)
+            )
             self._inflight_tasks.add(task)
             task.add_done_callback(self._inflight_tasks.discard)
 
@@ -1100,6 +1208,8 @@ class S2CoreRuntime:
         assert self.client is None
         self.client = RustIntakeClient(
             self.socket_dir,
+            initial_backoff_s=self._reconnect_initial_backoff_s,
+            max_backoff_s=self._reconnect_max_backoff_s,
             connect_timeout_s=self._connect_timeout_s,
         )
 
@@ -1113,8 +1223,20 @@ class S2CoreRuntime:
 
         try:
             await self.client.connect(stop_event=self._stop_event)
-            lc_task = asyncio.create_task(self.client.run_lifecycle_loop(self._handle_lifecycle))
-            dr_task = asyncio.create_task(self.client.run_drops_loop(self._handle_drops))
+            lc_task = asyncio.create_task(
+                self.client.run_lifecycle_loop(
+                    self._handle_lifecycle,
+                    reconnect=self._reconnect,
+                    stop_event=self._stop_event,
+                )
+            )
+            dr_task = asyncio.create_task(
+                self.client.run_drops_loop(
+                    self._handle_drops,
+                    reconnect=self._reconnect,
+                    stop_event=self._stop_event,
+                )
+            )
             wk_task = asyncio.create_task(self._run_work_loop())
 
             await wk_task
@@ -1129,9 +1251,15 @@ class S2CoreRuntime:
             else:
                 await asyncio.gather(lc_task, dr_task, return_exceptions=True)
 
+            self.stats["lifecycle_reconnects"] = self.client.lifecycle_reconnects
+            self.stats["drops_reconnects"] = self.client.drops_reconnects
+            self.stats["work_reconnects"] = self.client.work_reconnects
+
             return {
                 "eval_mode": self.eval_mode,
                 "pool_size": self.pool_size,
+                "work_gen": self._work_gen,
+                "inflight_count": self._inflight_count,
                 "stats": dict(self.stats),
                 "credits_sent": self.client.credits_sent,
                 "dispatches_received": self.client.dispatches_received,
@@ -1159,6 +1287,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument("--espn-games-json", default=None, help="Optional offline ESPN games snapshot JSON")
     p.add_argument("--no-tape-poll", action="store_true", help="Disable background tape polling (frozen tape copy)")
     p.add_argument("--connect-timeout-s", type=float, default=30.0)
+    p.add_argument("--no-reconnect", action="store_true", help="Exit on UDS EOF instead of reconnecting")
     p.add_argument("--summary-out", default=None, help="Optional JSON path for runtime summary")
     return p
 
@@ -1180,6 +1309,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     espn_fn = _load_espn_games_snapshot(args.espn_games_json, clock_fn)
 
+    reconnect_opt: bool | None = False if args.no_reconnect else None
     runtime = S2CoreRuntime(
         socket_dir=args.socket_dir,
         state_dir=args.state_dir,
@@ -1191,6 +1321,7 @@ def main(argv: list[str] | None = None) -> int:
         clock=clock_fn,
         connect_timeout_s=args.connect_timeout_s,
         replay_mode=replay_mode,
+        reconnect=reconnect_opt,
         start_tape_poller=not bool(args.no_tape_poll),
     )
     summary = asyncio.run(runtime.run())
