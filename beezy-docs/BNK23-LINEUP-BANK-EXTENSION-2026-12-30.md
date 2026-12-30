@@ -101,3 +101,52 @@ changed). Nothing was re-banked by this lane.
   check. The only mutation to the estate is the git fetch itself
   (new objects under the clone's .git; working tree untouched, still
   at the Dec 27 commit).
+
+## Completion addendum — Dec 30, 2026 (extension executed; re-bank pending on memory)
+
+Luc approved both steps on Dec 30, 2026, 5:35 PM CT: "Approve both:
+extend the bank and re-bank Dec 29." Execution under that approval:
+
+**1. Bank extension: DONE and verified.** The clone was checked out at
+upstream commit 28465bfa7 ("overnight: 2026-12-30T09:39Z"), the newest
+fetched commit whose tree contains no 2026-12-30 lineup or goalie data
+(the first Dec 30 data paths appear one minute later, in the 09:40Z
+morning commit). Our own parser (`bank_archive.py`, stdlib only, no
+upstream code executed) was re-run over that tree. The pre-extension
+bank files are preserved at `nhl-goalie-archive/bank.bak-2026-12-30-pre-extension/`.
+
+Verification of the extended bank:
+- `lineup_lines.csv`: 104,258 rows (was 100,002); max date 2026-12-29;
+  Dec 28 gained 1,330 rows, Dec 29 gained 2,394 rows, Dec 30 gained 0.
+- `lineup_snapshot_index.csv`: Dec 29 carries 63 snapshot files across
+  exactly 22 teams, matching the 11 games of the Dec 29 shadow slate.
+- `goalie_board.csv`: 48,368 rows; max date 2026-12-29; Dec 29 carries
+  1,496 rows; Dec 30 carries 0.
+- The bank now ends 2026-12-29, the most recent complete upstream date.
+
+**2. Re-bank of the Dec 29 shadow slate: NOT executed — memory
+contention.** The shadow job's standing fence (do not run when free
+memory is under 1 GB) never cleared. MemAvailable was sampled for
+about 21 minutes across three wait windows on Dec 30 (roughly
+17:40–18:05 CT) and stayed in the 286–960 MB band the whole time,
+never reaching 1 GB. The box is carrying the live S2 runners, the
+BestBook witness follower (~1.6 GB RSS), the props desk, the evening
+NBA capture, and the S2 speed-build lane at once. Forcing the re-bank
+under that contention risks an out-of-memory kill against a live
+service or against the re-bank itself mid-write, so it was not run.
+
+State left for the follow-up, which is a single command once
+MemAvailable is at or above 1 GB:
+
+- The original Dec 29 bank is untouched on disk
+  (`shadow_bank/2026-12-29.parquet`: 250 rows, all NO_SNAPSHOT,
+  p_v5 identical to p_v2 on all 250 rows), and its original summary is
+  preserved at `shadow_bank/2026-12-29.summary.PRE-REBANK.json`.
+- Run: `cd ~/workspace/beezy/nhl-sog-v2-refinement-2 && GOOGLE_APPLICATION_CREDENTIALS=~/.config/gcloud/legacy_credentials/lmaynor21@gmail.com/adc.json GOOGLE_CLOUD_PROJECT=concrete-crow-445205-m4 ~/workspace/.minutes-venv/bin/python code/shadow_run.py 2026-12-29`
+- Then verify: 250 rows, params SHA still
+  d10e1e33ea63c754e9449139c96336cb91f69be310a220b65f48020d494877be,
+  lineup_state carrying real snapshots, p_v5 differing from p_v2
+  where the lineup signal bites, feature agreement still 0.0.
+- The records-only PREREG addendum for the re-bank is deliberately
+  held until the re-bank actually runs; writing it now would record
+  an event that has not happened.
