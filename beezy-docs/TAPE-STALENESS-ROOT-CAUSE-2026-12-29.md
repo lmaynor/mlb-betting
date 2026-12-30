@@ -134,3 +134,28 @@ follower peak throughput on the tape side.
   seg9304 at 04:10Z), NBA tape tail (freshest HOULAL book_ts
   03:07:33Z), live segment 9304 tail (HOU-LAL prices 33–45 s old).
 - OPS-226 registry step note appended in WORKSTREAMS.md.
+
+## Restoration in progress — Dec 30, 2026 (interim note, ~06:10Z)
+
+A parallel-fold restoration was started at 04:19Z (run5, seeded from
+the production cache at seg9262, rendezvous end of seg9306). It did
+not complete: a VM replacement at ~05:11Z killed the three shard
+workers (they had reached ~seg9288), and at 06:06:15Z the entire
+bestbook-witness-rs/catchup/ directory — run5 plus the Dec 29 run2-4
+artifacts — was deleted by an actor outside this lane (no witness
+script references that path; shadow/ and soak/ were untouched). The
+fold work is re-derivable and nothing canonical was lost, but the
+deletion is recorded here because it destroyed in-flight restoration
+work.
+
+A fresh fold (run6) was launched at 06:09Z from the production cache
+at seg9289 @ 132,419,646 (109,030 lines), rendezvous end of seg9331,
+in ~/workspace/beezy/fold-run6/ (workers pids 29967-29969). That
+directory is LIVE RESTORATION WORK, not scratch: do not delete it
+while the fold is running. The production follower, left to itself
+overnight, is not closing: it sat at seg9289 against live seg9341
+(lag 52) at 06:08Z, having lost ground to two hard-ceiling roll
+restarts (05:28Z and 06:07Z) and to heavy VM contention from other
+lanes' batch jobs (load average 7-9 on 1.5 shared CPUs). Final
+cutover results and rate measurements will be appended to this
+section when the fold lands.
