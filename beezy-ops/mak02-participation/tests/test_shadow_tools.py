@@ -138,14 +138,18 @@ def test_stage_budgets_all_pass_with_shadow_timings_and_live_slice():
     )
     vm = _verdict_map(report)
     assert report["all_measured_pass"] is True
+    assert report["pool_not_exercised"] is False
     assert report["failed_stages"] == []
     assert report["unmeasured_stages"] == []
-    assert report["counts"]["decided_rows"] == 27
+    assert report["counts"]["decided_rows"] == 28  # 27 pool + 1 assembly early-exit
+    assert report["counts"]["pool_rows"] == 27
+    assert report["counts"]["early_exit_rows"] == 1
     assert report["counts"]["dry_sent_rows"] == 6
-    assert report["counts"]["abstain_rows"] == 21
+    assert report["counts"]["abstain_rows"] == 22
+    assert report["counts"]["pool_abstain_rows"] == 21
     for sid in (
         "stage1_intake",
-        "stage2_queue_wait",
+        "stage2_queue_wait_live",
         "stage3_ipc_handoff",
         "stage4_eval",
         "stage5_broker_ack",
@@ -156,6 +160,9 @@ def test_stage_budgets_all_pass_with_shadow_timings_and_live_slice():
         "confirm_fast_lane",
     ):
         assert vm[sid]["verdict"] == "PASS", sid
+    assert vm["stage2_queue_wait_all"]["verdict"] == "INFO"
+    assert vm["stage2_queue_wait_all"]["budget_p95_ms"] is None
+    assert vm["e2e_decided"]["count"] == 28
     assert vm["stage5_broker_ack"]["tag"] == "shadow"
     assert vm["stage5_broker_send"]["tag"] == "shadow"
     assert report["live_slice"]["e2e_decided"]["verdict"] == "PASS"
@@ -171,7 +178,7 @@ def test_stage_budgets_detects_failures_and_unmeasured_shadow_fields(tmp_path):
     intake_metrics = {
         "frames_in": 100,
         "stage1_ms": {"count": 100, "p50": 5.0, "p95": 20.0, "p99": 30.0, "max": 40.0},  # FAIL (>15)
-        "queue_wait_dispatched_ms": {"count": 50, "p50": 100.0, "p95": 400.0, "p99": 500.0, "max": 600.0},  # FAIL (>350)
+        "queue_wait_dispatched_ms": {"count": 50, "p50": 100.0, "p95": 400.0, "p99": 500.0, "max": 600.0},  # INFO
     }
     core_rows = [
         _make_core_row(
@@ -180,7 +187,7 @@ def test_stage_budgets_detects_failures_and_unmeasured_shadow_fields(tmp_path):
             handoff_ms=40.0,    # FAIL (>25)
             eval_ms=900.0,      # FAIL (>850)
             enqueue_ms=15.0,    # FAIL (>10)
-            queue_ipc_ms=400.0, # e2e decided = 400+40+900+2 = 1342 FAIL (>1250)
+            queue_ipc_ms=400.0, # stage2_live FAIL (>350), e2e decided = 1342 FAIL (>1250)
         ),
         _make_core_row(
             "bad-q",
@@ -192,12 +199,17 @@ def test_stage_budgets_detects_failures_and_unmeasured_shadow_fields(tmp_path):
             queue_ipc_ms=1200.0,  # e2e dry-sent > 2000 FAIL
         ),
     ]
-    report = stage_budgets.compute_budgets(intake_metrics=intake_metrics, core_rows=core_rows)
+    manifest = {"live_rfq_ids": ["bad-1", "bad-q"]}
+    report = stage_budgets.compute_budgets(
+        intake_metrics=intake_metrics,
+        core_rows=core_rows,
+        stress_manifest=manifest,
+    )
     vm = _verdict_map(report)
     assert report["all_measured_pass"] is False
     for sid in (
         "stage1_intake",
-        "stage2_queue_wait",
+        "stage2_queue_wait_live",
         "stage3_ipc_handoff",
         "stage4_eval",
         "stage6_journal_enqueue",
@@ -205,6 +217,7 @@ def test_stage_budgets_detects_failures_and_unmeasured_shadow_fields(tmp_path):
         "e2e_dry_sent",
     ):
         assert vm[sid]["verdict"] == "FAIL", sid
+    assert vm["stage2_queue_wait_all"]["verdict"] == "INFO"
     assert vm["stage5_broker_ack"]["verdict"] == "UNMEASURED"
     assert vm["stage5_broker_send"]["verdict"] == "UNMEASURED"
     assert vm["confirm_fast_lane"]["verdict"] == "UNMEASURED"
@@ -224,6 +237,93 @@ def test_stage_budgets_detects_failures_and_unmeasured_shadow_fields(tmp_path):
     saved = json.loads(out_path.read_text(encoding="utf-8"))
     assert saved["all_measured_pass"] is False
     assert "stage1_intake" in saved["failed_stages"]
+
+
+def test_stage_budgets_early_exits_only_counts_e2e_and_flags_pool_not_exercised():
+    def _ee_row(rfq_id: str, q_ms: float, handoff_ms: float) -> dict:
+        base = 2_000_000_000_000
+        t_recv = base + int(q_ms * 1e6)
+        t_done = t_recv + int(handoff_ms * 1e6)
+        return {
+            "rfq_id": rfq_id,
+            "seq": 0,
+            "action": None,
+            "reason": "early_exit",
+            "eval_path": "assembly",
+            "re_evaluated": False,
+            "t_dispatched": base,
+            "t_recv": t_recv,
+            "t_eval_start": t_done,
+            "t_eval_done": t_done,
+            "t_committed": t_done,
+            "t_journal_enqueued": t_done,
+        }
+
+    intake_metrics = {
+        "frames_in": 3630,
+        "stage1_ms": {"count": 3100, "p50": 0.1, "p95": 0.5, "p99": 1.0, "max": 2.0},
+        "queue_wait_dispatched_ms": {"count": 4, "p50": 400.0, "p95": 900.0, "p99": 950.0, "max": 950.0},
+    }
+    core_rows = [
+        _ee_row("live-1", q_ms=100.0, handoff_ms=10.0),
+        _ee_row("live-2", q_ms=200.0, handoff_ms=15.0),
+        _ee_row("burst-1", q_ms=800.0, handoff_ms=10.0),
+        _ee_row("burst-2", q_ms=900.0, handoff_ms=10.0),
+    ]
+    manifest = {"live_rfq_ids": ["live-1", "live-2"]}
+
+    report = stage_budgets.compute_budgets(
+        intake_metrics=intake_metrics,
+        core_rows=core_rows,
+        stress_manifest=manifest,
+    )
+    vm = _verdict_map(report)
+    assert report["pool_not_exercised"] is True
+    assert report["all_measured_pass"] is False
+    assert report["counts"]["pool_rows"] == 0
+    assert report["counts"]["early_exit_rows"] == 4
+    assert report["counts"]["decided_rows"] == 4
+    assert report["counts"]["dry_sent_rows"] == 0
+
+    # Stage 7 and live-injected E2E count assembly early-exits
+    assert vm["e2e_decided"]["count"] == 4
+    assert vm["e2e_decided"]["verdict"] == "PASS"
+    assert vm["e2e_dry_sent"]["verdict"] == "NO_DATA"
+    assert report["live_slice"]["e2e_decided"]["count"] == 2
+    assert report["live_slice"]["e2e_decided"]["p95_ms"] == pytest.approx(215.0)
+    assert report["live_slice"]["e2e_decided"]["verdict"] == "PASS"
+    assert report["live_slice"]["e2e_dry_sent"]["verdict"] == "NO_DATA"
+
+    # Stage 2 splits live class (PASS at 200 ms) from all dispatched (INFO at 900 ms)
+    assert vm["stage2_queue_wait_live"]["count"] == 2
+    assert vm["stage2_queue_wait_live"]["p95_ms"] == pytest.approx(200.0)
+    assert vm["stage2_queue_wait_live"]["verdict"] == "PASS"
+    assert vm["stage2_queue_wait_all"]["verdict"] == "INFO"
+    assert vm["stage2_queue_wait_all"]["p95_ms"] == pytest.approx(900.0)
+
+    # Stage 4 stays NO_DATA when zero frames reach the pool, and verdict says so plainly
+    for sid in ("stage4_eval", "stage4_eval_abstain", "stage4_eval_quote"):
+        assert vm[sid]["verdict"] == "NO_DATA", sid
+    table = stage_budgets.format_table(report)
+    assert "POOL NOT EXERCISED" in table
+    assert "stage 4 NO_DATA" in table
+
+
+def test_stage_budgets_stage2_prefers_intake_queue_wait_live_ms():
+    intake_metrics = {
+        "queue_wait_dispatched_ms": {"count": 100, "p50": 50.0, "p95": 800.0, "p99": 900.0, "max": 950.0},
+        "queue_wait_live_ms": {"count": 50, "p50": 20.0, "p95": 120.0, "p99": 150.0, "max": 180.0},
+    }
+    report = stage_budgets.compute_budgets(
+        intake_metrics=intake_metrics,
+        core_rows=[_make_core_row("live-1", queue_ipc_ms=500.0)],
+        stress_manifest={"live_rfq_ids": ["live-1"]},
+    )
+    vm = _verdict_map(report)
+    assert vm["stage2_queue_wait_live"]["p95_ms"] == pytest.approx(120.0)
+    assert vm["stage2_queue_wait_live"]["verdict"] == "PASS"
+    assert vm["stage2_queue_wait_all"]["verdict"] == "INFO"
+    assert vm["stage2_queue_wait_all"]["p95_ms"] == pytest.approx(800.0)
 
 
 def test_stage_budgets_confirm_lane_fail():
@@ -254,31 +354,35 @@ def test_stress_corpus_shape_pacing_and_lifecycle_refs(tmp_path):
     )
 
     assert manifest["burst_count"] == 3000
-    assert manifest["snapshot_count"] == 1650  # 55%
-    assert manifest["fresh_count"] == 1350     # 45%
+    assert manifest["snapshot_count"] == 3000
+    assert manifest["fresh_count"] == 0
+    assert manifest["snapshot_window_s"] == pytest.approx(120.0)
+    assert 0 < manifest["snapshot_survivor_count"] < 3000
+    assert manifest["deleted_count"] == 500
     assert manifest["live_count"] == 100       # 5/s * 20s
     assert manifest["lifecycle_count"] == 30
-    assert manifest["total_frames"] == 3130
+    assert manifest["total_frames"] == 3630    # 3000 + 500 + 100 + 30
     assert manifest_path.exists()
 
     lines = [json.loads(line) for line in corpus_path.read_text(encoding="utf-8").splitlines() if line.strip()]
-    assert len(lines) == 3130
+    assert len(lines) == 3630
 
     at_ms_vals = [float(rec["at_ms"]) for rec in lines]
     assert at_ms_vals == sorted(at_ms_vals), "corpus must be sorted by at_ms"
     assert at_ms_vals[0] >= 0.0
     assert max(at_ms_vals) >= 19800.0  # spans seconds 0-20
 
-    fresh_set = set(manifest["fresh_rfq_ids"])
     snapshot_set = set(manifest["snapshot_rfq_ids"])
+    survivor_set = set(manifest["snapshot_survivor_rfq_ids"])
     live_set = set(manifest["live_rfq_ids"])
-    assert fresh_set.isdisjoint(snapshot_set)
-    assert fresh_set.isdisjoint(live_set)
+    assert snapshot_set.isdisjoint(live_set)
+    assert survivor_set.issubset(snapshot_set)
 
     at_ms_by_rfq: dict[str, float] = {}
+    live_at_ms: list[float] = []
     live_ages: list[float] = []
-    snapshot_ages: list[float] = []
-    fresh_ages: list[float] = []
+    snapshot_offsets: list[float] = []
+    deleted_frames: list[tuple[float, dict]] = []
     lifecycle_frames: list[tuple[float, dict]] = []
 
     for rec in lines:
@@ -292,30 +396,120 @@ def test_stress_corpus_shape_pacing_and_lifecycle_refs(tmp_path):
             created_ts = _parse_iso_z(msg["created_ts"])
             if rid in live_set:
                 inj_ts = base_ts + at_ms / 1000.0
+                live_at_ms.append(at_ms)
                 live_ages.append(abs(created_ts - inj_ts))
             elif rid in snapshot_set:
-                snapshot_ages.append(base_ts - created_ts)
-            elif rid in fresh_set:
-                fresh_ages.append((base_ts + at_ms / 1000.0) - created_ts)
+                snapshot_offsets.append(base_ts - created_ts)
+        elif typ == "rfq_deleted":
+            deleted_frames.append((at_ms, msg))
         elif typ == "quote_accepted":
             lifecycle_frames.append((at_ms, msg))
         else:
             raise AssertionError(f"unexpected frame type: {typ}")
 
+    # Live injections at 5/s over seconds 0-20 (200 ms spacing), created at injection time
     assert len(live_ages) == 100
     assert all(diff < 1e-4 for diff in live_ages), "live frames must have created_ts == injection time"
-    assert len(snapshot_ages) == 1650
-    assert all(20.0 <= age <= 3600.0 + 1e-3 for age in snapshot_ages)
-    assert len(fresh_ages) == 1350
-    assert all(0.0 <= age <= 10.0 + 1e-3 for age in fresh_ages)
+    live_at_ms.sort()
+    assert live_at_ms[0] == pytest.approx(0.0)
+    assert live_at_ms[-1] == pytest.approx(19800.0)
+    assert all((b - a) == pytest.approx(200.0, abs=1e-3) for a, b in zip(live_at_ms, live_at_ms[1:]))
 
-    # All 30 lifecycle frames reference real fresh rfq_ids, 50 ms after target's at_ms
+    # All 3,000 burst frames are snapshot frames with created_ts in [anchor - 120s, anchor]
+    assert len(snapshot_offsets) == 3000
+    assert all(0.0 - 1e-3 <= age <= 120.0 + 1e-3 for age in snapshot_offsets)
+    assert max(snapshot_offsets) > 100.0
+    assert min(snapshot_offsets) < 15.0
+
+    # All 500 rfq_deleted frames target real burst rfq_ids at or after creation
+    assert len(deleted_frames) == 500
+    for del_at_ms, msg in deleted_frames:
+        rid = msg["id"]
+        assert rid in snapshot_set
+        assert rid in at_ms_by_rfq
+        assert del_at_ms >= at_ms_by_rfq[rid] - 1e-6
+
+    # All 30 lifecycle frames reference real created rfq_ids, 50 ms after target's at_ms
     assert len(lifecycle_frames) == 30
     for lc_at_ms, msg in lifecycle_frames:
         rid = msg["rfq_id"]
-        assert rid in fresh_set
         assert rid in at_ms_by_rfq
+        assert rid in survivor_set
         assert lc_at_ms == pytest.approx(at_ms_by_rfq[rid] + 50.0, abs=1e-3)
+
+
+def test_load_funnel_templates_window_and_decided_filter(tmp_path):
+    db_path = tmp_path / "funnel_window.sqlite3"
+    conn = sqlite3.connect(str(db_path))
+    conn.execute(
+        """
+        CREATE TABLE funnel_rfqs (
+            rfq_id TEXT PRIMARY KEY,
+            first_seen_ts REAL NOT NULL,
+            received_ts REAL,
+            decision_action TEXT,
+            decision_reason TEXT,
+            market_ticker TEXT,
+            contracts_raw REAL,
+            target_cost_dollars REAL,
+            target_cost_excludes_fees INTEGER,
+            legs_json TEXT,
+            game_keys_json TEXT,
+            earliest_start_ts REAL
+        )
+        """
+    )
+    now_ts = 1_798_674_000.0
+    legs_old = json.dumps([{"event_ticker": "KXNBAGAME-OLD", "market_ticker": "OLD-1", "side": "yes"}])
+    legs_new = json.dumps([{"event_ticker": "KXNBAGAME-NEW", "market_ticker": "NEW-1", "side": "yes"}])
+    rows = [
+        ("r-old", now_ts - 9000, now_ts - 9000, "ABSTAIN", "S2_ABSTAIN_OUT_OF_BAND", "M-OLD", 10.0, 10.0, 0, legs_old, "[]", now_ts + 3600),
+        ("r-stale", now_ts - 600, now_ts - 600, "ABSTAIN", "STALE_AT_INTAKE", "M-STALE", 10.0, 10.0, 0, legs_new, "[]", now_ts + 3600),
+        ("r-del", now_ts - 500, now_ts - 500, "ABSTAIN", "RFQ_DELETED_EVICTED", "M-DEL", 10.0, 10.0, 0, legs_new, "[]", now_ts + 3600),
+        ("r-undec", now_ts - 400, now_ts - 400, None, None, "M-UNDEC", 10.0, 10.0, 0, legs_new, "[]", now_ts + 3600),
+        ("r-ok", now_ts - 300, now_ts - 300, "ABSTAIN", "S2_ABSTAIN_OUT_OF_BAND", "M-OK", 10.0, 10.0, 0, legs_new, '["nba:2026-12-30:BOS@CHI"]', now_ts + 3600),
+    ]
+    conn.executemany("INSERT INTO funnel_rfqs VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", rows)
+    conn.commit()
+    conn.close()
+
+    tpls = stress_replay.load_funnel_templates(str(db_path), template_window_s=7200.0, now_ts=now_ts)
+    assert len(tpls) == 1
+    assert tpls[0]["market_ticker"] == "M-OK"
+
+    with pytest.raises(RuntimeError, match="no usable decided"):
+        stress_replay.load_funnel_templates(str(db_path), template_window_s=60.0, now_ts=now_ts)
+
+
+def test_check_template_resolvability_warns_below_threshold(capsys):
+    class _FakeTape:
+        def __init__(self, known: set[str]):
+            self.known = known
+
+        def leg(self, ticker: str):
+            return (0.5, 1.0, "nba:2026-12-30-A-B") if ticker in self.known else None
+
+    templates = [
+        {"legs": [{"market_ticker": "OK-1"}, {"market_ticker": "OK-2"}]},
+        {"legs": [{"market_ticker": "OK-1"}, {"market_ticker": "MISS-1"}]},
+        {"legs": [{"market_ticker": "MISS-2"}]},
+        # Duplicate leg-set should not double-count
+        {"legs": [{"market_ticker": "OK-2"}, {"market_ticker": "OK-1"}]},
+    ]
+    res = stress_replay.check_template_resolvability(
+        templates, _FakeTape({"OK-1", "OK-2"}), tape_path="/fake/tape.jsonl"
+    )
+    assert res["distinct_leg_sets"] == 3
+    assert res["resolved_leg_sets"] == 1
+    assert res["below_threshold"] is True
+    err = capsys.readouterr().err
+    assert "WARNING: template resolvability LOW" in err
+
+    res_ok = stress_replay.check_template_resolvability(
+        templates[:1], _FakeTape({"OK-1", "OK-2"}), tape_path="/fake/tape.jsonl"
+    )
+    assert res_ok["below_threshold"] is False
+    assert capsys.readouterr().err == ""
 
 
 def test_stress_corpus_deterministic_and_reads_funnel_db_ro(tmp_path):

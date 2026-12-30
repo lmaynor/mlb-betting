@@ -2,16 +2,19 @@
 """OPS-226 S2 pure-speed Step 4: wall-clock burst stress corpus & driver.
 
 Builds a deterministic NDJSON stress corpus for `s2-intake --mode replay`:
-  * 3,000-frame connect burst over 14 s: 55% snapshot-stale (venue age 20-3600 s),
-    45% fresh (venue age 0-10 s), sampled from recorded funnel legs (read-only,
-    same generator pattern as `s2-intake/tools/make_replay.py`).
+  * 3,000-frame connect burst over 14 s: snapshot frames with `created_ts`
+    spread uniformly over the 120 s before the anchor (so most are stale at
+    intake and a minority land inside the 15 s bound as Snapshot-tier
+    survivors), sampled from recent decided funnel legs (read-only).
+  * 500 `rfq_deleted` frames targeting burst `rfq_id`s.
   * Synthetic live frames at 5/s during seconds 0-20 (100 frames, created_ts =
-    injection time, i.e., venue age = 0 s).
+    injection time, i.e., venue age = 0 s) — the measured class.
   * 30 synthetic `quote_accepted` lifecycle frames, each 50 ms after a chosen
-    fresh frame's dispatch window, referencing that frame's real `rfq_id`.
+    target frame's arrival, referencing that frame's real `rfq_id`.
 
 Driver mode warms `core_runtime.py --shadow` against a scratch state dir FIRST
-(so loading the BestBook tape does not age out fresh frames), then anchors the
+(so loading the BestBook tape does not age out fresh frames), verifies template
+leg resolvability against the warmed `TapeSnapshotService`, then anchors the
 corpus `created_ts` timestamps to wall clock and launches the release
 `s2-intake --mode replay --external-consumer` binary against a temp socket dir.
 (`s2-intake` runs its own in-process fake broker on `<socket_dir>/fake-broker.sock`
@@ -52,64 +55,196 @@ LIVE_S2_STATE_DIR = Path("~/workspace/beezy/mak02-participation-s2").expanduser(
 
 BURST_COUNT = 3000
 BURST_DURATION_MS = 14000.0
-BURST_SNAPSHOT_FRAC = 0.55
+SNAPSHOT_WINDOW_S = 120.0
+DELETED_COUNT = 500
 LIVE_RATE_PER_S = 5.0
 LIVE_DURATION_S = 20.0
 LIFECYCLE_COUNT = 30
 LIFECYCLE_DELAY_MS = 50.0
+DEFAULT_TEMPLATE_WINDOW_S = 7200.0
+MIN_RESOLVABLE_FRAC = 0.5
+_TEMPLATE_SCAN_STALE_STREAK = 2000
 
 
 def _iso_z(epoch_s: float) -> str:
     return datetime.fromtimestamp(epoch_s, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
 
 
-def load_funnel_templates(db_path: str, limit: int = 2000) -> list[dict[str, Any]]:
-    """Read recorded NBA RFQ leg templates strictly read-only from `funnel.sqlite3`."""
+def load_funnel_templates(
+    db_path: str,
+    limit: int = 2000,
+    *,
+    template_window_s: float | None = DEFAULT_TEMPLATE_WINDOW_S,
+    now_ts: float | None = None,
+) -> list[dict[str, Any]]:
+    """Read recent decided NBA RFQ leg templates strictly read-only from `funnel.sqlite3`.
+
+    Scans backward by `rowid DESC` so querying a large funnel DB stays bounded
+    to the requested `template_window_s` window before `now_ts`.
+    """
     uri = f"file:{db_path}?mode=ro"
     conn = sqlite3.connect(uri, uri=True)
     try:
-        rows = conn.execute(
-            """
-            SELECT market_ticker, contracts_raw, target_cost_dollars,
-                   target_cost_excludes_fees, legs_json, game_keys_json,
-                   earliest_start_ts
-            FROM funnel_rfqs
-            WHERE legs_json IS NOT NULL AND legs_json != ''
-            LIMIT ?
-            """,
-            (int(limit),),
-        ).fetchall()
+        cols = {
+            str(r[1])
+            for r in conn.execute("PRAGMA table_info(funnel_rfqs)").fetchall()
+        }
+        has_received = "received_ts" in cols
+        has_first_seen = "first_seen_ts" in cols
+        has_action = "decision_action" in cols
+        has_reason = "decision_reason" in cols
+
+        select_parts = [
+            "market_ticker",
+            "contracts_raw",
+            "target_cost_dollars",
+            "target_cost_excludes_fees",
+            "legs_json",
+            "game_keys_json",
+            "earliest_start_ts",
+            "received_ts" if has_received else "NULL",
+            "first_seen_ts" if has_first_seen else "NULL",
+            "decision_action" if has_action else "NULL",
+            "decision_reason" if has_reason else "NULL",
+        ]
+        cutoff = None
+        if template_window_s is not None and has_received:
+            ref_now = time.time() if now_ts is None else float(now_ts)
+            cutoff = ref_now - float(template_window_s)
+
+        sql = f"SELECT {', '.join(select_parts)} FROM funnel_rfqs ORDER BY rowid DESC"
+        cur = conn.execute(sql)
+
+        templates: list[dict[str, Any]] = []
+        stale_streak = 0
+        for row in cur:
+            (
+                market_ticker,
+                contracts_raw,
+                tc,
+                tc_excl,
+                legs_json,
+                game_keys_json,
+                earliest_start_ts,
+                received_ts,
+                first_seen_ts,
+                decision_action,
+                decision_reason,
+            ) = row
+            if cutoff is not None:
+                order_ts = received_ts if received_ts is not None else first_seen_ts
+                if order_ts is not None and float(order_ts) < cutoff:
+                    stale_streak += 1
+                    if stale_streak >= _TEMPLATE_SCAN_STALE_STREAK:
+                        break
+                    continue
+                stale_streak = 0
+                if received_ts is None or float(received_ts) < cutoff:
+                    continue
+
+            if not legs_json:
+                continue
+            if has_action and decision_action is None:
+                continue
+            if has_reason and decision_reason in ("STALE_AT_INTAKE", "RFQ_DELETED_EVICTED"):
+                continue
+
+            try:
+                legs = json.loads(legs_json)
+            except (TypeError, ValueError):
+                continue
+            if not isinstance(legs, list) or not legs:
+                continue
+            gks: list[str] = []
+            if game_keys_json:
+                try:
+                    parsed_gks = json.loads(game_keys_json)
+                    if isinstance(parsed_gks, list):
+                        gks = [str(g) for g in parsed_gks if isinstance(g, str)]
+                except (TypeError, ValueError):
+                    pass
+            templates.append({
+                "market_ticker": market_ticker or "KXMVECROSSCATEGORY-STRESS",
+                "contracts_raw": contracts_raw,
+                "target_cost_dollars": tc,
+                "target_cost_excludes_fees": tc_excl,
+                "legs": legs,
+                "game_keys": gks,
+                "earliest_start_ts": earliest_start_ts,
+                "received_ts": float(received_ts) if received_ts is not None else None,
+            })
+            if len(templates) >= int(limit):
+                break
     finally:
         conn.close()
 
-    templates: list[dict[str, Any]] = []
-    for market_ticker, contracts_raw, tc, tc_excl, legs_json, game_keys_json, earliest_start_ts in rows:
-        try:
-            legs = json.loads(legs_json)
-        except (TypeError, ValueError):
-            continue
-        if not isinstance(legs, list) or not legs:
-            continue
-        gks: list[str] = []
-        if game_keys_json:
-            try:
-                parsed_gks = json.loads(game_keys_json)
-                if isinstance(parsed_gks, list):
-                    gks = [str(g) for g in parsed_gks if isinstance(g, str)]
-            except (TypeError, ValueError):
-                pass
-        templates.append({
-            "market_ticker": market_ticker or "KXMVECROSSCATEGORY-STRESS",
-            "contracts_raw": contracts_raw,
-            "target_cost_dollars": tc,
-            "target_cost_excludes_fees": tc_excl,
-            "legs": legs,
-            "game_keys": gks,
-            "earliest_start_ts": earliest_start_ts,
-        })
     if not templates:
-        raise RuntimeError(f"no usable legs_json rows found in {db_path}")
+        win_msg = (
+            f" within last {template_window_s}s"
+            if template_window_s is not None
+            else ""
+        )
+        raise RuntimeError(f"no usable decided legs_json rows found in {db_path}{win_msg}")
     return templates
+
+
+def check_template_resolvability(
+    templates: list[dict[str, Any]],
+    tape: Any,
+    *,
+    tape_path: str | None = None,
+    warn_threshold: float = MIN_RESOLVABLE_FRAC,
+) -> dict[str, Any]:
+    """Check how many distinct template leg-sets fully resolve on a warmed tape service."""
+    distinct_leg_sets: set[tuple[str, ...]] = set()
+    for tpl in templates:
+        tickers = sorted({
+            str(leg["market_ticker"])
+            for leg in (tpl.get("legs") or [])
+            if isinstance(leg, dict) and leg.get("market_ticker")
+        })
+        if tickers:
+            distinct_leg_sets.add(tuple(tickers))
+
+    ticker_ok: dict[str, bool] = {}
+    resolved_sets = 0
+    for leg_set in sorted(distinct_leg_sets):
+        all_found = True
+        for tk in leg_set:
+            ok = ticker_ok.get(tk)
+            if ok is None:
+                ok = tape.leg(tk) is not None
+                ticker_ok[tk] = ok
+            if not ok:
+                all_found = False
+        if all_found:
+            resolved_sets += 1
+
+    total_sets = len(distinct_leg_sets)
+    resolve_frac = (resolved_sets / total_sets) if total_sets > 0 else 0.0
+    below_threshold = (total_sets == 0) or (resolve_frac < warn_threshold)
+    result = {
+        "tape_path": str(Path(tape_path).expanduser().resolve()) if tape_path else None,
+        "distinct_leg_sets": total_sets,
+        "resolved_leg_sets": resolved_sets,
+        "resolve_frac": round(resolve_frac, 4),
+        "distinct_tickers": len(ticker_ok),
+        "resolved_tickers": sum(1 for ok in ticker_ok.values() if ok),
+        "warn_threshold": warn_threshold,
+        "below_threshold": below_threshold,
+    }
+    if below_threshold:
+        pct = resolve_frac * 100.0
+        thresh_pct = warn_threshold * 100.0
+        print(
+            f"WARNING: template resolvability LOW: {resolved_sets}/{total_sets} "
+            f"distinct leg-sets ({pct:.1f}%) fully resolve on tape "
+            f"{result['tape_path'] or '<unknown>'} (threshold {thresh_pct:.0f}%). "
+            "Stress run will likely hit S2_ABSTAIN_FV_MISSING instead of exercising the pool!",
+            file=sys.stderr,
+            flush=True,
+        )
+    return result
 
 
 def _build_rfq_msg(
@@ -137,11 +272,13 @@ def build_stress_events(
     templates: list[dict[str, Any]],
     burst_count: int = BURST_COUNT,
     burst_duration_ms: float = BURST_DURATION_MS,
-    snapshot_frac: float = BURST_SNAPSHOT_FRAC,
+    snapshot_window_s: float = SNAPSHOT_WINDOW_S,
+    deleted_count: int = DELETED_COUNT,
     live_rate_per_s: float = LIVE_RATE_PER_S,
     live_duration_s: float = LIVE_DURATION_S,
     lifecycle_count: int = LIFECYCLE_COUNT,
     lifecycle_delay_ms: float = LIFECYCLE_DELAY_MS,
+    freshness_bound_s: float = 15.0,
     seed: int = 20261230,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Build unanchored stress events (with `created_offset_s` relative to replay start).
@@ -153,55 +290,59 @@ def build_stress_events(
         raise ValueError("templates must be non-empty")
     if burst_count < 0:
         raise ValueError("burst_count must be >= 0")
+    if deleted_count < 0:
+        raise ValueError("deleted_count must be >= 0")
+    if snapshot_window_s <= 0:
+        raise ValueError("snapshot_window_s must be > 0")
 
     rng = random.Random(seed)
-    n_snapshot = int(round(burst_count * snapshot_frac))
-    n_fresh = burst_count - n_snapshot
-
-    kinds = ["snapshot"] * n_snapshot + ["fresh"] * n_fresh
-    rng.shuffle(kinds)
-
     step_ms = burst_duration_ms / max(1, burst_count)
     events: list[dict[str, Any]] = []
-    fresh_candidates: list[dict[str, Any]] = []
+    snapshot_candidates: list[dict[str, Any]] = []
+    snapshot_survivors: list[dict[str, Any]] = []
+    live_candidates: list[dict[str, Any]] = []
     live_rfq_ids: list[str] = []
     snapshot_rfq_ids: list[str] = []
 
-    for i, kind in enumerate(kinds):
+    # Connect burst: all snapshot frames with created_ts spread over the 120 s before anchor.
+    for i in range(burst_count):
         at_ms = min(burst_duration_ms, max(0.0, (i + rng.random()) * step_ms))
         tpl = templates[i % len(templates)]
         rfq_id = f"stress-{seed}-b{i:05d}"
-        if kind == "snapshot":
-            # Stale connect-snapshot frame: created 20-3600 s before connect anchor.
-            venue_age_s = rng.uniform(20.0, 3600.0)
-            created_offset_s = -venue_age_s
-            snapshot_rfq_ids.append(rfq_id)
-        else:
-            # Fresh connect-burst frame: venue age 0-10 s at arrival.
-            venue_age_s = rng.uniform(0.0, 10.0)
-            created_offset_s = (at_ms / 1000.0) - venue_age_s
-            fresh_candidates.append({
-                "rfq_id": rfq_id,
-                "at_ms": round(at_ms, 3),
-                "market_ticker": tpl.get("market_ticker") or "KXMVECROSSCATEGORY-STRESS",
-            })
+        created_offset_s = -rng.uniform(0.0, snapshot_window_s)
+        venue_age_at_arrival_s = (at_ms / 1000.0) - created_offset_s
+        cand = {
+            "rfq_id": rfq_id,
+            "at_ms": round(at_ms, 3),
+            "market_ticker": tpl.get("market_ticker") or "KXMVECROSSCATEGORY-STRESS",
+        }
+        snapshot_rfq_ids.append(rfq_id)
+        snapshot_candidates.append(cand)
+        if venue_age_at_arrival_s <= freshness_bound_s:
+            snapshot_survivors.append(cand)
         events.append({
             "kind": "rfq_created",
-            "cohort": kind,
-            "at_ms": round(at_ms, 3),
+            "cohort": "snapshot",
+            "at_ms": cand["at_ms"],
             "rfq_id": rfq_id,
             "created_offset_s": created_offset_s,
             "template_idx": i % len(templates),
         })
 
-    # Synthetic live frames at 5/s over [0, 20 s): created_ts = injection time.
+    # Synthetic live frames at 5/s over [0, 20 s): created_ts = injection time (measured class).
     n_live = int(round(live_rate_per_s * live_duration_s))
     live_step_ms = 1000.0 / max(1e-9, live_rate_per_s)
     for j in range(n_live):
         at_ms = round(j * live_step_ms, 3)
         rfq_id = f"stress-{seed}-live{j:04d}"
         tpl_idx = (burst_count + j) % len(templates)
+        tpl = templates[tpl_idx]
         live_rfq_ids.append(rfq_id)
+        live_candidates.append({
+            "rfq_id": rfq_id,
+            "at_ms": at_ms,
+            "market_ticker": tpl.get("market_ticker") or "KXMVECROSSCATEGORY-STRESS",
+        })
         events.append({
             "kind": "rfq_created",
             "cohort": "live",
@@ -211,14 +352,29 @@ def build_stress_events(
             "template_idx": tpl_idx,
         })
 
-    # 30 synthetic quote_accepted lifecycle frames, each 50 ms after a chosen fresh frame.
-    if lifecycle_count > len(fresh_candidates):
+    # 30 synthetic quote_accepted lifecycle frames, preferring Snapshot-tier survivors,
+    # then live frames, then any remaining snapshot frame for small synthetic test corpora.
+    if lifecycle_count > len(snapshot_candidates) + len(live_candidates):
         raise ValueError(
-            f"cannot emit {lifecycle_count} lifecycle frames from only {len(fresh_candidates)} fresh frames"
+            f"cannot emit {lifecycle_count} lifecycle frames from only "
+            f"{len(snapshot_candidates) + len(live_candidates)} created frames"
         )
-    chosen_fresh = sorted(rng.sample(fresh_candidates, lifecycle_count), key=lambda c: c["at_ms"])
+    lc_pool: list[dict[str, Any]] = list(snapshot_survivors)
+    lc_ids = {c["rfq_id"] for c in lc_pool}
+    if len(lc_pool) < lifecycle_count:
+        for c in live_candidates:
+            if c["rfq_id"] not in lc_ids:
+                lc_pool.append(c)
+                lc_ids.add(c["rfq_id"])
+    if len(lc_pool) < lifecycle_count:
+        for c in snapshot_candidates:
+            if c["rfq_id"] not in lc_ids:
+                lc_pool.append(c)
+                lc_ids.add(c["rfq_id"])
+    chosen_targets = sorted(rng.sample(lc_pool, lifecycle_count), key=lambda c: c["at_ms"])
+    chosen_target_ids = {c["rfq_id"] for c in chosen_targets}
     lifecycle_events: list[dict[str, Any]] = []
-    for k, target in enumerate(chosen_fresh):
+    for target in chosen_targets:
         lc_at_ms = round(target["at_ms"] + lifecycle_delay_ms, 3)
         lc_info = {
             "rfq_id": target["rfq_id"],
@@ -237,24 +393,55 @@ def build_stress_events(
             "market_ticker": target["market_ticker"],
         })
 
-    events.sort(key=lambda e: (e["at_ms"], 0 if e["kind"] == "rfq_created" else 1))
+    # rfq_deleted frames targeting burst snapshot rfq_ids (avoiding lifecycle targets when possible).
+    deleted_events: list[dict[str, Any]] = []
+    if deleted_count > 0 and snapshot_candidates:
+        non_lc = [c for c in snapshot_candidates if c["rfq_id"] not in chosen_target_ids]
+        del_pool = non_lc if len(non_lc) >= deleted_count else snapshot_candidates
+        if deleted_count <= len(del_pool):
+            chosen_del = rng.sample(del_pool, deleted_count)
+        else:
+            chosen_del = [del_pool[rng.randrange(len(del_pool))] for _ in range(deleted_count)]
+        for target in chosen_del:
+            del_at_ms = round(rng.uniform(target["at_ms"], burst_duration_ms), 3)
+            del_info = {
+                "rfq_id": target["rfq_id"],
+                "target_at_ms": target["at_ms"],
+                "at_ms": del_at_ms,
+            }
+            deleted_events.append(del_info)
+            events.append({
+                "kind": "rfq_deleted",
+                "cohort": "deleted",
+                "at_ms": del_at_ms,
+                "rfq_id": target["rfq_id"],
+            })
+
+    kind_order = {"rfq_created": 0, "rfq_deleted": 1, "quote_accepted": 2}
+    events.sort(key=lambda e: (e["at_ms"], kind_order.get(e["kind"], 9)))
 
     manifest = {
         "seed": seed,
         "burst_count": burst_count,
         "burst_duration_ms": burst_duration_ms,
         "snapshot_count": len(snapshot_rfq_ids),
-        "fresh_count": len(fresh_candidates),
+        "snapshot_window_s": snapshot_window_s,
+        "snapshot_survivor_count": len(snapshot_survivors),
+        "fresh_count": 0,
+        "deleted_count": len(deleted_events),
         "live_count": len(live_rfq_ids),
         "live_rate_per_s": live_rate_per_s,
         "live_duration_s": live_duration_s,
         "lifecycle_count": len(lifecycle_events),
         "lifecycle_delay_ms": lifecycle_delay_ms,
+        "freshness_bound_s": freshness_bound_s,
         "total_frames": len(events),
         "span_ms": max((e["at_ms"] for e in events), default=0.0),
         "live_rfq_ids": live_rfq_ids,
-        "fresh_rfq_ids": [c["rfq_id"] for c in fresh_candidates],
+        "fresh_rfq_ids": [],
         "snapshot_rfq_ids": snapshot_rfq_ids,
+        "snapshot_survivor_rfq_ids": [c["rfq_id"] for c in snapshot_survivors],
+        "deleted_rfq_ids": [d["rfq_id"] for d in deleted_events],
         "lifecycle_events": lifecycle_events,
         "templates_used": len(templates),
     }
@@ -283,6 +470,13 @@ def write_anchored_corpus(
                         "market_ticker": ev["market_ticker"],
                     },
                 }
+            elif ev["kind"] == "rfq_deleted":
+                frame_obj = {
+                    "type": "rfq_deleted",
+                    "msg": {
+                        "id": ev["rfq_id"],
+                    },
+                }
             else:
                 tpl = templates[int(ev["template_idx"])]
                 created_ts = anchor_ts + float(ev["created_offset_s"])
@@ -301,34 +495,55 @@ def build_stress_corpus(
     *,
     db_path: str = DEFAULT_FUNNEL_DB,
     templates: list[dict[str, Any]] | None = None,
+    template_window_s: float | None = DEFAULT_TEMPLATE_WINDOW_S,
     burst_count: int = BURST_COUNT,
     burst_duration_ms: float = BURST_DURATION_MS,
-    snapshot_frac: float = BURST_SNAPSHOT_FRAC,
+    snapshot_window_s: float = SNAPSHOT_WINDOW_S,
+    deleted_count: int = DELETED_COUNT,
     live_rate_per_s: float = LIVE_RATE_PER_S,
     live_duration_s: float = LIVE_DURATION_S,
     lifecycle_count: int = LIFECYCLE_COUNT,
     lifecycle_delay_ms: float = LIFECYCLE_DELAY_MS,
+    freshness_bound_s: float = 15.0,
     seed: int = 20261230,
     base_ts: float | None = None,
+    tape_path: str | None = None,
+    verify_resolvability: bool = False,
     manifest_out: str | Path | None = None,
 ) -> dict[str, Any]:
     """Generate and write a complete wall-clock stress corpus NDJSON file."""
-    tpls = templates if templates is not None else load_funnel_templates(db_path)
+    tpls = (
+        templates
+        if templates is not None
+        else load_funnel_templates(db_path, template_window_s=template_window_s)
+    )
     events, manifest = build_stress_events(
         templates=tpls,
         burst_count=burst_count,
         burst_duration_ms=burst_duration_ms,
-        snapshot_frac=snapshot_frac,
+        snapshot_window_s=snapshot_window_s,
+        deleted_count=deleted_count,
         live_rate_per_s=live_rate_per_s,
         live_duration_s=live_duration_s,
         lifecycle_count=lifecycle_count,
         lifecycle_delay_ms=lifecycle_delay_ms,
+        freshness_bound_s=freshness_bound_s,
         seed=seed,
     )
+    manifest["template_window_s"] = template_window_s
     anchor = time.time() if base_ts is None else float(base_ts)
     write_anchored_corpus(output_path, events, tpls, anchor_ts=anchor)
     manifest["output_path"] = str(Path(output_path).resolve())
     manifest["anchor_ts"] = anchor
+    if verify_resolvability:
+        from consensus_tape import TapeSnapshotService
+
+        resolved_tape = str(Path(tape_path or DEFAULT_TAPE_PATH).expanduser().resolve())
+        tape = TapeSnapshotService(resolved_tape)
+        tape.caught_up()
+        manifest["resolvability"] = check_template_resolvability(
+            tpls, tape, tape_path=resolved_tape
+        )
     if manifest_out is not None:
         mp = Path(manifest_out)
         mp.parent.mkdir(parents=True, exist_ok=True)
@@ -378,8 +593,11 @@ def run_stress(
     pool_size: int | None = None,
     serial: bool = False,
     seed: int = 20261230,
+    template_window_s: float = DEFAULT_TEMPLATE_WINDOW_S,
     burst_count: int = BURST_COUNT,
     burst_duration_ms: float = BURST_DURATION_MS,
+    snapshot_window_s: float = SNAPSHOT_WINDOW_S,
+    deleted_count: int = DELETED_COUNT,
     live_rate_per_s: float = LIVE_RATE_PER_S,
     live_duration_s: float = LIVE_DURATION_S,
     lifecycle_count: int = LIFECYCLE_COUNT,
@@ -395,17 +613,21 @@ def run_stress(
     out_root.mkdir(parents=True, exist_ok=True)
     state_dir.mkdir(parents=True, exist_ok=True)
 
-    templates = load_funnel_templates(funnel_db)
+    templates = load_funnel_templates(funnel_db, template_window_s=template_window_s)
     events, manifest = build_stress_events(
         templates=templates,
         burst_count=burst_count,
         burst_duration_ms=burst_duration_ms,
+        snapshot_window_s=snapshot_window_s,
+        deleted_count=deleted_count,
         live_rate_per_s=live_rate_per_s,
         live_duration_s=live_duration_s,
         lifecycle_count=lifecycle_count,
         lifecycle_delay_ms=lifecycle_delay_ms,
+        freshness_bound_s=freshness_bound_s,
         seed=seed,
     )
+    manifest["template_window_s"] = template_window_s
 
     if espn_games_json is None:
         espn_path = out_root / "espn_games.json"
@@ -447,6 +669,12 @@ def run_stress(
         # Warm core_runtime (tape load + recovery + worker pool fork) BEFORE anchoring timestamps.
         runtime._build_state()
         runtime._build_state = lambda: None  # type: ignore[method-assign]
+
+        # Verify template resolvability against the already-warmed live TapeSnapshotService.
+        if runtime.tape is not None:
+            manifest["resolvability"] = check_template_resolvability(
+                templates, runtime.tape, tape_path=tape_path
+            )
 
         anchor_ts = time.time()
         write_anchored_corpus(replay_path, events, templates, anchor_ts=anchor_ts)
@@ -519,13 +747,26 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument("--pool-size", type=int, default=None)
     p.add_argument("--serial", action="store_true")
     p.add_argument("--seed", type=int, default=20261230)
+    p.add_argument(
+        "--template-window-s",
+        type=float,
+        default=DEFAULT_TEMPLATE_WINDOW_S,
+        help="Draw leg templates from decided RFQs with received_ts within this window before now (default: 7200)",
+    )
     p.add_argument("--burst-count", type=int, default=BURST_COUNT)
     p.add_argument("--burst-duration-ms", type=float, default=BURST_DURATION_MS)
+    p.add_argument("--snapshot-window-s", type=float, default=SNAPSHOT_WINDOW_S)
+    p.add_argument("--deleted-count", type=int, default=DELETED_COUNT)
     p.add_argument("--live-rate-per-s", type=float, default=LIVE_RATE_PER_S)
     p.add_argument("--live-duration-s", type=float, default=LIVE_DURATION_S)
     p.add_argument("--lifecycle-count", type=int, default=LIFECYCLE_COUNT)
     p.add_argument("--lifecycle-delay-ms", type=float, default=LIFECYCLE_DELAY_MS)
     p.add_argument("--corpus-only", action="store_true", help="Write stress corpus + manifest only")
+    p.add_argument(
+        "--skip-resolvability",
+        action="store_true",
+        help="Skip TapeSnapshotService resolvability check in --corpus-only mode",
+    )
     return p
 
 
@@ -538,13 +779,19 @@ def main(argv: list[str] | None = None) -> int:
         manifest = build_stress_corpus(
             out_root / "stress_corpus.ndjson",
             db_path=args.funnel_db,
+            template_window_s=args.template_window_s,
             burst_count=args.burst_count,
             burst_duration_ms=args.burst_duration_ms,
+            snapshot_window_s=args.snapshot_window_s,
+            deleted_count=args.deleted_count,
             live_rate_per_s=args.live_rate_per_s,
             live_duration_s=args.live_duration_s,
             lifecycle_count=args.lifecycle_count,
             lifecycle_delay_ms=args.lifecycle_delay_ms,
+            freshness_bound_s=args.freshness_bound_s,
             seed=args.seed,
+            tape_path=args.tape,
+            verify_resolvability=not args.skip_resolvability,
             manifest_out=out_root / "stress_manifest.json",
         )
         summary = {k: v for k, v in manifest.items() if not isinstance(v, list)}
@@ -562,8 +809,11 @@ def main(argv: list[str] | None = None) -> int:
         pool_size=args.pool_size,
         serial=args.serial,
         seed=args.seed,
+        template_window_s=args.template_window_s,
         burst_count=args.burst_count,
         burst_duration_ms=args.burst_duration_ms,
+        snapshot_window_s=args.snapshot_window_s,
+        deleted_count=args.deleted_count,
         live_rate_per_s=args.live_rate_per_s,
         live_duration_s=args.live_duration_s,
         lifecycle_count=args.lifecycle_count,

@@ -175,11 +175,64 @@ def compute_budgets(
 ) -> dict[str, Any]:
     """Compute Neon ruling section 3 table and PASS/FAIL verdicts."""
     stage1_stats = _stats_from_intake_field(intake_metrics, "stage1_ms")
-    stage2_stats = _stats_from_intake_field(intake_metrics, "queue_wait_dispatched_ms")
+    stage2_all_stats = _stats_from_intake_field(intake_metrics, "queue_wait_dispatched_ms")
+    stage2_live_intake_stats = _stats_from_intake_field(intake_metrics, "queue_wait_live_ms")
 
-    decided_rows = [r for r in core_rows if r.get("reason") != "early_exit" and r.get("action") is not None]
-    dry_sent_rows = [r for r in decided_rows if str(r.get("action") or "").lower() == "quote"]
-    abstain_rows = [r for r in decided_rows if str(r.get("action") or "").lower() != "quote"]
+    # Classify rows:
+    #   * pool_rows: evaluated (non-assembly early-exit) rows with an action
+    #   * early_exit_rows: assembly early-exits (carry t_committed, excluded from stage 4)
+    #   * decided_rows: EVERY decided frame, including assembly early-exits
+    #   * dry_sent_rows: frames whose outcome was a shadow send (action == "quote")
+    pool_rows = [
+        r for r in core_rows
+        if r.get("reason") != "early_exit"
+        and r.get("eval_path") != "assembly"
+        and r.get("action") is not None
+    ]
+    early_exit_rows = [
+        r for r in core_rows
+        if r.get("reason") == "early_exit" or r.get("eval_path") == "assembly"
+    ]
+    decided_rows = [
+        r for r in core_rows
+        if (r.get("action") is not None) or (r.get("reason") == "early_exit")
+    ]
+    dry_sent_rows = [
+        r for r in decided_rows
+        if str(r.get("action") or "").lower() == "quote"
+    ]
+    pool_abstain_rows = [
+        r for r in pool_rows
+        if str(r.get("action") or "").lower() != "quote"
+    ]
+    pool_quote_rows = [
+        r for r in pool_rows
+        if str(r.get("action") or "").lower() == "quote"
+    ]
+    pool_not_exercised = len(pool_rows) == 0
+
+    live_ids: set[str] = set()
+    if stress_manifest and stress_manifest.get("live_rfq_ids"):
+        live_ids = {str(x) for x in stress_manifest["live_rfq_ids"]}
+
+    # Stage 2 (live-injected class binds the 350 ms p95 bar; all dispatched is INFO).
+    if stage2_live_intake_stats["count"] > 0:
+        stage2_live_stats = stage2_live_intake_stats
+        stage2_live_note = "live-injected class from intake_metrics.queue_wait_live_ms"
+    elif live_ids:
+        live_q_ms = [
+            d for r in core_rows
+            if str(r.get("rfq_id") or "") in live_ids
+            and (d := _ns_delta_ms(r, "t_recv", _ws_recv_key(r))) is not None
+        ]
+        stage2_live_stats = compute_percentiles_ms(live_q_ms)
+        stage2_live_note = (
+            "t_recv - t_dispatched upper bound (queue wait + UDS IPC); "
+            "intake_metrics omits per-class queue_wait_live_ms"
+        )
+    else:
+        stage2_live_stats = {"count": 0, "p50": None, "p95": None, "p99": None, "max": None}
+        stage2_live_note = "no stress_manifest live_rfq_ids provided"
 
     stage3_core_ms = [
         d for r in core_rows if (d := _ns_delta_ms(r, "t_eval_start", "t_recv")) is not None
@@ -188,20 +241,26 @@ def compute_budgets(
         d for r in core_rows if (d := _ns_delta_ms(r, "t_recv", _ws_recv_key(r))) is not None
     ]
     stage4_all_ms = [
-        d for r in decided_rows if (d := _ns_delta_ms(r, "t_eval_done", "t_eval_start")) is not None
+        d for r in pool_rows if (d := _ns_delta_ms(r, "t_eval_done", "t_eval_start")) is not None
     ]
     stage4_abstain_ms = [
-        d for r in abstain_rows if (d := _ns_delta_ms(r, "t_eval_done", "t_eval_start")) is not None
+        d for r in pool_abstain_rows if (d := _ns_delta_ms(r, "t_eval_done", "t_eval_start")) is not None
     ]
     stage4_quote_ms = [
-        d for r in dry_sent_rows if (d := _ns_delta_ms(r, "t_eval_done", "t_eval_start")) is not None
+        d for r in pool_quote_rows if (d := _ns_delta_ms(r, "t_eval_done", "t_eval_start")) is not None
     ]
     stage6_ms = [
-        d for r in decided_rows if (d := _ns_delta_ms(r, "t_journal_enqueued", "t_committed")) is not None
+        d for r in pool_rows if (d := _ns_delta_ms(r, "t_journal_enqueued", "t_committed")) is not None
     ]
     e2e_decided_ms = [
         d for r in decided_rows if (d := _ns_delta_ms(r, "t_committed", _ws_recv_key(r))) is not None
     ]
+    e2e_ee_count = sum(
+        1 for r in early_exit_rows if _ns_delta_ms(r, "t_committed", _ws_recv_key(r)) is not None
+    )
+    e2e_pool_count = sum(
+        1 for r in pool_rows if _ns_delta_ms(r, "t_committed", _ws_recv_key(r)) is not None
+    )
     e2e_dry_sent_ms = [
         d for r in dry_sent_rows if (d := _ns_delta_ms(r, "t_committed", _ws_recv_key(r))) is not None
     ]
@@ -230,6 +289,20 @@ def compute_budgets(
                 if d is not None:
                     confirm_lane_ms.append(d)
 
+    stage2_live_entry = _verdict_entry(
+        "stage2_queue_wait_live",
+        "2. Queue wait (live-injected)",
+        stage2_live_stats,
+        BUDGETS_MS["stage2_queue_wait"],
+        note=stage2_live_note,
+    )
+    stage4_note = "pool not exercised (0 pool-evaluated frames)" if pool_not_exercised else None
+    e2e_decided_note = (
+        f"includes {e2e_ee_count} assembly early-exit + {e2e_pool_count} pool-evaluated rows"
+        if e2e_decided_ms
+        else None
+    )
+
     rows_out = [
         _verdict_entry(
             "stage1_intake",
@@ -237,11 +310,13 @@ def compute_budgets(
             stage1_stats,
             BUDGETS_MS["stage1_intake"],
         ),
+        stage2_live_entry,
         _verdict_entry(
-            "stage2_queue_wait",
-            "2. Rust priority queue wait",
-            stage2_stats,
-            BUDGETS_MS["stage2_queue_wait"],
+            "stage2_queue_wait_all",
+            "2a. Rust priority queue wait (all dispatched)",
+            stage2_all_stats,
+            None,
+            note="informational: all dispatched frames from intake_metrics.queue_wait_dispatched_ms",
         ),
         _verdict_entry(
             "stage3_ipc_handoff",
@@ -262,6 +337,7 @@ def compute_budgets(
             "4. FV lookup + pricing + caps/guards",
             compute_percentiles_ms(stage4_all_ms),
             BUDGETS_MS["stage4_eval"],
+            note=stage4_note,
         ),
         _verdict_entry(
             "stage4_eval_abstain",
@@ -310,6 +386,7 @@ def compute_budgets(
             "7a. End-to-end decided (t_committed - t_ws_recv)",
             compute_percentiles_ms(e2e_decided_ms),
             BUDGETS_MS["e2e_decided"],
+            note=e2e_decided_note,
         ),
         _verdict_entry(
             "e2e_dry_sent",
@@ -333,25 +410,41 @@ def compute_budgets(
 
     # Optional slice: synthetic live-injected RFQs from stress_manifest.json.
     live_slice: dict[str, Any] | None = None
-    if stress_manifest and stress_manifest.get("live_rfq_ids"):
-        live_ids = set(str(x) for x in stress_manifest["live_rfq_ids"])
+    if live_ids:
         live_decided = [r for r in decided_rows if str(r.get("rfq_id") or "") in live_ids]
         live_sent = [r for r in dry_sent_rows if str(r.get("rfq_id") or "") in live_ids]
+        live_ee = [r for r in early_exit_rows if str(r.get("rfq_id") or "") in live_ids]
+        live_pool = [r for r in pool_rows if str(r.get("rfq_id") or "") in live_ids]
         live_e2e_dec = [
             d for r in live_decided if (d := _ns_delta_ms(r, "t_committed", _ws_recv_key(r))) is not None
         ]
         live_e2e_sent = [
             d for r in live_sent if (d := _ns_delta_ms(r, "t_committed", _ws_recv_key(r))) is not None
         ]
+        live_ee_e2e = sum(
+            1 for r in live_ee if _ns_delta_ms(r, "t_committed", _ws_recv_key(r)) is not None
+        )
+        live_pool_e2e = sum(
+            1 for r in live_pool if _ns_delta_ms(r, "t_committed", _ws_recv_key(r)) is not None
+        )
+        live_e2e_note = (
+            f"includes {live_ee_e2e} assembly early-exit + {live_pool_e2e} pool-evaluated rows"
+            if live_e2e_dec
+            else None
+        )
         live_slice = {
             "live_injected_total": len(live_ids),
             "live_decided_count": len(live_decided),
             "live_dry_sent_count": len(live_sent),
+            "live_early_exit_count": len(live_ee),
+            "live_pool_count": len(live_pool),
+            "queue_wait": stage2_live_entry,
             "e2e_decided": _verdict_entry(
                 "live_e2e_decided",
                 "Live-injected E2E decided",
                 compute_percentiles_ms(live_e2e_dec),
                 BUDGETS_MS["e2e_decided"],
+                note=live_e2e_note,
             ),
             "e2e_dry_sent": _verdict_entry(
                 "live_e2e_dry_sent",
@@ -381,11 +474,15 @@ def compute_budgets(
     return {
         "stages": rows_out,
         "live_slice": live_slice,
+        "pool_not_exercised": pool_not_exercised,
         "counts": {
             "core_rows_total": len(core_rows),
             "decided_rows": len(decided_rows),
+            "pool_rows": len(pool_rows),
+            "early_exit_rows": len(early_exit_rows),
             "dry_sent_rows": len(dry_sent_rows),
-            "abstain_rows": len(abstain_rows),
+            "abstain_rows": len(decided_rows) - len(dry_sent_rows),
+            "pool_abstain_rows": len(pool_abstain_rows),
             "intake_frames_in": intake_metrics.get("frames_in") if intake_metrics else None,
             "intake_drops_emitted": intake_metrics.get("drops_emitted") if intake_metrics else None,
             "intake_drops_overflowed": intake_metrics.get("drops_overflowed") if intake_metrics else None,
@@ -393,7 +490,11 @@ def compute_budgets(
         },
         "failed_stages": failed_stages,
         "unmeasured_stages": unmeasured_stages,
-        "all_measured_pass": len(failed_stages) == 0 and len(measured_verdicts) > 0,
+        "all_measured_pass": (
+            len(failed_stages) == 0
+            and len(measured_verdicts) > 0
+            and not pool_not_exercised
+        ),
     }
 
 
@@ -429,11 +530,18 @@ def format_table(report: dict[str, Any]) -> str:
                 f"{r['label']:<49} {r['count']:>6} {_fmt_ms(r['p50_ms']):>8} {_fmt_ms(r['p95_ms']):>8} "
                 f"{_fmt_ms(r['max_ms']):>8} {budget_s:>8}  {r['verdict']:<10}"
             )
+            if r.get("note"):
+                lines.append(f"    note: {r['note']}")
 
     lines.append("-" * 105)
     summary = "PASS" if report["all_measured_pass"] else "FAIL"
+    pool_msg = (
+        " | POOL NOT EXERCISED (0 pool-evaluated frames; stage 4 NO_DATA)"
+        if report.get("pool_not_exercised")
+        else ""
+    )
     lines.append(
-        f"OVERALL (measured budgets): {summary} | failed={report['failed_stages']} "
+        f"OVERALL (measured budgets): {summary}{pool_msg} | failed={report['failed_stages']} "
         f"| unmeasured={report['unmeasured_stages']}"
     )
     return "\n".join(lines)
