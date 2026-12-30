@@ -21,8 +21,11 @@ Fixes all S1 Round-3 CLV integrity & close-observation blockers by design:
        `n_books >= 3`).
   3. Auto-halt evaluation reports `fills_total`, `fills_fully_observed`,
      `fills_excluded_quarantine`, `fills_unreconciled`, `fills_missing_closes`, and
-     `mean_leg_clv`, tripping on the frozen rule (`fills_fully_observed >= 20` and
-     `mean_leg_clv < -0.015`).
+     `mean_leg_clv`, flagging `tripped=True` on the frozen rule (`accumulated_fills >= 20`
+     and `mean_leg_clv < -0.015`, or `integrity_halt=True` when eligible fills is zero).
+     Since Luc's Dec 30, 2026 ruling, the runner journals an adverse-selection trip as
+     advisory only and does not halt on it; only the zero-eligible `integrity_halt` case
+     still trips the engine integrity halt.
 """
 
 from __future__ import annotations
@@ -770,12 +773,15 @@ class S2ClvStore:
         threshold_cents: float = CLV_HALT_MEAN_C,
         accumulated_fills: int | None = None,
     ) -> dict:
-        """Evaluate the frozen CLV adverse-selection auto-halt rule.
+        """Evaluate the frozen CLV adverse-selection rule.
 
-        Triggers on `accumulated_fills >= min_fills` (default 20), regardless of how many
-        are fully observed. Computes mean over fully observed non-quarantined (`VALID`)
-        fills only and reports all exclusion/missingness counts. If the trigger count is
-        met with zero eligible fills, returns an integrity halt (`integrity_halt=True`).
+        Sets `tripped=True` on `accumulated_fills >= min_fills` (default 20), regardless of
+        how many are fully observed. Computes mean over fully observed non-quarantined
+        (`VALID`) fills only and reports all exclusion/missingness counts. If the trigger
+        count is met with zero eligible fills, returns an integrity halt
+        (`integrity_halt=True`). Since Luc's Dec 30, 2026 ruling, the runner journals an
+        adverse-selection trip (`integrity_halt=False`) as advisory only; only the
+        zero-eligible `integrity_halt=True` case still trips the engine integrity halt.
         """
         acct = self.fills_accounting()
         accumulated = (

@@ -1209,7 +1209,7 @@ class S2Engine(Engine):
         minutes_out = ((min(starts) - cur_now) / 60.0) if starts else None
         timing_known = bool(starts)
 
-        if self.journal.killed or self.integrity_halted or self.ledger.envelope_halted or self.ledger.clv_halted:
+        if self.journal.killed or self.integrity_halted or self.ledger.envelope_halted:
             d = S2Decision(
                 S2_ABSTAIN,
                 S2_KILLED,
@@ -2487,8 +2487,6 @@ class S2Engine(Engine):
             )
         if self.ledger.envelope_halted and self.journal.meta_get(ENVELOPE_HALT_META_KEY) is None:
             self.trip_envelope_halt("recovery_ledger_envelope_halt", now=cur_now)
-        if self.ledger.clv_halted and not self.journal.killed:
-            self.journal.trip_kill("recovery_ledger_clv_halt", cur_now)
 
         # Step B: Reconcile orphan risk reservations (risk_quotes reserved with no journal quote)
         # Release requires >= SEND_UNCERTAIN_ABSENT_ROUNDS clean absent lookups spanning
@@ -2712,7 +2710,7 @@ class S2Engine(Engine):
         # Step G: Re-evaluate ledger stops & cancel resting if any stop is active
         stops = self.ledger.evaluate_stops(cur_now)
         if any(stops.get(k) is not None for k in (
-            "integrity_halt", "envelope_halt", "clv_halt",
+            "integrity_halt", "envelope_halt",
             "daily_settled_stop", "daily_intraday_brake", "daily_fill_budget",
         )):
             cancelled_now += self.cancel_resting_on_stop("recovery_stop_active", now=cur_now)
@@ -2759,7 +2757,7 @@ class S2Engine(Engine):
             return {"ts": round(cur_now, 4), "in_progress": True}
         self._in_recovery = True
         try:
-            cancel_resting = bool(self.journal.killed or self.integrity_halted or self.ledger.envelope_halted or self.ledger.clv_halted)
+            cancel_resting = bool(self.journal.killed or self.integrity_halted or self.ledger.envelope_halted)
             reason = self.journal.kill_reason or "startup_recovery"
             status_payload = self._reconcile_cross_stores_and_venue(
                 cur_now, cancel_resting=cancel_resting, reason=reason

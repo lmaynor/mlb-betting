@@ -351,6 +351,7 @@ class S2Runner(ParticipationRunner):
         self._mono_clock = mono_clock
         self._clv_halt_tripped = False
         self._clv_halt_reason: str | None = None
+        self._clv_advisory_tripped = False
         self._clv_close_incomplete = False
         self._accept_mono: dict[str, float] = {}
         self._pinned_constituents: dict[str, dict] = {}
@@ -1690,14 +1691,9 @@ class S2Runner(ParticipationRunner):
                     state=PRINT_INTENT,
                     minutes_out=minutes_out,
                 )
-            except Exception as exc:  # noqa: BLE001 -- fail closed on S2 only
+            except Exception as exc:  # noqa: BLE001 -- Luc Dec 30, 2026: CLV write failures journal loudly and never halt; Neon hard-stop list is exhaustive
                 self._log("error", "s2_clv_record_failed", rfq_id=rfq_id, error=repr(exc))
-                self.engine.kill(f"s2_clv_record_failed: {exc!r}", now=entry_ts)
-                d_kill = S2Decision(
-                    S2_ABSTAIN, S2_KILLED, rfq_id, component_games=games,
-                    minutes_out=minutes_out, timing_known=timing_known,
-                )
-                return d_kill
+                self.journal.event("s2_clv_record_failed", rfq_id, {"error": repr(exc)}, entry_ts)
 
         decision = self.engine.process_rfq(
             rfq_input,
@@ -1736,9 +1732,9 @@ class S2Runner(ParticipationRunner):
                     )
                 else:
                     self.clv_store.void_print(rfq_id)
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:  # noqa: BLE001 -- Luc Dec 30, 2026: CLV write failures journal loudly and never halt; Neon hard-stop list is exhaustive
                 self._log("error", "s2_clv_update_failed", rfq_id=rfq_id, error=repr(exc))
-                self.engine.kill(f"s2_clv_update_failed: {exc!r}", now=entry_ts)
+                self.journal.event("s2_clv_update_failed", rfq_id, {"error": repr(exc)}, entry_ts)
 
         q = self.journal.quote_for_rfq(rfq_id)
         if q is not None and q["state"] in (Q_SENT, "acked", Q_SEND_UNCERTAIN):
@@ -2057,7 +2053,6 @@ class S2Runner(ParticipationRunner):
             self.journal.killed
             or self.engine.integrity_halted
             or self.engine.ledger.envelope_halted
-            or self.engine.ledger.clv_halted
             or cur_now >= self.s2_cfg.quotes_stop_ts
         ):
             return None
@@ -2348,19 +2343,26 @@ class S2Runner(ParticipationRunner):
             threshold_cents=self.s2_cfg.clv_halt_mean_c,
             accumulated_fills=n_positions,
         )
-        if halt_eval["tripped"] and not self._clv_halt_tripped:
-            self._clv_halt_tripped = True
-            self._clv_halt_reason = halt_eval["reason"]
+        if halt_eval["tripped"]:
             reason_str = str(halt_eval["reason"])
             if halt_eval.get("integrity_halt") or "integrity" in reason_str.lower():
-                self.journal.event("s2_clv_auto_halt", None, halt_eval, cur_now)
-                self.engine.trip_integrity_halt(reason_str, now=cur_now)
+                if not self._clv_halt_tripped:
+                    self._clv_halt_tripped = True
+                    self._clv_halt_reason = halt_eval["reason"]
+                    payload = dict(halt_eval)
+                    payload["action"] = "integrity_halt"
+                    self.journal.event("s2_clv_auto_halt", None, payload, cur_now)
+                    self.engine.trip_integrity_halt(reason_str, now=cur_now)
             else:
-                self.engine.ledger.trip_clv_halt(reason_str)
-                self.journal.event("s2_clv_auto_halt", None, halt_eval, cur_now)
-                self.engine._emit_halt_alert("clv_halt", reason_str, cur_now, {"clv": halt_eval})
-                self.cancel_resting_on_stop(reason_str, now=cur_now)
-                self.engine.kill(reason_str, now=cur_now)
+                # Luc Dec 30, 2026: adverse-selection CLV rule is advisory only;
+                # Neon hard-stop list is exhaustive (no ledger trip, alert, cancel, or kill).
+                if not self._clv_advisory_tripped:
+                    self._clv_advisory_tripped = True
+                    payload = dict(halt_eval)
+                    payload["action"] = "advisory_no_halt"
+                    self.journal.event("s2_clv_auto_halt", None, payload, cur_now)
+        else:
+            self._clv_advisory_tripped = False
 
         return legs_closed
 
@@ -2631,6 +2633,7 @@ class S2Runner(ParticipationRunner):
             "clv": self.clv_store.summary() if self.clv_store is not None else None,
             "clv_halt_tripped": self._clv_halt_tripped,
             "clv_halt_reason": self._clv_halt_reason,
+            "clv_advisory_tripped": self._clv_advisory_tripped,
             "integrity_halted": self.engine.integrity_halted,
             "parked_read_outage": bool(outage["parked"]),
             "parked_since_ts": outage["parked_since_ts"],
@@ -3123,12 +3126,11 @@ def main(argv: list[str] | None = None, *, cfg: S2Config | None = None) -> int:
         pre_arm_envelope_halted = bool(
             pre_arm_engine.ledger.envelope_halted or journal.meta_get("s2_envelope_halt")
         )
-        pre_arm_clv_halted = bool(pre_arm_engine.ledger.clv_halted)
         pre_arm_all_terminal = bool(pre_arm_recovery.get("all_terminal", False))
     finally:
         pre_arm_engine.ledger.close()
 
-    if pre_arm_killed or pre_arm_integrity_halted or pre_arm_envelope_halted or pre_arm_clv_halted:
+    if pre_arm_killed or pre_arm_integrity_halted or pre_arm_envelope_halted:
         write_status_file(status_path, {
             "ts": round(time.time(), 4),
             "arm": "ops226_s2",
@@ -3144,7 +3146,6 @@ def main(argv: list[str] | None = None, *, cfg: S2Config | None = None) -> int:
             "kill_reason": journal.kill_reason,
             "integrity_halted": pre_arm_integrity_halted,
             "envelope_halted": pre_arm_envelope_halted,
-            "clv_halted": pre_arm_clv_halted,
             "pre_arm_recovery": pre_arm_recovery,
         })
         logger.log("warning", "startup_recovery_halted_before_arm", recovery=pre_arm_recovery)

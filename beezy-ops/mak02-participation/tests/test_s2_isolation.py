@@ -130,6 +130,9 @@ def test_s2_fault_kills_only_s2_and_never_touches_control_or_s1_journals(tmp_pat
         ],
         "target_cost_dollars": "5.00",
     }
+    # Luc Dec 30, 2026: CLV write failures no longer kill S2 (covered by
+    # test_s2_clv_no_halt.py); verify isolation when S2 trips its own kill switch.
+    s2_eng.kill("s2_injected_fault", now=NOW)
     runner.handle_event("rfq_created", msg, received_ts=NOW)
 
     # S2 failed closed and tripped its own kill switch

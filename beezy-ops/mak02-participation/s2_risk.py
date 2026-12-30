@@ -47,7 +47,6 @@ EPS = 1e-9
 
 REJ_INTEGRITY_HALT = "REJ_S2_INTEGRITY_HALT"
 REJ_ENVELOPE_HALT = "REJ_S2_ENVELOPE_HALT"
-REJ_CLV_HALT = "REJ_S2_CLV_HALT"
 REJ_DAILY_FILL_BUDGET = "REJ_S2_DAILY_FILL_BUDGET"
 REJ_DAILY_SETTLED_STOP = "REJ_S2_DAILY_SETTLED_STOP"
 REJ_DAILY_INTRADAY_BRAKE = "REJ_S2_DAILY_INTRADAY_BRAKE"
@@ -400,11 +399,6 @@ class S2RiskLedger:
         with self._lock:
             return self._meta_get_locked("envelope_halt") is not None
 
-    @property
-    def clv_halted(self) -> bool:
-        with self._lock:
-            return self._meta_get_locked("clv_halt") is not None
-
     def trip_integrity_halt(self, reason: str) -> None:
         with self._lock:
             self._conn.execute("BEGIN IMMEDIATE")
@@ -421,17 +415,6 @@ class S2RiskLedger:
             self._conn.execute("BEGIN IMMEDIATE")
             try:
                 self._meta_del_locked("integrity_halt")
-                self._conn.commit()
-            except Exception:
-                self._conn.rollback()
-                raise
-
-    def trip_clv_halt(self, reason: str) -> None:
-        with self._lock:
-            self._conn.execute("BEGIN IMMEDIATE")
-            try:
-                if self._meta_get_locked("clv_halt") is None:
-                    self._meta_set_locked("clv_halt", str(reason))
                 self._conn.commit()
             except Exception:
                 self._conn.rollback()
@@ -547,7 +530,6 @@ class S2RiskLedger:
         return {
             "integrity_halt": self._meta_get_locked("integrity_halt"),
             "envelope_halt": self._meta_get_locked("envelope_halt"),
-            "clv_halt": self._meta_get_locked("clv_halt"),
             "daily_settled_stop": self._meta_get_locked(f"daily_settled_stop:{day_key}"),
             "daily_intraday_brake": self._meta_get_locked(f"daily_intraday_brake:{day_key}"),
             "daily_fill_budget": self._meta_get_locked(f"daily_fill_budget:{day_key}"),
@@ -573,7 +555,6 @@ class S2RiskLedger:
                 "active_slates": sorted(self._active_slates_locked()),
                 "integrity_halt": self._meta_get_locked("integrity_halt"),
                 "envelope_halt": self._meta_get_locked("envelope_halt"),
-                "clv_halt": self._meta_get_locked("clv_halt"),
                 "daily_settled_stopped": self._meta_get_locked(f"daily_settled_stop:{day_key}") is not None,
                 "daily_intraday_braked": self._meta_get_locked(f"daily_intraday_brake:{day_key}") is not None,
                 "daily_fill_budget_stopped": self._meta_get_locked(f"daily_fill_budget:{day_key}") is not None,
@@ -599,8 +580,6 @@ class S2RiskLedger:
             return False, REJ_INTEGRITY_HALT
         if stops["envelope_halt"] is not None:
             return False, REJ_ENVELOPE_HALT
-        if stops["clv_halt"] is not None:
-            return False, REJ_CLV_HALT
         if stops["daily_fill_budget"] is not None:
             return False, REJ_DAILY_FILL_BUDGET
         if stops["daily_settled_stop"] is not None:

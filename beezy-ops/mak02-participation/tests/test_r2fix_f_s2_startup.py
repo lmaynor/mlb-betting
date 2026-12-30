@@ -263,16 +263,48 @@ def test_r2fix_f1_main_startup_halted_stays_disarmed(tmp_path, monkeypatch):
     assert st["armed"] is False
     assert st["integrity_halted"] is True
 
-    # Also verify ledger-only CLV halt stays disarmed and exits before loop.
+    # Legacy risk DB carrying a clv_halt row in risk_meta must NOT block startup
+    # after Luc's Dec 30, 2026 ruling (Neon hard-stop list is exhaustive).
+    import sqlite3
+
     clv_dir = tmp_path / "clv_halted"
     clv_dir.mkdir()
     j2_path = clv_dir / "journal.sqlite3"
+    risk2_path = clv_dir / "s2_risk.sqlite3"
     j2 = Journal(str(j2_path))
-    l2 = S2RiskLedger(str(clv_dir / "s2_risk.sqlite3"), cfg=S2Config(require_probe_confirmation=False))
-    l2.trip_clv_halt("ledger_clv_halt")
+    l2 = S2RiskLedger(str(risk2_path), cfg=S2Config(require_probe_confirmation=False))
     l2.close()
     j2.close()
 
+    conn = sqlite3.connect(str(risk2_path))
+    conn.execute(
+        "INSERT OR REPLACE INTO risk_meta (key, value) VALUES (?, ?)",
+        ("clv_halt", "legacy_clv_halt"),
+    )
+    conn.commit()
+    conn.close()
+
+    seen: list[dict] = []
+
+    def _pass_loop(runner, **kwargs):
+        seen.append({
+            "armed": runner.engine.armed,
+            "integrity_halted": runner.engine.integrity_halted,
+            "killed": runner.journal.killed,
+        })
+        if kwargs.get("status_path") is not None:
+            s2_runner.write_status_file(kwargs["status_path"], runner.status_payload(ws_connects=0))
+        if kwargs.get("funnel") is not None:
+            kwargs["funnel"].close()
+        if kwargs.get("clv_store") is not None:
+            kwargs["clv_store"].close()
+        runner.engine.ledger.close()
+        runner.journal.close()
+        if kwargs.get("logger") is not None:
+            kwargs["logger"].close()
+        return 0
+
+    _stub_main_deps(monkeypatch, _StubClient, _pass_loop)
     rc2 = s2_runner.main([
         "--env", "demo", "--arm",
         "--journal", str(j2_path),
@@ -280,10 +312,12 @@ def test_r2fix_f1_main_startup_halted_stays_disarmed(tmp_path, monkeypatch):
         "--log", str(clv_dir / "runner.log"),
     ])
     assert rc2 == 0
+    assert len(seen) == 1
+    assert seen[0] == {"armed": True, "integrity_halted": False, "killed": False}
     st2 = json.loads((clv_dir / "runner_status.json").read_text())
-    assert st2["mode"] == "halted_before_arm"
-    assert st2["armed"] is False
-    assert st2["clv_halted"] is True
+    assert st2.get("mode") != "halted_before_arm"
+    assert "clv_halted" not in st2
+    assert "clv_halt" not in st2["ledger"]
 
 
 # ---- Fix F2: arming gated on all_terminal; periodic recovery runs without kill ----
