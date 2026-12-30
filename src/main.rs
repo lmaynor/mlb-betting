@@ -22,7 +22,8 @@ mod witness;
 use std::io::{BufRead, BufReader, Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::time::Instant;
+use std::sync::mpsc::{self, RecvTimeoutError, SyncSender};
+use std::time::{Duration, Instant};
 
 use flate2::read::GzDecoder;
 
@@ -381,18 +382,231 @@ fn pos_from_json(s: &str) -> Option<FollowPos> {
     })
 }
 
-struct Follower {
+/// Build 1 Item 3: 2-thread follow pipeline constants.
+/// Records are grouped into chunks up to 512 records (or 1 MiB raw bytes)
+/// and sent over a bounded `sync_channel(8)` so added RSS stays well under 20 MiB.
+const READER_CHUNK_RECORDS: usize = 512;
+const READER_CHUNK_MAX_BYTES: usize = 1024 * 1024;
+const READER_CHANNEL_CAP: usize = 8;
+
+enum ReaderMsg {
+    Chunk(Vec<(Vec<u8>, FollowPos)>),
+    PollEnd { hit_stop: bool },
+    Error(String),
+}
+
+fn resolve_start_pos(
+    stream_dir: &Path,
+    files: &[(String, PathBuf, bool)],
+    pos: &FollowPos,
+) -> (usize, u64) {
+    let keys: Vec<&str> = files.iter().map(|(k, _, _)| k.as_str()).collect();
+    let mut start_key = pos.key.clone();
+    let mut start_off = pos.offset;
+    if start_key == "LIVE" {
+        let mut resolved = false;
+        if let Some(ls) = &pos.live_seg {
+            if keys.contains(&ls.as_str()) {
+                start_key = ls.clone();
+                resolved = true;
+            }
+        }
+        if !resolved {
+            let live_size = std::fs::metadata(stream_dir.join("bestbook_stream.jsonl"))
+                .map(|m| m.len())
+                .unwrap_or(0);
+            let seg_keys: Vec<&&str> = keys
+                .iter()
+                .filter(|k| **k != "LIVE" && !is_v2_key(k))
+                .collect();
+            if live_size < start_off && !seg_keys.is_empty() {
+                start_key = seg_keys[seg_keys.len() - 1].to_string();
+            } else if live_size < start_off {
+                start_off = 0;
+            }
+        }
+    }
+    if start_key == "LIVE2" {
+        let mut resolved = false;
+        if let Some(ls) = &pos.live_seg {
+            if keys.contains(&ls.as_str()) {
+                start_key = ls.clone();
+                resolved = true;
+            }
+        }
+        if !resolved {
+            let live_size = std::fs::metadata(stream_dir.join("bestbook_stream2.jsonl"))
+                .map(|m| m.len())
+                .unwrap_or(0);
+            let seg_keys: Vec<&&str> = keys
+                .iter()
+                .filter(|k| is_v2_key(k) && **k != "LIVE2")
+                .collect();
+            if live_size < start_off && !seg_keys.is_empty() {
+                start_key = seg_keys[seg_keys.len() - 1].to_string();
+            } else if live_size < start_off {
+                start_off = 0;
+            }
+        }
+    }
+    match keys.iter().position(|k| *k == start_key) {
+        Some(i) => (i, start_off),
+        None => (0, 0),
+    }
+}
+
+/// Reader thread pass: reads raw lines in exact stream order, attaches the
+/// position-after (`FollowPos`) to each line, and streams chunks over `tx`.
+/// Returns `Ok(hit_stop)` or `Err(disconnected)` when the folder stopped.
+fn reader_poll_once(
+    stream_dir: &Path,
+    pos: &mut FollowPos,
+    stop_at: Option<&str>,
+    tx: &SyncSender<ReaderMsg>,
+) -> Result<bool, ()> {
+    let files = match tape_files(stream_dir) {
+        Ok(f) => f,
+        Err(e) => {
+            let _ = tx.send(ReaderMsg::Error(format!("tape_files: {e}")));
+            return Ok(false);
+        }
+    };
+    if files.is_empty() {
+        return Ok(false);
+    }
+    let (start_idx, start_off) = resolve_start_pos(stream_dir, &files, pos);
+    let next_v1 = next_seg_key(&files);
+    let next_v2 = next_v2_seg_key(&files);
+    let mut total = pos.records;
+    let mut hit_stop = false;
+    let mut chunk: Vec<(Vec<u8>, FollowPos)> = Vec::with_capacity(READER_CHUNK_RECORDS);
+    let mut chunk_bytes = 0usize;
+
+    for i in start_idx..files.len() {
+        let (key, path, is_gz) = &files[i];
+        if let Some(sa) = stop_at {
+            if key == sa {
+                hit_stop = true;
+                break;
+            }
+        }
+        let off = if i == start_idx { start_off } else { 0 };
+        let open_res: std::io::Result<Box<dyn Read>> = if *is_gz {
+            std::fs::File::open(path).map(|f| Box::new(GzDecoder::new(f)) as Box<dyn Read>)
+        } else {
+            std::fs::File::open(path).and_then(|mut f| {
+                f.seek(SeekFrom::Start(off))?;
+                Ok(Box::new(f) as Box<dyn Read>)
+            })
+        };
+        let raw = match open_res {
+            Ok(r) => r,
+            Err(e) => {
+                let _ = tx.send(ReaderMsg::Error(format!("open {}: {e}", path.display())));
+                break;
+            }
+        };
+        let mut br = BufReader::with_capacity(1 << 20, raw);
+        let mut cur_off = off;
+        if *is_gz && off > 0 {
+            let mut remaining = off;
+            let mut buf = vec![0u8; 1 << 16];
+            let mut skip_err = false;
+            while remaining > 0 {
+                let want = remaining.min(buf.len() as u64) as usize;
+                match br.read(&mut buf[..want]) {
+                    Ok(0) => break,
+                    Ok(n) => remaining -= n as u64,
+                    Err(e) => {
+                        let _ = tx.send(ReaderMsg::Error(format!(
+                            "gz skip {}: {e}",
+                            path.display()
+                        )));
+                        skip_err = true;
+                        break;
+                    }
+                }
+            }
+            if skip_err {
+                break;
+            }
+        }
+        let live_seg = if is_v2_key(key) {
+            next_v2.clone()
+        } else {
+            next_v1.clone()
+        };
+        loop {
+            let mut line = Vec::new();
+            let n = match br.read_until(b'\n', &mut line) {
+                Ok(n) => n,
+                Err(e) => {
+                    let _ = tx.send(ReaderMsg::Error(format!("read {}: {e}", path.display())));
+                    break;
+                }
+            };
+            if n == 0 {
+                break;
+            }
+            cur_off += n as u64;
+            total += 1;
+            let line_pos = FollowPos {
+                key: key.clone(),
+                offset: cur_off,
+                records: total,
+                live_seg: live_seg.clone(),
+            };
+            chunk_bytes += line.len();
+            *pos = line_pos.clone();
+            chunk.push((line, line_pos));
+            if chunk.len() >= READER_CHUNK_RECORDS || chunk_bytes >= READER_CHUNK_MAX_BYTES {
+                let full = std::mem::replace(
+                    &mut chunk,
+                    Vec::with_capacity(READER_CHUNK_RECORDS),
+                );
+                chunk_bytes = 0;
+                if tx.send(ReaderMsg::Chunk(full)).is_err() {
+                    return Err(());
+                }
+            }
+        }
+    }
+    if !chunk.is_empty() && tx.send(ReaderMsg::Chunk(chunk)).is_err() {
+        return Err(());
+    }
+    Ok(hit_stop)
+}
+
+fn reader_loop(
     stream_dir: PathBuf,
+    mut pos: FollowPos,
+    stop_at: Option<String>,
+    poll_ms: u64,
+    tx: SyncSender<ReaderMsg>,
+    shutdown_rx: mpsc::Receiver<()>,
+) {
+    loop {
+        match reader_poll_once(&stream_dir, &mut pos, stop_at.as_deref(), &tx) {
+            Ok(hit_stop) => {
+                if tx.send(ReaderMsg::PollEnd { hit_stop }).is_err() || hit_stop {
+                    break;
+                }
+            }
+            Err(()) => break,
+        }
+        match shutdown_rx.recv_timeout(Duration::from_millis(poll_ms)) {
+            Ok(()) | Err(RecvTimeoutError::Disconnected) => break,
+            Err(RecvTimeoutError::Timeout) => {}
+        }
+    }
+}
+
+struct Follower {
     shadow_dir: PathBuf,
     mapping: String,
     pos: FollowPos,
     w: Witness,
     skipped_parse: u64,
-    /// Catch-up workers only: stop before opening this stream
-    /// key, flush, save the board cache, and exit, so several
-    /// shard followers can rendezvous at one segment boundary.
-    stop_at: Option<String>,
-    hit_stop: bool,
     /// Catch-up workers only: append a tape-slicing checkpoint
     /// line ("key offset all_bytes nba_bytes") at every flush
     /// checkpoint, so the merged run's rows can be sliced out of
@@ -401,193 +615,21 @@ struct Follower {
 }
 
 impl Follower {
-    /// One pass over the stream, mirroring one iter_records pass.
-    fn poll(&mut self) -> std::io::Result<u64> {
-        let files = match tape_files(&self.stream_dir) {
-            Ok(f) => f,
-            Err(e) => {
-                eprintln!("[follow] tape_files: {e}");
-                return Ok(0);
-            }
-        };
-        if files.is_empty() {
-            return Ok(0);
-        }
-        let keys: Vec<&str> = files.iter().map(|(k, _, _)| k.as_str()).collect();
-        let mut start_key = self.pos.key.clone();
-        let mut start_off = self.pos.offset;
-        if start_key == "LIVE" {
-            let mut resolved = false;
-            if let Some(ls) = &self.pos.live_seg {
-                if keys.contains(&ls.as_str()) {
-                    start_key = ls.clone();
-                    resolved = true;
-                }
-            }
-            if !resolved {
-                let live_size =
-                    std::fs::metadata(self.stream_dir.join("bestbook_stream.jsonl"))
-                        .map(|m| m.len())
-                        .unwrap_or(0);
-                let seg_keys: Vec<&&str> = keys
-                    .iter()
-                    .filter(|k| **k != "LIVE" && !is_v2_key(k))
-                    .collect();
-                if live_size < start_off && !seg_keys.is_empty() {
-                    start_key = seg_keys[seg_keys.len() - 1].to_string();
-                } else if live_size < start_off {
-                    start_off = 0;
-                }
-            }
-        }
-        if start_key == "LIVE2" {
-            // Mirror of the LIVE resolution, against the v2
-            // series: the v2 tail rolled into the segment the
-            // saved live_seg names, if that segment exists.
-            let mut resolved = false;
-            if let Some(ls) = &self.pos.live_seg {
-                if keys.contains(&ls.as_str()) {
-                    start_key = ls.clone();
-                    resolved = true;
-                }
-            }
-            if !resolved {
-                let live_size =
-                    std::fs::metadata(self.stream_dir.join("bestbook_stream2.jsonl"))
-                        .map(|m| m.len())
-                        .unwrap_or(0);
-                let seg_keys: Vec<&&str> =
-                    keys.iter().filter(|k| is_v2_key(k) && **k != "LIVE2").collect();
-                if live_size < start_off && !seg_keys.is_empty() {
-                    start_key = seg_keys[seg_keys.len() - 1].to_string();
-                } else if live_size < start_off {
-                    start_off = 0;
-                }
-            }
-        }
-        let start_idx = match keys.iter().position(|k| *k == start_key) {
-            Some(i) => i,
-            None => {
-                start_off = 0;
-                0
-            }
-        };
-        let next_v1 = next_seg_key(&files);
-        let next_v2 = next_v2_seg_key(&files);
-        let mut total = self.pos.records;
+    /// Fold one chunk of raw lines produced by the reader thread in exact
+    /// stream order, updating `self.pos` to each record's attached position.
+    fn fold_chunk(&mut self, chunk: Vec<(Vec<u8>, FollowPos)>) -> u64 {
         let mut processed = 0u64;
-        let mut line = Vec::new();
-        // Mid-poll checkpoints. A catch-up poll folds the whole
-        // backlog in one pass; without these, pos/state are only
-        // written when the poll completes, so the supervisor's
-        // stale-output check cannot tell a busy catch-up from a
-        // wedge (and on 2026-12-27/28 it killed the follower every
-        // ~180 s because the saved pos key read "LIVE" while the
-        // follower was in fact ~190 segments behind, livelocking
-        // the catch-up: every restart re-folded the same backlog
-        // and re-emitted it as duplicate tape). Every ~20 s of
-        // fold: flush + write state (the supervisor's freshness
-        // signal). Every ~180 s: also save the board cache, so a
-        // restart mid-catch-up resumes warm at a recent position
-        // instead of from an ignored (stale) cache and an old pos.
-        // (Cadence cut from 600 s on 2026-12-28: a restart
-        // rewinds to the last cache save, and 600 s of fold was
-        // too much to keep re-folding through a restart loop.)
-        let mut last_ckpt = Instant::now();
-        let mut last_cache = Instant::now();
-        for i in start_idx..files.len() {
-            let (key, path, is_gz) = &files[i];
-            if let Some(sa) = &self.stop_at {
-                if key == sa {
-                    self.hit_stop = true;
-                    break;
+        for (line, line_pos) in chunk {
+            match parse_line(&line) {
+                Some(rec) => {
+                    self.w.process(&rec);
+                    processed += 1;
+                    self.pos = line_pos;
                 }
-            }
-            let off = if i == start_idx { start_off } else { 0 };
-            let raw: Box<dyn Read> = if *is_gz {
-                Box::new(GzDecoder::new(std::fs::File::open(path)?))
-            } else {
-                let mut f = std::fs::File::open(path)?;
-                f.seek(SeekFrom::Start(off))?;
-                Box::new(f)
-            };
-            let mut br = BufReader::with_capacity(1 << 20, raw);
-            let mut cur_off = off;
-            if *is_gz && off > 0 {
-                // Uncompressed-byte offset: decompress and discard.
-                let mut remaining = off;
-                let mut buf = vec![0u8; 1 << 16];
-                while remaining > 0 {
-                    let want = remaining.min(buf.len() as u64) as usize;
-                    match br.read(&mut buf[..want]) {
-                        Ok(0) => break,
-                        Ok(n) => remaining -= n as u64,
-                        Err(e) => return Err(e),
-                    }
-                }
-            }
-            loop {
-                line.clear();
-                let n = br.read_until(b'\n', &mut line)?;
-                if n == 0 {
-                    break;
-                }
-                cur_off += n as u64;
-                total += 1;
-                match parse_line(&line) {
-                    Some(rec) => {
-                        self.w.process(&rec);
-                        processed += 1;
-                        self.pos = FollowPos {
-                            key: key.clone(),
-                            offset: cur_off,
-                            records: total,
-                            live_seg: if is_v2_key(key) {
-                                next_v2.clone()
-                            } else {
-                                next_v1.clone()
-                            },
-                        };
-                    }
-                    None => self.skipped_parse += 1,
-                }
-                if last_ckpt.elapsed().as_secs() >= 20 {
-                    self.w.flush_outputs();
-                    if last_cache.elapsed().as_secs_f64() >= board_store::DELTA_FLUSH_S {
-                        let base_path = board_store::base_path_in(&self.shadow_dir);
-                        let delta_path = board_store::delta_path_in(&self.shadow_dir);
-                        let pos_value = pos_to_value(&self.pos);
-                        match board_store::flush_delta(
-                            &mut self.w.state,
-                            &pos_value,
-                            &base_path,
-                            &delta_path,
-                            board_store::DELTA_COMPACT_BYTES,
-                            false,
-                        ) {
-                            Ok(st) => println!(
-                                "[follow] board delta flushed (mid-poll): {} records ({} tombstones), \
-                                 {} bytes (delta={}B, compacted={}) in {:.2}ms",
-                                st.records,
-                                st.tombstones,
-                                st.bytes_appended,
-                                st.delta_size,
-                                st.compacted,
-                                st.total_ms
-                            ),
-                            Err(e) => {
-                                eprintln!("[follow] board delta flush failed (mid-poll): {e}")
-                            }
-                        }
-                        last_cache = Instant::now();
-                    }
-                    self.write_state();
-                    self.append_ckpt();
-                    last_ckpt = Instant::now();
-                }
+                None => self.skipped_parse += 1,
             }
         }
-        Ok(processed)
+        processed
     }
 
     /// Append one tape-slicing checkpoint: the current input
@@ -724,14 +766,11 @@ fn run_follow(
     )?;
     w.shard = shard;
     let mut fol = Follower {
-        stream_dir: PathBuf::from(stream_dir),
         shadow_dir: PathBuf::from(shadow_dir),
         mapping: mapping.to_string(),
         pos,
         w,
         skipped_parse: 0,
-        stop_at,
-        hit_stop: false,
         ckpt_index: ckpt_index.map(PathBuf::from),
     };
     // Board cache startup order (Build 1, Item 2):
@@ -816,103 +855,180 @@ fn run_follow(
     fol.w.state.dirty.clear();
     fol.write_state();
     println!("[follow] start pos={}", pos_to_json(&fol.pos));
+
+    // Spawn the dedicated reader thread (Build 1, Item 3).
+    let (tx, rx) = mpsc::sync_channel::<ReaderMsg>(READER_CHANNEL_CAP);
+    let (shutdown_tx, shutdown_rx) = mpsc::channel::<()>();
+    let reader_stream_dir = PathBuf::from(stream_dir);
+    let reader_pos = fol.pos.clone();
+    let reader_handle = std::thread::Builder::new()
+        .name("witness-reader".to_string())
+        .spawn(move || {
+            reader_loop(
+                reader_stream_dir,
+                reader_pos,
+                stop_at,
+                poll_ms,
+                tx,
+                shutdown_rx,
+            );
+        })?;
+
     let mut polls = 0u64;
+    let mut processed_in_poll = 0u64;
+    let mut last_ckpt = Instant::now();
     let mut last_reload = Instant::now();
     let mut last_cache_save: Option<Instant> = None;
     let mut first_pass = true;
-    loop {
-        let n = fol.poll()?;
-        fol.w.flush_outputs();
-        fol.write_state();
-        fol.append_ckpt();
-        if fol.hit_stop {
-            // Rendezvous: leave a final compacted base+delta store
-            // at the stop boundary so shard caches merge cleanly.
-            let pos_value = pos_to_value(&fol.pos);
-            match board_store::flush_delta(
-                &mut fol.w.state,
-                &pos_value,
-                &base_path,
-                &delta_path,
-                board_store::DELTA_COMPACT_BYTES,
-                true,
-            ) {
-                Ok(st) => println!(
-                    "[follow] stop-at-key: final board store flushed+compacted: \
-                     {} lines, delta={}B in {:.2}ms",
-                    fol.w.state.lines.len(),
-                    st.delta_size,
-                    st.total_ms
-                ),
-                Err(e) => {
-                    eprintln!("[follow] stop-at-key board store save failed: {e}")
+    while let Ok(msg) = rx.recv() {
+        match msg {
+            ReaderMsg::Error(e) => {
+                eprintln!("[follow] reader: {e}");
+            }
+            ReaderMsg::Chunk(chunk) => {
+                processed_in_poll += fol.fold_chunk(chunk);
+                if last_ckpt.elapsed().as_secs() >= 20 {
+                    fol.w.flush_outputs();
+                    let need_base = !base_path.exists() && !fol.w.state.lines.is_empty();
+                    let cache_due = need_base
+                        || (!fol.w.state.dirty.is_empty()
+                            && last_cache_save
+                                .map(|t| {
+                                    t.elapsed().as_secs_f64() >= board_store::DELTA_FLUSH_S
+                                })
+                                .unwrap_or(true));
+                    if cache_due {
+                        let pos_value = pos_to_value(&fol.pos);
+                        match board_store::flush_delta(
+                            &mut fol.w.state,
+                            &pos_value,
+                            &base_path,
+                            &delta_path,
+                            board_store::DELTA_COMPACT_BYTES,
+                            false,
+                        ) {
+                            Ok(st) => {
+                                println!(
+                                    "[follow] board delta flushed (mid-poll): {} records ({} tombstones), \
+                                     {} bytes (delta={}B, compacted={}) in {:.2}ms",
+                                    st.records,
+                                    st.tombstones,
+                                    st.bytes_appended,
+                                    st.delta_size,
+                                    st.compacted,
+                                    st.total_ms
+                                );
+                                last_cache_save = Some(Instant::now());
+                            }
+                            Err(e) => {
+                                eprintln!("[follow] board delta flush failed (mid-poll): {e}");
+                            }
+                        }
+                    }
+                    fol.write_state();
+                    fol.append_ckpt();
+                    last_ckpt = Instant::now();
                 }
             }
-            println!(
-                "[follow] stop-at-key reached; exiting at pos={}",
-                pos_to_json(&fol.pos)
-            );
-            return Ok(());
-        }
-        // Build 1 delta-flush cadence: every 30 s (and immediately
-        // when no base exists yet on a non-empty board, e.g. right
-        // after legacy JSON migration).
-        let need_base = !base_path.exists() && !fol.w.state.lines.is_empty();
-        let cache_due = need_base
-            || (!fol.w.state.dirty.is_empty()
-                && last_cache_save
-                    .map(|t| t.elapsed().as_secs_f64() >= board_store::DELTA_FLUSH_S)
-                    .unwrap_or(true));
-        if cache_due {
-            let pos_value = pos_to_value(&fol.pos);
-            match board_store::flush_delta(
-                &mut fol.w.state,
-                &pos_value,
-                &base_path,
-                &delta_path,
-                board_store::DELTA_COMPACT_BYTES,
-                false,
-            ) {
-                Ok(st) => {
+            ReaderMsg::PollEnd { hit_stop } => {
+                fol.w.flush_outputs();
+                fol.write_state();
+                fol.append_ckpt();
+                last_ckpt = Instant::now();
+                if hit_stop {
+                    // Rendezvous: leave a final compacted base+delta store
+                    // at the stop boundary so shard caches merge cleanly.
+                    let pos_value = pos_to_value(&fol.pos);
+                    match board_store::flush_delta(
+                        &mut fol.w.state,
+                        &pos_value,
+                        &base_path,
+                        &delta_path,
+                        board_store::DELTA_COMPACT_BYTES,
+                        true,
+                    ) {
+                        Ok(st) => println!(
+                            "[follow] stop-at-key: final board store flushed+compacted: \
+                             {} lines, delta={}B in {:.2}ms",
+                            fol.w.state.lines.len(),
+                            st.delta_size,
+                            st.total_ms
+                        ),
+                        Err(e) => {
+                            eprintln!("[follow] stop-at-key board store save failed: {e}")
+                        }
+                    }
                     println!(
-                        "[follow] board delta flushed: {} records ({} tombstones), \
-                         {} bytes (delta={}B, compacted={}) in {:.2}ms",
-                        st.records,
-                        st.tombstones,
-                        st.bytes_appended,
-                        st.delta_size,
-                        st.compacted,
-                        st.total_ms
+                        "[follow] stop-at-key reached; exiting at pos={}",
+                        pos_to_json(&fol.pos)
                     );
-                    last_cache_save = Some(Instant::now());
+                    break;
                 }
-                Err(e) => {
-                    eprintln!("[follow] board delta flush failed: {e}");
+                // Build 1 delta-flush cadence: every 30 s (and immediately
+                // when no base exists yet on a non-empty board, e.g. right
+                // after legacy JSON migration).
+                let need_base = !base_path.exists() && !fol.w.state.lines.is_empty();
+                let cache_due = need_base
+                    || (!fol.w.state.dirty.is_empty()
+                        && last_cache_save
+                            .map(|t| {
+                                t.elapsed().as_secs_f64() >= board_store::DELTA_FLUSH_S
+                            })
+                            .unwrap_or(true));
+                if cache_due {
+                    let pos_value = pos_to_value(&fol.pos);
+                    match board_store::flush_delta(
+                        &mut fol.w.state,
+                        &pos_value,
+                        &base_path,
+                        &delta_path,
+                        board_store::DELTA_COMPACT_BYTES,
+                        false,
+                    ) {
+                        Ok(st) => {
+                            println!(
+                                "[follow] board delta flushed: {} records ({} tombstones), \
+                                 {} bytes (delta={}B, compacted={}) in {:.2}ms",
+                                st.records,
+                                st.tombstones,
+                                st.bytes_appended,
+                                st.delta_size,
+                                st.compacted,
+                                st.total_ms
+                            );
+                            last_cache_save = Some(Instant::now());
+                        }
+                        Err(e) => {
+                            eprintln!("[follow] board delta flush failed: {e}");
+                        }
+                    }
+                }
+                polls += 1;
+                if processed_in_poll > 0 {
+                    println!(
+                        "[follow] poll {polls}: +{processed_in_poll} records, pos={}",
+                        pos_to_json(&fol.pos)
+                    );
+                }
+                processed_in_poll = 0;
+                // The reference reloads the mapping on its first loop pass
+                // and at most hourly after that (refresh_mapping).
+                if first_pass || last_reload.elapsed().as_secs() >= 3600 {
+                    fol.w.reload_mapping(&fol.mapping.clone());
+                    last_reload = Instant::now();
+                    first_pass = false;
+                }
+                if max_polls > 0 && polls >= max_polls {
+                    println!("[follow] max-polls reached ({max_polls})");
+                    break;
                 }
             }
         }
-        polls += 1;
-        if n > 0 {
-            println!(
-                "[follow] poll {polls}: +{n} records, pos={}",
-                pos_to_json(&fol.pos)
-            );
-        }
-        // The reference reloads the mapping on its first loop pass
-        // and at most hourly after that (refresh_mapping). The
-        // shadow never builds a mapping; the live system's own
-        // machinery maintains the file it reloads.
-        if first_pass || last_reload.elapsed().as_secs() >= 3600 {
-            fol.w.reload_mapping(&fol.mapping.clone());
-            last_reload = Instant::now();
-            first_pass = false;
-        }
-        if max_polls > 0 && polls >= max_polls {
-            println!("[follow] max-polls reached ({max_polls})");
-            return Ok(());
-        }
-        std::thread::sleep(std::time::Duration::from_millis(poll_ms));
     }
+    let _ = shutdown_tx.send(());
+    drop(rx);
+    let _ = reader_handle.join();
+    Ok(())
 }
 
 /// merge-caches --out PATH --stream-dir D -- CACHE...
@@ -1341,5 +1457,72 @@ mod tests {
         assert!(!has_nonstandard_token(br#"{"prob": foo-Infinity}"#));
         assert!(!has_nonstandard_token(br#"{"prob": 1e-5, "ok": true}"#));
         assert!(!has_nonstandard_token(br#"{"prob": "Infinity -Infinity"}"#));
+    }
+
+    #[test]
+    fn reader_pipeline_streams_chunks_and_hits_stop_at_key() {
+        use super::{reader_loop, FollowPos, ReaderMsg};
+        let dir = std::env::temp_dir().join(format!(
+            "bestbook_reader_pipeline_{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let seg1 = dir.join("bestbook_stream_seg001.jsonl");
+        let seg2 = dir.join("bestbook_stream_seg002.jsonl");
+        std::fs::write(
+            &seg1,
+            b"{\"recv_t\":1,\"recv_utc\":\"u1\",\"msg\":{\"type\":\"heartbeat\"}}\n\
+              {\"recv_t\":2,\"recv_utc\":\"u2\",\"msg\":{\"type\":\"heartbeat\"}}\n",
+        )
+        .unwrap();
+        std::fs::write(
+            &seg2,
+            b"{\"recv_t\":3,\"recv_utc\":\"u3\",\"msg\":{\"type\":\"heartbeat\"}}\n",
+        )
+        .unwrap();
+        let init = FollowPos {
+            key: "bestbook_stream_seg001.jsonl".to_string(),
+            offset: 0,
+            records: 0,
+            live_seg: Some("bestbook_stream_seg003.jsonl".to_string()),
+        };
+        let (tx, rx) = std::sync::mpsc::sync_channel(8);
+        let (_stx, srx) = std::sync::mpsc::channel();
+        let dir_clone = dir.clone();
+        let h = std::thread::spawn(move || {
+            reader_loop(
+                dir_clone,
+                init,
+                Some("bestbook_stream_seg002.jsonl".to_string()),
+                10,
+                tx,
+                srx,
+            );
+        });
+        let mut seen = Vec::new();
+        let mut saw_stop = false;
+        while let Ok(msg) = rx.recv() {
+            match msg {
+                ReaderMsg::Chunk(c) => {
+                    for (line, pos) in c {
+                        seen.push((line, pos));
+                    }
+                }
+                ReaderMsg::PollEnd { hit_stop } => {
+                    saw_stop = hit_stop;
+                    break;
+                }
+                ReaderMsg::Error(e) => panic!("unexpected reader error: {e}"),
+            }
+        }
+        h.join().unwrap();
+        assert!(saw_stop);
+        assert_eq!(seen.len(), 2);
+        assert_eq!(seen[0].1.records, 1);
+        assert_eq!(seen[1].1.records, 2);
+        assert_eq!(seen[1].1.key, "bestbook_stream_seg001.jsonl");
+        assert_eq!(seen[1].1.offset, std::fs::metadata(&seg1).unwrap().len());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
