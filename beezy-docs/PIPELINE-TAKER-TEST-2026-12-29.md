@@ -42,3 +42,50 @@ Order placement, fill, position, fee, and settlement stages were never reached, 
 ## What unblocks it
 
 A balance of at least $10 on shard 3 (a $300-class transfer is unnecessary; $25 would cover the $5 test plus fees with headroom), after which this exact test can run as briefed on any night's game, since shard 3 appears to be where Kalshi lists its standard sports game markets (tonight's other NBA games' markets should be confirmed, but every HOULAL market checked sits there). That funding decision belongs to Luc / the S2 lane, not to this brief.
+
+---
+
+# Second run — Dec 29, 2026, ~9:42 PM CT: shard 3 FUNDED; test stopped by a venue 429 before any order
+
+**Classification:** PIPELINE TEST, segregated from the S2 arm's accounting, caps, and Jan 20 read. Not an S2 trade; no S2 registry row.
+
+**Luc's approval:** Dec 29, 2026, 9:37 PM CT, verbatim: "Move $25 to shard 3 and run the test."
+
+## Step 1 — the transfer: DONE and verified
+
+Route: the same proven route as the evening's shard-1 move, the estate client's
+`transfer_between_shards` — POST `/portfolio/intra_exchange_instance_transfer`,
+amount in centicents, source/destination `event_contract`. Production credentials
+from GCP Secret Manager via `secrets_loader.py`, in memory only, never printed
+or written. Single attempt, no retry.
+
+- Pre-transfer balances (signed read): shard 0 $105.4699, shard 1 $300.0000,
+  shard 2 $0.0000, shard 3 $0.0000. Exactly as expected; shard 1 untouched.
+- Transfer: $25.00, shard 0 → shard 3. Venue response: transfer id
+  `70a48402-2d4e-4f8f-b0c8-8e27eae11de1`.
+- Post-transfer balances (immediate re-read): shard 0 **$80.4699**, shard 1
+  $300.0000, shard 2 $0.0000, shard 3 **$25.0000**. Confirmed exactly; the
+  funding gate that stopped the first attempt is now satisfied.
+
+## Step 2 — the test: NOT EXECUTED (venue rate limit; no order placed)
+
+Market discovery never completed: the bulk scan of open KXNBATOTAL markets
+(GET /markets) returned **HTTP 429 `too_many_requests`** at ~03:43Z. Under the
+estate's standing rule, a 429 is a hard stop for that provider for the task, so
+no further Kalshi calls were made: the live book was never re-picked, **no
+order was placed**, and there is nothing ambiguous to reconcile (no order id
+exists, no fill, no position). The post-send chain remains unexercised by this
+test, now for a rate-limit reason rather than a funding reason.
+
+Facts gathered before the stop: the KXNBATOTAL series carries fee_type
+`quadratic_with_maker_fees` with fee_multiplier 1, so the standard verified
+taker coefficient (0.07) is the one a fill would be charged against.
+
+## Step 3 — settlement
+
+NOT APPLICABLE: no order, no position. Nothing is pending; there are no
+identifiers to follow up. The $25 now sits on shard 3, so the next attempt at
+this test starts at Step 2 (live-book pick and a single IOC taker order) with
+the funding gate already passed, on this game if its markets are still open or
+on any later night's game, since shard 3 is where Kalshi lists its standard
+sports game markets.
