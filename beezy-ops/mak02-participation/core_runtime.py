@@ -249,11 +249,11 @@ def _load_espn_games_snapshot(path: str | None, clock: Callable[[], float]) -> C
         games[str(gk)] = GameState(
             game_key=str(info.get("game_key", gk)),
             event_id=str(info.get("event_id", "")),
-            start_ts=float(info["start_ts"]) if info.get("start_ts") is not None else None,
+            start_ts=float(info["start_ts"]) if info.get("start_ts") is not None else 0.0,
             state=str(info.get("state", "pre")),
             detail=str(info.get("detail", "STATUS_SCHEDULED")),
-            home_abbr=str(info.get("home_abbr", "HOME")),
-            away_abbr=str(info.get("away_abbr", "AWAY")),
+            home=str(info.get("home", info.get("home_abbr", "HOME"))),
+            away=str(info.get("away", info.get("away_abbr", "AWAY"))),
         )
     return lambda: GameStateSnapshot(games=games, fetched_at=float(clock()))
 
