@@ -440,6 +440,7 @@ def run_stress(
             clock=time.time,
             connect_timeout_s=30.0,
             replay_mode=False,
+            reconnect=False,
             start_tape_poller=False,
         )
 
