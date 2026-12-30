@@ -26,7 +26,7 @@ import statistics
 import sys
 import threading
 import time
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from typing import Callable, Sequence
 
 _PKG_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -2604,6 +2604,19 @@ def _build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None, *, cfg: S2Config | None = None) -> int:
     args = _build_parser().parse_args(argv)
     s2_cfg = default_s2_config() if cfg is None else cfg
+    # CANARY (Luc's order, Dec 29, 2026, 9:21 PM CT): while the marker file
+    # canary_5usd.active exists in the state dir, an armed start runs with a
+    # $5.00 per-quote cap instead of the standing $25.00, so the first quote
+    # sent under the activated stack is a $5 canary. The operator removes the
+    # marker once one send returns venue-confirmed (HTTP 201) with its
+    # reserved cash matching the predicted reserve to the cent, and journals
+    # the outcome as s2_canary_outcome. No other cap or stop changes.
+    canary_marker = os.path.join(
+        os.path.expanduser(s2_cfg.state_dir), "canary_5usd.active"
+    )
+    canary_applied = bool(args.arm) and os.path.exists(canary_marker)
+    if canary_applied:
+        s2_cfg = replace(s2_cfg, per_quote_cap=5.00)
     journal_path = os.path.expanduser(args.journal)
     journal_dir = os.path.dirname(os.path.abspath(journal_path))
     funnel_path = os.path.expanduser(args.funnel) if args.funnel else os.path.join(
@@ -2624,6 +2637,14 @@ def main(argv: list[str] | None = None, *, cfg: S2Config | None = None) -> int:
         return 1
 
     journal = Journal(journal_path)
+    if canary_applied:
+        journal.event(
+            "s2_canary_cap_applied",
+            None,
+            {"per_quote_cap": 5.00, "standing_per_quote_cap": 25.00,
+             "marker": "canary_5usd.active"},
+            time.time(),
+        )
     write_status_file(status_path, {
         "ts": round(time.time(), 4),
         "arm": "ops226_s2",
