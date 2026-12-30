@@ -161,6 +161,27 @@ pub async fn run_replay(
     freshness_bound_s: f64,
     credit_rate: Option<f64>,
 ) -> Result<ReplayMetrics> {
+    run_replay_ext(
+        replay_file,
+        metrics_out,
+        socket_dir,
+        freshness_bound_s,
+        credit_rate,
+        false,
+        3.0,
+    )
+    .await
+}
+
+pub async fn run_replay_ext(
+    replay_file: &Path,
+    metrics_out: &Path,
+    socket_dir: Option<&Path>,
+    freshness_bound_s: f64,
+    credit_rate: Option<f64>,
+    external_consumer: bool,
+    drain_timeout_s: f64,
+) -> Result<ReplayMetrics> {
     let owned_tmp_dir = if socket_dir.is_none() {
         let p = std::env::current_dir()?.join(format!(
             ".s2-intake-replay-{}",
@@ -220,105 +241,133 @@ pub async fn run_replay(
     let lane_paths = LanePaths::in_dir(sock_dir);
     let cstats = Arc::new(ConsumerStats::default());
 
-    // Connect in-process consumer on all 3 lanes.
-    let lc_stream = connect_retry(&lane_paths.lifecycle).await?;
-    let wk_stream = connect_retry(&lane_paths.work).await?;
-    let dr_stream = connect_retry(&lane_paths.drops).await?;
+    let (wk_stop_tx, wk_stop_rx) = watch::channel(false);
+    let mut lc_task: Option<tokio::task::JoinHandle<()>> = None;
+    let mut dr_task: Option<tokio::task::JoinHandle<()>> = None;
+    let mut wk_task: Option<tokio::task::JoinHandle<()>> = None;
 
-    // Give server accept loops a moment to register clients before injecting frames.
-    tokio::time::sleep(Duration::from_millis(25)).await;
-
-    let lc_stats = Arc::clone(&cstats);
-    let lc_task = tokio::spawn(async move {
-        let mut r = lc_stream;
-        while let Ok(Some(_)) = read_frame(&mut r).await {
-            lc_stats.lifecycle.fetch_add(1, Ordering::Relaxed);
+    if external_consumer {
+        let connect_deadline = Instant::now() + Duration::from_secs_f64(drain_timeout_s.max(30.0));
+        while !ipc.counters.all_lanes_connected() {
+            if Instant::now() >= connect_deadline {
+                ipc.shutdown().await;
+                let _ = broker_stop_tx.send(true);
+                let _ = broker_task.await;
+                anyhow::bail!("timed out waiting for external consumer on all 3 UDS lanes");
+            }
+            let _ = tokio::time::timeout(
+                Duration::from_millis(50),
+                ipc.counters.connect_notify.notified(),
+            )
+            .await;
         }
-    });
+        // Refresh connect anchor once external consumer has attached.
+        pipeline
+            .lock()
+            .expect("pipeline mutex poisoned")
+            .on_ws_connect(wall_ts(), Some(0.0));
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    } else {
+        // Connect in-process consumer on all 3 lanes.
+        let lc_stream = connect_retry(&lane_paths.lifecycle).await?;
+        let wk_stream = connect_retry(&lane_paths.work).await?;
+        let dr_stream = connect_retry(&lane_paths.drops).await?;
 
-    let dr_stats = Arc::clone(&cstats);
-    let dr_task = tokio::spawn(async move {
-        let mut r = dr_stream;
-        while let Ok(Some(bytes)) = read_frame(&mut r).await {
-            if let Ok(env) = serde_json::from_slice::<DropsEnvelope>(&bytes) {
-                let mut map = dr_stats.drops_by_reason.lock().unwrap();
-                for rec in env.drops {
-                    dr_stats.drops_received.fetch_add(1, Ordering::Relaxed);
-                    *map.entry(rec.reason).or_insert(0) += 1;
+        // Give server accept loops a moment to register clients before injecting frames.
+        tokio::time::sleep(Duration::from_millis(25)).await;
+
+        let lc_stats = Arc::clone(&cstats);
+        lc_task = Some(tokio::spawn(async move {
+            let mut r = lc_stream;
+            while let Ok(Some(_)) = read_frame(&mut r).await {
+                lc_stats.lifecycle.fetch_add(1, Ordering::Relaxed);
+            }
+        }));
+
+        let dr_stats = Arc::clone(&cstats);
+        dr_task = Some(tokio::spawn(async move {
+            let mut r = dr_stream;
+            while let Ok(Some(bytes)) = read_frame(&mut r).await {
+                if let Ok(env) = serde_json::from_slice::<DropsEnvelope>(&bytes) {
+                    let mut map = dr_stats.drops_by_reason.lock().unwrap();
+                    for rec in env.drops {
+                        dr_stats.drops_received.fetch_add(1, Ordering::Relaxed);
+                        *map.entry(rec.reason).or_insert(0) += 1;
+                    }
                 }
             }
-        }
-    });
+        }));
 
-    let wk_stats = Arc::clone(&cstats);
-    let (wk_stop_tx, wk_stop_rx) = watch::channel(false);
-    let wk_task = tokio::spawn(async move {
-        let (mut r, w) = wk_stream.into_split();
-        let writer = Arc::new(tokio::sync::Mutex::new(w));
+        let wk_stats = Arc::clone(&cstats);
+        let wk_stop_rx_inner = wk_stop_rx.clone();
+        wk_task = Some(tokio::spawn(async move {
+            let (mut r, w) = wk_stream.into_split();
+            let writer = Arc::new(tokio::sync::Mutex::new(w));
 
-        if let Some(rate) = credit_rate {
-            if rate > 0.0 {
-                let w_grant = Arc::clone(&writer);
-                let mut stop_grant = wk_stop_rx.clone();
-                let period = Duration::from_secs_f64(1.0 / rate);
-                tokio::spawn(async move {
-                    // Initial burst of 3 credits, then steady pace at `rate`/s.
-                    let init = serde_json::json!({"type": "credit", "n": 3});
-                    let _ = write_json_frame(&mut *w_grant.lock().await, &init).await;
-                    let mut iv = tokio::time::interval(period);
-                    iv.tick().await;
-                    loop {
-                        if *stop_grant.borrow() {
-                            break;
-                        }
-                        tokio::select! {
-                            _ = stop_grant.changed() => break,
-                            _ = iv.tick() => {
-                                let msg = serde_json::json!({"type": "credit", "n": 1});
-                                if write_json_frame(&mut *w_grant.lock().await, &msg).await.is_err() {
-                                    break;
+            if let Some(rate) = credit_rate {
+                if rate > 0.0 {
+                    let w_grant = Arc::clone(&writer);
+                    let mut stop_grant = wk_stop_rx_inner.clone();
+                    let period = Duration::from_secs_f64(1.0 / rate);
+                    tokio::spawn(async move {
+                        // Initial burst of 3 credits, then steady pace at `rate`/s.
+                        let init = serde_json::json!({"type": "credit", "n": 3});
+                        let _ = write_json_frame(&mut *w_grant.lock().await, &init).await;
+                        let mut iv = tokio::time::interval(period);
+                        iv.tick().await;
+                        loop {
+                            if *stop_grant.borrow() {
+                                break;
+                            }
+                            tokio::select! {
+                                _ = stop_grant.changed() => break,
+                                _ = iv.tick() => {
+                                    let msg = serde_json::json!({"type": "credit", "n": 1});
+                                    if write_json_frame(&mut *w_grant.lock().await, &msg).await.is_err() {
+                                        break;
+                                    }
                                 }
                             }
                         }
-                    }
-                });
+                    });
+                }
+                while let Ok(Some(bytes)) = read_frame(&mut r).await {
+                    wk_stats.dispatched.fetch_add(1, Ordering::Relaxed);
+                    let rfq_id = serde_json::from_slice::<serde_json::Value>(&bytes)
+                        .ok()
+                        .and_then(|v| v.get("rfq_id").and_then(|s| s.as_str()).map(str::to_owned));
+                    let w_ack = Arc::clone(&writer);
+                    tokio::spawn(async move {
+                        tokio::time::sleep(Duration::from_millis(5)).await;
+                        if let Some(rid) = rfq_id {
+                            let ack = serde_json::json!({"type": "ack", "rfq_id": rid});
+                            let _ = write_json_frame(&mut *w_ack.lock().await, &ack).await;
+                        }
+                    });
+                }
+            } else {
+                // Default: fixed 3-credit window refilled on each dispatch ack after 5 ms simulated handling.
+                let init = serde_json::json!({"type": "credit", "n": 3});
+                let _ = write_json_frame(&mut *writer.lock().await, &init).await;
+                while let Ok(Some(bytes)) = read_frame(&mut r).await {
+                    wk_stats.dispatched.fetch_add(1, Ordering::Relaxed);
+                    let rfq_id = serde_json::from_slice::<serde_json::Value>(&bytes)
+                        .ok()
+                        .and_then(|v| v.get("rfq_id").and_then(|s| s.as_str()).map(str::to_owned));
+                    let w_ack = Arc::clone(&writer);
+                    tokio::spawn(async move {
+                        tokio::time::sleep(Duration::from_millis(5)).await;
+                        let msg = match rfq_id {
+                            Some(rid) => serde_json::json!({"type": "credit", "n": 1, "rfq_id": rid}),
+                            None => serde_json::json!({"type": "credit", "n": 1}),
+                        };
+                        let _ = write_json_frame(&mut *w_ack.lock().await, &msg).await;
+                    });
+                }
             }
-            while let Ok(Some(bytes)) = read_frame(&mut r).await {
-                wk_stats.dispatched.fetch_add(1, Ordering::Relaxed);
-                let rfq_id = serde_json::from_slice::<serde_json::Value>(&bytes)
-                    .ok()
-                    .and_then(|v| v.get("rfq_id").and_then(|s| s.as_str()).map(str::to_owned));
-                let w_ack = Arc::clone(&writer);
-                tokio::spawn(async move {
-                    tokio::time::sleep(Duration::from_millis(5)).await;
-                    if let Some(rid) = rfq_id {
-                        let ack = serde_json::json!({"type": "ack", "rfq_id": rid});
-                        let _ = write_json_frame(&mut *w_ack.lock().await, &ack).await;
-                    }
-                });
-            }
-        } else {
-            // Default: fixed 3-credit window refilled on each dispatch ack after 5 ms simulated handling.
-            let init = serde_json::json!({"type": "credit", "n": 3});
-            let _ = write_json_frame(&mut *writer.lock().await, &init).await;
-            while let Ok(Some(bytes)) = read_frame(&mut r).await {
-                wk_stats.dispatched.fetch_add(1, Ordering::Relaxed);
-                let rfq_id = serde_json::from_slice::<serde_json::Value>(&bytes)
-                    .ok()
-                    .and_then(|v| v.get("rfq_id").and_then(|s| s.as_str()).map(str::to_owned));
-                let w_ack = Arc::clone(&writer);
-                tokio::spawn(async move {
-                    tokio::time::sleep(Duration::from_millis(5)).await;
-                    let msg = match rfq_id {
-                        Some(rid) => serde_json::json!({"type": "credit", "n": 1, "rfq_id": rid}),
-                        None => serde_json::json!({"type": "credit", "n": 1}),
-                    };
-                    let _ = write_json_frame(&mut *w_ack.lock().await, &msg).await;
-                });
-            }
-        }
-        let _ = wk_stop_rx.borrow();
-    });
+            let _ = wk_stop_rx_inner.borrow();
+        }));
+    }
 
     // Inject frames paced by at_ms against real wall clock (monotonic Instant).
     let start = Instant::now();
@@ -345,27 +394,37 @@ pub async fn run_replay(
         }
     }
 
-    // Wait briefly for in-flight dispatch credits and pop-time expiry to drain cleanly.
-    let drain_deadline = Instant::now() + Duration::from_secs(3);
+    // Wait for in-flight dispatch credits and pop-time expiry to drain cleanly.
+    let drain_deadline = Instant::now() + Duration::from_secs_f64(drain_timeout_s.max(0.1));
     while Instant::now() < drain_deadline {
-        let qlen = pipeline.lock().expect("pipeline mutex poisoned").queue.len();
-        if qlen == 0 {
+        let (qlen, active_len) = {
+            let p = pipeline.lock().expect("pipeline mutex poisoned");
+            (p.queue.len(), p.active_count())
+        };
+        if qlen == 0 && (!external_consumer || active_len == 0) {
             break;
         }
         ipc.work_notify.notify_one();
         tokio::time::sleep(Duration::from_millis(10)).await;
     }
-    // Let last 5 ms consumer acks and scheduled drop flushes finish.
+    // Let last consumer acks and scheduled drop flushes finish.
     tokio::time::sleep(Duration::from_millis(200)).await;
     let duration_s = start.elapsed().as_secs_f64();
 
     // Shutdown servers (flushes all remaining drops in the ring!) and await consumer tasks.
     let _ = wk_stop_tx.send(true);
+    let _ = wk_stop_rx;
     let ipc_counters = Arc::clone(&ipc.counters);
     ipc.shutdown().await;
-    let _ = lc_task.await;
-    let _ = wk_task.await;
-    let _ = dr_task.await;
+    if let Some(t) = lc_task {
+        let _ = t.await;
+    }
+    if let Some(t) = wk_task {
+        let _ = t.await;
+    }
+    if let Some(t) = dr_task {
+        let _ = t.await;
+    }
 
     let _ = broker_stop_tx.send(true);
     let _ = broker_task.await;

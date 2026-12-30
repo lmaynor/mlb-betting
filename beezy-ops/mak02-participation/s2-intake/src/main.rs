@@ -7,7 +7,7 @@ use s2_intake::broker::BrokerPermitClient;
 use s2_intake::clock::wall_ts;
 use s2_intake::ipc::IpcServers;
 use s2_intake::pipeline::{IntakeConfig, IntakePipeline, DEFAULT_FRESHNESS_BOUND_S};
-use s2_intake::replay::run_replay;
+use s2_intake::replay::run_replay_ext;
 use s2_intake::ws::{run_live_ws_loop, KalshiCredentials};
 
 enum Mode {
@@ -23,6 +23,8 @@ struct CliArgs {
     broker_socket: Option<PathBuf>,
     freshness_bound_s: f64,
     credit_rate: Option<f64>,
+    external_consumer: bool,
+    drain_timeout_s: f64,
 }
 
 fn print_help() {
@@ -33,6 +35,7 @@ s2-intake -- OPS-226 S2 pure-speed Rust WebSocket intake front-end
 USAGE:
   s2-intake --mode replay --replay-file <F> --metrics-out <M> [--socket-dir <D>]
             [--freshness-bound-s <S>] [--credit-rate <R>]
+            [--external-consumer] [--drain-timeout-s <S>]
   s2-intake --mode live --socket-dir <D> --broker-socket <P>
             [--freshness-bound-s <S>]
 
@@ -44,6 +47,8 @@ OPTIONS:
   --broker-socket <path>       Kalshi rate-broker Unix socket path (live mode)
   --freshness-bound-s <float>  Venue-age freshness bound in seconds (default: {DEFAULT_FRESHNESS_BOUND_S})
   --credit-rate <float>        Optional dispatch credit rate/sec (replay mode; default: 3-credit window)
+  --external-consumer          Wait for an external client on all 3 UDS lanes instead of the in-process consumer (replay mode)
+  --drain-timeout-s <float>    Drain timeout in seconds after replay injection (default: 3 internal, 60 external)
   -h, --help                   Show this help text
 
 LIVE MODE ENV:
@@ -61,6 +66,8 @@ fn parse_args() -> Result<CliArgs> {
     let mut broker_socket: Option<PathBuf> = None;
     let mut freshness_bound_s: f64 = DEFAULT_FRESHNESS_BOUND_S;
     let mut credit_rate: Option<f64> = None;
+    let mut external_consumer = false;
+    let mut drain_timeout_s: Option<f64> = None;
 
     let mut it = std::env::args().skip(1);
     while let Some(arg) = it.next() {
@@ -117,11 +124,25 @@ fn parse_args() -> Result<CliArgs> {
                 }
                 credit_rate = Some(f);
             }
+            "--external-consumer" => {
+                external_consumer = true;
+            }
+            "--drain-timeout-s" => {
+                let v = it
+                    .next()
+                    .ok_or_else(|| anyhow!("--drain-timeout-s requires a value"))?;
+                let f: f64 = v.parse()?;
+                if !f.is_finite() || f <= 0.0 {
+                    bail!("--drain-timeout-s must be a positive finite number");
+                }
+                drain_timeout_s = Some(f);
+            }
             other => bail!("unknown argument: {other}"),
         }
     }
 
     let mode = mode.ok_or_else(|| anyhow!("--mode is required (use --help for usage)"))?;
+    let drain_timeout_s = drain_timeout_s.unwrap_or(if external_consumer { 60.0 } else { 3.0 });
     Ok(CliArgs {
         mode,
         replay_file,
@@ -130,6 +151,8 @@ fn parse_args() -> Result<CliArgs> {
         broker_socket,
         freshness_bound_s,
         credit_rate,
+        external_consumer,
+        drain_timeout_s,
     })
 }
 
@@ -144,12 +167,14 @@ async fn main() -> Result<()> {
             let metrics_out = args
                 .metrics_out
                 .ok_or_else(|| anyhow!("--metrics-out is required in replay mode"))?;
-            let metrics = run_replay(
+            let metrics = run_replay_ext(
                 &replay_file,
                 &metrics_out,
                 args.socket_dir.as_deref(),
                 args.freshness_bound_s,
                 args.credit_rate,
+                args.external_consumer,
+                args.drain_timeout_s,
             )
             .await?;
             println!(

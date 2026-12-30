@@ -1,5 +1,5 @@
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -59,6 +59,10 @@ pub struct SharedCounters {
     pub drops_emitted: AtomicU64,
     pub lifecycle_emitted: AtomicU64,
     pub work_dispatched: AtomicU64,
+    pub lifecycle_connected: AtomicBool,
+    pub work_connected: AtomicBool,
+    pub drops_connected: AtomicBool,
+    pub connect_notify: Notify,
 }
 
 impl Default for SharedCounters {
@@ -67,7 +71,19 @@ impl Default for SharedCounters {
             drops_emitted: AtomicU64::new(0),
             lifecycle_emitted: AtomicU64::new(0),
             work_dispatched: AtomicU64::new(0),
+            lifecycle_connected: AtomicBool::new(false),
+            work_connected: AtomicBool::new(false),
+            drops_connected: AtomicBool::new(false),
+            connect_notify: Notify::new(),
         }
+    }
+}
+
+impl SharedCounters {
+    pub fn all_lanes_connected(&self) -> bool {
+        self.lifecycle_connected.load(Ordering::Acquire)
+            && self.work_connected.load(Ordering::Acquire)
+            && self.drops_connected.load(Ordering::Acquire)
     }
 }
 
@@ -182,6 +198,8 @@ async fn run_lifecycle_lane(
             accepted = listener.accept() => {
                 if let Ok((stream, _)) = accepted {
                     active_client = Some(stream);
+                    counters.lifecycle_connected.store(true, Ordering::Release);
+                    counters.connect_notify.notify_waiters();
                 }
             }
             maybe_env = rx.recv() => {
@@ -218,7 +236,11 @@ async fn run_work_lane(
             _ = shutdown.changed() => return,
             accepted = listener.accept() => {
                 match accepted {
-                    Ok((s, _)) => s,
+                    Ok((s, _)) => {
+                        counters.work_connected.store(true, Ordering::Release);
+                        counters.connect_notify.notify_waiters();
+                        s
+                    }
                     Err(_) => continue,
                 }
             }
@@ -354,6 +376,8 @@ async fn run_drops_lane(
             accepted = listener.accept() => {
                 if let Ok((stream, _)) = accepted {
                     active_client = Some(stream);
+                    counters.drops_connected.store(true, Ordering::Release);
+                    counters.connect_notify.notify_waiters();
                 }
             }
             _ = drops_notify.notified() => {

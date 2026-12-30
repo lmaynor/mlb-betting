@@ -150,6 +150,11 @@ impl IntakePipeline {
         self.active_dispatched.remove(rfq_id);
     }
 
+    /// Number of currently dispatched-but-not-yet-released RFQs.
+    pub fn active_count(&self) -> usize {
+        self.active_dispatched.len()
+    }
+
     fn track_active(&mut self, rfq_id: &str) {
         if self.active_dispatched.insert(rfq_id.to_owned()) {
             self.active_order.push_back(rfq_id.to_owned());
