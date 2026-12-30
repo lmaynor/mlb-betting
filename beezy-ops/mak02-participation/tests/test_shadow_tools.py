@@ -481,6 +481,302 @@ def test_load_funnel_templates_window_and_decided_filter(tmp_path):
         stress_replay.load_funnel_templates(str(db_path), template_window_s=60.0, now_ts=now_ts)
 
 
+def _write_fixture_funnel_db(db_path: Path, rows: list[tuple]) -> None:
+    conn = sqlite3.connect(str(db_path))
+    conn.execute(
+        """
+        CREATE TABLE funnel_rfqs (
+            rfq_id TEXT PRIMARY KEY,
+            first_seen_ts REAL NOT NULL,
+            received_ts REAL,
+            decision_action TEXT,
+            decision_reason TEXT,
+            market_ticker TEXT,
+            contracts_raw REAL,
+            target_cost_dollars REAL,
+            target_cost_excludes_fees INTEGER,
+            legs_json TEXT,
+            game_keys_json TEXT,
+            earliest_start_ts REAL
+        )
+        """
+    )
+    conn.executemany(
+        "INSERT INTO funnel_rfqs VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        rows,
+    )
+    conn.commit()
+    conn.close()
+
+
+class _FixtureTape:
+    def __init__(self, known: set[str]):
+        self.known = set(known)
+
+    def caught_up(self) -> bool:
+        return True
+
+    def leg(self, ticker: str):
+        return (0.5, 1.0, "nba:2026-12-30-A-B") if ticker in self.known else None
+
+
+def test_templates_resolved_only_filters_and_classifies_from_fixture_funnel_and_tape(tmp_path, capsys):
+    assert stress_replay.DEFAULT_TEMPLATE_WINDOW_S == 86400.0
+    parser = stress_replay._build_parser()
+    defaults = parser.parse_args(["--out-dir", str(tmp_path)])
+    assert defaults.templates_resolved_only is True
+    assert defaults.template_window_s == 86400.0
+    disabled = parser.parse_args(["--out-dir", str(tmp_path), "--no-templates-resolved-only"])
+    assert disabled.templates_resolved_only is False
+
+    now_ts = 1_798_674_000.0
+
+    def _legs(*tickers: str) -> str:
+        return json.dumps([
+            {"event_ticker": "KXNBAGAME-FIX", "market_ticker": tk, "side": "yes"}
+            for tk in tickers
+        ])
+
+    db_path = tmp_path / "fixture_funnel.sqlite3"
+    rows = [
+        ("r-q-ok", now_ts - 100, now_ts - 100, "QUOTE", "S2_QUOTE", "M-Q-OK", 10.0, 10.0, 0, _legs("OK-1", "OK-2"), "[]", now_ts + 3600),
+        ("r-p-ok", now_ts - 90, now_ts - 90, "ABSTAIN", "S2_ABSTAIN_OUT_OF_BAND", "M-P-OK", 10.0, 10.0, 0, _legs("OK-2", "OK-3"), "[]", now_ts + 3600),
+        ("r-fv-ok", now_ts - 80, now_ts - 80, "ABSTAIN", "S2_ABSTAIN_FV_MISSING", "M-FV-OK", 10.0, 10.0, 0, _legs("OK-3", "OK-4"), "[]", now_ts + 3600),
+        ("r-q-fv", now_ts - 70, now_ts - 70, "QUOTE", "S2_ABSTAIN_FV_MISSING", "M-Q-FV", 10.0, 10.0, 0, _legs("OK-4", "OK-5"), "[]", now_ts + 3600),
+        ("r-q-miss", now_ts - 60, now_ts - 60, "QUOTE", "S2_QUOTE", "M-Q-MISS", 10.0, 10.0, 0, _legs("OK-1", "MISS-1"), "[]", now_ts + 3600),
+        ("r-p-miss", now_ts - 50, now_ts - 50, "ABSTAIN", "S2_ABSTAIN_OUT_OF_BAND", "M-P-MISS", 10.0, 10.0, 0, _legs("MISS-2"), "[]", now_ts + 3600),
+    ]
+    _write_fixture_funnel_db(db_path, rows)
+
+    loaded = stress_replay.load_funnel_templates(str(db_path), template_window_s=86400.0, now_ts=now_ts)
+    assert len(loaded) == 6
+    by_mkt = {t["market_ticker"]: t for t in loaded}
+    assert by_mkt["M-Q-OK"]["decision_action"] == "QUOTE"
+    assert by_mkt["M-Q-OK"]["decision_reason"] == "S2_QUOTE"
+    assert by_mkt["M-FV-OK"]["decision_reason"] == "S2_ABSTAIN_FV_MISSING"
+
+    known_tickers = {"OK-1", "OK-2", "OK-3", "OK-4", "OK-5"}
+    tape = _FixtureTape(known_tickers)
+    corpus_path = tmp_path / "filtered.ndjson"
+    manifest_path = tmp_path / "filtered_manifest.json"
+    manifest = stress_replay.build_stress_corpus(
+        corpus_path,
+        templates=loaded,
+        burst_count=60,
+        deleted_count=5,
+        live_rate_per_s=5.0,
+        live_duration_s=2.0,
+        lifecycle_count=6,
+        seed=7,
+        base_ts=now_ts,
+        verify_resolvability=True,
+        templates_resolved_only=True,
+        tape=tape,
+        manifest_out=manifest_path,
+    )
+    assert manifest["templates_loaded"] == 6
+    assert manifest["leg_sets_resolved"] == 4
+    assert manifest["templates_used"] == 4
+    assert manifest["pool_class_count"] == 2  # M-Q-OK and M-P-OK
+    assert manifest["quote_class_count"] == 1  # M-Q-OK only (M-Q-FV excluded from pool)
+    assert manifest["templates_resolved_only"] is True
+    err = capsys.readouterr().err
+    assert "WARNING: insufficient resolving pricing-reached templates" in err
+
+    survivor_ids = set(manifest["snapshot_survivor_rfq_ids"])
+    live_ids = set(manifest["live_rfq_ids"])
+    for raw in corpus_path.read_text(encoding="utf-8").splitlines():
+        frame = json.loads(json.loads(raw)["frame"])
+        if frame["type"] != "rfq_created":
+            continue
+        msg = frame["msg"]
+        leg_tickers = {leg["market_ticker"] for leg in msg["mve_selected_legs"]}
+        assert leg_tickers.issubset(known_tickers)
+        if msg["id"] in survivor_ids or msg["id"] in live_ids:
+            assert msg["market_ticker"] in {"M-Q-OK", "M-P-OK"}
+
+    # Fallback when pool-class is empty (only FV_MISSING templates resolve): corpus still builds.
+    fv_only = [t for t in loaded if t["market_ticker"] == "M-FV-OK"]
+    fb_manifest = stress_replay.build_stress_corpus(
+        tmp_path / "fallback.ndjson",
+        templates=fv_only,
+        burst_count=20,
+        deleted_count=2,
+        live_rate_per_s=5.0,
+        live_duration_s=1.0,
+        lifecycle_count=2,
+        seed=11,
+        base_ts=now_ts,
+        verify_resolvability=True,
+        templates_resolved_only=True,
+        tape=tape,
+    )
+    assert fb_manifest["pool_class_count"] == 0
+    assert fb_manifest["leg_sets_resolved"] == 1
+    assert fb_manifest["live_count"] == 5
+    assert "pool_class_count=0" in capsys.readouterr().err
+
+
+def test_lifecycle_prefers_quote_class_then_pool_class_then_dispatched():
+    def _tpl(mkt: str, action: str, reason: str) -> dict:
+        return {
+            "market_ticker": mkt,
+            "legs": [{"event_ticker": "KXNBAGAME-X", "market_ticker": f"L-{mkt}", "side": "yes"}],
+            "decision_action": action,
+            "decision_reason": reason,
+        }
+
+    # Case A: strict quote-class preference over pool-class (all quote-class frames picked first).
+    tpls_a = [
+        _tpl("Q1", "QUOTE", "S2_QUOTE"),
+        _tpl("P1", "ABSTAIN", "S2_ABSTAIN_OUT_OF_BAND"),
+        _tpl("P2", "ABSTAIN", "S2_ABSTAIN_BOOK_COUNT"),
+        _tpl("FV1", "ABSTAIN", "S2_ABSTAIN_FV_MISSING"),
+    ]
+    events_a, manifest_a = stress_replay.build_stress_events(
+        templates=tpls_a,
+        burst_count=30,
+        snapshot_window_s=60.0,
+        deleted_count=0,
+        live_rate_per_s=5.0,
+        live_duration_s=1.0,
+        lifecycle_count=6,
+        seed=123,
+    )
+    dispatched_a = set(manifest_a["snapshot_survivor_rfq_ids"]) | set(manifest_a["live_rfq_ids"])
+    quote_dispatched_a = [
+        ev for ev in events_a
+        if ev["kind"] == "rfq_created"
+        and ev["rfq_id"] in dispatched_a
+        and tpls_a[ev["template_idx"]]["market_ticker"] == "Q1"
+    ]
+    lc_a = manifest_a["lifecycle_events"]
+    assert len(lc_a) == 6
+    lc_quote_a = [e for e in lc_a if e["template_class"] == "quote"]
+    lc_pool_a = [e for e in lc_a if e["template_class"] == "pool"]
+    expected_quote_n = min(len(quote_dispatched_a), 6)
+    assert expected_quote_n > 0
+    assert len(lc_quote_a) == expected_quote_n
+    assert len(lc_pool_a) == 6 - expected_quote_n
+    assert all(e["rfq_id"] in dispatched_a for e in lc_a)
+    assert all(e["market_ticker"] != "FV1" for e in lc_a)
+
+    # Case B: no quote-class -> prefers pool-class over non-pool dispatched frames.
+    tpls_b = [
+        _tpl("P1", "ABSTAIN", "S2_ABSTAIN_OUT_OF_BAND"),
+        _tpl("FV1", "ABSTAIN", "S2_ABSTAIN_FV_MISSING"),
+    ]
+    _, manifest_b = stress_replay.build_stress_events(
+        templates=tpls_b,
+        burst_count=20,
+        snapshot_window_s=60.0,
+        deleted_count=0,
+        live_rate_per_s=5.0,
+        live_duration_s=1.0,
+        lifecycle_count=5,
+        seed=124,
+    )
+    assert manifest_b["quote_class_count"] == 0
+    assert manifest_b["pool_class_count"] == 1
+    assert all(e["template_class"] == "pool" for e in manifest_b["lifecycle_events"])
+
+
+@pytest.mark.parametrize(
+    "case,known,n_templates,reason,expected_resolved,expected_pool",
+    [
+        ("none_resolve", set(), 12, "S2_ABSTAIN_OUT_OF_BAND", 0, 0),
+        ("too_few_resolve", {f"TK-{i}" for i in range(5)}, 12, "S2_ABSTAIN_OUT_OF_BAND", 5, 5),
+        ("zero_pool_class", {f"TK-{i}" for i in range(12)}, 12, "S2_ABSTAIN_FV_MISSING", 12, 0),
+    ],
+)
+def test_run_stress_fails_before_starting_process_when_insufficient_templates(
+    tmp_path, monkeypatch, capsys, case, known, n_templates, reason, expected_resolved, expected_pool
+):
+    import consensus_tape
+    import core_runtime
+    import subprocess
+
+    now_ts = 1_798_674_000.0
+    db_path = tmp_path / f"funnel_{case}.sqlite3"
+    rows = [
+        (
+            f"r-{i}",
+            now_ts - 100 - i,
+            now_ts - 100 - i,
+            "ABSTAIN",
+            reason,
+            f"M-{i}",
+            10.0,
+            10.0,
+            0,
+            json.dumps([{"event_ticker": "KXNBAGAME-X", "market_ticker": f"TK-{i}", "side": "yes"}]),
+            "[]",
+            now_ts + 3600,
+        )
+        for i in range(n_templates)
+    ]
+    _write_fixture_funnel_db(db_path, rows)
+
+    class _FakeTapeSvc:
+        def __init__(self, _path: str):
+            self._inner = _FixtureTape(known)
+
+        def caught_up(self) -> bool:
+            return True
+
+        def leg(self, ticker: str):
+            return self._inner.leg(ticker)
+
+    monkeypatch.setattr(consensus_tape, "TapeSnapshotService", _FakeTapeSvc)
+    monkeypatch.setattr(
+        core_runtime,
+        "S2CoreRuntime",
+        lambda *a, **kw: (_ for _ in ()).throw(AssertionError("S2CoreRuntime must not be started")),
+    )
+    monkeypatch.setattr(
+        subprocess,
+        "Popen",
+        lambda *a, **kw: (_ for _ in ()).throw(AssertionError("subprocess.Popen must not be called")),
+    )
+    monkeypatch.setattr(stress_replay.time, "time", lambda: now_ts)
+
+    out_dir = tmp_path / f"out_{case}"
+    rc = stress_replay.main([
+        "--out-dir", str(out_dir),
+        "--funnel-db", str(db_path),
+        "--tape", str(tmp_path / "fake_tape.jsonl"),
+    ])
+    assert rc == 1
+    err = capsys.readouterr().err
+    assert "WARNING: insufficient resolving pricing-reached templates" in err
+    assert "ERROR: stress build aborted before starting any process" in err
+
+    manifest = json.loads((out_dir / "stress_manifest.json").read_text(encoding="utf-8"))
+    assert manifest["templates_loaded"] == n_templates
+    assert manifest["leg_sets_resolved"] == expected_resolved
+    assert manifest["pool_class_count"] == expected_pool
+    assert manifest["quote_class_count"] == 0
+    assert manifest["insufficient_templates"] is True
+
+    if case == "none_resolve":
+        # --corpus-only still reports manifest counts and exits 0 without starting any process.
+        co_dir = tmp_path / "out_corpus_only_none"
+        co_rc = stress_replay.main([
+            "--out-dir", str(co_dir),
+            "--funnel-db", str(db_path),
+            "--tape", str(tmp_path / "fake_tape.jsonl"),
+            "--corpus-only",
+        ])
+        assert co_rc == 0
+        co_manifest = json.loads((co_dir / "stress_manifest.json").read_text(encoding="utf-8"))
+        assert co_manifest["templates_loaded"] == n_templates
+        assert co_manifest["leg_sets_resolved"] == 0
+        assert co_manifest["pool_class_count"] == 0
+        assert co_manifest["quote_class_count"] == 0
+        assert co_manifest["total_frames"] == 0
+        assert (co_dir / "stress_corpus.ndjson").read_text(encoding="utf-8") == ""
+
+
 def test_check_template_resolvability_warns_below_threshold(capsys):
     class _FakeTape:
         def __init__(self, known: set[str]):
