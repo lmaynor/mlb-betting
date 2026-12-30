@@ -126,6 +126,136 @@ fn resolve_roll_bytes(args: &[String]) -> u64 {
     witness::DEFAULT_ROLL_BYTES
 }
 
+/// Log-scale nanosecond latency histogram (Item 5).
+/// Bucket `b` covers `[2^(b-1), 2^b)` ns (bucket 0 = 0 ns).
+struct LatencyHist {
+    buckets: [u64; 64],
+    count: u64,
+    max_ns: u64,
+}
+
+impl Default for LatencyHist {
+    fn default() -> Self {
+        Self {
+            buckets: [0u64; 64],
+            count: 0,
+            max_ns: 0,
+        }
+    }
+}
+
+impl LatencyHist {
+    fn record_ns(&mut self, ns: u64) {
+        let idx = if ns == 0 {
+            0
+        } else {
+            (64 - ns.leading_zeros()).min(63) as usize
+        };
+        self.buckets[idx] += 1;
+        self.count += 1;
+        if ns > self.max_ns {
+            self.max_ns = ns;
+        }
+    }
+
+    fn percentile_ns(&self, pct: f64) -> u64 {
+        if self.count == 0 {
+            return 0;
+        }
+        let target = ((self.count as f64) * pct / 100.0).ceil().max(1.0) as u64;
+        let mut cum = 0u64;
+        for (i, &c) in self.buckets.iter().enumerate() {
+            cum += c;
+            if cum >= target {
+                if i == 0 {
+                    return 0;
+                }
+                let upper = 1u64.checked_shl(i as u32).unwrap_or(u64::MAX);
+                return upper.min(self.max_ns);
+            }
+        }
+        self.max_ns
+    }
+
+    fn to_json(&self) -> String {
+        let p50_ms = self.percentile_ns(50.0) as f64 / 1e6;
+        let p99_ms = self.percentile_ns(99.0) as f64 / 1e6;
+        let max_ms = self.max_ns as f64 / 1e6;
+        format!(
+            "{{\"count\": {}, \"p50_ms\": {:.4}, \"p99_ms\": {:.4}, \"max_ms\": {:.4}}}",
+            self.count, p50_ms, p99_ms, max_ms
+        )
+    }
+}
+
+fn exact_percentiles_json(samples: &[f64]) -> String {
+    if samples.is_empty() {
+        return "{\"count\": 0, \"p50_ms\": 0.0, \"p99_ms\": 0.0, \"max_ms\": 0.0}".to_string();
+    }
+    let mut sorted = samples.to_vec();
+    sorted.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    let n = sorted.len();
+    let pick = |pct: f64| -> f64 {
+        let idx = (((n as f64) * pct / 100.0).ceil() as usize)
+            .saturating_sub(1)
+            .min(n - 1);
+        sorted[idx]
+    };
+    format!(
+        "{{\"count\": {}, \"p50_ms\": {:.4}, \"p99_ms\": {:.4}, \"max_ms\": {:.4}}}",
+        n,
+        pick(50.0),
+        pick(99.0),
+        sorted[n - 1]
+    )
+}
+
+#[derive(Default)]
+struct RunStats {
+    fold_hist: LatencyHist,
+    delta_flush_ms: Vec<f64>,
+    delta_flushes: u64,
+    compactions: u64,
+}
+
+impl RunStats {
+    fn record_delta_flush(&mut self, ms: f64, compacted: bool) {
+        self.delta_flush_ms.push(ms);
+        self.delta_flushes += 1;
+        if compacted {
+            self.compactions += 1;
+        }
+    }
+
+    fn extra_json_fields(&self, w: &Witness) -> String {
+        format!(
+            "\"fold_latency\": {}, \"delta_flush_ms\": {}, \"delta_flushes\": {}, \
+             \"compactions\": {}, \"rolls\": {}, \"max_roll_pause_ms\": {:.4}, \
+             \"dropped_log_lines\": {}, \"dropped_records\": {}, \"dropped_bytes\": {}, \
+             \"degraded_episodes\": {}",
+            self.fold_hist.to_json(),
+            exact_percentiles_json(&self.delta_flush_ms),
+            self.delta_flushes,
+            self.compactions,
+            w.roll_count(),
+            w.max_roll_pause_ms(),
+            log::dropped_lines(),
+            w.disk.dropped_records,
+            w.disk.dropped_bytes,
+            w.disk.episode_count,
+        )
+    }
+
+    fn write_stats_file(&self, path: &Path, w: &Witness, extra_head: &str) {
+        let body = if extra_head.is_empty() {
+            format!("{{{}}}", self.extra_json_fields(w))
+        } else {
+            format!("{{{extra_head}, {}}}", self.extra_json_fields(w))
+        };
+        let _ = std::fs::write(path, body);
+    }
+}
+
 fn run_replay(
     mapping: &str,
     out_all: &str,
@@ -133,9 +263,11 @@ fn run_replay(
     max_records: u64,
     skip_records: u64,
     roll_bytes: u64,
+    stats_out: Option<&str>,
     files: &[String],
 ) -> std::io::Result<()> {
     let mut w = Witness::new_with_roll(mapping, out_all, out_nba, roll_bytes)?;
+    let mut stats = RunStats::default();
     let t0 = Instant::now();
     let mut records: u64 = 0;
     let mut skipped_parse: u64 = 0;
@@ -161,7 +293,9 @@ fn run_replay(
                     if records <= skip_records {
                         continue;
                     }
+                    let tp = Instant::now();
                     w.process(&rec);
+                    stats.fold_hist.record_ns(tp.elapsed().as_nanos() as u64);
                     if max_records > 0 && records - skip_records >= max_records {
                         break 'outer;
                     }
@@ -173,10 +307,10 @@ fn run_replay(
     w.flush_outputs();
     let elapsed = t0.elapsed().as_secs_f64();
     let mb_s = (input_bytes as f64 / 1e6) / elapsed;
-    let summary = format!(
-        "{{\"records\": {}, \"skipped_parse\": {}, \"nonstandard_skips\": {}, \"input_bytes\": {}, \
+    let head = format!(
+        "\"records\": {}, \"skipped_parse\": {}, \"nonstandard_skips\": {}, \"input_bytes\": {}, \
          \"emitted\": {}, \"emitted_nba\": {}, \"lines_in_state\": {}, \
-         \"elapsed_s\": {:.3}, \"input_mb_s\": {:.2}, \"cpu_s\": {:.2}}}",
+         \"elapsed_s\": {:.3}, \"input_mb_s\": {:.2}, \"cpu_s\": {:.2}",
         records,
         skipped_parse,
         NONSTANDARD_SKIPS.load(Ordering::Relaxed),
@@ -188,7 +322,11 @@ fn run_replay(
         mb_s,
         cpu_seconds()
     );
+    let summary = format!("{{{head}}}");
     log::write_stdout_ignore(&summary);
+    if let Some(p) = stats_out {
+        stats.write_stats_file(Path::new(p), &w, &head);
+    }
     Ok(())
 }
 
@@ -609,6 +747,7 @@ struct Follower {
     pos: FollowPos,
     w: Witness,
     skipped_parse: u64,
+    stats: RunStats,
     /// Catch-up workers only: append a tape-slicing checkpoint
     /// line ("key offset all_bytes nba_bytes") at every flush
     /// checkpoint, so the merged run's rows can be sliced out of
@@ -624,7 +763,11 @@ impl Follower {
         for (line, line_pos) in chunk {
             match parse_line(&line) {
                 Some(rec) => {
+                    let tp = Instant::now();
                     self.w.process(&rec);
+                    self.stats
+                        .fold_hist
+                        .record_ns(tp.elapsed().as_nanos() as u64);
                     processed += 1;
                     self.pos = line_pos;
                 }
@@ -673,14 +816,15 @@ impl Follower {
         let state = format!(
             "{{\"pos\": {}, \"emitted\": {}, \"emitted_nba\": {}, \
              \"skipped_parse\": {}, \"nonstandard_skips\": {}, \"lines_in_state\": {}, \
-             \"books\": {}}}",
+             \"books\": {}, {}}}",
             pos_to_json(&self.pos),
             self.w.emitted,
             self.w.emitted_nba,
             self.skipped_parse,
             NONSTANDARD_SKIPS.load(Ordering::Relaxed),
             self.w.state.lines.len(),
-            books_text
+            books_text,
+            self.stats.extra_json_fields(&self.w)
         );
         let spath = self.shadow_dir.join("state.json");
         let stmp = self.shadow_dir.join("state.json.tmp");
@@ -719,6 +863,7 @@ fn run_follow(
     stop_at: Option<String>,
     ckpt_index: Option<String>,
     roll_bytes: u64,
+    stats_out: Option<&str>,
 ) -> std::io::Result<()> {
     std::fs::create_dir_all(shadow_dir)?;
     let explicit_pos = pos_json.is_some();
@@ -774,6 +919,7 @@ fn run_follow(
         pos,
         w,
         skipped_parse: 0,
+        stats: RunStats::default(),
         ckpt_index: ckpt_index.map(PathBuf::from),
     };
     // Board cache startup order (Build 1, Item 2):
@@ -911,6 +1057,7 @@ fn run_follow(
                             false,
                         ) {
                             Ok(st) => {
+                                fol.stats.record_delta_flush(st.total_ms, st.compacted);
                                 log::log_err(&format!(
                                     "[follow] board delta flushed (mid-poll): {} records ({} tombstones), \
                                      {} bytes (delta={}B, compacted={}) in {:.2}ms",
@@ -951,13 +1098,16 @@ fn run_follow(
                         board_store::DELTA_COMPACT_BYTES,
                         true,
                     ) {
-                        Ok(st) => log::log_err(&format!(
-                            "[follow] stop-at-key: final board store flushed+compacted: \
-                             {} lines, delta={}B in {:.2}ms",
-                            fol.w.state.lines.len(),
-                            st.delta_size,
-                            st.total_ms
-                        )),
+                        Ok(st) => {
+                            fol.stats.record_delta_flush(st.total_ms, st.compacted);
+                            log::log_err(&format!(
+                                "[follow] stop-at-key: final board store flushed+compacted: \
+                                 {} lines, delta={}B in {:.2}ms",
+                                fol.w.state.lines.len(),
+                                st.delta_size,
+                                st.total_ms
+                            ));
+                        }
                         Err(e) => {
                             log::log_err(&format!(
                                 "[follow] stop-at-key board store save failed: {e}"
@@ -990,6 +1140,7 @@ fn run_follow(
                         false,
                     ) {
                         Ok(st) => {
+                            fol.stats.record_delta_flush(st.total_ms, st.compacted);
                             log::log_err(&format!(
                                 "[follow] board delta flushed: {} records ({} tombstones), \
                                  {} bytes (delta={}B, compacted={}) in {:.2}ms",
@@ -1033,6 +1184,19 @@ fn run_follow(
     let _ = shutdown_tx.send(());
     drop(rx);
     let _ = reader_handle.join();
+    if let Some(p) = stats_out {
+        let head = format!(
+            "\"pos\": {}, \"emitted\": {}, \"emitted_nba\": {}, \"skipped_parse\": {}, \
+             \"nonstandard_skips\": {}, \"lines_in_state\": {}",
+            pos_to_json(&fol.pos),
+            fol.w.emitted,
+            fol.w.emitted_nba,
+            fol.skipped_parse,
+            NONSTANDARD_SKIPS.load(Ordering::Relaxed),
+            fol.w.state.lines.len()
+        );
+        fol.stats.write_stats_file(Path::new(p), &fol.w, &head);
+    }
     Ok(())
 }
 
@@ -1325,6 +1489,7 @@ fn main() -> std::io::Result<()> {
                 .and_then(|s| s.parse().ok())
                 .unwrap_or(0);
             let roll_bytes = resolve_roll_bytes(&args);
+            let stats_out = get_arg(&args, "--stats-out");
             let dashdash = args
                 .iter()
                 .position(|a| a == "--")
@@ -1337,6 +1502,7 @@ fn main() -> std::io::Result<()> {
                 max_records,
                 skip_records,
                 roll_bytes,
+                stats_out.as_deref(),
                 &files,
             )
         }
@@ -1375,6 +1541,7 @@ fn main() -> std::io::Result<()> {
             let stop_at = get_arg(&args, "--stop-at-key");
             let ckpt_index = get_arg(&args, "--ckpt-index");
             let roll_bytes = resolve_roll_bytes(&args);
+            let stats_out = get_arg(&args, "--stats-out");
             run_follow(
                 &stream_dir,
                 &shadow_dir,
@@ -1386,6 +1553,7 @@ fn main() -> std::io::Result<()> {
                 stop_at,
                 ckpt_index,
                 roll_bytes,
+                stats_out.as_deref(),
             )
         }
         "merge-caches" => {
@@ -1527,5 +1695,20 @@ mod tests {
         assert_eq!(seen[1].1.key, "bestbook_stream_seg001.jsonl");
         assert_eq!(seen[1].1.offset, std::fs::metadata(&seg1).unwrap().len());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn latency_hist_and_exact_percentiles() {
+        let mut h = super::LatencyHist::default();
+        for ns in [100u64, 500, 1_000, 2_000, 10_000, 100_000] {
+            h.record_ns(ns);
+        }
+        assert_eq!(h.count, 6);
+        assert_eq!(h.max_ns, 100_000);
+        assert!(h.percentile_ns(50.0) >= 1_000);
+        assert!(h.percentile_ns(99.0) >= 100_000);
+        let s = super::exact_percentiles_json(&[1.0, 2.0, 3.0, 10.0]);
+        assert!(s.contains("\"count\": 4"));
+        assert!(s.contains("\"max_ms\": 10.0000"));
     }
 }
