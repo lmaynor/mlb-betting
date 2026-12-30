@@ -187,5 +187,9 @@ fails.
   under harness/runs/)
 - Final code: worktree ~/workspace/beezy/hillclimb-follower/worktree,
   branch ops-232-hillclimb, tip c939f22 (one commit past
-  Build 1's f536152). Not pushed, not deployed; production
+  Build 1's f536152). Not pushed: the Build 1 repo has no
+  git remote and its branch was never pushed to GitHub, so
+  this commit's parent chain is local-only; pushing it
+  means publishing the Build 1 lane's chain, which is that
+  lane's step, not this climb's. Not deployed; production
   untouched.
