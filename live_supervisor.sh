@@ -200,11 +200,19 @@ maybe_sweep() {
 }
 
 tape_status() {
-    local now cache_age
+    local now cache_age newest mt p
     now="$(date +%s)"
-    cache_age=999999
-    if [[ -f "$LIVE/bestbook_state_cache.json" ]]; then
-        cache_age=$(( now - $(stat -c %Y "$LIVE/bestbook_state_cache.json") ))
+    newest=0
+    for p in "$LIVE/bestbook_board.base" "$LIVE/bestbook_board.delta" "$LIVE/bestbook_state_cache.json"; do
+        if [[ -f "$p" ]]; then
+            mt="$(stat -c %Y "$p" 2>/dev/null || echo 0)"
+            (( mt > newest )) && newest=$mt
+        fi
+    done
+    if (( newest > 0 )); then
+        cache_age=$(( now - newest ))
+    else
+        cache_age=999999
     fi
     log "TAPE_STATUS odds_bytes=$(stat -c %s "$OUT_ALL" 2>/dev/null || echo -1) nba_bytes=$(stat -c %s "$OUT_NBA" 2>/dev/null || echo -1) seg_lag=$(seg_lag) cache_age=${cache_age}s"
 }

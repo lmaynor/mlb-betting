@@ -9,6 +9,7 @@ serde_json = { version = "1", features = ["preserve_order", "arbitrary_precision
 indexmap = "2"
 flate2 = "1"
 rustc-hash = "2"
+zstd = "0.14"
 
 [profile.release]
 opt-level = 3

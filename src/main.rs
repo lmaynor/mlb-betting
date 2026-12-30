@@ -13,6 +13,7 @@
 //!           touches the live witness's paths.
 
 mod board_cache;
+mod board_store;
 mod model;
 mod raw;
 mod value;
@@ -552,22 +553,30 @@ impl Follower {
                 }
                 if last_ckpt.elapsed().as_secs() >= 20 {
                     self.w.flush_outputs();
-                    if last_cache.elapsed().as_secs() >= 180 {
-                        let cache_path =
-                            self.shadow_dir.join("bestbook_state_cache.json");
+                    if last_cache.elapsed().as_secs_f64() >= board_store::DELTA_FLUSH_S {
+                        let base_path = board_store::base_path_in(&self.shadow_dir);
+                        let delta_path = board_store::delta_path_in(&self.shadow_dir);
                         let pos_value = pos_to_value(&self.pos);
-                        match board_cache::save_board_cache(
-                            &self.w.state,
+                        match board_store::flush_delta(
+                            &mut self.w.state,
                             &pos_value,
-                            &cache_path,
+                            &base_path,
+                            &delta_path,
+                            board_store::DELTA_COMPACT_BYTES,
+                            false,
                         ) {
                             Ok(st) => println!(
-                                "[follow] board cache saved (mid-poll): {} lines, \
-                                 {} bytes in {:.2}s",
-                                st.lines, st.bytes, st.total_s
+                                "[follow] board delta flushed (mid-poll): {} records ({} tombstones), \
+                                 {} bytes (delta={}B, compacted={}) in {:.2}ms",
+                                st.records,
+                                st.tombstones,
+                                st.bytes_appended,
+                                st.delta_size,
+                                st.compacted,
+                                st.total_ms
                             ),
                             Err(e) => {
-                                eprintln!("[follow] board cache save failed (mid-poll): {e}")
+                                eprintln!("[follow] board delta flush failed (mid-poll): {e}")
                             }
                         }
                         last_cache = Instant::now();
@@ -725,37 +734,69 @@ fn run_follow(
         hit_stop: false,
         ckpt_index: ckpt_index.map(PathBuf::from),
     };
-    // Board cache (backlog item 4): load_board_cache, run after
-    // the saved position is known, as in Witness.__init__. A
-    // valid cache replaces the board and rewinds the position
-    // to the cache's own — except when --pos-json was given
-    // explicitly, where the py_shadow harness's order wins
-    // (board loaded, position overridden by the caller).
+    // Board cache startup order (Build 1, Item 2):
+    // 1. New-format base+delta store (`bestbook_board.base` + `.delta`).
+    // 2. If absent, legacy JSON cache (`bestbook_state_cache.json`) for
+    //    migration; the first checkpoint writes the new format.
+    let base_path = board_store::base_path_in(Path::new(shadow_dir));
+    let delta_path = board_store::delta_path_in(Path::new(shadow_dir));
     let cache_path = Path::new(shadow_dir).join("bestbook_state_cache.json");
-    if cache_path.exists() {
-        let keys: Vec<String> = tape_files(Path::new(stream_dir))
-            .map(|f| f.into_iter().map(|(k, _, _)| k).collect())
-            .unwrap_or_default();
+    let keys: Vec<String> = tape_files(Path::new(stream_dir))
+        .map(|f| f.into_iter().map(|(k, _, _)| k).collect())
+        .unwrap_or_default();
+    if base_path.exists() {
+        let info = board_store::load_store_strict(&base_path, &delta_path, &keys);
+        if info.truncated_delta_bytes > 0 {
+            eprintln!(
+                "[follow] board delta truncated {} torn tail bytes",
+                info.truncated_delta_bytes
+            );
+        }
+        match info.outcome {
+            board_cache::LoadOutcome::Loaded(state, pos_value) => {
+                let n_lines = state.lines.len();
+                fol.w.state = state;
+                if explicit_pos {
+                    println!(
+                        "[follow] board store loaded: {n_lines} lines (+{} delta) \
+                         (position kept from --pos-json)",
+                        info.replayed_records
+                    );
+                } else if let Some(p) = pos_from_value(&pos_value) {
+                    fol.pos = p;
+                    println!(
+                        "[follow] board store loaded: {n_lines} lines (+{} delta), \
+                         pos={}",
+                        info.replayed_records,
+                        pos_to_json(&fol.pos)
+                    );
+                }
+            }
+            board_cache::LoadOutcome::Ignored(reason) => {
+                println!("[follow] board store ignored: {reason}");
+            }
+        }
+    } else if cache_path.exists() {
         match board_cache::load_board_cache(&cache_path, &keys) {
             board_cache::LoadOutcome::Loaded(state, pos_value) => {
                 let n_lines = state.lines.len();
                 fol.w.state = state;
                 if explicit_pos {
                     println!(
-                        "[follow] board cache loaded: {n_lines} lines \
+                        "[follow] legacy board cache loaded (migrating): {n_lines} lines \
                          (position kept from --pos-json)"
                     );
                 } else if let Some(p) = pos_from_value(&pos_value) {
                     fol.pos = p;
                     println!(
-                        "[follow] board cache loaded: {n_lines} lines, \
+                        "[follow] legacy board cache loaded (migrating): {n_lines} lines, \
                          pos={}",
                         pos_to_json(&fol.pos)
                     );
                 }
             }
             board_cache::LoadOutcome::Ignored(reason) => {
-                println!("[follow] board cache ignored: {reason}");
+                println!("[follow] legacy board cache ignored: {reason}");
             }
         }
     }
@@ -772,6 +813,7 @@ fn run_follow(
             fol.w.state.lines.len()
         );
     }
+    fol.w.state.dirty.clear();
     fol.write_state();
     println!("[follow] start pos={}", pos_to_json(&fol.pos));
     let mut polls = 0u64;
@@ -784,22 +826,26 @@ fn run_follow(
         fol.write_state();
         fol.append_ckpt();
         if fol.hit_stop {
-            // Rendezvous: leave a final board cache at the stop
-            // boundary so the merged state can be assembled from
-            // the shard caches, all at this same position.
+            // Rendezvous: leave a final compacted base+delta store
+            // at the stop boundary so shard caches merge cleanly.
             let pos_value = pos_to_value(&fol.pos);
-            match board_cache::save_board_cache(
-                &fol.w.state,
+            match board_store::flush_delta(
+                &mut fol.w.state,
                 &pos_value,
-                &cache_path,
+                &base_path,
+                &delta_path,
+                board_store::DELTA_COMPACT_BYTES,
+                true,
             ) {
                 Ok(st) => println!(
-                    "[follow] stop-at-key: final board cache saved: {} lines, \
-                     {} bytes in {:.2}s",
-                    st.lines, st.bytes, st.total_s
+                    "[follow] stop-at-key: final board store flushed+compacted: \
+                     {} lines, delta={}B in {:.2}ms",
+                    fol.w.state.lines.len(),
+                    st.delta_size,
+                    st.total_ms
                 ),
                 Err(e) => {
-                    eprintln!("[follow] stop-at-key cache save failed: {e}")
+                    eprintln!("[follow] stop-at-key board store save failed: {e}")
                 }
             }
             println!(
@@ -808,28 +854,40 @@ fn run_follow(
             );
             return Ok(());
         }
-        // maybe_save_board_cache cadence: at most every
-        // BOARD_CACHE_SAVE_S, only with a non-empty board, and
-        // only after the tapes are flushed (the cache pos never
-        // runs ahead of the flushed tape). A failure is logged
-        // and retried at the next poll; it never breaks the loop.
-        let cache_due = !fol.w.state.lines.is_empty()
-            && last_cache_save
-                .map(|t| t.elapsed().as_secs_f64() >= board_cache::BOARD_CACHE_SAVE_S)
-                .unwrap_or(true);
+        // Build 1 delta-flush cadence: every 30 s (and immediately
+        // when no base exists yet on a non-empty board, e.g. right
+        // after legacy JSON migration).
+        let need_base = !base_path.exists() && !fol.w.state.lines.is_empty();
+        let cache_due = need_base
+            || (!fol.w.state.dirty.is_empty()
+                && last_cache_save
+                    .map(|t| t.elapsed().as_secs_f64() >= board_store::DELTA_FLUSH_S)
+                    .unwrap_or(true));
         if cache_due {
             let pos_value = pos_to_value(&fol.pos);
-            match board_cache::save_board_cache(&fol.w.state, &pos_value, &cache_path) {
+            match board_store::flush_delta(
+                &mut fol.w.state,
+                &pos_value,
+                &base_path,
+                &delta_path,
+                board_store::DELTA_COMPACT_BYTES,
+                false,
+            ) {
                 Ok(st) => {
                     println!(
-                        "[follow] board cache saved: {} lines, {} bytes \
-                         in {:.2}s",
-                        st.lines, st.bytes, st.total_s
+                        "[follow] board delta flushed: {} records ({} tombstones), \
+                         {} bytes (delta={}B, compacted={}) in {:.2}ms",
+                        st.records,
+                        st.tombstones,
+                        st.bytes_appended,
+                        st.delta_size,
+                        st.compacted,
+                        st.total_ms
                     );
                     last_cache_save = Some(Instant::now());
                 }
                 Err(e) => {
-                    eprintln!("[follow] board cache save failed: {e}");
+                    eprintln!("[follow] board delta flush failed: {e}");
                 }
             }
         }
@@ -909,15 +967,38 @@ fn run_merge_caches(
     let mut merged_pos: Option<Value> = None;
     let mut merged_live_seq: Option<(Value, Value)> = None;
     for f in files {
-        let (state, pos_value) =
-            match board_cache::load_board_cache(Path::new(f), &keys) {
+        let p = Path::new(f);
+        let is_new_store = p.is_dir() || f.ends_with(".base");
+        let (state, pos_value, live_seq) = if is_new_store {
+            let (bp, dp) = board_store::resolve_store_paths(p);
+            let info = board_store::load_store(&bp, &dp, &keys);
+            if info.truncated_delta_bytes > 0 {
+                eprintln!(
+                    "merge-caches: {f}: truncated {} torn delta bytes",
+                    info.truncated_delta_bytes
+                );
+            }
+            match info.outcome {
+                board_cache::LoadOutcome::Loaded(s, p) => {
+                    let ls = (s.live.clone(), s.seq.clone());
+                    (s, p, ls)
+                }
+                board_cache::LoadOutcome::Ignored(reason) => {
+                    eprintln!("merge-caches: {f}: store ignored: {reason}");
+                    std::process::exit(2);
+                }
+            }
+        } else {
+            let (s, p) = match board_cache::load_board_cache(p, &keys) {
                 board_cache::LoadOutcome::Loaded(s, p) => (s, p),
                 board_cache::LoadOutcome::Ignored(reason) => {
                     eprintln!("merge-caches: {f}: cache ignored: {reason}");
                     std::process::exit(2);
                 }
             };
-        let live_seq = header_live_seq(f);
+            let ls = header_live_seq(f);
+            (s, p, ls)
+        };
         match &mut merged {
             None => {
                 println!(
@@ -982,12 +1063,66 @@ fn run_merge_caches(
     merged.live = live;
     merged.seq = seq;
     let pos_value = merged_pos.unwrap();
-    let st = board_cache::save_board_cache(&merged, &pos_value, Path::new(out))?;
-    println!(
-        "merge-caches: wrote {} ({} lines, {} bytes)",
-        out, st.lines, st.bytes
-    );
+    if out.ends_with(".json") {
+        let st = board_cache::save_board_cache(&merged, &pos_value, Path::new(out))?;
+        println!(
+            "merge-caches: wrote {} ({} lines, {} bytes)",
+            out, st.lines, st.bytes
+        );
+    } else {
+        let (bp, dp) = board_store::resolve_store_paths(Path::new(out));
+        let st = board_store::save_base(&merged, &pos_value, &bp)?;
+        board_store::truncate_delta(&dp, 0)?;
+        println!(
+            "merge-caches: wrote {} ({} lines, {} bytes zstd)",
+            bp.display(),
+            st.lines,
+            st.bytes
+        );
+    }
     Ok(())
+}
+
+/// cache-export --dir <shadow_dir> --out <path> [--stream-dir D]
+/// Load the new-format base+delta board store and write a legacy JSON
+/// cache via save_board_cache (byte-format identical).
+fn run_cache_export(
+    dir: &str,
+    out: &str,
+    stream_dir: Option<String>,
+) -> std::io::Result<()> {
+    let (bp, dp) = board_store::resolve_store_paths(Path::new(dir));
+    let keys: Vec<String> = match &stream_dir {
+        Some(d) => tape_files(Path::new(d))
+            .map(|f| f.into_iter().map(|(k, _, _)| k).collect())
+            .unwrap_or_default(),
+        None => Vec::new(),
+    };
+    let info = if stream_dir.is_some() {
+        board_store::load_store_strict(&bp, &dp, &keys)
+    } else {
+        board_store::load_store(&bp, &dp, &[])
+    };
+    if info.truncated_delta_bytes > 0 {
+        eprintln!(
+            "cache-export: truncated {} torn delta bytes",
+            info.truncated_delta_bytes
+        );
+    }
+    match info.outcome {
+        board_cache::LoadOutcome::Loaded(state, pos) => {
+            let st = board_cache::save_board_cache(&state, &pos, Path::new(out))?;
+            println!(
+                "{{\"exported\": true, \"lines\": {}, \"bytes\": {}, \"save_s\": {:.3}, \"replayed_delta\": {}}}",
+                st.lines, st.bytes, st.total_s, info.replayed_records
+            );
+            Ok(())
+        }
+        board_cache::LoadOutcome::Ignored(reason) => {
+            eprintln!("cache-export: store ignored: {reason}");
+            std::process::exit(2);
+        }
+    }
 }
 
 /// cache --load PATH [--save PATH] [--stream-dir D]
@@ -1092,6 +1227,12 @@ fn main() -> std::io::Result<()> {
             let stream_dir = get_arg(&args, "--stream-dir");
             run_cache(&load, save, stream_dir)
         }
+        "cache-export" => {
+            let dir = get_arg(&args, "--dir").expect("--dir required");
+            let out = get_arg(&args, "--out").expect("--out required");
+            let stream_dir = get_arg(&args, "--stream-dir");
+            run_cache_export(&dir, &out, stream_dir)
+        }
         "follow" => {
             let stream_dir =
                 get_arg(&args, "--stream-dir").expect("--stream-dir required");
@@ -1139,7 +1280,7 @@ fn main() -> std::io::Result<()> {
             run_merge_caches(&out, stream_dir, &files)
         }
         _ => {
-            eprintln!("usage: bestbook-witness-rs <replay|follow|cache|merge-caches> [args]");
+            eprintln!("usage: bestbook-witness-rs <replay|follow|cache|cache-export|merge-caches> [args]");
             std::process::exit(2);
         }
     }

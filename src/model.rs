@@ -18,7 +18,7 @@ use serde_json::value::RawValue;
 use crate::raw::{RawLine, RawMsg, RawPrice, RawPriceMap, RawRecord};
 use crate::value::{
     escape_json_string, from_sj_ref, intern_value_str, py_dumps, py_eq, scalar_from_raw,
-    FxIndexMap, PyKey, Value,
+    FxHashSet, FxIndexMap, PyKey, Value,
 };
 
 type SjMap = serde_json::Map<String, serde_json::Value>;
@@ -1279,11 +1279,19 @@ pub struct BoardState {
     /// bestbook_books_freshness.json (see main.rs). Always empty
     /// on a v1-only board.
     pub books: Vec<(String, Value)>,
+    /// Line ids mutated since the last board-store delta flush
+    /// (OPS-232 Build 1, Item 2).
+    pub dirty: FxHashSet<PyKey>,
 }
 
 impl BoardState {
+    pub fn drain_dirty(&mut self) -> Vec<PyKey> {
+        self.dirty.drain().collect()
+    }
+
     pub fn apply_line(&mut self, line: Rc<Line>) {
         let k = PyKey::from_value(&line.id);
+        self.dirty.insert(k.clone());
         self.lines.insert(k, line.clone());
         // _apply_line discards any legacy-only mark and rebuilds
         // the index from the line's own list.
@@ -1296,6 +1304,7 @@ impl BoardState {
             Some(l) => l.clone(),
             None => return,
         };
+        self.dirty.insert(k);
         if idx_set(&line, p.clone()) {
             return;
         }
@@ -1333,6 +1342,9 @@ impl BoardState {
             }
         }
         if msg.type_is("resync") {
+            for k in self.lines.keys() {
+                self.dirty.insert(k.clone());
+            }
             self.lines.clear();
             return;
         }
@@ -1341,16 +1353,19 @@ impl BoardState {
         }
         for lid in &msg.removed {
             let k = PyKey::from_value(lid);
+            self.dirty.insert(k.clone());
             self.lines.shift_remove(&k);
         }
         for line in &msg.lines {
             self.apply_line(line.clone());
         }
         for p in &msg.prices {
+            self.dirty.insert(PyKey::from_value(&p.line_ref));
             self.apply_price(p);
         }
         for p in &msg.removed_prices {
             let k = PyKey::from_value(&p.line_ref);
+            self.dirty.insert(k.clone());
             let line = match self.lines.get(&k) {
                 Some(l) => l.clone(),
                 None => continue,
