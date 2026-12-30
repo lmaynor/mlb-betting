@@ -95,6 +95,7 @@ from s2_risk import (
     fee_bound,
     fee_cushion,
     hundredths_to_contracts,
+    pre_quote_check,
     worst_case,
 )
 
@@ -165,6 +166,39 @@ class S2SendFreshnessError(RuntimeError):
 
 class S2ConfirmDeadlineExpired(RuntimeError):
     """Raised by `S2TransportGuard` when the 3s acceptance deadline expires before confirm."""
+
+
+@dataclasses.dataclass(frozen=True)
+class EvaluatedDecision:
+    """Pure evaluation output of `S2Engine.evaluate_rfq` consumed by `commit_evaluation`.
+
+    Carries only immutable/plain-data fields so it is safe to pickle across
+    multiprocessing worker processes.
+    """
+
+    rfq_id: str
+    decision: S2Decision
+    leg_dicts: tuple[dict, ...]
+    snapshot_ts: float
+    eval_ts: float
+    needs_reserve: bool
+    decision_id: str | None = None
+    quote_id: str | None = None
+    component_id: str | None = None
+    component_games: tuple[str, ...] = ()
+    c_bound: float | int | None = None
+    res_fee: float | None = None
+    res_wc: float | None = None
+    observed_ts: tuple[float, ...] = ()
+    pinned_qts: tuple[float, ...] = ()
+    n_legs: int = 0
+    snapshot_data_ts: float | None = None
+    book_snapshot_ts: float | None = None
+    freshness_observed_legs: int = 0
+    freshness_model_implied_legs: int = 0
+    freshness_model_implied_rule: str | None = None
+    book_stamps_legs: int = 0
+    book_age_complete: bool = False
 
 
 def _write_alert_file(state_dir: str | None, filename: str, payload: dict) -> None:
@@ -1213,35 +1247,34 @@ class S2Engine(Engine):
             out.append(d)
         return out
 
-    def process_rfq(
+    def evaluate_rfq(
         self,
         rfq: S2RFQInput | cand.RFQInput,
         snapshot_ts: float,
         now: float | None = None,
         *,
         book_counts: Sequence[int] | dict[str, int] | None = None,
-    ) -> S2Decision:
-        cur_now = float(self._clock()) if now is None else float(now)
-        existing = self.journal.decision_for_rfq(rfq.rfq_id)
-        if existing is not None:
-            return S2Decision(
-                action=existing["action"],
-                reason=existing["reason"],
-                rfq_id=rfq.rfq_id,
-                band=existing.get("band"),
-                arm=existing.get("arm"),
-                fair_no=existing.get("fair_no"),
-                quote_price=existing.get("quote_price"),
-                tick_delta=existing.get("tick_delta"),
-                component_games=tuple(existing.get("games") or ()),
-                component_id=existing.get("component_id"),
-                event_date=existing.get("event_date"),
-                resolved_quantity=existing.get("resolved_quantity"),
-            )
+        component_index: cand.ComponentIndex | None = None,
+    ) -> EvaluatedDecision:
+        """Pure evaluation half of `process_rfq` (no journal writes, no ledger
+        mutation, no transport calls, no balance refresh).
 
-        leg_dicts = self._build_leg_dicts(rfq.legs or ())
-        games = tuple(sorted({str(l.game_key) for l in (rfq.legs or ()) if getattr(l, "game_key", None)}))
-        starts = [float(l.game_start_ts) for l in (rfq.legs or ()) if getattr(l, "game_start_ts", None)]
+        Pre-reserve reads performed here:
+          * `self.journal.killed` (read)
+          * `self.integrity_halted` (reads `journal.meta_get` and `ledger.integrity_halted`)
+          * `self.ledger.envelope_halted` (read)
+          * `self.outage_tracker.parked` (in-memory read)
+          * `self._component_index_from_journal()` ONLY when `component_index is None`
+            (reads `journal.components()` and prior QUOTE decisions)
+        The `journal.decision_for_rfq` pre-check stays in `process_rfq` before
+        calling `evaluate_rfq` so worker processes never run it.
+        """
+        cur_now = float(self._clock()) if now is None else float(now)
+        snap_ts = float(snapshot_ts)
+        legs = rfq.legs or ()
+        leg_dicts = tuple(self._build_leg_dicts(legs))
+        games = tuple(sorted({str(l.game_key) for l in legs if getattr(l, "game_key", None)}))
+        starts = [float(l.game_start_ts) for l in legs if getattr(l, "game_start_ts", None)]
         minutes_out = ((min(starts) - cur_now) / 60.0) if starts else None
         timing_known = bool(starts)
 
@@ -1254,8 +1287,15 @@ class S2Engine(Engine):
                 minutes_out=minutes_out,
                 timing_known=timing_known,
             )
-            self.journal.record_decision(d, leg_dicts, cur_now)
-            return d
+            return EvaluatedDecision(
+                rfq_id=rfq.rfq_id,
+                decision=d,
+                leg_dicts=leg_dicts,
+                snapshot_ts=snap_ts,
+                eval_ts=cur_now,
+                needs_reserve=False,
+                component_games=games,
+            )
 
         if self.outage_tracker.parked:
             d = S2Decision(
@@ -1266,8 +1306,15 @@ class S2Engine(Engine):
                 minutes_out=minutes_out,
                 timing_known=timing_known,
             )
-            self.journal.record_decision(d, leg_dicts, cur_now)
-            return d
+            return EvaluatedDecision(
+                rfq_id=rfq.rfq_id,
+                decision=d,
+                leg_dicts=leg_dicts,
+                snapshot_ts=snap_ts,
+                eval_ts=cur_now,
+                needs_reserve=False,
+                component_games=games,
+            )
 
         if cur_now >= self.s2_cfg.quotes_stop_ts:
             d = S2Decision(
@@ -1278,10 +1325,19 @@ class S2Engine(Engine):
                 minutes_out=minutes_out,
                 timing_known=timing_known,
             )
-            self.journal.record_decision(d, leg_dicts, cur_now)
-            return d
+            return EvaluatedDecision(
+                rfq_id=rfq.rfq_id,
+                decision=d,
+                leg_dicts=leg_dicts,
+                snapshot_ts=snap_ts,
+                eval_ts=cur_now,
+                needs_reserve=False,
+                component_games=games,
+            )
 
-        comp_index = self._component_index_from_journal()
+        comp_index = (
+            component_index if component_index is not None else self._component_index_from_journal()
+        )
         d = decide_s2(
             rfq,
             cur_now,
@@ -1291,18 +1347,102 @@ class S2Engine(Engine):
             components=comp_index,
         )
         if d.action != S2_QUOTE:
-            self.journal.record_decision(d, leg_dicts, cur_now)
-            return d
+            return EvaluatedDecision(
+                rfq_id=rfq.rfq_id,
+                decision=d,
+                leg_dicts=leg_dicts,
+                snapshot_ts=snap_ts,
+                eval_ts=cur_now,
+                needs_reserve=False,
+                component_id=d.component_id,
+                component_games=d.component_games,
+            )
 
         decision_id = f"dec:{rfq.rfq_id}"
         quote_id = f"q:{rfq.rfq_id}"
         t_or_c = d.target_cost_dollars if d.shape == "target_cost" else d.resolved_quantity
         assert t_or_c is not None and d.shape is not None and d.quote_price is not None and d.event_date is not None
 
+        c_bound: float | int | None = None
+        res_fee: float | None = None
+        res_wc: float | None = None
+        try:
+            _pq_ok, c_bound, res_wc = pre_quote_check(
+                d.shape,
+                t_or_c,
+                d.quote_price,
+                cfg=self.s2_cfg,
+                excludes_fees=(d.target_cost_excludes_fees == 1),
+            )
+            res_fee = fee_bound(c_bound, d.quote_price, cfg=self.s2_cfg) if c_bound > 0 else 0.0
+        except ValueError:
+            c_bound, res_fee, res_wc = 0, 0.0, 0.0
+
+        observed_ts = tuple(float(l.source_ts) for l in legs if l.source_ts is not None)
+        n_model_implied = sum(1 for l in legs if l.source_ts is None)
+        pinned_qts = tuple(
+            float(l.source_quote_ts)
+            for l in legs
+            if getattr(l, "source_quote_ts", None) is not None
+        )
+        snapshot_data_ts = max(observed_ts) if observed_ts else None
+        book_snapshot_ts = max(pinned_qts) if pinned_qts else None
+        n_legs = len(legs)
+
+        return EvaluatedDecision(
+            rfq_id=rfq.rfq_id,
+            decision=d,
+            leg_dicts=leg_dicts,
+            snapshot_ts=snap_ts,
+            eval_ts=cur_now,
+            needs_reserve=True,
+            decision_id=decision_id,
+            quote_id=quote_id,
+            component_id=d.component_id,
+            component_games=d.component_games,
+            c_bound=c_bound,
+            res_fee=res_fee,
+            res_wc=res_wc,
+            observed_ts=observed_ts,
+            pinned_qts=pinned_qts,
+            n_legs=n_legs,
+            snapshot_data_ts=snapshot_data_ts,
+            book_snapshot_ts=book_snapshot_ts,
+            freshness_observed_legs=len(observed_ts),
+            freshness_model_implied_legs=n_model_implied,
+            freshness_model_implied_rule=(
+                FRESHNESS_RULE_MODEL_IMPLIED if n_model_implied else None
+            ),
+            book_stamps_legs=len(pinned_qts),
+            book_age_complete=bool(pinned_qts) and len(pinned_qts) == n_legs,
+        )
+
+    def commit_evaluation(
+        self,
+        ev: EvaluatedDecision,
+        now: float | None = None,
+    ) -> S2Decision:
+        """Commit half of `process_rfq`: performs all ledger reservations, journal
+        writes, balance refresh, send-boundary checks, transport send, read-back,
+        and pending acceptance draining in the main process.
+        """
+        cur_now = float(ev.eval_ts) if now is None else float(now)
+        d = ev.decision
+        leg_dicts = list(ev.leg_dicts)
+
+        if not ev.needs_reserve:
+            self.journal.record_decision(d, leg_dicts, cur_now)
+            return d
+
+        decision_id = ev.decision_id or f"dec:{ev.rfq_id}"
+        quote_id = ev.quote_id or f"q:{ev.rfq_id}"
+        t_or_c = d.target_cost_dollars if d.shape == "target_cost" else d.resolved_quantity
+        assert t_or_c is not None and d.shape is not None and d.quote_price is not None and d.event_date is not None
+
         with self._decision_lock:
             ok, rej_reason, c_bound, res_fee, res_wc = self.ledger.check_and_reserve(
                 quote_id=quote_id,
-                rfq_id=rfq.rfq_id,
+                rfq_id=ev.rfq_id,
                 shape=d.shape,
                 T_or_C=t_or_c,
                 price=d.quote_price,
@@ -1331,7 +1471,7 @@ class S2Engine(Engine):
                 self.journal.register_component(d.component_id, d.component_games, decision_id, cur_now)
             self.journal.event(
                 "s2_decision_meta",
-                rfq.rfq_id,
+                ev.rfq_id,
                 {
                     "shape": d.shape,
                     "target_cost_dollars": d.target_cost_dollars,
@@ -1350,7 +1490,7 @@ class S2Engine(Engine):
             self.journal.persist_intent(
                 quote_id=quote_id,
                 decision_id=decision_id,
-                rfq_id=rfq.rfq_id,
+                rfq_id=ev.rfq_id,
                 price=d.quote_price,
                 quantity=float(c_bound),
                 reserved_fee=res_fee,
@@ -1371,32 +1511,28 @@ class S2Engine(Engine):
             return d
 
         # Send-boundary freshness guard: re-read clock immediately before transport call
-        observed_ts = [float(l.source_ts) for l in rfq.legs if l.source_ts is not None]
-        n_model_implied = sum(1 for l in rfq.legs if l.source_ts is None)
+        observed_ts = list(ev.observed_ts)
         pinned_ts = observed_ts
         send_now = float(self._clock())
         decision_to_send_ms = round((send_now - cur_now) * 1000.0, 3)
         oldest_age_s = max(send_now - t for t in pinned_ts) if pinned_ts else 0.0
-        snapshot_data_ts = max(pinned_ts) if pinned_ts else None
+        snapshot_data_ts = ev.snapshot_data_ts
         snapshot_data_age_s = (send_now - snapshot_data_ts) if snapshot_data_ts is not None else None
-        pinned_qts = [float(l.source_quote_ts) for l in rfq.legs
-                      if getattr(l, "source_quote_ts", None) is not None]
+        pinned_qts = ev.pinned_qts
         oldest_book_age_s = (send_now - min(pinned_qts)) if pinned_qts else None
-        book_snapshot_ts = max(pinned_qts) if pinned_qts else None
+        book_snapshot_ts = ev.book_snapshot_ts
         book_snapshot_age_s = (send_now - book_snapshot_ts) if book_snapshot_ts is not None else None
         book_fields = {
             "oldest_constituent_book_age_s": round(oldest_book_age_s, 4) if oldest_book_age_s is not None else None,
             "snapshot_book_data_ts": book_snapshot_ts,
             "snapshot_book_data_age_s": round(book_snapshot_age_s, 4) if book_snapshot_age_s is not None else None,
-            "book_stamps_legs": len(pinned_qts),
-            "book_age_complete": bool(pinned_qts) and len(pinned_qts) == len(rfq.legs),
+            "book_stamps_legs": ev.book_stamps_legs,
+            "book_age_complete": ev.book_age_complete,
         }
         freshness_fields = {
-            "freshness_observed_legs": len(observed_ts),
-            "freshness_model_implied_legs": n_model_implied,
-            "freshness_model_implied_rule": (
-                FRESHNESS_RULE_MODEL_IMPLIED if n_model_implied else None
-            ),
+            "freshness_observed_legs": ev.freshness_observed_legs,
+            "freshness_model_implied_legs": ev.freshness_model_implied_legs,
+            "freshness_model_implied_rule": ev.freshness_model_implied_rule,
         }
 
         fresh_fail_reason: str | None = None
@@ -1434,7 +1570,7 @@ class S2Engine(Engine):
             self.ledger.release_quote(quote_id, now=send_now)
             self.journal.event(
                 "s2_send_backoff_active",
-                rfq.rfq_id,
+                ev.rfq_id,
                 {"quote_id": quote_id, "backoff_until": round(self._write_backoff_until, 4)},
                 send_now,
             )
@@ -1465,7 +1601,7 @@ class S2Engine(Engine):
                 self.ledger.release_quote(quote_id, now=send_now)
                 self.journal.event(
                     "s2_abstain_stale_balance",
-                    rfq.rfq_id,
+                    ev.rfq_id,
                     {
                         "quote_id": quote_id,
                         "age_s": round(age_s, 4) if age_s is not None else None,
@@ -1491,7 +1627,7 @@ class S2Engine(Engine):
                 self.ledger.release_quote(quote_id, now=send_now)
                 self.journal.event(
                     "s2_shard_balance_abstain",
-                    rfq.rfq_id,
+                    ev.rfq_id,
                     {
                         "quote_id": quote_id,
                         "shard_cash": eff_cash,
@@ -1509,11 +1645,11 @@ class S2Engine(Engine):
         self._reserved_since_read[quote_id] = reserve_req
         try:
             venue_quote_id, ack_ms = self.transport.send_quote(
-                rfq.rfq_id,
+                ev.rfq_id,
                 "0.0000",
                 f"{d.quote_price:.4f}",
                 constituent_timestamps=observed_ts,
-                snapshot_ts=snapshot_ts,
+                snapshot_ts=ev.snapshot_ts,
             )
         except (S2SendFreshnessError, S2QuotesStopped) as exc:
             self._reserved_since_read.pop(quote_id, None)
@@ -1551,7 +1687,7 @@ class S2Engine(Engine):
                 self.journal.set_quote_state(quote_id, Q_UNSENT, send_now, note=note)
                 self.journal.event(
                     "s2_send_rejected_final",
-                    rfq.rfq_id,
+                    ev.rfq_id,
                     {
                         "quote_id": quote_id,
                         "venue_status": 429,
@@ -1562,7 +1698,7 @@ class S2Engine(Engine):
                 )
                 self.journal.event(
                     "s2_write_rate_limit_backoff",
-                    rfq.rfq_id,
+                    ev.rfq_id,
                     {
                         "quote_id": quote_id,
                         "classification": TERMINAL_REJECT_RATE_LIMIT,
@@ -1589,7 +1725,7 @@ class S2Engine(Engine):
                 self.journal.set_quote_state(quote_id, Q_UNSENT, send_now, note=note)
                 self.journal.event(
                     "s2_send_rejected_final",
-                    rfq.rfq_id,
+                    ev.rfq_id,
                     {
                         "quote_id": quote_id,
                         "venue_status": status,
@@ -1615,8 +1751,8 @@ class S2Engine(Engine):
             )
             self.journal.event(
                 "s2_pending_reconcile",
-                rfq.rfq_id,
-                {"quote_id": quote_id, "rfq_id": rfq.rfq_id, "note": unc_note},
+                ev.rfq_id,
+                {"quote_id": quote_id, "rfq_id": ev.rfq_id, "note": unc_note},
                 send_now,
             )
             self.journal.meta_set("sends_paused", "send_uncertain")
@@ -1624,7 +1760,7 @@ class S2Engine(Engine):
 
         self.journal.event(
             "s2_send_freshness_ok",
-            rfq.rfq_id,
+            ev.rfq_id,
             {
                 "decision_to_send_ms": decision_to_send_ms,
                 "oldest_constituent_age_s": round(oldest_age_s, 4),
@@ -1642,22 +1778,50 @@ class S2Engine(Engine):
         # Read-back-and-delete immediately after create_quote returns
         rb_ok, rb_reason = self._verify_readback_or_delete(
             quote_id=quote_id,
-            rfq_id=rfq.rfq_id,
+            rfq_id=ev.rfq_id,
             venue_quote_id=venue_quote_id,
             price=float(d.quote_price),
             c_bound=c_bound,
             now=send_now,
         )
         if not rb_ok:
-            self._pending_acceptances.pop(str(rfq.rfq_id), None)
+            self._pending_acceptances.pop(str(ev.rfq_id), None)
             return dataclasses.replace(d, action=S2_ABSTAIN, reason=rb_reason, arm=None)
 
         if ack_ms is not None and ack_ms > self.s2_cfg.ack_pause_after_ms:
             self.journal.meta_set("sends_paused", f"ack_unresolved_{ack_ms:.0f}ms")
         else:
             self.journal.mark_acked(quote_id, send_now)
-        self._drain_pending_acceptance(str(rfq.rfq_id))
+        self._drain_pending_acceptance(str(ev.rfq_id))
         return d
+
+    def process_rfq(
+        self,
+        rfq: S2RFQInput | cand.RFQInput,
+        snapshot_ts: float,
+        now: float | None = None,
+        *,
+        book_counts: Sequence[int] | dict[str, int] | None = None,
+    ) -> S2Decision:
+        cur_now = float(self._clock()) if now is None else float(now)
+        existing = self.journal.decision_for_rfq(rfq.rfq_id)
+        if existing is not None:
+            return S2Decision(
+                action=existing["action"],
+                reason=existing["reason"],
+                rfq_id=rfq.rfq_id,
+                band=existing.get("band"),
+                arm=existing.get("arm"),
+                fair_no=existing.get("fair_no"),
+                quote_price=existing.get("quote_price"),
+                tick_delta=existing.get("tick_delta"),
+                component_games=tuple(existing.get("games") or ()),
+                component_id=existing.get("component_id"),
+                event_date=existing.get("event_date"),
+                resolved_quantity=existing.get("resolved_quantity"),
+            )
+        ev = self.evaluate_rfq(rfq, snapshot_ts, now=cur_now, book_counts=book_counts)
+        return self.commit_evaluation(ev, now=cur_now)
 
     def _abort_unsent_freshness(
         self,
