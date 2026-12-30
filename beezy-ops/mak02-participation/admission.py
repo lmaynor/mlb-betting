@@ -10,17 +10,62 @@ from __future__ import annotations
 
 import hashlib
 import heapq
+import math
 import queue
 import threading
 import time
 from collections import deque
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from typing import Callable
 
 import candidate as cand
 
 AUDIT_SAMPLE_RATE = 0.01
 _TIMING_EPS_SEC = 1e-6
+_TOMBSTONE_PRUNE_THRESHOLD = 1000
+_TOMBSTONE_MAX_AGE_S = 3600.0
+
+
+def parse_venue_created_ts(msg) -> float | None:
+    """Parse venue creation timestamp from an RFQ message as UTC epoch seconds.
+
+    Reads ``msg["created_ts"]`` first, then ``msg["created_time"]``. Accepts
+    int/float epoch seconds (excluding bool) or ISO-8601 strings (trailing
+    ``"Z"`` normalized to ``"+00:00"``; naive values treated as UTC). Returns
+    ``None`` on missing, unparseable, or non-dict input. Never raises.
+    """
+    if not isinstance(msg, dict):
+        return None
+    raw = msg.get("created_ts")
+    if raw is None:
+        raw = msg.get("created_time")
+    if raw is None or isinstance(raw, bool):
+        return None
+    if isinstance(raw, (int, float)):
+        val = float(raw)
+        return val if math.isfinite(val) else None
+    if isinstance(raw, str):
+        text = raw.strip()
+        if not text:
+            return None
+        if text.endswith("Z"):
+            text = text[:-1] + "+00:00"
+        try:
+            dt = datetime.fromisoformat(text)
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            val = float(dt.timestamp())
+            return val if math.isfinite(val) else None
+        except (ValueError, TypeError, OverflowError, OSError):
+            return None
+    return None
+
+
+def _extract_rfq_id(msg) -> str:
+    if not isinstance(msg, dict):
+        return ""
+    return str(msg.get("id") or msg.get("rfq_id") or "")
 
 
 def audit_sample_selected(rfq_id: str, rate: float = AUDIT_SAMPLE_RATE) -> bool:
@@ -215,7 +260,55 @@ class DeadlineEventQueue:
         self._seq = 0
         self._expired_shed = 0
         self._stale_shed = 0
+        self._evicted_shed = 0
+        self._deleted_rfq_ids: dict[str, float] = {}
         self._stale_records: deque[dict] = deque(maxlen=200_000)
+
+    def _append_drop_record_locked(
+        self,
+        *,
+        rfq_id: str,
+        receipt_ts: float,
+        shed_ts: float,
+        venue_created_ts: float | None,
+        drop_stage: str,
+        reason: str,
+        sampled: bool,
+    ) -> None:
+        if venue_created_ts is not None:
+            venue_age_s = shed_ts - venue_created_ts
+            basis = "venue_created_ts"
+        else:
+            venue_age_s = shed_ts - receipt_ts
+            basis = "receipt_fallback"
+        queue_wait_s = 0.0 if drop_stage == "intake" else (shed_ts - receipt_ts)
+        self._stale_records.append({
+            "rfq_id": rfq_id,
+            "receipt_ts": receipt_ts,
+            "shed_ts": shed_ts,
+            "age_s": venue_age_s,
+            "venue_age_s": venue_age_s,
+            "queue_wait_s": queue_wait_s,
+            "created_ts": venue_created_ts,
+            "basis": basis,
+            "drop_stage": drop_stage,
+            "reason": reason,
+            "sampled": bool(sampled),
+        })
+
+    def evict_rfq(self, rfq_id: str) -> None:
+        """Record a deletion tombstone so queued or late-arriving RFQs are evicted."""
+        if not rfq_id:
+            return
+        rid = str(rfq_id)
+        with self._cond:
+            now = self._clock()
+            self._deleted_rfq_ids[rid] = now
+            if len(self._deleted_rfq_ids) > _TOMBSTONE_PRUNE_THRESHOLD:
+                cutoff = now - _TOMBSTONE_MAX_AGE_S
+                expired = [k for k, ts in self._deleted_rfq_ids.items() if ts < cutoff]
+                for k in expired:
+                    del self._deleted_rfq_ids[k]
 
     def _size_locked(self) -> int:
         return len(self._lifecycle) + len(self._heap)
@@ -243,6 +336,75 @@ class DeadlineEventQueue:
             self._cond.notify()
             return True
 
+    def put_rfq_status(
+        self,
+        item: tuple,
+        *,
+        klass: int,
+        sort_key: float,
+        deadline: float | None,
+        sampled: bool,
+        would_exclude: str | None = None,
+        earliest_start: float | None = None,
+        timeout: float = 0.0,
+    ) -> str:
+        """Enqueue an RFQ item and return ``"enqueued"|"stale"|"deleted"|"full"``."""
+        wait_s = 0.0 if timeout is None else float(timeout)
+        _typ, msg, receipt_ts = item
+        venue_created_ts = parse_venue_created_ts(msg)
+        meta = {
+            "deadline": deadline,
+            "sampled": bool(sampled),
+            "would_exclude": would_exclude,
+            "earliest_start": earliest_start,
+            "venue_created_ts": venue_created_ts,
+        }
+        rfq_id = _extract_rfq_id(msg)
+        with self._cond:
+            if self._freshness_bound_s is not None:
+                if rfq_id and rfq_id in self._deleted_rfq_ids:
+                    shed_ts = self._clock()
+                    self._evicted_shed += 1
+                    self._append_drop_record_locked(
+                        rfq_id=rfq_id,
+                        receipt_ts=receipt_ts,
+                        shed_ts=shed_ts,
+                        venue_created_ts=venue_created_ts,
+                        drop_stage="intake",
+                        reason="RFQ_DELETED_EVICTED",
+                        sampled=bool(sampled),
+                    )
+                    return "deleted"
+                shed_ts = self._clock()
+                age = (
+                    (shed_ts - venue_created_ts)
+                    if venue_created_ts is not None
+                    else (shed_ts - receipt_ts)
+                )
+                if age > self._freshness_bound_s:
+                    self._stale_shed += 1
+                    self._append_drop_record_locked(
+                        rfq_id=rfq_id,
+                        receipt_ts=receipt_ts,
+                        shed_ts=shed_ts,
+                        venue_created_ts=venue_created_ts,
+                        drop_stage="intake",
+                        reason="STALE_AT_INTAKE",
+                        sampled=bool(sampled),
+                    )
+                    return "stale"
+            if not self._wait_for_space_locked(wait_s):
+                return "full"
+            self._seq += 1
+            heap_key = (
+                -receipt_ts
+                if (self._freshness_bound_s is not None and klass == 0)
+                else sort_key
+            )
+            heapq.heappush(self._heap, (klass, heap_key, self._seq, item, meta))
+            self._cond.notify()
+            return "enqueued"
+
     def put_rfq(
         self,
         item: tuple,
@@ -256,20 +418,19 @@ class DeadlineEventQueue:
         timeout: float = 0.0,
     ) -> bool:
         """Enqueue an RFQ item `(typ, msg, ts)` ordered by `(klass, sort_key, seq)`."""
-        wait_s = 0.0 if timeout is None else float(timeout)
-        meta = {
-            "deadline": deadline,
-            "sampled": bool(sampled),
-            "would_exclude": would_exclude,
-            "earliest_start": earliest_start,
-        }
-        with self._cond:
-            if not self._wait_for_space_locked(wait_s):
-                return False
-            self._seq += 1
-            heapq.heappush(self._heap, (klass, sort_key, self._seq, item, meta))
-            self._cond.notify()
-            return True
+        return (
+            self.put_rfq_status(
+                item,
+                klass=klass,
+                sort_key=sort_key,
+                deadline=deadline,
+                sampled=sampled,
+                would_exclude=would_exclude,
+                earliest_start=earliest_start,
+                timeout=timeout,
+            )
+            == "enqueued"
+        )
 
     def _pop_next_locked(self) -> tuple | None:
         if self._lifecycle:
@@ -285,26 +446,42 @@ class DeadlineEventQueue:
                 shed_any = True
                 continue
             if self._freshness_bound_s is not None and klass == 0:
+                _typ, msg, ts = item
+                rfq_id = _extract_rfq_id(msg)
+                venue_created_ts = meta.get("venue_created_ts")
+                shed_ts = self._clock()
+                if rfq_id and rfq_id in self._deleted_rfq_ids:
+                    self._evicted_shed += 1
+                    self._append_drop_record_locked(
+                        rfq_id=rfq_id,
+                        receipt_ts=ts,
+                        shed_ts=shed_ts,
+                        venue_created_ts=venue_created_ts,
+                        drop_stage="queue",
+                        reason="RFQ_DELETED_EVICTED",
+                        sampled=bool(meta["sampled"]),
+                    )
+                    shed_any = True
+                    continue
                 # Staleness is a property of the venue clock, not of filter correctness;
                 # audit visibility is preserved because every shed is recorded to the
                 # funnel with its audit_sample flag.
-                shed_ts = self._clock()
-                _typ, msg, ts = item
-                age = shed_ts - ts
+                age = (
+                    (shed_ts - venue_created_ts)
+                    if venue_created_ts is not None
+                    else (shed_ts - ts)
+                )
                 if age > self._freshness_bound_s:
                     self._stale_shed += 1
-                    rfq_id = (
-                        str(msg.get("id") or msg.get("rfq_id") or "")
-                        if isinstance(msg, dict)
-                        else ""
+                    self._append_drop_record_locked(
+                        rfq_id=rfq_id,
+                        receipt_ts=ts,
+                        shed_ts=shed_ts,
+                        venue_created_ts=venue_created_ts,
+                        drop_stage="queue",
+                        reason="STALE_AT_INTAKE",
+                        sampled=bool(meta["sampled"]),
                     )
-                    self._stale_records.append({
-                        "rfq_id": rfq_id,
-                        "receipt_ts": ts,
-                        "shed_ts": shed_ts,
-                        "age_s": age,
-                        "sampled": bool(meta["sampled"]),
-                    })
                     shed_any = True
                     continue
             self._cond.notify_all()
@@ -349,8 +526,13 @@ class DeadlineEventQueue:
         with self._cond:
             return self._stale_shed
 
+    @property
+    def evicted_shed(self) -> int:
+        with self._cond:
+            return self._evicted_shed
+
     def drain_stale_records(self) -> list[dict]:
-        """Return all recorded freshness-shed items and clear the buffer."""
+        """Return all recorded freshness/eviction drop items and clear the buffer."""
         with self._cond:
             records = list(self._stale_records)
             self._stale_records.clear()

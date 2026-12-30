@@ -275,6 +275,10 @@ def test_deadline_queue_freshness_shed_and_drain():
     assert msg["id"] == "fresh-1"
     assert ts == pytest.approx(NOW + 25.0)
     assert meta["sampled"] is False
+    # Newest-first pops fresh-1 immediately; stale-1 is shed on the next pop attempt.
+    assert dq.stale_shed == 0
+    with pytest.raises(queue.Empty):
+        dq.get(timeout=0)
     assert dq.stale_shed == 1
 
     records = dq.drain_stale_records()
@@ -284,6 +288,12 @@ def test_deadline_queue_freshness_shed_and_drain():
         "receipt_ts": NOW,
         "shed_ts": NOW + 35.0,
         "age_s": pytest.approx(35.0),
+        "venue_age_s": pytest.approx(35.0),
+        "queue_wait_s": pytest.approx(35.0),
+        "created_ts": None,
+        "basis": "receipt_fallback",
+        "drop_stage": "queue",
+        "reason": "STALE_AT_INTAKE",
         "sampled": False,
     }
     assert dq.drain_stale_records() == []
@@ -307,6 +317,9 @@ def test_deadline_queue_freshness_shed_applies_to_sampled_items():
     clock[0] = NOW + 31.0
     typ, msg, _ts, _meta = dq.get(timeout=0)
     assert typ == "rfq_created" and msg["id"] == "fresh-2"
+    # Newest-first pops fresh-2 first; stale-sampled is shed on the next pop attempt.
+    with pytest.raises(queue.Empty):
+        dq.get(timeout=0)
     assert dq.stale_shed == 1
     assert dq.expired_shed == 0
 
@@ -371,6 +384,9 @@ def test_deadline_queue_freshness_shed_lifecycle_still_first():
 
     typ2, msg2, _ts2, _meta2 = dq.get(timeout=0)
     assert typ2 == "rfq_created" and msg2["id"] == "fresh-behind"
+    # Newest-first pops fresh-behind first; stale-behind is shed on the next pop attempt.
+    with pytest.raises(queue.Empty):
+        dq.get(timeout=0)
     assert dq.stale_shed == 1
     assert [r["rfq_id"] for r in dq.drain_stale_records()] == ["stale-behind"]
 
@@ -390,9 +406,162 @@ def test_deadline_queue_freshness_shed_burst_100_stale_then_fresh():
     )
 
     clock[0] = NOW + 50.0
+    # With newest-first ordering, fresh-winner pops immediately before any stale item.
     typ, msg, _ts, _meta = dq.get(timeout=0)
     assert typ == "rfq_created" and msg["id"] == "fresh-winner"
+    with pytest.raises(queue.Empty):
+        dq.get(timeout=0)
     assert dq.stale_shed == 100
     records = dq.drain_stale_records()
     assert len(records) == 100
     assert sum(1 for r in records if r["sampled"]) == 10
+    assert all(r["drop_stage"] == "queue" and r["reason"] == "STALE_AT_INTAKE" for r in records)
+
+
+def test_parse_venue_created_ts_variants():
+    assert adm.parse_venue_created_ts({"created_ts": "2026-12-30T21:00:00Z"}) == pytest.approx(
+        1798664400.0
+    )
+    assert adm.parse_venue_created_ts({"created_time": "2026-12-30T16:00:00-05:00"}) == pytest.approx(
+        1798664400.0
+    )
+    # Naive ISO treated as UTC
+    assert adm.parse_venue_created_ts({"created_ts": "2026-12-30T21:00:00"}) == pytest.approx(
+        1798664400.0
+    )
+    # created_ts takes precedence over created_time
+    assert adm.parse_venue_created_ts({
+        "created_ts": 1798664400,
+        "created_time": 1798660000,
+    }) == pytest.approx(1798664400.0)
+    assert adm.parse_venue_created_ts({"created_ts": 1798664400.25}) == pytest.approx(1798664400.25)
+    # Missing, non-dict, bool, non-finite, garbage
+    assert adm.parse_venue_created_ts({}) is None
+    assert adm.parse_venue_created_ts(None) is None
+    assert adm.parse_venue_created_ts("2026-12-30T21:00:00Z") is None
+    assert adm.parse_venue_created_ts({"created_ts": True}) is None
+    assert adm.parse_venue_created_ts({"created_ts": float("nan")}) is None
+    assert adm.parse_venue_created_ts({"created_ts": float("inf")}) is None
+    assert adm.parse_venue_created_ts({"created_ts": "not-a-timestamp"}) is None
+    assert adm.parse_venue_created_ts({"created_time": ""}) is None
+
+
+def test_deadline_queue_intake_drop_on_venue_age():
+    clock = [NOW]
+    dq = adm.DeadlineEventQueue(maxsize=10, clock=lambda: clock[0], freshness_bound_s=15.0)
+    created_ts = NOW - 3600.0
+    status = dq.put_rfq_status(
+        ("rfq_created", {"id": "old-venue", "created_ts": created_ts}, NOW),
+        klass=0, sort_key=NOW, deadline=None, sampled=False,
+    )
+    assert status == "stale"
+    assert dq.qsize() == 0
+    assert dq.stale_shed == 1
+    records = dq.drain_stale_records()
+    assert len(records) == 1
+    assert records[0] == {
+        "rfq_id": "old-venue",
+        "receipt_ts": NOW,
+        "shed_ts": NOW,
+        "age_s": pytest.approx(3600.0),
+        "venue_age_s": pytest.approx(3600.0),
+        "queue_wait_s": pytest.approx(0.0),
+        "created_ts": pytest.approx(created_ts),
+        "basis": "venue_created_ts",
+        "drop_stage": "intake",
+        "reason": "STALE_AT_INTAKE",
+        "sampled": False,
+    }
+
+
+def test_deadline_queue_intake_drop_receipt_fallback_when_created_absent():
+    clock = [NOW]
+    dq = adm.DeadlineEventQueue(maxsize=10, clock=lambda: clock[0], freshness_bound_s=15.0)
+    status = dq.put_rfq_status(
+        ("rfq_created", {"id": "old-receipt"}, NOW - 20.0),
+        klass=0, sort_key=NOW - 20.0, deadline=None, sampled=False,
+    )
+    assert status == "stale"
+    assert dq.qsize() == 0
+    records = dq.drain_stale_records()
+    assert len(records) == 1
+    assert records[0]["basis"] == "receipt_fallback"
+    assert records[0]["drop_stage"] == "intake"
+    assert records[0]["created_ts"] is None
+    assert records[0]["venue_age_s"] == pytest.approx(20.0)
+    assert records[0]["queue_wait_s"] == pytest.approx(0.0)
+
+
+def test_deadline_queue_pop_recheck_venue_age_separates_queue_wait():
+    clock = [NOW]
+    dq = adm.DeadlineEventQueue(maxsize=10, clock=lambda: clock[0], freshness_bound_s=15.0)
+    created_ts = NOW - 10.0  # venue age 10s at put -> admitted
+    assert dq.put_rfq_status(
+        ("rfq_created", {"id": "ages-in-q", "created_ts": created_ts}, NOW),
+        klass=0, sort_key=NOW, deadline=None, sampled=False,
+    ) == "enqueued"
+    clock[0] = NOW + 6.0  # venue age 16s (>15s), queue_wait only 6s
+    with pytest.raises(queue.Empty):
+        dq.get(timeout=0)
+    assert dq.stale_shed == 1
+    records = dq.drain_stale_records()
+    assert len(records) == 1
+    assert records[0]["drop_stage"] == "queue"
+    assert records[0]["basis"] == "venue_created_ts"
+    assert records[0]["created_ts"] == pytest.approx(created_ts)
+    assert records[0]["venue_age_s"] == pytest.approx(16.0)
+    assert records[0]["age_s"] == pytest.approx(16.0)
+    assert records[0]["queue_wait_s"] == pytest.approx(6.0)
+    assert records[0]["reason"] == "STALE_AT_INTAKE"
+
+
+def test_deadline_queue_newest_first_when_bound_set_vs_legacy_order():
+    clock = [NOW + 10.0]
+    dq_v2 = adm.DeadlineEventQueue(maxsize=10, clock=lambda: clock[0], freshness_bound_s=15.0)
+    for rid, rts in [("oldest", NOW + 1.0), ("mid", NOW + 5.0), ("newest", NOW + 9.0)]:
+        # Passed sort_key intentionally favors oldest (ascending deadline).
+        assert dq_v2.put_rfq_status(
+            ("rfq_created", {"id": rid}, rts),
+            klass=0, sort_key=rts, deadline=None, sampled=False,
+        ) == "enqueued"
+    assert [dq_v2.get(timeout=0)[1]["id"] for _ in range(3)] == ["newest", "mid", "oldest"]
+
+    dq_legacy = adm.DeadlineEventQueue(maxsize=10, clock=lambda: clock[0], freshness_bound_s=None)
+    for rid, rts in [("oldest", NOW + 1.0), ("mid", NOW + 5.0), ("newest", NOW + 9.0)]:
+        assert dq_legacy.put_rfq_status(
+            ("rfq_created", {"id": rid}, rts),
+            klass=0, sort_key=rts, deadline=None, sampled=False,
+        ) == "enqueued"
+    assert [dq_legacy.get(timeout=0)[1]["id"] for _ in range(3)] == ["oldest", "mid", "newest"]
+
+
+def test_deadline_queue_evict_rfq_queue_and_intake():
+    clock = [NOW + 5.0]
+    dq = adm.DeadlineEventQueue(maxsize=10, clock=lambda: clock[0], freshness_bound_s=15.0)
+    assert dq.put_rfq_status(
+        ("rfq_created", {"id": "first", "created_ts": NOW + 1.0}, NOW + 1.0),
+        klass=0, sort_key=NOW + 1.0, deadline=None, sampled=False,
+    ) == "enqueued"
+    assert dq.put_rfq_status(
+        ("rfq_created", {"id": "second", "created_ts": NOW + 1.0}, NOW + 1.0),
+        klass=0, sort_key=NOW + 1.0, deadline=None, sampled=False,
+    ) == "enqueued"
+
+    dq.evict_rfq("first")
+    typ, msg, _ts, _meta = dq.get(timeout=0)
+    assert typ == "rfq_created" and msg["id"] == "second"
+    assert dq.evicted_shed == 1
+
+    # Already-evicted id rejected at intake
+    assert dq.put_rfq_status(
+        ("rfq_created", {"id": "first", "created_ts": NOW + 5.0}, NOW + 5.0),
+        klass=0, sort_key=NOW + 5.0, deadline=None, sampled=False,
+    ) == "deleted"
+    assert dq.evicted_shed == 2
+    assert dq.qsize() == 0
+
+    records = dq.drain_stale_records()
+    assert [r["reason"] for r in records] == ["RFQ_DELETED_EVICTED", "RFQ_DELETED_EVICTED"]
+    assert [r["drop_stage"] for r in records] == ["queue", "intake"]
+    assert records[0]["queue_wait_s"] == pytest.approx(4.0)
+    assert records[1]["queue_wait_s"] == pytest.approx(0.0)

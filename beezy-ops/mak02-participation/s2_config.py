@@ -128,7 +128,8 @@ class S2Config:
     reserve_tiers: tuple[tuple[float, float, float], ...] = RESERVE_TIERS
     reserve_min_minutes_out: float = RESERVE_MIN_MINUTES_OUT
     max_leg_staleness_s: float = MAX_LEG_STALENESS_S
-    intake_freshness_bound_s: float = 30.0
+    # VENUE-age bound (now - created_ts) enforced at intake and re-checked at pop.
+    intake_freshness_bound_s: float = 15.0
     approx_anchor_max_age_s: float = APPROX_ANCHOR_MAX_AGE_S
     snapshot_data_max_age_s: float = SNAPSHOT_DATA_MAX_AGE_S
     ack_pause_after_ms: float = 500.0

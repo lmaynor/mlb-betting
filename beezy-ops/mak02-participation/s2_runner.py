@@ -349,6 +349,7 @@ class S2Runner(ParticipationRunner):
         super().__init__(*args, **kwargs)
         self.counters.setdefault("skipped_already_decided", 0)
         self.counters.setdefault("stale_at_intake", 0)
+        self.counters.setdefault("rfq_deleted_evicted", 0)
         self.clv_store = clv_store
         self._mono_clock = mono_clock
         self._clv_halt_tripped = False
@@ -2755,6 +2756,12 @@ def shutdown_cleanup(
     return {"cancelled": cancelled, "ts": round(end_now, 4)}
 
 
+_DROP_REASON_EVENTS = {
+    "STALE_AT_INTAKE": "stale_at_intake",
+    "RFQ_DELETED_EVICTED": "rfq_deleted_evicted",
+}
+
+
 def _record_stale_drops(
     funnel,
     records: list[dict],
@@ -2762,14 +2769,35 @@ def _record_stale_drops(
     bound_s: float,
     log_fn,
 ) -> int:
-    """Record queue freshness-shed RFQs to the funnel (if enabled) and log a summary."""
+    """Record queue freshness-shed and deleted-evicted RFQs to the funnel and log summaries."""
     if not records:
         return 0
-    funnel_recorded = 0
-    max_age_s: float | None = None
+    stats_by_reason: dict[str, dict] = {}
     for rec in records:
-        age_s = float(rec["age_s"])
-        max_age_s = age_s if max_age_s is None else max(max_age_s, age_s)
+        reason = str(rec.get("reason") or "STALE_AT_INTAKE")
+        venue_age_s = float(rec["venue_age_s"] if "venue_age_s" in rec else rec["age_s"])
+        queue_wait_s = float(rec.get("queue_wait_s", 0.0))
+        created_ts = rec.get("created_ts")
+        drop_stage = str(rec.get("drop_stage") or "queue")
+        basis = str(rec.get("basis") or "receipt_fallback")
+
+        st = stats_by_reason.get(reason)
+        if st is None:
+            st = {
+                "dropped": 0,
+                "funnel_recorded": 0,
+                "max_venue_age_s": None,
+                "max_queue_wait_s": None,
+            }
+            stats_by_reason[reason] = st
+        st["dropped"] += 1
+        st["max_venue_age_s"] = (
+            venue_age_s if st["max_venue_age_s"] is None else max(st["max_venue_age_s"], venue_age_s)
+        )
+        st["max_queue_wait_s"] = (
+            queue_wait_s if st["max_queue_wait_s"] is None else max(st["max_queue_wait_s"], queue_wait_s)
+        )
+
         rfq_id = str(rec.get("rfq_id") or "")
         if funnel is not None and rfq_id:
             receipt_ts = rec["receipt_ts"]
@@ -2782,24 +2810,30 @@ def _record_stale_drops(
             })
             funnel.update_decision(rfq_id, {
                 "decision_action": "ABSTAIN",
-                "decision_reason": "STALE_AT_INTAKE",
-                "decision_latency_ms": age_s * 1000.0,
+                "decision_reason": reason,
+                "decision_latency_ms": queue_wait_s * 1000.0,
                 "eligibility_json": json.dumps([{
                     "check": "intake_freshness",
-                    "result": "stale_at_intake",
-                    "age_s": round(age_s, 3),
+                    "result": reason.lower(),
+                    "venue_age_s": round(venue_age_s, 3),
+                    "queue_wait_s": round(queue_wait_s, 3),
+                    "created_ts": created_ts,
                     "bound_s": bound_s,
+                    "drop_stage": drop_stage,
+                    "basis": basis,
                 }]),
             })
-            funnel_recorded += 1
-    log_fn(
-        "info",
-        "stale_at_intake",
-        dropped=len(records),
-        funnel_recorded=funnel_recorded,
-        max_age_s=max_age_s,
-        bound_s=bound_s,
-    )
+            st["funnel_recorded"] += 1
+    for reason, st in stats_by_reason.items():
+        log_fn(
+            "info",
+            _DROP_REASON_EVENTS.get(reason, reason.lower()),
+            dropped=st["dropped"],
+            funnel_recorded=st["funnel_recorded"],
+            max_venue_age_s=st["max_venue_age_s"],
+            max_queue_wait_s=st["max_queue_wait_s"],
+            bound_s=bound_s,
+        )
     return len(records)
 
 
@@ -2989,13 +3023,18 @@ def run_s2_loop(
                             if (funnel_flush_enabled and funnel is not None and runner._funnel_enabled)
                             else None
                         )
-                        dropped = _record_stale_drops(
+                        _record_stale_drops(
                             active_funnel,
                             stale_records,
                             bound_s=runner.s2_cfg.intake_freshness_bound_s,
                             log_fn=runner._log,
                         )
-                        runner.counters["stale_at_intake"] += dropped
+                        for rec in stale_records:
+                            reason = str(rec.get("reason") or "STALE_AT_INTAKE")
+                            if reason == "RFQ_DELETED_EVICTED":
+                                runner.counters["rfq_deleted_evicted"] += 1
+                            else:
+                                runner.counters["stale_at_intake"] += 1
                 next_funnel_flush = now + FUNNEL_FLUSH_INTERVAL_S
 
             if funnel_flush_enabled:

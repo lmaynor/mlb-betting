@@ -609,6 +609,16 @@ class WSEventPrefilter:
         else:
             entry[key] = entry.get(key, 0) + n
 
+    def _put_rfq_status(self, item: tuple, **kwargs) -> str:
+        ev_q = self._ev_queue
+        if hasattr(ev_q, "put_rfq_status") and not (
+            isinstance(ev_q, DeadlineEventQueue)
+            and type(ev_q).put_rfq is not DeadlineEventQueue.put_rfq
+            and type(ev_q).put_rfq_status is DeadlineEventQueue.put_rfq_status
+        ):
+            return ev_q.put_rfq_status(item, **kwargs)
+        return "enqueued" if ev_q.put_rfq(item, **kwargs) else "full"
+
     def __call__(self, typ: str, msg: dict, ts: float | None = None) -> bool:
         event_ts = self._clock() if ts is None else ts
         if typ == "rfq_created":
@@ -631,7 +641,7 @@ class WSEventPrefilter:
                     return False
 
             if self._admission_cfg is None:
-                ok = self._ev_queue.put_rfq(
+                status = self._put_rfq_status(
                     (typ, msg, event_ts),
                     klass=0,
                     sort_key=event_ts,
@@ -641,11 +651,17 @@ class WSEventPrefilter:
                     would_exclude=None,
                     timeout=0.0,
                 )
-                if not ok:
-                    with self._lock:
+                if status == "enqueued":
+                    return True
+                minute_ts = int(event_ts // 60) * 60
+                with self._lock:
+                    if status == "stale":
+                        self._bump_admission_locked(minute_ts, "stale_at_intake")
+                    elif status == "deleted":
+                        self._bump_admission_locked(minute_ts, "rfq_deleted_evicted")
+                    else:
                         self._overflow_dropped += 1
-                    return False
-                return True
+                return False
 
             rfq_id = str(msg.get("id") or msg.get("rfq_id") or "").strip()
             raw_legs = msg.get("mve_selected_legs") or msg.get("legs") or []
@@ -675,7 +691,7 @@ class WSEventPrefilter:
                 if (sampled and verdict.action == "exclude")
                 else None
             )
-            ok = self._ev_queue.put_rfq(
+            status = self._put_rfq_status(
                 (typ, msg, event_ts),
                 klass=verdict.klass,
                 sort_key=verdict.sort_key,
@@ -685,7 +701,7 @@ class WSEventPrefilter:
                 would_exclude=would_exclude,
                 timeout=self._lifecycle_put_timeout_s if sampled else 0.0,
             )
-            if ok:
+            if status == "enqueued":
                 with self._lock:
                     if would_exclude is not None:
                         self._bump_admission_locked(minute_ts, "audit_would_exclude_admitted")
@@ -697,11 +713,18 @@ class WSEventPrefilter:
                         self._bump_admission_locked(minute_ts, "admitted_class0")
                 return True
             with self._lock:
-                self._overflow_dropped += 1
+                if status == "stale":
+                    self._bump_admission_locked(minute_ts, "stale_at_intake")
+                elif status == "deleted":
+                    self._bump_admission_locked(minute_ts, "rfq_deleted_evicted")
+                else:
+                    self._overflow_dropped += 1
             return False
 
         if typ == "rfq_deleted":
             rfq_id = str(msg.get("id") or msg.get("rfq_id") or "") if isinstance(msg, dict) else ""
+            if rfq_id and hasattr(self._ev_queue, "evict_rfq"):
+                self._ev_queue.evict_rfq(rfq_id)
             if not rfq_id or rfq_id not in self._known_rfqs:
                 with self._lock:
                     self._prefilter_dropped += 1
