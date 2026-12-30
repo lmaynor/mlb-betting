@@ -148,6 +148,15 @@ from s2_engine import (                                            # noqa: E402
     S2ProbePendingError,
     _write_alert_file,
 )
+from s2_read_budget import (                                       # noqa: E402
+    BALANCE_POLL_ACTIVE_S,
+    BALANCE_POLL_IDLE_S,
+    MIN_REST_SPACING_S,
+    OUTAGE_PROBE_INTERVAL_S,
+    QUOTES_POLL_INTERVAL_S,
+    STATE_PARKED_READ_OUTAGE,
+    is_hard_auth_error,
+)
 from secrets_loader import load_kalshi_credentials                 # noqa: E402
 
 # ESPN team-code aliases: the BestBook tape's bb_event codes and the ESPN
@@ -346,6 +355,10 @@ class S2Runner(ParticipationRunner):
         self._accept_mono: dict[str, float] = {}
         self._pinned_constituents: dict[str, dict] = {}
         self._recorded_operating_days: set[str] = set()
+        self.outage_tracker = self.engine.outage_tracker
+        self._reconcile_pending: bool = False
+        self._last_rest_call_ts: float | None = None
+        self._status_path: str | None = None
         serving_dir = DEFAULT_PROP_SERVING_DIR if prop_serving_dir is None else prop_serving_dir
         try:
             self.prop_store: prop_pricing.PropServingStore | None = prop_pricing.PropServingStore(serving_dir)
@@ -360,6 +373,142 @@ class S2Runner(ParticipationRunner):
             self.parlay = parlay_client  # type: ignore[assignment]
         self._log("info", "parlayapi_fallback", enabled=bool(self.parlay is not None))
 
+    def _check_429(self) -> None:
+        """R1: Read-path 429s must NEVER kill or raise RateLimitStop on S2."""
+        if self.transport is None:
+            return
+        exc = getattr(self.transport, "last_429", None)
+        if exc is not None:
+            self._log(
+                "warning",
+                "s2_read_429_observed",
+                error_type=type(exc).__name__,
+                detail=str(exc)[:200],
+            )
+            if hasattr(self.engine.transport, "clear_last_429"):
+                self.engine.transport.clear_last_429()
+            elif hasattr(self.transport, "last_429"):
+                try:
+                    self.transport.last_429 = None
+                except Exception:  # noqa: BLE001
+                    pass
+
+    def _rest_spacing_ok(self, now: float) -> bool:
+        """R5: Hard minimum 2.0 s spacing between runner-initiated REST calls."""
+        if self._last_rest_call_ts is None:
+            return True
+        return (now - self._last_rest_call_ts) >= MIN_REST_SPACING_S - 1e-9
+
+    def _mark_rest_call(self, now: float) -> None:
+        self._last_rest_call_ts = float(now)
+
+    def _venue_reader(self):
+        return getattr(self.engine, "_venue_reader", None) or getattr(self.engine, "transport", None)
+
+    def query_account_limits_at_boot(self, now: float | None = None) -> dict:
+        """R5: Query GET /account/limits once at boot (read-only)."""
+        cur_now = float(self._clock()) if now is None else float(now)
+        reader = self._venue_reader()
+        if reader is not None and callable(getattr(reader, "has_balance_surface", None)) and reader.has_balance_surface():
+            self._mark_rest_call(cur_now)
+        return self.engine.query_account_limits(cur_now)
+
+    def check_read_outage(self, now: float | None = None) -> dict[str, bool]:
+        """R4: Evaluate PARKED_READ_OUTAGE entry (5 min) and alert (15 min)."""
+        cur_now = float(self._clock()) if now is None else float(now)
+        transitions = self.outage_tracker.check_transitions(cur_now)
+        if transitions["entered_park"]:
+            self.journal.event(
+                "s2_parked_read_outage",
+                None,
+                {
+                    "state": STATE_PARKED_READ_OUTAGE,
+                    "first_failure_ts": self.outage_tracker.first_failure_ts,
+                    "parked_since_ts": self.outage_tracker.parked_since_ts,
+                    "sends_paused": self.journal.meta_get("sends_paused"),
+                },
+                cur_now,
+            )
+            self._log(
+                "warning",
+                "s2_parked_read_outage",
+                state=STATE_PARKED_READ_OUTAGE,
+                first_failure_ts=self.outage_tracker.first_failure_ts,
+            )
+            self.engine.cancel_resting_with_backoff("parked_read_outage", now=cur_now)
+        if transitions["emit_alert"]:
+            alert_payload = {
+                "ts": round(cur_now, 4),
+                "arm": "ops226_s2",
+                "severity": "high",
+                "state": STATE_PARKED_READ_OUTAGE,
+                "parked_since_ts": self.outage_tracker.parked_since_ts,
+                "read_outage_alert": True,
+            }
+            self.journal.event("s2_read_outage_alert", None, alert_payload, cur_now)
+            self._log("error", "s2_read_outage_alert", **alert_payload)
+            _write_alert_file(self.engine._state_dir, "s2_read_outage_alert.json", alert_payload)
+        return transitions
+
+    def run_outage_probe(self, now: float | None = None) -> dict:
+        """R4: Recovery probe = balance AND scoped quotes list both 200.
+
+        Self-clears ONLY after 2 consecutive clean rounds >= 5 s apart.
+        Never touches a latched SEND_UNCERTAIN.
+        """
+        cur_now = float(self._clock()) if now is None else float(now)
+        self._mark_rest_call(cur_now)
+        reader = self._venue_reader()
+        balance_ok = False
+        quotes_ok = False
+        if reader is not None:
+            try:
+                bal = reader.get_portfolio_balance()
+                balance_ok = isinstance(bal, dict)
+            except Exception as exc:  # noqa: BLE001
+                if is_hard_auth_error(exc):
+                    self.engine.kill(f"terminal_auth_{exc.status}", now=cur_now)
+                balance_ok = False
+            try:
+                rows = reader.get_quotes(status="open")
+                quotes_ok = isinstance(rows, list)
+            except Exception as exc:  # noqa: BLE001
+                if is_hard_auth_error(exc):
+                    self.engine.kill(f"terminal_auth_{exc.status}", now=cur_now)
+                quotes_ok = False
+
+        cleared = self.outage_tracker.record_probe_round(
+            cur_now, balance_ok=balance_ok, quotes_ok=quotes_ok
+        )
+        snap = self.outage_tracker.snapshot()
+        self.journal.event(
+            "s2_read_outage_probe",
+            None,
+            {
+                "balance_ok": balance_ok,
+                "quotes_ok": quotes_ok,
+                "clean_probe_rounds": snap["clean_probe_rounds"],
+                "parked": snap["parked"],
+                "cleared": cleared,
+            },
+            cur_now,
+        )
+        if cleared:
+            self.journal.event(
+                "s2_read_outage_cleared",
+                None,
+                {"state": "RUNNING", "sends_paused": self.journal.meta_get("sends_paused")},
+                cur_now,
+            )
+            self._log("info", "s2_read_outage_cleared", state="RUNNING")
+        return {
+            "balance_ok": balance_ok,
+            "quotes_ok": quotes_ok,
+            "cleared": cleared,
+            "parked": snap["parked"],
+            "clean_probe_rounds": snap["clean_probe_rounds"],
+        }
+
     def handle_event(
         self,
         typ: str,
@@ -369,6 +518,9 @@ class S2Runner(ParticipationRunner):
         receipt_mono: float | None = None,
     ):
         """Extract monotonic receipt anchor from admission or message; never manufacture one."""
+        if typ == "rfq_created" and self.outage_tracker.parked:
+            self._log("debug", "s2_rfq_skipped_parked_read_outage", state=STATE_PARKED_READ_OUTAGE)
+            return None
         if receipt_mono is None and isinstance(admission, dict):
             rm = admission.get("receipt_mono")
             if rm is not None:
@@ -1955,22 +2107,31 @@ class S2Runner(ParticipationRunner):
         if not open_positions:
             return synced
 
-        # 2. Poll authoritative venue settlements
+        # 2. Poll authoritative venue settlements through read-budget backoff (R1: never raise RateLimitStop)
+        reader = self._venue_reader()
         getter = None
-        if self.client is not None and hasattr(self.client, "get_settlements") and callable(self.client.get_settlements):
+        if reader is not None and hasattr(reader, "get_settlements") and callable(reader.get_settlements):
+            getter = reader.get_settlements
+        elif self.client is not None and hasattr(self.client, "get_settlements") and callable(self.client.get_settlements):
             getter = self.client.get_settlements
         elif self.transport is not None and hasattr(self.transport, "get_settlements") and callable(self.transport.get_settlements):
             getter = self.transport.get_settlements
         if getter is None:
             return synced
 
+        self._mark_rest_call(cur_now)
         try:
             settlements = getter() or []
         except KalshiAPIError as exc:
-            if exc.status == 429:
-                self._log("error", "kalshi_429", error_type=type(exc).__name__, source="settlement_sweep")
-                raise RateLimitStop(f"Kalshi HTTP 429 during settlement_sweep: {exc}") from exc
-            self._log("warning", "settlement_poll_error", error_type=type(exc).__name__)
+            if is_hard_auth_error(exc):
+                self.engine.kill(f"terminal_auth_{exc.status}", now=cur_now)
+                return synced
+            self._log(
+                "warning",
+                "settlement_poll_degraded",
+                status=exc.status,
+                error_type=type(exc).__name__,
+            )
             return synced
         except Exception as exc:  # noqa: BLE001
             self._log("warning", "settlement_poll_error", error_type=type(exc).__name__)
@@ -2265,11 +2426,195 @@ class S2Runner(ParticipationRunner):
             return
         self.engine.resume_sends(now=cur_now)
 
+    def reconcile_rest(self, now: float | None = None, *, ws_connects: int = 0) -> None:
+        """R1/R5: Poll quotes list ONLY while quotes are open or a reconcile is pending.
+
+        Routes reads through read-budget backoff; never raises RateLimitStop.
+        """
+        cur_now = float(self._clock()) if now is None else float(now)
+        local_active = self.journal.quotes_in(_RESTING_STATES + (Q_CANCEL_PENDING,))
+        if not local_active and not self._reconcile_pending:
+            self._log("info", "ws_health", ws_connects=ws_connects, local_active=0)
+            return
+        reader = self._venue_reader()
+        has_surface = (
+            (reader is not None and hasattr(reader, "get_quotes") and callable(reader.get_quotes))
+            or (self.client is not None and hasattr(self.client, "get_quotes"))
+        )
+        if not has_surface:
+            self._log("info", "ws_health", ws_connects=ws_connects)
+            return
+        self._mark_rest_call(cur_now)
+        try:
+            if reader is not None and hasattr(reader, "get_quotes") and callable(reader.get_quotes):
+                open_quotes = reader.get_quotes(status="open") or []
+            else:
+                open_quotes = self.client.get_quotes(status="open") or []
+        except KalshiAPIError as exc:
+            if is_hard_auth_error(exc):
+                self.engine.kill(f"terminal_auth_{exc.status}", now=cur_now)
+                return
+            self._log("warning", "reconcile_degraded", status=exc.status, ws_connects=ws_connects)
+            return
+        except Exception as exc:  # noqa: BLE001
+            self._log("warning", "reconcile_error", error_type=type(exc).__name__, ws_connects=ws_connects)
+            return
+
+        self._reconcile_pending = False
+        open_ids = {
+            str(item.get("id") or item.get("quote_id") or "")
+            for item in open_quotes
+            if isinstance(item, dict)
+        }
+        missing = [q for q in local_active if q.get("venue_quote_id") and q["venue_quote_id"] not in open_ids]
+        self._log("info", "ws_health", ws_connects=ws_connects, local_active=len(local_active), missing_open=len(missing))
+        if not missing:
+            return
+
+        closed_by_id: dict[str, tuple[str, dict]] = {}
+        for status in ("executed", "cancelled", "expired"):
+            try:
+                if reader is not None and hasattr(reader, "get_quotes") and callable(reader.get_quotes):
+                    rows = reader.get_quotes(status=status) or []
+                else:
+                    rows = self.client.get_quotes(status=status) or []
+            except KalshiAPIError as exc:
+                if is_hard_auth_error(exc):
+                    self.engine.kill(f"terminal_auth_{exc.status}", now=cur_now)
+                    return
+                self._log("warning", "reconcile_status_unavailable", status=status, code=exc.status)
+                continue
+            except Exception as exc:  # noqa: BLE001
+                self._log("warning", "reconcile_status_unavailable", status=status, error_type=type(exc).__name__)
+                continue
+            for row in rows:
+                if isinstance(row, dict):
+                    vid = str(row.get("id") or row.get("quote_id") or "")
+                    if vid:
+                        closed_by_id[vid] = (status, row)
+
+        for q in missing:
+            vid = q["venue_quote_id"]
+            hit = closed_by_id.get(vid)
+            if hit is None:
+                self._log("warning", "reconcile_ambiguous", rfq_id=q["rfq_id"], local_state=q["state"])
+                continue
+            status, row = hit
+            if status == "cancelled" and q["state"] == Q_CANCEL_PENDING:
+                self.engine.on_cancel_ack(q["quote_id"], now=cur_now)
+            elif status == "expired":
+                self.engine.on_rfq_deleted(q["rfq_id"], now=cur_now)
+            elif status == "executed":
+                fields = extract_execution_fields(
+                    row, q, self._accepted_side.get(q["quote_id"])
+                )
+                self.deliver_execution(q, fields, cur_now, source="rest")
+            else:
+                self._log("warning", "reconcile_ambiguous", rfq_id=q["rfq_id"], local_state=q["state"], venue_status=status)
+
+    def fee_reconcile_sweep(self, now: float | None = None) -> int:
+        """R1: Fee-reconciliation sweep routed through read-budget backoff; never raises RateLimitStop."""
+        if self.fee_reconciler is None or not self.fee_reconciler.paused:
+            return 0
+        cur_now = float(self._clock()) if now is None else float(now)
+        cache_loaded = False
+        load_error: Exception | None = None
+        rows_by_vid: dict[str, dict] = {}
+        reader = self._venue_reader()
+
+        def _load_executed() -> dict[str, dict]:
+            nonlocal cache_loaded, load_error
+            if cache_loaded:
+                if load_error is not None:
+                    raise load_error
+                return rows_by_vid
+            cache_loaded = True
+            if reader is not None and hasattr(reader, "get_quotes") and callable(reader.get_quotes):
+                getter = lambda: reader.get_quotes(status="executed") or []
+            elif self.client is not None and hasattr(self.client, "get_quotes"):
+                getter = lambda: self.client.get_quotes(status="executed") or []
+            else:
+                return rows_by_vid
+            self._mark_rest_call(cur_now)
+            try:
+                rows = getter()
+            except KalshiAPIError as exc:
+                if is_hard_auth_error(exc):
+                    self.engine.kill(f"terminal_auth_{exc.status}", now=cur_now)
+                else:
+                    self._log("warning", "fee_reconcile_degraded", status=exc.status)
+                load_error = exc
+                raise
+            except Exception as exc:  # noqa: BLE001
+                load_error = exc
+                raise
+            for row in rows:
+                if isinstance(row, dict):
+                    vid = str(row.get("id") or row.get("quote_id") or "")
+                    if vid:
+                        rows_by_vid[vid] = row
+            return rows_by_vid
+
+        def _fetch_fields(venue_quote_id: str | None):
+            if not venue_quote_id:
+                return None
+            by_vid = _load_executed()
+            row = by_vid.get(venue_quote_id)
+            if row is None:
+                return None
+            q_row = self._resolve_quote_by_venue_id(venue_quote_id)
+            if q_row is None:
+                return None
+            _vid, side, price, quantity, fee_actual = extract_execution_fields(
+                row, q_row, self._accepted_side.get(q_row["quote_id"])
+            )
+            return (side, price, quantity, fee_actual)
+
+        resolved = self.fee_reconciler.sweep(cur_now, _fetch_fields)
+        for entry, outcome, fee in resolved:
+            quote_id = entry["quote_id"]
+            attempts_n = len(entry["attempts"])
+            if outcome == "reconciled":
+                delay_sec = max(0.0, cur_now - entry["received_ts"])
+                self.journal.event(
+                    "fee_reconciled",
+                    quote_id,
+                    {"fee_actual": fee, "delay_sec": delay_sec, "attempts": attempts_n},
+                    cur_now,
+                )
+                res = self.engine.on_execution(
+                    quote_id, entry["venue_execution_id"], entry["side"],
+                    entry["price"], entry["quantity"], fee, now=cur_now,
+                )
+                if res.startswith("pos:"):
+                    self.counters["executions"] += 1
+            else:
+                self.journal.event(
+                    "fee_reconciliation_failed",
+                    quote_id,
+                    {"outcome": outcome, "attempts": attempts_n},
+                    cur_now,
+                )
+                self.engine.on_execution(
+                    quote_id, entry["venue_execution_id"], entry["side"],
+                    entry["price"], entry["quantity"], None, now=cur_now,
+                )
+            if self.journal.killed:
+                self.fee_reconciler.clear()
+        return len(resolved)
+
     def status_payload(self, now: float | None = None, *, ws_connects: int = 0) -> dict:
         cur_now = float(self._clock()) if now is None else float(now)
+        outage = self.outage_tracker.snapshot()
+        state = (
+            "KILLED"
+            if self.journal.killed
+            else (STATE_PARKED_READ_OUTAGE if outage["parked"] else "RUNNING")
+        )
         return {
             "ts": round(cur_now, 4),
             "arm": "ops226_s2",
+            "state": state,
             "candidate_id": self.s2_cfg.candidate_id,
             "probe_pending": bool(PROBE_PENDING),
             "probe_pending_markers": sorted(PROBE_PENDING_MARKERS.keys()),
@@ -2287,6 +2632,11 @@ class S2Runner(ParticipationRunner):
             "clv_halt_tripped": self._clv_halt_tripped,
             "clv_halt_reason": self._clv_halt_reason,
             "integrity_halted": self.engine.integrity_halted,
+            "parked_read_outage": bool(outage["parked"]),
+            "parked_since_ts": outage["parked_since_ts"],
+            "read_outage_alert": bool(outage["alert_emitted"]),
+            "clean_probe_rounds": int(outage["clean_probe_rounds"]),
+            "sends_paused": self.journal.meta_get("sends_paused"),
             "killed": self.journal.killed,
             "kill_reason": self.journal.kill_reason,
         }
@@ -2418,11 +2768,14 @@ def run_s2_loop(
     )
     if run_startup_recovery:
         runner.engine.recovery_protocol(now)
+    # R5: query GET /account/limits once at boot (read-only; never upgrades tier).
+    runner.query_account_limits_at_boot(now)
 
     if force_due_on_start:
         next_tape = now
         next_sched_cache = now
         next_tick = now
+        next_balance = now
         next_fair = now
         next_fee_reconcile = now
         next_reconcile = now
@@ -2436,9 +2789,10 @@ def run_s2_loop(
         next_tape = now + TAPE_POLL_INTERVAL_S
         next_sched_cache = now + SCHED_CACHE_REFRESH_INTERVAL_S
         next_tick = now + ENGINE_TICK_INTERVAL_S
+        next_balance = now + BALANCE_POLL_IDLE_S
         next_fair = now + FAIR_SWEEP_INTERVAL_S
         next_fee_reconcile = now + FEE_RECONCILE_INTERVAL_S
-        next_reconcile = now + REST_RECONCILE_INTERVAL_S
+        next_reconcile = now + QUOTES_POLL_INTERVAL_S
         next_settlement = now + SETTLEMENT_POLL_INTERVAL_S
         next_clv = now + CLV_SWEEP_INTERVAL_S
         next_recovery = now + RECOVERY_SWEEP_INTERVAL_S
@@ -2498,47 +2852,59 @@ def run_s2_loop(
             now = float(clock())
             ws_connects = int(getattr(stream, "connects", 0)) if stream is not None else 0
             runner.record_operating_day_if_eligible(now)
+            runner.check_read_outage(now)
 
-            if now >= next_tape:
-                if runner.tape is not None and hasattr(runner.tape, "poll"):
-                    runner.tape.poll()
-                next_tape = now + TAPE_POLL_INTERVAL_S
+            if runner.outage_tracker.parked:
+                if runner.outage_tracker.probe_due(now) and runner._rest_spacing_ok(now):
+                    runner.run_outage_probe(now)
+            else:
+                allow_rest = (force_due_on_start and iterations == 1) or runner._rest_spacing_ok(now)
+                if now >= next_tape:
+                    if runner.tape is not None and hasattr(runner.tape, "poll"):
+                        runner.tape.poll()
+                    next_tape = now + TAPE_POLL_INTERVAL_S
 
-            if now >= next_sched_cache:
-                if schedule_cache is not None and runner.tape is not None:
-                    snap_val = espn_snapshot() if espn_snapshot is not None else runner._espn_state()
-                    schedule_cache.update(build_schedule_mapping(runner.tape, snap_val))
-                next_sched_cache = now + SCHED_CACHE_REFRESH_INTERVAL_S
+                if now >= next_sched_cache:
+                    if schedule_cache is not None and runner.tape is not None:
+                        snap_val = espn_snapshot() if espn_snapshot is not None else runner._espn_state()
+                        schedule_cache.update(build_schedule_mapping(runner.tape, snap_val))
+                    next_sched_cache = now + SCHED_CACHE_REFRESH_INTERVAL_S
 
-            if now >= next_tick:
-                runner.engine.tick(now)
-                runner._check_429()
-                next_tick = now + ENGINE_TICK_INTERVAL_S
+                if now >= next_tick:
+                    runner.engine.tick(now)
+                    runner._check_429()
+                    next_tick = now + ENGINE_TICK_INTERVAL_S
 
-            if now >= next_fair:
-                runner.fair_update_sweep(now)
-                runner.funnel_sweep(now)
-                next_fair = now + FAIR_SWEEP_INTERVAL_S
+                if now >= next_balance and allow_rest:
+                    if runner.engine._has_balance_surface():
+                        runner._mark_rest_call(now)
+                        runner.engine.refresh_shard_balance(now)
+                    next_balance = now + runner.engine.balance_poll_interval_s(now)
 
-            if now >= next_fee_reconcile:
-                runner.fee_reconcile_sweep(now)
-                next_fee_reconcile = now + FEE_RECONCILE_INTERVAL_S
+                if now >= next_fair:
+                    runner.fair_update_sweep(now)
+                    runner.funnel_sweep(now)
+                    next_fair = now + FAIR_SWEEP_INTERVAL_S
 
-            if now >= next_reconcile:
-                runner.reconcile_rest(now, ws_connects=ws_connects)
-                next_reconcile = now + REST_RECONCILE_INTERVAL_S
+                if now >= next_fee_reconcile and allow_rest:
+                    runner.fee_reconcile_sweep(now)
+                    next_fee_reconcile = now + FEE_RECONCILE_INTERVAL_S
 
-            if now >= next_settlement:
-                runner.settlement_sweep(now)
-                next_settlement = now + SETTLEMENT_POLL_INTERVAL_S
+                if now >= next_reconcile and allow_rest:
+                    runner.reconcile_rest(now, ws_connects=ws_connects)
+                    next_reconcile = now + QUOTES_POLL_INTERVAL_S
 
-            if now >= next_clv:
-                runner.clv_sweep(now)
-                next_clv = now + CLV_SWEEP_INTERVAL_S
+                if now >= next_settlement and allow_rest:
+                    runner.settlement_sweep(now)
+                    next_settlement = now + SETTLEMENT_POLL_INTERVAL_S
 
-            if now >= next_recovery:
-                runner.periodic_recovery_sweep(now)
-                next_recovery = now + RECOVERY_SWEEP_INTERVAL_S
+                if now >= next_clv:
+                    runner.clv_sweep(now)
+                    next_clv = now + CLV_SWEEP_INTERVAL_S
+
+                if now >= next_recovery:
+                    runner.periodic_recovery_sweep(now)
+                    next_recovery = now + RECOVERY_SWEEP_INTERVAL_S
 
             if funnel_flush_enabled and runner._funnel_enabled and now >= next_funnel_flush:
                 if prefilter is not None and hasattr(prefilter, "drain_minute_counts"):
@@ -2565,12 +2931,9 @@ def run_s2_loop(
             if now >= next_counters:
                 runner.log_counters(ws_connects=ws_connects)
                 next_counters = now + COUNTER_LOG_INTERVAL_S
-    except RateLimitStop:
-        exit_code = 2
-        try:
-            runner.engine.kill("kalshi_429", now=float(clock()))
-        except Exception as exc:  # noqa: BLE001
-            runner._log("error", "kill_error", error_type=type(exc).__name__)
+    except RateLimitStop as exc:
+        # R1/R7: read-path 429s must NEVER kill or exit the S2 runner.
+        runner._log("warning", "s2_rate_limit_stop_suppressed", detail=str(exc)[:200])
     except KeyboardInterrupt:
         pass
     finally:

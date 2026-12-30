@@ -38,6 +38,7 @@ from s2_engine import (
     SHARD_BALANCE_ABSTAIN,
     S2Engine,
     S2TransportGuard,
+    TERMINAL_REJECT_RATE_LIMIT,
     _final_venue_rejection,
 )
 
@@ -166,7 +167,8 @@ def test_final_rejection_truncates_note_but_keeps_full_event_body_and_429_record
     try:
         d = eng.process_rfq(_rfq("rfq-429"), snapshot_ts=NOW, now=NOW)
         assert d.action == S2_ABSTAIN
-        assert d.reason == SEND_REJECTED_FINAL
+        # OPS-226 Build 2 (R3): 429 on POST /communications/quotes classifies TERMINAL_REJECT_RATE_LIMIT.
+        assert d.reason == TERMINAL_REJECT_RATE_LIMIT
         assert eng.transport.last_429 is err
         q = j.get_quote("q:rfq-429")
         assert q["state"] == Q_UNSENT

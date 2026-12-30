@@ -50,9 +50,10 @@ class ProductionNotEnabled(RuntimeError):
 
 
 class KalshiAPIError(RuntimeError):
-    def __init__(self, status: int, body: str, method: str, path: str):
+    def __init__(self, status: int, body: str, method: str, path: str, headers: dict | None = None):
         super().__init__(f"{method} {path} -> HTTP {status}: {body[:300]}")
         self.status, self.body, self.method, self.path = status, body, method, path
+        self.headers = dict(headers) if headers is not None else {}
 
 
 def load_private_key(pem_bytes: bytes):
@@ -167,7 +168,7 @@ class KalshiClient:
                 time.sleep(self._backoff(attempt, r.headers.get("Retry-After")))
                 continue
             if r.status_code >= 400:
-                raise KalshiAPIError(r.status_code, r.text, method, path)
+                raise KalshiAPIError(r.status_code, r.text, method, path, headers=dict(r.headers))
             return r.json() if r.content else {}
         raise AssertionError("unreachable")
 

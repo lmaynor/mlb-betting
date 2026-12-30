@@ -67,9 +67,9 @@ def test_frozen_manifest_hashes_and_no_cross_arm_references():
     assert manifest.verify() is True
     pkg_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     s2_files = sorted(glob.glob(os.path.join(pkg_dir, "s2_*.py")))
-    # 7 build modules + s2_service_guard.py (launch-day service guard,
-    # added 2026-12-26 under Luc's launch decision).
-    assert len(s2_files) == 8
+    # 7 build modules + s2_service_guard.py (2026-12-26) + s2_read_budget.py
+    # (OPS-226 Build 2, 2026-12-30).
+    assert len(s2_files) == 9
     assert S2_STATE_DIR == "~/workspace/beezy/mak02-participation-s2"
 
     for path in s2_files:

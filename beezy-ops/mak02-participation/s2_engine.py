@@ -18,9 +18,11 @@ import dataclasses
 import json
 import math
 import os
+import random
 import sys
+import threading
 import time
-from typing import Callable, Sequence
+from typing import Any, Callable, Sequence
 
 _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 if _REPO_ROOT not in sys.path:
@@ -52,6 +54,29 @@ from s2_config import (
     default_s2_config,
     s2_candidate_config,
     s2_risk_config,
+)
+from s2_read_budget import (
+    ABSTAIN_STALE_BALANCE,
+    BALANCE_FRESH_ACTIVE_S,
+    BALANCE_FRESH_IDLE_S,
+    BALANCE_POLL_ACTIVE_S,
+    BALANCE_POLL_IDLE_S,
+    CONSERVATIVE_ACCOUNT_LIMITS,
+    CONSUMER_ID,
+    EVENT_REFRESH_MIN_SPACING_S,
+    MIN_REST_SPACING_S,
+    STATE_PARKED_READ_OUTAGE,
+    TERMINAL_REJECT_RATE_LIMIT,
+    ReadOutageTracker,
+    SpendJournal,
+    broker_bucket_for,
+    compute_read_backoff,
+    compute_write_429_backoff,
+    endpoint_class_for,
+    execute_read_with_backoff,
+    is_hard_auth_error,
+    is_retryable_read_error,
+    make_broker_from_env,
 )
 from s2_decide import (
     FRESHNESS_RULE_MODEL_IMPLIED,
@@ -211,18 +236,97 @@ class S2TransportGuard:
         cfg: S2Config | None = None,
         clock: Callable[[], float] = time.time,
         mono_clock: Callable[[], float] = time.monotonic,
+        sleeper: Callable[[float], None] = time.sleep,
+        rng: random.Random | None = None,
+        journal_fn: Callable[[str, str | None, dict, float], None] | None = None,
+        spend_journal: SpendJournal | None = None,
+        broker: Any = None,
+        outage_tracker: ReadOutageTracker | None = None,
+        min_rest_spacing_s: float = 0.0,
     ):
         self._transport = transport
         self._cfg = default_s2_config() if cfg is None else cfg
         self._clock = clock
         self._mono_clock = mono_clock
+        self._sleeper = sleeper
+        self._rng = rng
+        self._journal_fn = journal_fn
+        self._spend_journal = spend_journal
+        self._broker = broker
+        self._outage_tracker = outage_tracker
+        self._min_rest_spacing_s = float(min_rest_spacing_s)
+        # Isolated lanes: confirm NEVER acquires `_read_lock` or checks read backoff state.
+        self._read_lock = threading.Lock()
+        self._confirm_lock = threading.Lock()
         self._stop_ts = self._cfg.quotes_stop_ts
         self.probe_pending = PROBE_PENDING
         self.known_unknowns = sorted(KNOWN_UNKNOWN_MARKERS.keys())
 
+    def _run_read(
+        self,
+        fn: Callable[[], Any],
+        *,
+        path: str,
+        endpoint_class: str | None = None,
+        ref: str | None = None,
+    ) -> Any:
+        return execute_read_with_backoff(
+            fn,
+            method="GET",
+            path=path,
+            endpoint_class=endpoint_class,
+            consumer_id=CONSUMER_ID,
+            clock=self._clock,
+            sleeper=self._sleeper,
+            rng=self._rng,
+            read_lock=self._read_lock,
+            journal_fn=self._journal_fn,
+            spend_journal=self._spend_journal,
+            broker=self._broker,
+            outage_tracker=self._outage_tracker,
+            note_429_fn=self._note_429_if_needed,
+            ref=ref,
+        )
+
+    def _record_write_spend(
+        self,
+        method: str,
+        path: str,
+        status: int | str | None,
+        headers: dict | None,
+        t_start: float,
+        t_end: float,
+    ) -> None:
+        if self._spend_journal is not None:
+            self._spend_journal.record(
+                ts=t_end,
+                endpoint_class=endpoint_class_for(method, path),
+                status=status,
+                headers=headers,
+                latency_ms=max(0.0, (t_end - t_start) * 1000.0),
+                consumer_id=CONSUMER_ID,
+            )
+        if self._broker is not None:
+            try:
+                self._broker.report(
+                    CONSUMER_ID,
+                    broker_bucket_for(method, path),
+                    status if isinstance(status, int) else None,
+                    headers,
+                )
+            except Exception:  # noqa: BLE001
+                pass
+
     @property
     def last_429(self):
         return getattr(self._transport, "last_429", None)
+
+    def clear_last_429(self) -> None:
+        if hasattr(self._transport, "last_429"):
+            try:
+                self._transport.last_429 = None
+            except Exception:  # noqa: BLE001
+                pass
 
     def _note_429_if_needed(self, exc: BaseException) -> None:
         fn = getattr(self._transport, "_note_if_429", None)
@@ -236,6 +340,10 @@ class S2TransportGuard:
         if client is not None and hasattr(client, "request") and callable(client.request):
             return client
         return None
+
+    def has_balance_surface(self) -> bool:
+        """Return True iff the wrapped transport/client exposes a request surface for balance."""
+        return self._request_client() is not None
 
     def send_quote(
         self,
@@ -272,39 +380,72 @@ class S2TransportGuard:
                 raise S2SendFreshnessError(
                     f"send-boundary snapshot data age exceeded for {rfq_id}: age={age:.3f}s"
                 )
-        return self._transport.send_quote(rfq_id, yes_bid, no_bid)
+        if self._broker is not None:
+            try:
+                self._broker.acquire(CONSUMER_ID, 0, "write_orders", timeout_s=0.0)
+            except Exception:  # noqa: BLE001 -- Tier 0 fails OPEN
+                pass
+        t_start = float(self._clock())
+        try:
+            res = self._transport.send_quote(rfq_id, yes_bid, no_bid)
+        except Exception as exc:
+            t_end = float(self._clock())
+            status = exc.status if isinstance(exc, KalshiAPIError) else type(exc).__name__
+            headers = getattr(exc, "headers", None) if isinstance(exc, KalshiAPIError) else None
+            self._record_write_spend("POST", "/communications/quotes", status, headers, t_start, t_end)
+            raise
+        t_end = float(self._clock())
+        self._record_write_spend("POST", "/communications/quotes", 201, None, t_start, t_end)
+        return res
 
     def get_quote(self, venue_quote_id: str) -> dict | None:
         """Read back a quote by `venue_quote_id` via transport or underlying client."""
+        path = f"/communications/quotes/{venue_quote_id}"
         if hasattr(self._transport, "get_quote") and callable(self._transport.get_quote):
-            return self._transport.get_quote(venue_quote_id)
+            return self._run_read(
+                lambda: self._transport.get_quote(venue_quote_id),
+                path=path,
+                endpoint_class="read_quote",
+                ref=str(venue_quote_id),
+            )
         client = getattr(self._transport, "client", None)
         if client is not None:
             if hasattr(client, "get_quote") and callable(client.get_quote):
-                try:
-                    return client.get_quote(venue_quote_id)
-                except Exception as exc:
-                    self._note_429_if_needed(exc)
-                    raise
+                return self._run_read(
+                    lambda: client.get_quote(venue_quote_id),
+                    path=path,
+                    endpoint_class="read_quote",
+                    ref=str(venue_quote_id),
+                )
             if hasattr(client, "request") and callable(client.request):
-                try:
-                    resp = client.request("GET", f"/communications/quotes/{venue_quote_id}")
+                def _do_req():
+                    resp = client.request("GET", path)
                     if isinstance(resp, dict) and isinstance(resp.get("quote"), dict):
                         return resp["quote"]
                     return resp
-                except Exception as exc:
-                    self._note_429_if_needed(exc)
-                    raise
+                return self._run_read(
+                    _do_req,
+                    path=path,
+                    endpoint_class="read_quote",
+                    ref=str(venue_quote_id),
+                )
             if hasattr(client, "get_quotes") and callable(client.get_quotes):
                 for status in ("open", "executed", "cancelled", "expired"):
-                    rows = client.get_quotes(status=status) or []
+                    rows = self._run_read(
+                        lambda s=status: client.get_quotes(status=s) or [],
+                        path="/communications/quotes",
+                        endpoint_class="read_quotes_list",
+                        ref=str(venue_quote_id),
+                    )
                     for row in rows:
                         if isinstance(row, dict) and str(row.get("id") or row.get("quote_id") or "") == str(venue_quote_id):
                             return row
         return None
 
     def has_quotes_surface(self) -> bool:
-        """Return True iff the wrapped transport or its client implements `get_quotes`."""
+        """Return True iff the wrapped transport or its client exposes `get_quotes` or `request`."""
+        if self._request_client() is not None:
+            return True
         if hasattr(self._transport, "get_quotes") and callable(self._transport.get_quotes):
             return True
         client = getattr(self._transport, "client", None)
@@ -323,11 +464,12 @@ class S2TransportGuard:
                 }
                 if cursor:
                     params["cursor"] = cursor
-                try:
-                    resp = req_client.request("GET", "/communications/quotes", params=params)
-                except KalshiAPIError as exc:
-                    self._note_429_if_needed(exc)
-                    raise
+                resp = self._run_read(
+                    lambda p=dict(params): req_client.request("GET", "/communications/quotes", params=p),
+                    path="/communications/quotes",
+                    endpoint_class="read_quotes_list",
+                    ref=status,
+                )
                 if not isinstance(resp, dict):
                     raise RuntimeError(
                         f"get_quotes(status={status!r}) received non-dict response: {type(resp).__name__}"
@@ -343,34 +485,89 @@ class S2TransportGuard:
                 f"get_quotes(status={status!r}) exceeded 20-page cap with cursor still outstanding"
             )
         if hasattr(self._transport, "get_quotes") and callable(self._transport.get_quotes):
-            return self._transport.get_quotes(status=status)
+            return self._run_read(
+                lambda: self._transport.get_quotes(status=status),
+                path="/communications/quotes",
+                endpoint_class="read_quotes_list",
+                ref=status,
+            )
         client = getattr(self._transport, "client", None)
         if client is not None and hasattr(client, "get_quotes") and callable(client.get_quotes):
-            return client.get_quotes(status=status) or []
+            return self._run_read(
+                lambda: client.get_quotes(status=status) or [],
+                path="/communications/quotes",
+                endpoint_class="read_quotes_list",
+                ref=status,
+            )
         return []
 
     def get_portfolio_balance(self) -> dict | None:
-        """GET `/portfolio/balance` via the request surface; return dict or None."""
+        """GET `/portfolio/balance` via read-budget backoff; return dict or None."""
         req_client = self._request_client()
         if req_client is None:
             return None
         try:
-            resp = req_client.request("GET", "/portfolio/balance")
+            resp = self._run_read(
+                lambda: req_client.request("GET", "/portfolio/balance"),
+                path="/portfolio/balance",
+                endpoint_class="read_balance",
+            )
         except Exception as exc:  # noqa: BLE001
             self._note_429_if_needed(exc)
+            if is_hard_auth_error(exc):
+                raise
             return None
         return resp if isinstance(resp, dict) else None
 
+    def get_settlements(self) -> list[dict]:
+        """GET `/portfolio/settlements` via read-budget backoff."""
+        client = getattr(self._transport, "client", None)
+        getter = None
+        if client is not None and hasattr(client, "get_settlements") and callable(client.get_settlements):
+            getter = client.get_settlements
+        elif hasattr(self._transport, "get_settlements") and callable(self._transport.get_settlements):
+            getter = self._transport.get_settlements
+        elif self._request_client() is not None:
+            req_client = self._request_client()
+            getter = lambda: (req_client.request("GET", "/portfolio/settlements") or {}).get("settlements", []) or []
+        if getter is None:
+            return []
+        return self._run_read(
+            getter,
+            path="/portfolio/settlements",
+            endpoint_class="read_settlements",
+        ) or []
+
+    def get_account_limits(self) -> dict:
+        """GET `/account/limits` once (read-only) via read-budget backoff."""
+        req_client = self._request_client()
+        if req_client is None:
+            raise RuntimeError("account_limits_surface_unavailable")
+        resp = self._run_read(
+            lambda: req_client.request("GET", "/account/limits"),
+            path="/account/limits",
+            endpoint_class="read_account_limits",
+        )
+        if not isinstance(resp, dict):
+            raise RuntimeError(f"unexpected /account/limits response type: {type(resp).__name__}")
+        return resp
+
     def get_leg_market_status(self, ticker: str) -> dict | None:
-        """Fetch authoritative market lifecycle status for `ticker` via transport or client.
+        """Fetch authoritative market lifecycle status for `ticker` via read-budget backoff.
 
         Returns `{"ticker", "status", "fetched_mono", "fetched_ts", "result", "close_time", "raw"}`
         or `None` when unavailable.
         """
+        path = f"/markets/{ticker}"
         mkt: dict | None = None
         if hasattr(self._transport, "get_leg_market_status") and callable(self._transport.get_leg_market_status):
             try:
-                res = self._transport.get_leg_market_status(ticker)
+                res = self._run_read(
+                    lambda: self._transport.get_leg_market_status(ticker),
+                    path=path,
+                    endpoint_class="read_market_status",
+                    ref=ticker,
+                )
             except Exception as exc:  # noqa: BLE001
                 self._note_429_if_needed(exc)
                 return None
@@ -389,7 +586,12 @@ class S2TransportGuard:
             mkt = res
         elif hasattr(self._transport, "get_market") and callable(self._transport.get_market):
             try:
-                raw = self._transport.get_market(ticker)
+                raw = self._run_read(
+                    lambda: self._transport.get_market(ticker),
+                    path=path,
+                    endpoint_class="read_market_status",
+                    ref=ticker,
+                )
             except Exception as exc:  # noqa: BLE001
                 self._note_429_if_needed(exc)
                 return None
@@ -400,7 +602,12 @@ class S2TransportGuard:
             if client is not None:
                 if hasattr(client, "get_market") and callable(client.get_market):
                     try:
-                        raw = client.get_market(ticker)
+                        raw = self._run_read(
+                            lambda: client.get_market(ticker),
+                            path=path,
+                            endpoint_class="read_market_status",
+                            ref=ticker,
+                        )
                     except Exception as exc:  # noqa: BLE001
                         self._note_429_if_needed(exc)
                         return None
@@ -408,7 +615,12 @@ class S2TransportGuard:
                         mkt = raw.get("market") if isinstance(raw.get("market"), dict) else raw
                 elif hasattr(client, "request") and callable(client.request):
                     try:
-                        raw = client.request("GET", f"/markets/{ticker}")
+                        raw = self._run_read(
+                            lambda: client.request("GET", path),
+                            path=path,
+                            endpoint_class="read_market_status",
+                            ref=ticker,
+                        )
                     except Exception as exc:  # noqa: BLE001
                         self._note_429_if_needed(exc)
                         return None
@@ -437,8 +649,60 @@ class S2TransportGuard:
             "raw": mkt,
         }
 
-    def delete_quote(self, venue_quote_id: str):
-        return self._transport.delete_quote(venue_quote_id)
+    def delete_quote(self, venue_quote_id: str, *, with_backoff: bool = False, max_retries: int = 3):
+        """DELETE `/communications/quotes/{id}` over the Write bucket.
+
+        When `with_backoff=True` (used for PARKED_READ_OUTAGE resting-quote cancels),
+        retries 429/5xx/timeouts with header-aware backoff.
+        """
+        path = f"/communications/quotes/{venue_quote_id}"
+        retries = max_retries if with_backoff else 0
+        for attempt in range(retries + 1):
+            if self._broker is not None:
+                try:
+                    self._broker.acquire(CONSUMER_ID, 0, "write_orders", timeout_s=0.0)
+                except Exception:  # noqa: BLE001 -- Tier 0 fails OPEN
+                    pass
+            t_start = float(self._clock())
+            try:
+                res = self._transport.delete_quote(venue_quote_id)
+            except Exception as exc:
+                t_end = float(self._clock())
+                status = exc.status if isinstance(exc, KalshiAPIError) else type(exc).__name__
+                headers = getattr(exc, "headers", None) if isinstance(exc, KalshiAPIError) else None
+                self._record_write_spend("DELETE", path, status, headers, t_start, t_end)
+                if with_backoff and is_retryable_read_error(exc) and attempt < retries:
+                    delay_s, governed_by = compute_read_backoff(
+                        attempt,
+                        endpoint_class="write_cancel",
+                        headers=headers,
+                        now=t_end,
+                        rng=self._rng,
+                    )
+                    if self._journal_fn is not None:
+                        try:
+                            self._journal_fn(
+                                "s2_cancel_retry_backoff",
+                                str(venue_quote_id),
+                                {
+                                    "endpoint_class": "write_cancel",
+                                    "attempt": attempt + 1,
+                                    "delay_s": round(delay_s, 4),
+                                    "governed_by": governed_by,
+                                    "status": status,
+                                },
+                                t_end,
+                            )
+                        except Exception:  # noqa: BLE001
+                            pass
+                    if delay_s > 0.0:
+                        self._sleeper(delay_s)
+                    continue
+                raise
+            t_end = float(self._clock())
+            self._record_write_spend("DELETE", path, 200, None, t_start, t_end)
+            return res
+        raise AssertionError("unreachable")
 
     def confirm_quote(
         self,
@@ -447,13 +711,32 @@ class S2TransportGuard:
         *,
         deadline_mono: float | None = None,
     ):
-        if deadline_mono is not None:
-            now_mono = float(self._mono_clock())
-            if now_mono > float(deadline_mono) + 1e-9:
-                raise S2ConfirmDeadlineExpired(
-                    f"confirm deadline expired for {rfq_id} ({venue_quote_id})"
-                )
-        return self._transport.confirm_quote(venue_quote_id, rfq_id)
+        """Isolated confirm lane: never touches `_read_lock`, read backoff, or park state."""
+        path = f"/communications/rfqs/{rfq_id}/quotes/{venue_quote_id}/confirm"
+        with self._confirm_lock:
+            if deadline_mono is not None:
+                now_mono = float(self._mono_clock())
+                if now_mono > float(deadline_mono) + 1e-9:
+                    raise S2ConfirmDeadlineExpired(
+                        f"confirm deadline expired for {rfq_id} ({venue_quote_id})"
+                    )
+            if self._broker is not None:
+                try:
+                    self._broker.acquire(CONSUMER_ID, 0, "write_orders", timeout_s=0.0)
+                except Exception:  # noqa: BLE001 -- Tier 0 fails OPEN
+                    pass
+            t_start = float(self._clock())
+            try:
+                res = self._transport.confirm_quote(venue_quote_id, rfq_id)
+            except Exception as exc:
+                t_end = float(self._clock())
+                status = exc.status if isinstance(exc, KalshiAPIError) else type(exc).__name__
+                headers = getattr(exc, "headers", None) if isinstance(exc, KalshiAPIError) else None
+                self._record_write_spend("PUT", path, status, headers, t_start, t_end)
+                raise
+            t_end = float(self._clock())
+            self._record_write_spend("PUT", path, 204, None, t_start, t_end)
+            return res
 
     def __getattr__(self, name: str):
         return getattr(self._transport, name)
@@ -478,6 +761,11 @@ class S2Engine(Engine):
         state_dir: str | None = None,
         escalation_max_retries: int = 5,
         escalation_age_s: float = 120.0,
+        sleeper: Callable[[float], None] = time.sleep,
+        rng: random.Random | None = None,
+        spend_journal: SpendJournal | None = None,
+        broker: Any = None,
+        outage_tracker: ReadOutageTracker | None = None,
     ):
         self.s2_cfg = default_s2_config() if cfg is None else cfg
         cand_cfg = s2_candidate_config(self.s2_cfg)
@@ -492,6 +780,8 @@ class S2Engine(Engine):
             clock=clock,
         )
         self._mono_clock = mono_clock
+        self._sleeper = sleeper
+        self._rng = rng
         self._probe_confirmed = bool(probe_confirmed)
         self._escalation_max_retries = int(escalation_max_retries)
         self._escalation_age_s = float(escalation_age_s)
@@ -502,6 +792,19 @@ class S2Engine(Engine):
             self._state_dir = os.path.dirname(os.path.abspath(journal.path))
         else:
             self._state_dir = None
+
+        self.spend_journal = (
+            spend_journal
+            if spend_journal is not None
+            else SpendJournal(
+                os.path.join(self._state_dir, "spend_journal.jsonl")
+                if self._state_dir is not None
+                else None,
+                consumer_id=CONSUMER_ID,
+            )
+        )
+        self.broker = broker if broker is not None else make_broker_from_env(env)
+        self.outage_tracker = outage_tracker if outage_tracker is not None else ReadOutageTracker()
 
         if risk_ledger is not None:
             self.ledger = risk_ledger
@@ -527,13 +830,19 @@ class S2Engine(Engine):
                 "S2 cannot arm while PROBE_PENDING is True and require_probe_confirmation is enabled"
             )
 
+        guard_kw = dict(
+            cfg=self.s2_cfg,
+            clock=self._clock,
+            mono_clock=self._mono_clock,
+            sleeper=self._sleeper,
+            rng=self._rng,
+            journal_fn=lambda kind, ref, payload, ts: self.journal.event(kind, ref, payload, ts),
+            spend_journal=self.spend_journal,
+            broker=self.broker,
+            outage_tracker=self.outage_tracker,
+        )
         if self.armed:
-            self.transport = S2TransportGuard(
-                self.transport,
-                cfg=self.s2_cfg,
-                clock=self._clock,
-                mono_clock=self._mono_clock,
-            )
+            self.transport = S2TransportGuard(self.transport, **guard_kw)
 
         self._cancel_retry_counts: dict[str, int] = {}
         self._unresolved_first_seen: dict[str, float] = {}
@@ -541,22 +850,87 @@ class S2Engine(Engine):
         self._venue_reader = (
             self.transport
             if self.armed
-            else (
-                S2TransportGuard(
-                    transport,
-                    cfg=self.s2_cfg,
-                    clock=self._clock,
-                    mono_clock=self._mono_clock,
-                )
-                if transport is not None
-                else None
-            )
+            else (S2TransportGuard(transport, **guard_kw) if transport is not None else None)
         )
+        # R2 balance freshness state machine
         self._shard_cash: float | None = None
         self._shard_cash_ts: float = 0.0
-        self.refresh_shard_balance()
+        self._shard_cash_by_idx: dict[int, float] = {}
+        self._shard_cash_ts_by_idx: dict[int, float] = {}
+        self._reserved_since_read: dict[str, float] = {}
+        self._last_fill_ts: float | None = None
+        self._last_balance_attempt_ts: float | None = None
+        self._pending_balance_refresh: bool = False
+        # R3 write-path rate-limit backoff
+        self._write_backoff_until: float = 0.0
+        # R5 account limits snapshot (queried once at boot)
+        self.account_limits: dict = dict(CONSERVATIVE_ACCOUNT_LIMITS)
+        self.refresh_shard_balance(force=True)
 
-    def refresh_shard_balance(self, now: float | None = None) -> float | None:
+    def _has_balance_surface(self) -> bool:
+        reader = self.transport if self.armed else getattr(self, "_venue_reader", None)
+        if reader is None:
+            return False
+        if isinstance(reader, S2TransportGuard):
+            return reader.has_balance_surface()
+        return callable(getattr(reader, "get_portfolio_balance", None))
+
+    def _has_open_quotes(self) -> bool:
+        return bool(self.journal.quotes_in((Q_SENT, Q_ACKED, Q_ACCEPTED, Q_CONFIRMED, Q_CANCEL_PENDING)))
+
+    def balance_is_active(self, now: float | None = None) -> bool:
+        cur_now = float(self._clock()) if now is None else float(now)
+        if self._has_open_quotes():
+            return True
+        if self._last_fill_ts is not None and (cur_now - self._last_fill_ts) < 300.0:
+            return True
+        return False
+
+    def balance_freshness_bound_s(self, now: float | None = None) -> float:
+        return BALANCE_FRESH_ACTIVE_S if self.balance_is_active(now) else BALANCE_FRESH_IDLE_S
+
+    def balance_poll_interval_s(self, now: float | None = None) -> float:
+        return BALANCE_POLL_ACTIVE_S if self._has_open_quotes() else BALANCE_POLL_IDLE_S
+
+    def locally_reserved_since_read(self) -> float:
+        return sum(self._reserved_since_read.values())
+
+    def effective_free_cash(self, exchange_index: int | None = None) -> float | None:
+        idx = self.s2_cfg.quoting_exchange_index if exchange_index is None else int(exchange_index)
+        raw = self._shard_cash_by_idx.get(idx)
+        if raw is None and idx == self.s2_cfg.quoting_exchange_index:
+            raw = self._shard_cash
+        if raw is None:
+            return None
+        return float(raw) - self.locally_reserved_since_read()
+
+    def request_balance_refresh(self, reason: str, now: float | None = None) -> float | None:
+        """Event-driven refresh (fill, settlement, cancel-confirm, 400 insufficient balance).
+
+        Enforces >= 1.5 s minimum spacing between refreshes to coalesce bursts.
+        """
+        cur_now = float(self._clock()) if now is None else float(now)
+        self._pending_balance_refresh = True
+        if (
+            self._last_balance_attempt_ts is not None
+            and (cur_now - self._last_balance_attempt_ts) < EVENT_REFRESH_MIN_SPACING_S - 1e-9
+        ):
+            self.journal.event(
+                "s2_balance_refresh_coalesced",
+                None,
+                {"reason": reason, "since_last_s": round(cur_now - self._last_balance_attempt_ts, 4)},
+                cur_now,
+            )
+            return self._shard_cash
+        return self.refresh_shard_balance(cur_now, force=True, reason=reason)
+
+    def refresh_shard_balance(
+        self,
+        now: float | None = None,
+        *,
+        force: bool = False,
+        reason: str = "poll",
+    ) -> float | None:
         """Fail-soft refresh of cached quoting-shard cash from `/portfolio/balance`."""
         try:
             reader = self.transport if self.armed else getattr(self, "_venue_reader", None)
@@ -566,10 +940,29 @@ class S2Engine(Engine):
                 return self._shard_cash
             cur_now = float(self._clock()) if now is None else float(now)
             if (
-                self._shard_cash is not None
-                and (cur_now - self._shard_cash_ts) < self.s2_cfg.shard_balance_refresh_s
+                not force
+                and self._pending_balance_refresh
+                and (
+                    self._last_balance_attempt_ts is None
+                    or (cur_now - self._last_balance_attempt_ts) >= EVENT_REFRESH_MIN_SPACING_S - 1e-9
+                )
             ):
+                force = True
+                reason = "deferred_event"
+            if not force:
+                poll_interval = min(self.s2_cfg.shard_balance_refresh_s, self.balance_poll_interval_s(cur_now))
+                if self._shard_cash is not None and (cur_now - self._shard_cash_ts) < poll_interval:
+                    return self._shard_cash
+            elif (
+                self._last_balance_attempt_ts is not None
+                and (cur_now - self._last_balance_attempt_ts) < EVENT_REFRESH_MIN_SPACING_S - 1e-9
+                and reason != "poll"
+            ):
+                self._pending_balance_refresh = True
                 return self._shard_cash
+
+            self._last_balance_attempt_ts = cur_now
+            self._pending_balance_refresh = False
             resp = reader.get_portfolio_balance()
             if not isinstance(resp, dict):
                 return self._shard_cash
@@ -577,14 +970,23 @@ class S2Engine(Engine):
             if not isinstance(breakdown, list):
                 return self._shard_cash
             idx = self.s2_cfg.quoting_exchange_index
+            parsed_any = False
             raw_balance = None
             for entry in breakdown:
                 if not isinstance(entry, dict):
                     continue
                 entry_idx = entry.get("exchange_index")
-                if not isinstance(entry_idx, bool) and entry_idx == idx:
-                    raw_balance = entry.get("balance")
-                    break
+                if not isinstance(entry_idx, bool) and isinstance(entry_idx, int):
+                    try:
+                        val = float(entry.get("balance"))
+                        if math.isfinite(val):
+                            self._shard_cash_by_idx[entry_idx] = val
+                            self._shard_cash_ts_by_idx[entry_idx] = cur_now
+                            parsed_any = True
+                            if entry_idx == idx:
+                                raw_balance = entry.get("balance")
+                    except (TypeError, ValueError):
+                        pass
             if raw_balance is None:
                 return self._shard_cash
             cash = float(raw_balance)
@@ -596,6 +998,7 @@ class S2Engine(Engine):
                 {
                     "exchange_index": idx,
                     "shard_cash": cash,
+                    "reason": reason,
                     "balance_dollars": resp.get("balance_dollars"),
                     "portfolio_value_dollars": resp.get("portfolio_value_dollars"),
                     "balance_breakdown": breakdown,
@@ -604,9 +1007,43 @@ class S2Engine(Engine):
             )
             self._shard_cash = cash
             self._shard_cash_ts = cur_now
+            if parsed_any:
+                self._reserved_since_read.clear()
             return cash
-        except Exception:  # noqa: BLE001 -- fail-soft: never raise
+        except Exception as exc:  # noqa: BLE001 -- fail-soft except terminal auth
+            if is_hard_auth_error(exc):
+                self.kill(f"terminal_auth_{exc.status}", now=float(self._clock()))
             return self._shard_cash
+
+    def query_account_limits(self, now: float | None = None) -> dict:
+        """Query GET /account/limits once at boot (read-only); never attempts tier upgrade."""
+        cur_now = float(self._clock()) if now is None else float(now)
+        reader = self.transport if self.armed else getattr(self, "_venue_reader", None)
+        if reader is None or not callable(getattr(reader, "get_account_limits", None)):
+            self.journal.event(
+                "s2_account_limits_failed",
+                None,
+                {"error": "account_limits_surface_unavailable", "defaults": CONSERVATIVE_ACCOUNT_LIMITS},
+                cur_now,
+            )
+            self.account_limits = dict(CONSERVATIVE_ACCOUNT_LIMITS)
+            return self.account_limits
+        try:
+            resp = reader.get_account_limits()
+            self.account_limits = dict(resp)
+            self.journal.event("s2_account_limits", None, dict(resp), cur_now)
+            return self.account_limits
+        except Exception as exc:  # noqa: BLE001
+            if is_hard_auth_error(exc):
+                self.kill(f"terminal_auth_{exc.status}", now=cur_now)
+            self.journal.event(
+                "s2_account_limits_failed",
+                None,
+                {"error": repr(exc)[:300], "defaults": CONSERVATIVE_ACCOUNT_LIMITS},
+                cur_now,
+            )
+            self.account_limits = dict(CONSERVATIVE_ACCOUNT_LIMITS)
+            return self.account_limits
 
     # ---- durable halt helpers -------------------------------------------------------
     @property
@@ -679,6 +1116,40 @@ class S2Engine(Engine):
             )
         return cancelled
 
+    def cancel_resting_with_backoff(self, reason: str, now: float | None = None) -> int:
+        """Cancel all resting quotes over the Write bucket with header-aware backoff (R4)."""
+        cur_now = float(self._clock()) if now is None else float(now)
+        cancelled = 0
+        for q in self.journal.quotes_in((Q_SENT, Q_ACKED, Q_ACCEPTED, Q_CONFIRMED)):
+            qid = str(q["quote_id"])
+            vid = q.get("venue_quote_id")
+            if self.armed and vid and isinstance(self.transport, S2TransportGuard):
+                try:
+                    self.transport.delete_quote(str(vid), with_backoff=True)
+                    self.journal.set_quote_state(
+                        qid, Q_CANCEL_PENDING, cur_now, note=f"cancel_with_backoff:{reason}"
+                    )
+                    cancelled += 1
+                except Exception as exc:  # noqa: BLE001 -- stay Q_CANCEL_PENDING for recovery
+                    self.journal.set_quote_state(
+                        qid,
+                        Q_CANCEL_PENDING,
+                        cur_now,
+                        note=f"cancel_with_backoff_failed:{reason}:{exc!r}"[:200],
+                    )
+                    cancelled += 1
+            else:
+                if self.request_cancel(qid, f"park:{reason}", cur_now) != "IGNORED":
+                    cancelled += 1
+        if cancelled > 0:
+            self.journal.event(
+                "s2_park_cancel_resting",
+                None,
+                {"reason": str(reason), "cancelled": cancelled},
+                cur_now,
+            )
+        return cancelled
+
     def _component_index_from_journal(self) -> cand.ComponentIndex:
         """Rebuild ComponentIndex from registered components plus prior QUOTE decisions."""
         index = cand.ComponentIndex.from_dict(self.journal.components())
@@ -742,6 +1213,18 @@ class S2Engine(Engine):
             d = S2Decision(
                 S2_ABSTAIN,
                 S2_KILLED,
+                rfq.rfq_id,
+                component_games=games,
+                minutes_out=minutes_out,
+                timing_known=timing_known,
+            )
+            self.journal.record_decision(d, leg_dicts, cur_now)
+            return d
+
+        if self.outage_tracker.parked:
+            d = S2Decision(
+                S2_ABSTAIN,
+                STATE_PARKED_READ_OUTAGE,
                 rfq.rfq_id,
                 component_games=games,
                 minutes_out=minutes_out,
@@ -899,38 +1382,87 @@ class S2Engine(Engine):
                 freshness_fields=freshness_fields,
             )
 
-        # Pre-send shard balance check: self-throttled refresh. If the cache is None
-        # (balance surface never read successfully), transmit as today: an unknown
-        # balance is not a known shortfall, and after Defect 1 a surprise venue
-        # rejection is final-classified and cannot wedge the arm.
-        self.refresh_shard_balance(send_now)
-        reserve = float(res_wc)
-        if self._shard_cash is not None and self._shard_cash + 1e-9 < reserve:
-            cash = self._shard_cash
-            idx = self.s2_cfg.quoting_exchange_index
+        # R3: respect write-path 429 backoff window before calling send_quote.
+        if send_now < self._write_backoff_until - 1e-9:
             self.journal.set_quote_state(
                 quote_id,
                 Q_UNSENT,
                 send_now,
-                note=(
-                    f"shard_balance_insufficient:shard_cash={cash:.4f}"
-                    f":reserve={reserve:.4f}:exchange_index={idx}"
-                ),
+                note=f"write_rate_limit_backoff_active:until={self._write_backoff_until:.3f}",
             )
             self.ledger.release_quote(quote_id, now=send_now)
             self.journal.event(
-                "s2_shard_balance_abstain",
+                "s2_send_backoff_active",
                 rfq.rfq_id,
-                {
-                    "quote_id": quote_id,
-                    "shard_cash": cash,
-                    "reserve": reserve,
-                    "exchange_index": idx,
-                },
+                {"quote_id": quote_id, "backoff_until": round(self._write_backoff_until, 4)},
                 send_now,
             )
-            return dataclasses.replace(d, action=S2_ABSTAIN, reason=SHARD_BALANCE_ABSTAIN, arm=None)
+            return dataclasses.replace(d, action=S2_ABSTAIN, reason=TERMINAL_REJECT_RATE_LIMIT, arm=None)
 
+        # Pre-send shard balance freshness & sufficiency check (R2).
+        # If the transport exposes no balance surface at all, transmit as before.
+        reserve = float(res_wc)
+        if self._has_balance_surface():
+            self.refresh_shard_balance(send_now)
+            bound_s = self.balance_freshness_bound_s(send_now)
+            idx = self.s2_cfg.quoting_exchange_index
+            last_ts = self._shard_cash_ts_by_idx.get(idx)
+            if last_ts is None and self._shard_cash is not None:
+                last_ts = self._shard_cash_ts
+            age_s = (send_now - last_ts) if last_ts is not None else None
+            if age_s is None or age_s > bound_s + 1e-9:
+                self.journal.set_quote_state(
+                    quote_id,
+                    Q_UNSENT,
+                    send_now,
+                    note=(
+                        f"abstain_stale_balance:age_s={age_s!r}"
+                        f":bound_s={bound_s:.1f}:exchange_index={idx}"
+                    ),
+                )
+                self.ledger.release_quote(quote_id, now=send_now)
+                self.journal.event(
+                    "s2_abstain_stale_balance",
+                    rfq.rfq_id,
+                    {
+                        "quote_id": quote_id,
+                        "age_s": round(age_s, 4) if age_s is not None else None,
+                        "bound_s": bound_s,
+                        "active": self.balance_is_active(send_now),
+                        "exchange_index": idx,
+                    },
+                    send_now,
+                )
+                return dataclasses.replace(d, action=S2_ABSTAIN, reason=ABSTAIN_STALE_BALANCE, arm=None)
+
+            eff_cash = self.effective_free_cash(idx)
+            if eff_cash is not None and eff_cash + 1e-9 < reserve:
+                self.journal.set_quote_state(
+                    quote_id,
+                    Q_UNSENT,
+                    send_now,
+                    note=(
+                        f"shard_balance_insufficient:shard_cash={eff_cash:.4f}"
+                        f":reserve={reserve:.4f}:exchange_index={idx}"
+                    ),
+                )
+                self.ledger.release_quote(quote_id, now=send_now)
+                self.journal.event(
+                    "s2_shard_balance_abstain",
+                    rfq.rfq_id,
+                    {
+                        "quote_id": quote_id,
+                        "shard_cash": eff_cash,
+                        "last_shard_balance": self._shard_cash,
+                        "locally_reserved_since_read": self.locally_reserved_since_read(),
+                        "reserve": reserve,
+                        "exchange_index": idx,
+                    },
+                    send_now,
+                )
+                return dataclasses.replace(d, action=S2_ABSTAIN, reason=SHARD_BALANCE_ABSTAIN, arm=None)
+
+        self._reserved_since_read[quote_id] = reserve
         try:
             venue_quote_id, ack_ms = self.transport.send_quote(
                 rfq.rfq_id,
@@ -940,6 +1472,7 @@ class S2Engine(Engine):
                 snapshot_ts=snapshot_ts,
             )
         except (S2SendFreshnessError, S2QuotesStopped) as exc:
+            self._reserved_since_read.pop(quote_id, None)
             return self._abort_unsent_freshness(
                 d,
                 quote_id,
@@ -952,9 +1485,55 @@ class S2Engine(Engine):
                 book_fields=book_fields,
                 freshness_fields=freshness_fields,
             )
-        except Exception as exc:  # noqa: BLE001 -- venue call attempted; ambiguous outcome
+        except Exception as exc:  # noqa: BLE001 -- venue call attempted; classify cleanly
+            # R3: HTTP 429 on POST /communications/quotes is ALWAYS a terminal
+            # pre-execution rejection: release reservation, classify TERMINAL_REJECT_RATE_LIMIT,
+            # back off new sends by max(Retry-After, X-RateLimit-Reset, 2 s), NEVER latch.
+            if isinstance(exc, KalshiAPIError) and exc.status == 429:
+                self._reserved_since_read.pop(quote_id, None)
+                body = exc.body if isinstance(exc.body, str) else ""
+                venue_error_code = None
+                try:
+                    parsed_err = json.loads(body).get("error")
+                    if isinstance(parsed_err, dict) and isinstance(parsed_err.get("code"), str):
+                        venue_error_code = parsed_err.get("code")
+                except (ValueError, TypeError, AttributeError):
+                    pass
+                delay_s, governed_by = compute_write_429_backoff(
+                    getattr(exc, "headers", None), send_now
+                )
+                self._write_backoff_until = max(self._write_backoff_until, send_now + delay_s)
+                note = f"venue_rejected_final:429:{body}"[:400]
+                self.journal.set_quote_state(quote_id, Q_UNSENT, send_now, note=note)
+                self.journal.event(
+                    "s2_send_rejected_final",
+                    rfq.rfq_id,
+                    {
+                        "quote_id": quote_id,
+                        "venue_status": 429,
+                        "venue_error": body,
+                        "venue_error_code": venue_error_code,
+                    },
+                    send_now,
+                )
+                self.journal.event(
+                    "s2_write_rate_limit_backoff",
+                    rfq.rfq_id,
+                    {
+                        "quote_id": quote_id,
+                        "classification": TERMINAL_REJECT_RATE_LIMIT,
+                        "delay_s": round(delay_s, 4),
+                        "backoff_until": round(self._write_backoff_until, 4),
+                        "governed_by": governed_by,
+                    },
+                    send_now,
+                )
+                self.ledger.release_quote(quote_id, now=send_now)
+                return dataclasses.replace(d, action=S2_ABSTAIN, reason=TERMINAL_REJECT_RATE_LIMIT, arm=None)
+
             final_rej = _final_venue_rejection(exc)
             if final_rej is not None:
+                self._reserved_since_read.pop(quote_id, None)
                 status, body = final_rej
                 parsed_err = json.loads(body).get("error")
                 venue_error_code = (
@@ -976,6 +1555,14 @@ class S2Engine(Engine):
                     send_now,
                 )
                 self.ledger.release_quote(quote_id, now=send_now)
+                if status == 400 and (
+                    (venue_error_code and "insufficient" in venue_error_code.lower() and "balance" in venue_error_code.lower())
+                    or "insufficient_balance" in body.lower()
+                    or "insufficient_shard_balance" in body.lower()
+                ):
+                    self.request_balance_refresh("insufficient_balance_400", send_now)
+                if is_hard_auth_error(exc):
+                    self.kill(f"terminal_auth_{status}", now=send_now)
                 return dataclasses.replace(d, action=S2_ABSTAIN, reason=SEND_REJECTED_FINAL, arm=None)
             self.journal.set_quote_state(quote_id, Q_SEND_UNCERTAIN, send_now, note=f"send outcome unknown: {exc!r}")
             self.journal.meta_set("sends_paused", "send_uncertain")
@@ -1305,9 +1892,17 @@ class S2Engine(Engine):
                     cur_now,
                 )
                 _emit_confirm_latency("confirm_failed")
-                self.cancel_resting_on_stop("confirm_failed", now=cur_now)
-                self.journal.trip_kill(f"missed confirmation on {quote_id}: {exc!r}", cur_now)
-                return "STOP_CONFIRM_FAILED"
+                # R7: transient 429/5xx/timeout must NEVER kill; hold reservation
+                # for recovery (venue auto-cancels unconfirmed quote at accept + 3s).
+                if is_hard_auth_error(exc):
+                    self.cancel_resting_on_stop("confirm_auth_failed", now=cur_now)
+                    self.journal.trip_kill(f"terminal auth on confirm {quote_id}: {exc!r}", cur_now)
+                    return "STOP_CONFIRM_FAILED"
+                self.journal.set_quote_state(
+                    quote_id, Q_DECLINED, cur_now, note=f"confirm_transient_failed: {exc!r}"[:200]
+                )
+                self._hold_decline_reservation(quote_id, "confirm_transient_failed", cur_now)
+                return "DECLINED"
 
         self.journal.set_quote_state(quote_id, Q_CONFIRMED, cur_now)
         _emit_confirm_latency("confirmed")
@@ -1465,6 +2060,8 @@ class S2Engine(Engine):
             ts=cur_now,
         )
         self.journal.set_quote_state(quote_id, Q_EXECUTED, cur_now)
+        self._last_fill_ts = cur_now
+        self._reserved_since_read.pop(quote_id, None)
 
         # Book real execution into S2RiskLedger FIRST, before halting on discrepancies.
         res = self._book_into_ledger_safe(
@@ -1475,6 +2072,7 @@ class S2Engine(Engine):
             fee_actual=fee_actual,
             now=cur_now,
         )
+        self.request_balance_refresh("fill", cur_now)
         stop_code = self._check_execution_discrepancies(
             quote_row=q,
             side=side,
@@ -1537,6 +2135,7 @@ class S2Engine(Engine):
                 {"ts": round(cur_now, 4), "stops": stops},
             )
             self.cancel_resting_on_stop("daily_loss_stop", now=cur_now)
+        self.request_balance_refresh("settlement", cur_now)
         return res
 
     # ---- cancellation & expiry ------------------------------------------------------
@@ -1548,7 +2147,9 @@ class S2Engine(Engine):
         cur_now = float(self._clock()) if now is None else float(now)
         res = super().on_cancel_ack(quote_id, now=cur_now)
         if res == "CANCELLED":
+            self._reserved_since_read.pop(quote_id, None)
             self.ledger.release_quote(quote_id, now=cur_now)
+            self.request_balance_refresh("cancel_confirm", cur_now)
         return res
 
     def on_rfq_deleted(self, rfq_id: str, now: float | None = None) -> str:
@@ -1556,6 +2157,7 @@ class S2Engine(Engine):
         q = self.journal.quote_for_rfq(rfq_id)
         res = super().on_rfq_deleted(rfq_id, now=cur_now)
         if res == "EXPIRED" and q is not None:
+            self._reserved_since_read.pop(q["quote_id"], None)
             self.ledger.release_quote(q["quote_id"], now=cur_now)
         return res
 
