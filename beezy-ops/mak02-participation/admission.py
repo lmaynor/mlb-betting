@@ -200,14 +200,22 @@ class DeadlineEventQueue:
     discarded and counted in `expired_shed`; sampled items are always returned.
     """
 
-    def __init__(self, maxsize: int = 20_000, clock: Callable[[], float] = time.time):
+    def __init__(
+        self,
+        maxsize: int = 20_000,
+        clock: Callable[[], float] = time.time,
+        freshness_bound_s: float | None = None,
+    ):
         self.maxsize = int(maxsize)
         self._clock = clock
+        self._freshness_bound_s = freshness_bound_s
         self._cond = threading.Condition()
         self._lifecycle: deque[tuple] = deque()
         self._heap: list[tuple] = []
         self._seq = 0
         self._expired_shed = 0
+        self._stale_shed = 0
+        self._stale_records: deque[dict] = deque(maxlen=200_000)
 
     def _size_locked(self) -> int:
         return len(self._lifecycle) + len(self._heap)
@@ -270,12 +278,35 @@ class DeadlineEventQueue:
             return (typ, msg, ts, {})
         shed_any = False
         while self._heap:
-            _klass, _sort_key, _seq, item, meta = heapq.heappop(self._heap)
+            klass, _sort_key, _seq, item, meta = heapq.heappop(self._heap)
             deadline = meta["deadline"]
             if deadline is not None and not meta["sampled"] and self._clock() > deadline:
                 self._expired_shed += 1
                 shed_any = True
                 continue
+            if self._freshness_bound_s is not None and klass == 0:
+                # Staleness is a property of the venue clock, not of filter correctness;
+                # audit visibility is preserved because every shed is recorded to the
+                # funnel with its audit_sample flag.
+                shed_ts = self._clock()
+                _typ, msg, ts = item
+                age = shed_ts - ts
+                if age > self._freshness_bound_s:
+                    self._stale_shed += 1
+                    rfq_id = (
+                        str(msg.get("id") or msg.get("rfq_id") or "")
+                        if isinstance(msg, dict)
+                        else ""
+                    )
+                    self._stale_records.append({
+                        "rfq_id": rfq_id,
+                        "receipt_ts": ts,
+                        "shed_ts": shed_ts,
+                        "age_s": age,
+                        "sampled": bool(meta["sampled"]),
+                    })
+                    shed_any = True
+                    continue
             self._cond.notify_all()
             typ, msg, ts = item
             return (typ, msg, ts, meta)
@@ -312,3 +343,15 @@ class DeadlineEventQueue:
     def expired_shed(self) -> int:
         with self._cond:
             return self._expired_shed
+
+    @property
+    def stale_shed(self) -> int:
+        with self._cond:
+            return self._stale_shed
+
+    def drain_stale_records(self) -> list[dict]:
+        """Return all recorded freshness-shed items and clear the buffer."""
+        with self._cond:
+            records = list(self._stale_records)
+            self._stale_records.clear()
+            return records

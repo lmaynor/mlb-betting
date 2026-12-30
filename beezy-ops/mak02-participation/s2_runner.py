@@ -347,6 +347,8 @@ class S2Runner(ParticipationRunner):
         if "cfg" not in kwargs or kwargs["cfg"] is None:
             kwargs["cfg"] = s2_candidate_config(self.s2_cfg)
         super().__init__(*args, **kwargs)
+        self.counters.setdefault("skipped_already_decided", 0)
+        self.counters.setdefault("stale_at_intake", 0)
         self.clv_store = clv_store
         self._mono_clock = mono_clock
         self._clv_halt_tripped = False
@@ -522,6 +524,21 @@ class S2Runner(ParticipationRunner):
         if typ == "rfq_created" and self.outage_tracker.parked:
             self._log("debug", "s2_rfq_skipped_parked_read_outage", state=STATE_PARKED_READ_OUTAGE)
             return None
+        if typ == "rfq_created":
+            rfq_id = (
+                str(msg.get("id") or msg.get("rfq_id") or "")
+                if isinstance(msg, dict)
+                else ""
+            )
+            if rfq_id and getattr(self, "journal", None) is not None:
+                existing = None
+                try:
+                    existing = self.journal.decision_for_rfq(rfq_id)
+                except Exception:  # noqa: BLE001 -- fail-open: pre-check must never break intake
+                    existing = None
+                if existing is not None:
+                    self.counters["skipped_already_decided"] += 1
+                    return cand.Decision(existing["action"], existing["reason"], rfq_id)
         if receipt_mono is None and isinstance(admission, dict):
             rm = admission.get("receipt_mono")
             if rm is not None:
@@ -2738,6 +2755,54 @@ def shutdown_cleanup(
     return {"cancelled": cancelled, "ts": round(end_now, 4)}
 
 
+def _record_stale_drops(
+    funnel,
+    records: list[dict],
+    *,
+    bound_s: float,
+    log_fn,
+) -> int:
+    """Record queue freshness-shed RFQs to the funnel (if enabled) and log a summary."""
+    if not records:
+        return 0
+    funnel_recorded = 0
+    max_age_s: float | None = None
+    for rec in records:
+        age_s = float(rec["age_s"])
+        max_age_s = age_s if max_age_s is None else max(max_age_s, age_s)
+        rfq_id = str(rec.get("rfq_id") or "")
+        if funnel is not None and rfq_id:
+            receipt_ts = rec["receipt_ts"]
+            sampled = bool(rec.get("sampled"))
+            funnel.record_rfq({
+                "rfq_id": rfq_id,
+                "first_seen_ts": receipt_ts,
+                "received_ts": receipt_ts,
+                "audit_sample": 1 if sampled else 0,
+            })
+            funnel.update_decision(rfq_id, {
+                "decision_action": "ABSTAIN",
+                "decision_reason": "STALE_AT_INTAKE",
+                "decision_latency_ms": age_s * 1000.0,
+                "eligibility_json": json.dumps([{
+                    "check": "intake_freshness",
+                    "result": "stale_at_intake",
+                    "age_s": round(age_s, 3),
+                    "bound_s": bound_s,
+                }]),
+            })
+            funnel_recorded += 1
+    log_fn(
+        "info",
+        "stale_at_intake",
+        dropped=len(records),
+        funnel_recorded=funnel_recorded,
+        max_age_s=max_age_s,
+        bound_s=bound_s,
+    )
+    return len(records)
+
+
 def run_s2_loop(
     runner: S2Runner,
     *,
@@ -2909,12 +2974,28 @@ def run_s2_loop(
                     runner.periodic_recovery_sweep(now)
                     next_recovery = now + RECOVERY_SWEEP_INTERVAL_S
 
-            if funnel_flush_enabled and runner._funnel_enabled and now >= next_funnel_flush:
-                if prefilter is not None and hasattr(prefilter, "drain_minute_counts"):
-                    funnel_flush_enabled = flush_prefilter_minutes(
-                        prefilter, funnel, now=now, include_partial=False, log_fn=runner._log,
-                    )
-                _drain_metrics(now)
+            if now >= next_funnel_flush:
+                if funnel_flush_enabled and runner._funnel_enabled:
+                    if prefilter is not None and hasattr(prefilter, "drain_minute_counts"):
+                        funnel_flush_enabled = flush_prefilter_minutes(
+                            prefilter, funnel, now=now, include_partial=False, log_fn=runner._log,
+                        )
+                    _drain_metrics(now)
+                if ev_queue is not None and hasattr(ev_queue, "drain_stale_records"):
+                    stale_records = ev_queue.drain_stale_records()
+                    if stale_records:
+                        active_funnel = (
+                            funnel
+                            if (funnel_flush_enabled and funnel is not None and runner._funnel_enabled)
+                            else None
+                        )
+                        dropped = _record_stale_drops(
+                            active_funnel,
+                            stale_records,
+                            bound_s=runner.s2_cfg.intake_freshness_bound_s,
+                            log_fn=runner._log,
+                        )
+                        runner.counters["stale_at_intake"] += dropped
                 next_funnel_flush = now + FUNNEL_FLUSH_INTERVAL_S
 
             if funnel_flush_enabled:
@@ -3238,7 +3319,10 @@ def main(argv: list[str] | None = None, *, cfg: S2Config | None = None) -> int:
         clv_store=clv_store,
     )
 
-    ev_queue = DeadlineEventQueue(maxsize=WS_EVENT_QUEUE_MAXSIZE)
+    ev_queue = DeadlineEventQueue(
+        maxsize=WS_EVENT_QUEUE_MAXSIZE,
+        freshness_bound_s=s2_cfg.intake_freshness_bound_s,
+    )
     schedule_cache = GameScheduleCache()
     schedule_cache.update(build_schedule_mapping(tape, espn.snapshot()))
     base_prefilter = WSEventPrefilter(

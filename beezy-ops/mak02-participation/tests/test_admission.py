@@ -254,3 +254,145 @@ def test_audit_sample_selected_deterministic_and_rate():
     hits = sum(1 for i in range(20_000) if adm.audit_sample_selected(f"rfq-{i}", rate=0.01))
     rate = hits / 20_000.0
     assert 0.005 < rate < 0.015
+
+
+def test_deadline_queue_freshness_shed_and_drain():
+    clock = [NOW]
+    dq = adm.DeadlineEventQueue(maxsize=10, clock=lambda: clock[0], freshness_bound_s=30.0)
+
+    assert dq.put_rfq(
+        ("rfq_created", {"id": "stale-1"}, NOW),
+        klass=0, sort_key=NOW, deadline=None, sampled=False,
+    )
+    assert dq.put_rfq(
+        ("rfq_created", {"id": "fresh-1"}, NOW + 25.0),
+        klass=0, sort_key=NOW + 25.0, deadline=None, sampled=False,
+    )
+
+    clock[0] = NOW + 35.0
+    typ, msg, ts, meta = dq.get(timeout=0)
+    assert typ == "rfq_created"
+    assert msg["id"] == "fresh-1"
+    assert ts == pytest.approx(NOW + 25.0)
+    assert meta["sampled"] is False
+    assert dq.stale_shed == 1
+
+    records = dq.drain_stale_records()
+    assert len(records) == 1
+    assert records[0] == {
+        "rfq_id": "stale-1",
+        "receipt_ts": NOW,
+        "shed_ts": NOW + 35.0,
+        "age_s": pytest.approx(35.0),
+        "sampled": False,
+    }
+    assert dq.drain_stale_records() == []
+    assert dq.stale_shed == 1
+
+
+def test_deadline_queue_freshness_shed_applies_to_sampled_items():
+    clock = [NOW]
+    dq = adm.DeadlineEventQueue(maxsize=10, clock=lambda: clock[0], freshness_bound_s=30.0)
+
+    assert dq.put_rfq(
+        ("rfq_created", {"id": "stale-sampled"}, NOW),
+        klass=0, sort_key=NOW, deadline=NOW + 10.0, sampled=True,
+        would_exclude="timing_dead",
+    )
+    assert dq.put_rfq(
+        ("rfq_created", {"id": "fresh-2"}, NOW + 20.0),
+        klass=0, sort_key=NOW + 20.0, deadline=None, sampled=False,
+    )
+
+    clock[0] = NOW + 31.0
+    typ, msg, _ts, _meta = dq.get(timeout=0)
+    assert typ == "rfq_created" and msg["id"] == "fresh-2"
+    assert dq.stale_shed == 1
+    assert dq.expired_shed == 0
+
+    records = dq.drain_stale_records()
+    assert len(records) == 1
+    assert records[0]["rfq_id"] == "stale-sampled"
+    assert records[0]["sampled"] is True
+    assert records[0]["age_s"] == pytest.approx(31.0)
+
+
+def test_deadline_queue_freshness_shed_skips_klass1():
+    clock = [NOW]
+    dq = adm.DeadlineEventQueue(maxsize=10, clock=lambda: clock[0], freshness_bound_s=30.0)
+
+    assert dq.put_rfq(
+        ("rfq_created", {"id": "deferred-k1"}, NOW),
+        klass=1, sort_key=NOW + 100.0, deadline=None, sampled=False,
+    )
+
+    clock[0] = NOW + 300.0
+    typ, msg, _ts, _meta = dq.get(timeout=0)
+    assert typ == "rfq_created" and msg["id"] == "deferred-k1"
+    assert dq.stale_shed == 0
+    assert dq.drain_stale_records() == []
+
+
+def test_deadline_queue_freshness_bound_none_preserves_legacy_behavior():
+    clock = [NOW]
+    dq = adm.DeadlineEventQueue(maxsize=10, clock=lambda: clock[0])
+
+    assert dq.put_rfq(
+        ("rfq_created", {"id": "old-legacy"}, NOW),
+        klass=0, sort_key=NOW, deadline=None, sampled=False,
+    )
+
+    clock[0] = NOW + 10_000.0
+    typ, msg, _ts, _meta = dq.get(timeout=0)
+    assert typ == "rfq_created" and msg["id"] == "old-legacy"
+    assert dq.stale_shed == 0
+    assert dq.drain_stale_records() == []
+
+
+def test_deadline_queue_freshness_shed_lifecycle_still_first():
+    clock = [NOW]
+    dq = adm.DeadlineEventQueue(maxsize=10, clock=lambda: clock[0], freshness_bound_s=30.0)
+
+    assert dq.put_rfq(
+        ("rfq_created", {"id": "stale-behind"}, NOW),
+        klass=0, sort_key=NOW, deadline=None, sampled=False,
+    )
+    assert dq.put_rfq(
+        ("rfq_created", {"id": "fresh-behind"}, NOW + 50.0),
+        klass=0, sort_key=NOW + 50.0, deadline=None, sampled=False,
+    )
+    assert dq.put_lifecycle(("quote_accepted", {"quote_id": "q1"}, NOW))
+
+    clock[0] = NOW + 60.0
+    typ1, msg1, _ts1, meta1 = dq.get(timeout=0)
+    assert typ1 == "quote_accepted" and msg1["quote_id"] == "q1" and meta1 == {}
+    # Lifecycle popped before examining heap -> stale RFQ not shed yet.
+    assert dq.stale_shed == 0
+
+    typ2, msg2, _ts2, _meta2 = dq.get(timeout=0)
+    assert typ2 == "rfq_created" and msg2["id"] == "fresh-behind"
+    assert dq.stale_shed == 1
+    assert [r["rfq_id"] for r in dq.drain_stale_records()] == ["stale-behind"]
+
+
+def test_deadline_queue_freshness_shed_burst_100_stale_then_fresh():
+    clock = [NOW]
+    dq = adm.DeadlineEventQueue(maxsize=200, clock=lambda: clock[0], freshness_bound_s=30.0)
+
+    for i in range(100):
+        assert dq.put_rfq(
+            ("rfq_created", {"id": f"stale-{i}"}, NOW),
+            klass=0, sort_key=NOW + i * 0.001, deadline=None, sampled=(i % 10 == 0),
+        )
+    assert dq.put_rfq(
+        ("rfq_created", {"id": "fresh-winner"}, NOW + 40.0),
+        klass=0, sort_key=NOW + 40.0, deadline=None, sampled=False,
+    )
+
+    clock[0] = NOW + 50.0
+    typ, msg, _ts, _meta = dq.get(timeout=0)
+    assert typ == "rfq_created" and msg["id"] == "fresh-winner"
+    assert dq.stale_shed == 100
+    records = dq.drain_stale_records()
+    assert len(records) == 100
+    assert sum(1 for r in records if r["sampled"]) == 10
