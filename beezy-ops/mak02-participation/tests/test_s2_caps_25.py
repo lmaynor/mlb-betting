@@ -22,20 +22,22 @@ NOW = 1798300000.0  # 2026-12-26 ET
 
 
 def _clip_params():
-    # Venue-derived bound basis (OPS-226 Amendment 1): the derived count sizes
-    # WC to the budget, so a ~$25 clip at price=0.65 needs a ~$25 budget:
-    # target_cost=24.90 at price=0.65 -> count = trunc2(24.90 / 0.665925) = 37.39
-    # -> WC = 24.899 (~$25 clip!)
-    wc = worst_case(37.39, 0.65)
+    # Venue-derived bound basis at verified 0.035 maker fee coefficient: the
+    # derived count sizes WC to the budget, so a ~$25 clip at price=0.65 needs
+    # a ~$25 budget:
+    # target_cost=24.90 at price=0.65 -> count = trunc2(24.90 / 0.6579625) = 37.84
+    # -> WC = 24.8974 (~$25 clip!)
+    wc = worst_case(37.84, 0.65)
+    assert wc == pytest.approx(24.8974, abs=1e-4)
     assert 24.5 < wc <= 25.00
-    return 24.90, 0.65, 37.39, wc
+    return 24.90, 0.65, 37.84, wc
 
 
 def test_per_quote_and_per_game_4_clip_concurrent_and_cumulative_caps(tmp_path):
     ledger = S2RiskLedger(str(tmp_path / "risk.sqlite3"))
     t_cost, price, c_bound, wc = _clip_params()
 
-    # Over $25 per quote rejected (T=26.00 at 0.65 -> WC = 25.9978 > 25)
+    # Over $25 per quote rejected (T=26.00 at 0.65 -> WC = 25.9961 > 25)
     ok_over, why_over, _, _, _ = ledger.check_and_reserve(
         quote_id="q-over", rfq_id="r-over", shape="target_cost", T_or_C=26.00,
         price=0.65, games=("g1", "g2"), event_date="2026-12-26", now=NOW,

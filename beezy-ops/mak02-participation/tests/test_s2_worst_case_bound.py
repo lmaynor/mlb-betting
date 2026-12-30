@@ -126,41 +126,42 @@ def test_frozen_prereg_constants_and_strict_config_load(tmp_path):
 
 def test_worked_points_from_envelope_scope():
     # Worked points from the envelope scope, recomputed under the venue-derived
-    # bound basis (OPS-226 Amendment 1, Dec 26, 2026). Under the superseded
-    # ceil(T / (1 - p)) estimator these were 29 / $19.3119, 23 / ~$18.22,
-    # 15 / ~$9.99; the venue derivation sizes the count so WC lands at the budget.
-    # $10 budget at p=0.65 -> count = trunc2(10 / 0.665925) = 15.01, WC = 9.9956
+    # bound basis at the verified 0.035 maker fee coefficient (W-P3 Dec 29, 2026;
+    # Astra fee unification, Dec 30, 2026). Under the superseded ceil(T / (1 - p))
+    # estimator these were 29 / $19.3119, 23 / ~$18.22, 15 / ~$9.99; the venue
+    # derivation sizes the count so WC lands at the budget.
+    # $10 budget at p=0.65 -> count = trunc2(10 / 0.6579625) = 15.19, WC = 9.9945
     ok, c_bound, wc = pre_quote_check("target_cost", 10.0, 0.65)
     assert ok is True
-    assert c_bound == 15.01
-    assert wc == pytest.approx(15.01 * 0.65 + cand.fee_max(15.01, 0.65, s2_candidate_config()), abs=1e-4)
+    assert c_bound == 15.19
+    assert wc == pytest.approx(15.19 * 0.65 + cand.fee_max(15.19, 0.65, s2_candidate_config()), abs=1e-4)
     assert 9.90 <= wc <= 10.10
 
-    # $5 budget at p=0.78 -> count = trunc2(5 / 0.792012) = 6.31, WC = 4.9976
+    # $5 budget at p=0.78 -> count = trunc2(5 / 0.786006) = 6.36, WC = 4.9990
     ok2, c2, wc2 = pre_quote_check("target_cost", 5.0, 0.78)
     assert ok2 is True
-    assert c2 == 6.31
+    assert c2 == 6.36
     assert 4.90 <= wc2 <= 5.10
 
-    # $5 budget at p=0.65 -> count = trunc2(5 / 0.665925) = 7.50, WC = 4.9945
+    # $5 budget at p=0.65 -> count = trunc2(5 / 0.6579625) = 7.59, WC = 4.9940
     ok3, c3, wc3 = pre_quote_check("target_cost", 5.0, 0.65)
     assert ok3 is True
-    assert c3 == 7.50
+    assert c3 == 7.59
     assert 4.90 <= wc3 <= 5.10
 
 
 def test_target_cost_just_over_25_cap_rejected_and_excludes_fees_bounded():
-    # Venue-derived basis (Amendment 1): at p=0.65 the derived count sizes WC
-    # to the budget, so the cap binds on budget, not on the old estimator.
-    # T = 24.90 -> count = 37.39 -> WC = 24.899 (<= 25) -> fits
-    # T = 26.00 -> count = 39.04 -> WC = 25.9978 (> 25) -> REJECTED
+    # Venue-derived basis (verified 0.035 maker fee): at p=0.65 the derived
+    # count sizes WC to the budget, so the cap binds on budget, not on the old estimator.
+    # T = 24.90 -> count = 37.84 -> WC = 24.8974 (<= 25) -> fits
+    # T = 26.00 -> count = 39.51 -> WC = 25.9961 (> 25) -> REJECTED
     ok_fit, c_fit, wc_fit = pre_quote_check("target_cost", 24.90, 0.65)
-    assert c_fit == 37.39
+    assert c_fit == 37.84
     assert wc_fit <= 25.00
     assert ok_fit is True
 
     ok_over, c_over, wc_over = pre_quote_check("target_cost", 26.00, 0.65)
-    assert c_over == 39.04
+    assert c_over == 39.51
     assert wc_over > 25.00
     assert ok_over is False
 

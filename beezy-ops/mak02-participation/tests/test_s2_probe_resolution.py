@@ -82,9 +82,12 @@ def test_arming_not_refused_on_probe_grounds_with_known_unknown_reported(tmp_pat
     j.close()
 
 
-def test_fee_bound_equals_probe_taker_expression_grid():
-    assert S2Config().fee_rate == pytest.approx(0.07)
-    assert s2_candidate_config().fee_rate == pytest.approx(0.07)
+def test_fee_bound_equals_verified_maker_expression_grid():
+    # Verified KXMVECROSSCATEGORY combo maker coefficient (W-P3, Dec 29, 2026);
+    # unified across pricing, bound, and reserve (Astra, Dec 30, 2026). The Dec 26
+    # demo probe record itself is unchanged history for the requester seat.
+    assert S2Config().fee_rate == 0.035
+    assert s2_candidate_config().fee_rate == 0.035
 
     prices = [0.10, 0.22, 0.35, 0.44, 0.45, 0.55, 0.64, 0.65, 0.78, 0.90]
     counts = [1, 2, 5, 10, 21.39, 25, 28, 29, 55.55]
@@ -93,5 +96,5 @@ def test_fee_bound_equals_probe_taker_expression_grid():
         for c in counts:
             if c <= 0:
                 continue
-            expected = round(math.ceil((0.07 * c * p * (1.0 - p)) / 0.0001 - 1e-9) * 0.0001, 4) + 0.0
+            expected = round(math.ceil((0.035 * c * p * (1.0 - p)) / 0.0001 - 1e-9) * 0.0001, 4) + 0.0
             assert s2_risk.fee_bound(c, p) == pytest.approx(expected, abs=1e-12)

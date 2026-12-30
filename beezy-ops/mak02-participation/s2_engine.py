@@ -8,8 +8,9 @@ are untouched; S2 wraps/subclasses `Engine` and `KalshiRFQTransport` locally.
 
 Kalshi demo probe (2026-12-26) resolved the blocking PROBE_PENDING gates
 (`get_quote_readback_no_contracts_fp` and `target_cost_count_rounding`). The
-unmeasured `maker_fee_schedule` item remains a non-gating known-unknown reported
-in status while worst-case fee reserve stays at `candidate.fee_max` (`fee_rate=0.07`).
+maker fee schedule is verified at 0.035 (W-P3, Dec 29, 2026) and the fee input
+is unified on it across pricing, bound, and reserve (Astra, Dec 30, 2026), with
+the reserve cushion held separately at the shard-cash check.
 """
 
 from __future__ import annotations
@@ -92,6 +93,7 @@ from s2_risk import (
     S2RiskLedger,
     contracts_to_hundredths,
     fee_bound,
+    fee_cushion,
     hundredths_to_contracts,
     worst_case,
 )
@@ -118,11 +120,14 @@ PROBE_CONFIRMED_MARKERS: dict[str, str] = {
 
 KNOWN_UNKNOWN_MARKERS: dict[str, str] = {
     "maker_fee_schedule": (
-        "KNOWN UNKNOWN (NOT measured by Kalshi demo probe 2026-12-26; demo counterparties "
-        "never filled us as maker): worst-case reserve continues at the probe's exact "
-        "taker-fee expression ceil_4dp(0.07 * C * p * (1 - p)) via candidate.fee_max at "
-        "fee_rate 0.07, which is conservative against the documented maker coefficient "
-        "0.035 (KXMVE, Jul 12, 2026 fee filing). Reported in runner status; does NOT gate arming."
+        "PARTIALLY RESOLVED (Dec 29-30, 2026): combo maker coefficient "
+        "verified at 0.035 (W-P3; KXMVE fee filing Jul 12, 2026) and unified "
+        "across pricing, fee bound, count derivation, and reserve prediction "
+        "(Astra fee unification, Dec 30, 2026). The predicted reserve is "
+        "decomposed in the journal as principal + fee + cushion lines. The "
+        "remaining unknown is the venue's live reserved-cash composition on "
+        "combo quotes, which the $5 canary settles by cent-match. Reported in "
+        "runner status; does NOT gate arming."
     ),
 }
 
@@ -1289,6 +1294,7 @@ class S2Engine(Engine):
                 return rej_d
 
             d = dataclasses.replace(d, c_bound=c_bound, worst_case=res_wc)
+            res_cushion = fee_cushion(c_bound, self.s2_cfg)
             self.journal.record_decision(d, leg_dicts, cur_now)
             if d.component_id is not None:
                 self.journal.register_component(d.component_id, d.component_games, decision_id, cur_now)
@@ -1301,6 +1307,10 @@ class S2Engine(Engine):
                     "target_cost_excludes_fees": d.target_cost_excludes_fees,
                     "c_bound": c_bound,
                     "worst_case": res_wc,
+                    "reserved_fee": res_fee,
+                    "reserved_cushion": res_cushion,
+                    "predicted_venue_reserve": res_wc,
+                    "reserve_requirement": round(res_wc + res_cushion, 4),
                     "minutes_out": d.minutes_out,
                     "timing_known": d.timing_known,
                 },
@@ -1402,6 +1412,7 @@ class S2Engine(Engine):
         # Pre-send shard balance freshness & sufficiency check (R2).
         # If the transport exposes no balance surface at all, transmit as before.
         reserve = float(res_wc)
+        reserve_req = round(reserve + fee_cushion(c_bound, self.s2_cfg), 4)
         if self._has_balance_surface():
             self.refresh_shard_balance(send_now)
             bound_s = self.balance_freshness_bound_s(send_now)
@@ -1436,7 +1447,7 @@ class S2Engine(Engine):
                 return dataclasses.replace(d, action=S2_ABSTAIN, reason=ABSTAIN_STALE_BALANCE, arm=None)
 
             eff_cash = self.effective_free_cash(idx)
-            if eff_cash is not None and eff_cash + 1e-9 < reserve:
+            if eff_cash is not None and eff_cash + 1e-9 < reserve_req:
                 self.journal.set_quote_state(
                     quote_id,
                     Q_UNSENT,
@@ -1456,13 +1467,15 @@ class S2Engine(Engine):
                         "last_shard_balance": self._shard_cash,
                         "locally_reserved_since_read": self.locally_reserved_since_read(),
                         "reserve": reserve,
+                        "reserve_requirement": reserve_req,
+                        "reserved_cushion": round(reserve_req - reserve, 4),
                         "exchange_index": idx,
                     },
                     send_now,
                 )
                 return dataclasses.replace(d, action=S2_ABSTAIN, reason=SHARD_BALANCE_ABSTAIN, arm=None)
 
-        self._reserved_since_read[quote_id] = reserve
+        self._reserved_since_read[quote_id] = reserve_req
         try:
             venue_quote_id, ack_ms = self.transport.send_quote(
                 rfq.rfq_id,

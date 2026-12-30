@@ -525,9 +525,10 @@ def test_s2_code2_fractional_breach_and_over_2dp_rejected(tmp_path):
     assert d1.reason == READBACK_UNAVAILABLE
     assert "vq-r-3dp" in t.deleted
 
-    # 15.48 vs venue-derived bound 15.47 (at margin-floor price 0.63) breaches on count alone
-    # (WC ~ $10.00 <= $25) and triggers integrity halt
-    t.readback_fp = "15.48"
+    # 15.68 vs venue-derived bound 15.67 (at margin-floor price 0.63, verified
+    # 0.035 maker fee: trunc2(10 / (0.63 + 0.035*0.63*0.37)) = 15.67) breaches
+    # on count alone (WC ~ $10.00 <= $25) and triggers integrity halt
+    t.readback_fp = "15.68"
     rfq2 = S2RFQInput("r-frac-breach", "MVE", (
         S2LegInput("L1", "yes", "nba", "nba:2026-12-26:CHI@MIA", 0.70, NOW, NOW + 3600, "pregame", n_books=3),
         S2LegInput("L2", "yes", "nba", "nba:2026-12-26:POR@BOS", 0.50, NOW, NOW + 3600, "pregame", n_books=3),
@@ -556,9 +557,10 @@ def test_s2_code3_simultaneous_acceptances_hitting_daily_stop_cancel_resting(tmp
         assert eng.process_rfq(rfq, snapshot_ts=NOW, now=NOW).action == S2_QUOTE
 
     # 2 fills trip daily_fill_budget=2 -> 3rd resting quote (q:r-sim-2) MUST be cancelled!
-    res0 = eng.on_execution("q:r-sim-0", "vx-0", "no", 0.63, 2.0, 0.03, now=NOW + 1)
+    # Verified 0.035 maker fee bound at (2, 0.63) is ceil4(0.035*2*0.63*0.37) = 0.0164
+    res0 = eng.on_execution("q:r-sim-0", "vx-0", "no", 0.63, 2.0, 0.016, now=NOW + 1)
     assert res0.startswith("pos:")
-    res1 = eng.on_execution("q:r-sim-1", "vx-1", "no", 0.63, 2.0, 0.03, now=NOW + 2)
+    res1 = eng.on_execution("q:r-sim-1", "vx-1", "no", 0.63, 2.0, 0.016, now=NOW + 2)
     assert res1.startswith("pos:")
     assert "vq-r-sim-2" in t.deleted
     assert j.get_quote("q:r-sim-2")["state"] == Q_CANCEL_PENDING

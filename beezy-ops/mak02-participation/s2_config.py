@@ -62,6 +62,13 @@ RESOLVED_MIN_QTY = 2
 RESOLVED_MAX_QTY = 25
 REQUIRE_PROBE_CONFIRMATION = True
 
+# Verified KXMVECROSSCATEGORY combo maker coefficient (official Kalshi fee
+# schedule effective Jul 7, 2026; KXMVE fee filing Jul 12, 2026; verified
+# Dec 29, 2026, W-P3); the quoter pays; fees ceiling-round to the centicent.
+# Single fee coefficient for every fee calculation in the S2 stack (Astra fee
+# unification, Dec 30, 2026).
+VERIFIED_MAKER_FEE_COEF = 0.035
+
 
 def _parse_utc_ts(raw: str) -> float:
     if not isinstance(raw, str) or not raw.strip():
@@ -133,7 +140,15 @@ class S2Config:
     quotes_stop_utc: str = QUOTES_STOP_UTC
     resolved_min_qty: int = RESOLVED_MIN_QTY
     resolved_max_qty: int = RESOLVED_MAX_QTY
-    fee_rate: float = 0.07
+    fee_rate: float = VERIFIED_MAKER_FEE_COEF
+    # Explicit reserve cushion of the capital layer, in dollars per contract;
+    # value equals the largest per-contract fee reserve shape observed in the
+    # Dec 26, 2026 demo probe (a flat $0.01/contract on a counterparty account);
+    # held ONLY at the pre-send shard-cash sufficiency check, on top of the
+    # predicted venue reserve; NOT a fee coefficient and never enters a fee
+    # calculation, a cap's worst case, or the venue-reserve prediction the
+    # canary compares against.
+    fee_reserve_cushion_per_contract: float = 0.01
     require_probe_confirmation: bool = REQUIRE_PROBE_CONFIRMATION
     quoting_exchange_index: int = 1  # KXMVECROSSCATEGORY's shard, verified 2026-12-29
     shard_balance_refresh_s: float = 300.0
@@ -234,6 +249,9 @@ class S2Config:
         fr = _check_finite_float("fee_rate", self.fee_rate)
         if fr <= 0.0 or fr >= 1.0:
             raise ValueError("fee_rate must be in (0, 1)")
+        frc = _check_finite_float("fee_reserve_cushion_per_contract", self.fee_reserve_cushion_per_contract)
+        if frc < 0.0 or frc >= 1.0:
+            raise ValueError("fee_reserve_cushion_per_contract must be in [0, 1)")
         _check_bool("require_probe_confirmation", self.require_probe_confirmation)
         if _check_int("quoting_exchange_index", self.quoting_exchange_index) < 0:
             raise ValueError("quoting_exchange_index must be >= 0")
@@ -280,6 +298,7 @@ class S2Config:
             "resolved_min_qty": self.resolved_min_qty,
             "resolved_max_qty": self.resolved_max_qty,
             "fee_rate": self.fee_rate,
+            "fee_reserve_cushion_per_contract": self.fee_reserve_cushion_per_contract,
             "require_probe_confirmation": self.require_probe_confirmation,
             "quoting_exchange_index": self.quoting_exchange_index,
             "shard_balance_refresh_s": self.shard_balance_refresh_s,
@@ -325,6 +344,7 @@ _OPTIONAL_OVERRIDE_KEYS = (
     "resolved_min_qty",
     "resolved_max_qty",
     "fee_rate",
+    "fee_reserve_cushion_per_contract",
     "quoting_exchange_index",
     "shard_balance_refresh_s",
 )

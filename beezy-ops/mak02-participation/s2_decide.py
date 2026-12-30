@@ -23,7 +23,13 @@ from datetime import datetime
 from typing import Iterable
 
 import candidate as cand
-from s2_config import S2Config, default_s2_config, reserve_cents, s2_candidate_config
+from s2_config import (
+    S2Config,
+    VERIFIED_MAKER_FEE_COEF,
+    default_s2_config,
+    reserve_cents,
+    s2_candidate_config,
+)
 from s2_risk import S2RiskLedger, bound_contracts, pre_quote_check, worst_case
 
 # S2 decision / abstention reason codes
@@ -56,9 +62,12 @@ S2_QUOTES_STOPPED = "S2_QUOTES_STOPPED"
 S2_KILLED = "S2_STOP_KILLED"
 
 # Verified KXMVECROSSCATEGORY combo maker coefficient (W-P3 Dec 29, 2026) and
-# thin-edge volume quoting floor constants. The worst-case fee_rate (0.07) on
-# S2Config remains unchanged for fee_bound_ok / pre_quote_check / ledger.
-MAKER_FEE_COEF_VERIFIED = 0.035
+# thin-edge volume quoting floor constants. S2Config.fee_rate is the same
+# verified coefficient, so the pricing floor and the capital/reserve layer
+# share one fee input (Astra fee unification, Dec 30, 2026); the old 0.07
+# stand-in is retired.
+# Value comes from the single shared constant VERIFIED_MAKER_FEE_COEF in s2_config.
+MAKER_FEE_COEF_VERIFIED = VERIFIED_MAKER_FEE_COEF
 MARGIN_FLOOR = 0.01
 WITNESS_FUZZ = 0.005
 

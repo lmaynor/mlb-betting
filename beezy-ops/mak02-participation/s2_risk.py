@@ -6,11 +6,16 @@ Implements:
     on unknown/missing/non-finite fee inputs rather than defaulting to zero.
   * `bound_contracts(target_cost, no_price)`: the venue-derived planning count
     (OPS-226 Amendment 1, Dec 26, 2026): `trunc2(T / (p + fee_term))` with
-    `fee_term = max(fee_rate * p * (1 - p), $0.01)` per the demo probe's two
-    observed requester fee-reserve shapes. Supersedes Neon's original planning
-    bound `ceil(T / (1 - p))` as the estimator only; the $25 cap and the
-    read-back enforcement are unchanged.
+    `fee_term = fee_rate * p * (1 - p)` at the verified maker fee coefficient
+    (0.035, W-P3 Dec 29, 2026; unified under Astra Dec 30, 2026). Supersedes
+    Neon's original planning bound `ceil(T / (1 - p))` as the estimator only;
+    the $25 cap and the read-back enforcement are unchanged.
   * `worst_case(count, price)`: `count * price + fee_bound(count, price)`.
+  * `fee_cushion(count, cfg=None)`: explicit capital-layer reserve cushion
+    (`count * cfg.fee_reserve_cushion_per_contract`), rounded to 4dp; NOT a fee
+    and excluded from `fee_bound`, `worst_case`, and the predicted venue reserve.
+  * `reserve_requirement(count, price, cfg=None)`: shard-cash holding
+    requirement (`worst_case(count, price) + fee_cushion(count)`).
   * `pre_quote_check(shape, T_or_C, price)`: checks shape validity and `WC <= $25.00`.
   * `S2RiskLedger`: SQLite WAL store in S2's own state dir enforcing atomic
     check-and-commit under a single `RLock` + `BEGIN IMMEDIATE` transaction for:
@@ -178,32 +183,34 @@ def fee_bound(
     return float(cand.fee_max(c_val, p_val, cand_cfg))
 
 
-# Probe-observed requester fee-reserve shapes (KALSHI-DEMO-PROBE-2026-12-26.md):
-# our account's fee-inclusive derivation fits the percentage taker fee
-# `fee_rate * p * (1 - p)` per contract, while a counterparty account drew a flat
-# $0.01/contract reserve instead. The planning fit below uses the LARGER of the
-# two per-contract reserves, so the estimated count stays at or under either
-# observed venue derivation on that axis. This is an estimator safeguard only:
-# the post-send `no_contracts_fp` read-back remains the authority, and any
-# read-back count or worst case above the plan or the $25 cap deletes the quote.
-FLAT_FEE_RESERVE_PER_CONTRACT = 0.01
+# Quoter-seat fee-reserve derivation (Astra fee unification, Dec 30, 2026):
+# the Dec 26, 2026 demo probe measured REQUESTER-seat derivations (the fee term
+# there was the requester's taker fee). S2 predicts its own QUOTER-seat
+# derivation at the verified maker coefficient (0.035, W-P3 Dec 29, 2026), so
+# the estimator's fee term is that coefficient's percentage shape
+# `fee_rate * p * (1 - p)`. The flat $0.01 shape's conservatism is preserved as
+# the named capital-layer cushion (`S2Config.fee_reserve_cushion_per_contract`),
+# deliberately NOT inside the count prediction, so the predicted reserve stays
+# an exact fee-only decomposition. The post-send `no_contracts_fp` read-back
+# remains the authority, and any read-back count or worst case above the plan
+# or the $25 cap deletes the quote.
 
 
 def venue_derived_count(
     target_cost: float,
     no_price: float,
-    fee_rate: float = 0.07,
+    fee_rate: float = 0.035,
     *,
     excludes_fees: bool = False,
 ) -> float:
     """Venue-derived planning count for a target-cost quote (2-decimal float).
 
     The demo probe measured the venue's fee-inclusive derivation as the largest
-    0.01-grid count whose principal plus the requester's taker fee fits the
-    budget: `trunc2(T / (p + fee_rate * p * (1 - p)))` (3 of 4 cells exact, the
-    fourth 0.01 low, never above). The fee term here is
-    `max(fee_rate * p * (1 - p), FLAT_FEE_RESERVE_PER_CONTRACT)` to stay
-    conservative against the probe's flat-$0.01-reserve account shape.
+    0.01-grid count whose principal plus fee fits the budget:
+    `trunc2(T / (p + fee_rate * p * (1 - p)))`. For S2's quoter-seat prediction
+    the fee term is the percentage shape at the passed maker coefficient
+    (default 0.035); the flat $0.01 reserve conservatism lives separately in
+    `S2Config.fee_reserve_cushion_per_contract` / `fee_cushion()`.
 
     Excludes-fees mode (`target_cost_excludes_fees` set on the RFQ): the probe
     measured the venue's derivation as exactly `trunc2(T / p)`, with the fee
@@ -231,8 +238,7 @@ def venue_derived_count(
         ratio = t_dec / p_dec
         return float(ratio.quantize(Decimal("0.01"), rounding=ROUND_DOWN))
     r_dec = Decimal(str(r_val))
-    pct_reserve = r_dec * p_dec * (Decimal("1") - p_dec)
-    fee_term = max(pct_reserve, Decimal(str(FLAT_FEE_RESERVE_PER_CONTRACT)))
+    fee_term = r_dec * p_dec * (Decimal("1") - p_dec)
     ratio = t_dec / (p_dec + fee_term)
     return float(ratio.quantize(Decimal("0.01"), rounding=ROUND_DOWN))
 
@@ -240,7 +246,7 @@ def venue_derived_count(
 def bound_contracts(
     target_cost: float,
     no_price: float,
-    fee_rate: float = 0.07,
+    fee_rate: float = 0.035,
     *,
     excludes_fees: bool = False,
 ) -> float:
@@ -255,7 +261,8 @@ def bound_contracts(
     estimator of the venue's derivation, not a promise of it. The estimator
     branches on the RFQ's `target_cost_excludes_fees` flag (`excludes_fees`),
     because the venue's two derivations differ and the excludes-fees count is
-    the larger one.
+    the larger one. The estimator now runs at the verified maker coefficient
+    (0.035, W-P3 Dec 29, 2026; Astra fee unification, Dec 30, 2026).
     """
     return venue_derived_count(target_cost, no_price, fee_rate=fee_rate, excludes_fees=excludes_fees)
 
@@ -276,11 +283,47 @@ def worst_case(
     price: float,
     cfg: S2Config | cand.CandidateConfig | None = None,
 ) -> float:
-    """Worst-case exposure in dollars: `count * price + fee_bound(count, price)`."""
+    """Worst-case exposure in dollars: `count * price + fee_bound(count, price)`.
+
+    The fee line is the verified maker fee at `S2Config.fee_rate` and excludes
+    the reserve cushion by design.
+    """
     c_val = _validate_positive_finite("count", count)
     p_val = _validate_price(price)
     fb = fee_bound(c_val, p_val, cfg=cfg)
     return round(c_val * p_val + fb, 4)
+
+
+def fee_cushion(
+    count: float | int,
+    cfg: S2Config | None = None,
+) -> float:
+    """Explicit capital-layer reserve cushion in dollars:
+    count * cfg.fee_reserve_cushion_per_contract, rounded to 4dp.
+    NOT a fee: never part of fee_bound, worst_case, or the predicted
+    venue reserve. Held only at the pre-send shard-cash check."""
+    c_val = _validate_positive_finite("count", count)
+    if cfg is None:
+        s2_cfg = default_s2_config()
+    elif isinstance(cfg, S2Config):
+        s2_cfg = cfg
+    else:
+        raise TypeError(f"cfg must be an S2Config or None, got {type(cfg).__name__}")
+    return round(c_val * s2_cfg.fee_reserve_cushion_per_contract, 4)
+
+
+def reserve_requirement(
+    count: float | int,
+    price: float,
+    cfg: S2Config | None = None,
+) -> float:
+    """Shard-cash holding requirement for a quote:
+    worst_case(count, price) + fee_cushion(count). The predicted venue
+    reserve is worst_case alone (principal + verified maker fee); the
+    requirement adds the named cushion as a separate line."""
+    wc = worst_case(count, price, cfg=cfg)
+    cushion = fee_cushion(count, cfg=cfg)
+    return round(wc + cushion, 4)
 
 
 def worst_case_with_fee(
