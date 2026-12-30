@@ -32,6 +32,7 @@ from mlb.execution.kalshi.rate_broker import (
     KalshiRateBroker,
     RateBrokerServer,
     parse_account_limits,
+    parse_account_limits_detail,
 )
 from s2_config import S2Config
 from s2_engine import S2Engine
@@ -62,6 +63,86 @@ def test_parse_account_limits_defensive_defaults():
     )
     assert used_defaults2 is False
     assert rates2 == {"read_general": 20.0, "read_balance": 2.0, "write_orders": 10.0}
+
+    # Previously supported alternative shapes stay working.
+    rates_alt, used_alt = parse_account_limits({"read_per_sec": 12, "write_per_sec": 6})
+    assert used_alt is False
+    assert rates_alt == {"read_general": 12.0, "read_balance": 1.0, "write_orders": 6.0}
+
+    nested = parse_account_limits_detail(
+        {"tier": "premier", "rate_limits": {"read": 15, "balance": 2, "write": 8}}
+    )
+    assert nested.used_defaults is False
+    assert nested.rates == {"read_general": 15.0, "read_balance": 2.0, "write_orders": 8.0}
+    assert nested.capacities == {"read_general": None, "read_balance": None, "write_orders": None}
+    assert nested.usage_tier == "premier"
+
+    # Missing write falls back to default and flags used_defaults=True.
+    partial = parse_account_limits_detail({"read": {"bucket_capacity": 60, "refill_rate": 20}})
+    assert partial.used_defaults is True
+    assert partial.rates["read_general"] == 20.0
+    assert partial.capacities["read_general"] == 60.0
+    assert partial.rates["write_orders"] == 5.0
+
+
+def test_parse_account_limits_real_kalshi_payload_shape():
+    """Exact payload measured by parent from read-only GET /account/limits."""
+    real_payload = {
+        "grants": [],
+        "read": {"bucket_capacity": 600, "refill_rate": 200},
+        "usage_tier": "basic",
+        "write": {"bucket_capacity": 100, "refill_rate": 100},
+    }
+
+    parsed = parse_account_limits_detail(real_payload)
+    assert parsed.used_defaults is False
+    assert parsed.usage_tier == "basic"
+    assert parsed.rates == {
+        "read_general": 200.0,
+        "read_balance": 1.0,
+        "write_orders": 100.0,
+    }
+    assert parsed.capacities == {
+        "read_general": 600.0,
+        "read_balance": None,
+        "write_orders": 100.0,
+    }
+
+    rates, used_defaults = parse_account_limits(real_payload)
+    assert used_defaults is False
+    assert rates == {
+        "read_general": 200.0,
+        "read_balance": 1.0,
+        "write_orders": 100.0,
+    }
+
+    broker = KalshiRateBroker(real_payload, s2_live=True, clock=_FakeClock())
+    assert broker.used_defaults is False
+    assert broker.usage_tier == "basic"
+    assert broker.rates == {
+        "read_general": 200.0,
+        "read_balance": 1.0,
+        "write_orders": 100.0,
+    }
+    assert broker.capacities == {
+        "read_general": 600.0,
+        "read_balance": 1.0,
+        "write_orders": 100.0,
+    }
+    assert broker._tier1_rg.capacity == pytest.approx(240.0)
+    assert broker._tier1_rg.rate == pytest.approx(80.0)
+    assert broker._tier2_rg.capacity == pytest.approx(60.0)
+    assert broker._tier2_rg.rate == pytest.approx(20.0)
+
+    snap = broker.snapshot()
+    assert snap["usage_tier"] == "basic"
+    assert snap["used_defaults"] is False
+    assert snap["buckets"]["read_general"]["rate"] == 200.0
+    assert snap["buckets"]["read_general"]["capacity"] == 600.0
+    assert snap["buckets"]["write_orders"]["rate"] == 100.0
+    assert snap["buckets"]["write_orders"]["capacity"] == 100.0
+    assert snap["buckets"]["read_balance"]["rate"] == 1.0
+    assert snap["buckets"]["read_balance"]["capacity"] == 1.0
 
 
 def test_case_2_4_ten_minute_contention_tier0_tier1_tier2(tmp_path):

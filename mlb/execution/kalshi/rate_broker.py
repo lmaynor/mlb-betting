@@ -102,17 +102,39 @@ def _parse_wait_header(headers: dict | None, now: float) -> float:
     return min(wait, 60.0)
 
 
-def parse_account_limits(limits: dict | None) -> tuple[dict[str, float], bool]:
-    """Defensively parse a Kalshi `GET /account/limits` dict into bucket RPS rates.
+@dataclass(frozen=True)
+class ParsedAccountLimits:
+    """Structured result from parsing a Kalshi `GET /account/limits` payload."""
 
-    Returns `(rates_by_bucket, used_defaults)`.
+    rates: dict[str, float]
+    capacities: dict[str, float | None]
+    usage_tier: str | None
+    used_defaults: bool
+
+
+def parse_account_limits_detail(limits: dict | None) -> ParsedAccountLimits:
+    """Defensively parse a Kalshi `GET /account/limits` dict into bucket rates,
+    token-bucket capacities, `usage_tier`, and `used_defaults`.
+
+    Supports the real Kalshi payload shape:
+        {
+            "grants": [],
+            "read": {"bucket_capacity": 600, "refill_rate": 200},
+            "usage_tier": "basic",
+            "write": {"bucket_capacity": 100, "refill_rate": 100},
+        }
+    as well as previously supported flat (`read_limit`, `read_per_sec`,
+    `read_general_rps`, etc.) and nested `rate_limits` dict shapes.
     """
     src = limits if isinstance(limits, dict) else {}
     nested = src.get("rate_limits") if isinstance(src.get("rate_limits"), dict) else {}
+    read_obj = src.get("read") if isinstance(src.get("read"), dict) else {}
+    write_obj = src.get("write") if isinstance(src.get("write"), dict) else {}
     used_defaults = False
 
     read_rps = (
-        _positive_float(src.get("read_limit"))
+        _positive_float(read_obj.get("refill_rate"))
+        or _positive_float(src.get("read_limit"))
         or _positive_float(src.get("read_per_sec"))
         or _positive_float(src.get("read_general_rps"))
         or _positive_float(nested.get("read"))
@@ -122,6 +144,8 @@ def parse_account_limits(limits: dict | None) -> tuple[dict[str, float], bool]:
         read_rps = DEFAULT_LIMITS["read_general_rps"]
         used_defaults = True
 
+    read_cap = _positive_float(read_obj.get("bucket_capacity"))
+
     bal_rps = (
         _positive_float(src.get("balance_limit"))
         or _positive_float(src.get("read_balance_limit"))
@@ -129,11 +153,17 @@ def parse_account_limits(limits: dict | None) -> tuple[dict[str, float], bool]:
         or _positive_float(nested.get("balance"))
     )
     if bal_rps is None:
+        # Kalshi's GET /account/limits payload does not expose a separate
+        # balance bucket or per-endpoint token costs. Keep read_balance as the
+        # broker's own spacing-locked sub-bucket at its conservative default;
+        # the 1.1 s lock (TIER0_BALANCE_MIN_SPACING_S) is the control, so an
+        # absent balance bucket must not mark used_defaults=True when real
+        # read/write limits were parsed.
         bal_rps = min(DEFAULT_LIMITS["read_balance_rps"], read_rps)
-        used_defaults = True
 
     write_rps = (
-        _positive_float(src.get("write_limit"))
+        _positive_float(write_obj.get("refill_rate"))
+        or _positive_float(src.get("write_limit"))
         or _positive_float(src.get("write_per_sec"))
         or _positive_float(src.get("write_orders_rps"))
         or _positive_float(nested.get("write"))
@@ -143,14 +173,37 @@ def parse_account_limits(limits: dict | None) -> tuple[dict[str, float], bool]:
         write_rps = DEFAULT_LIMITS["write_orders_rps"]
         used_defaults = True
 
-    return (
-        {
+    write_cap = _positive_float(write_obj.get("bucket_capacity"))
+
+    raw_tier = src.get("usage_tier")
+    if raw_tier is None:
+        raw_tier = src.get("tier")
+    usage_tier = raw_tier.strip() if isinstance(raw_tier, str) and raw_tier.strip() else None
+
+    return ParsedAccountLimits(
+        rates={
             "read_general": float(read_rps),
             "read_balance": float(bal_rps),
             "write_orders": float(write_rps),
         },
-        used_defaults,
+        capacities={
+            "read_general": read_cap,
+            "read_balance": None,
+            "write_orders": write_cap,
+        },
+        usage_tier=usage_tier,
+        used_defaults=used_defaults,
     )
+
+
+def parse_account_limits(limits: dict | None) -> tuple[dict[str, float], bool]:
+    """Defensively parse a Kalshi `GET /account/limits` dict into bucket RPS rates.
+
+    Returns `(rates_by_bucket, used_defaults)`. For capacities and `usage_tier`,
+    call `parse_account_limits_detail`.
+    """
+    parsed = parse_account_limits_detail(limits)
+    return parsed.rates, parsed.used_defaults
 
 
 @dataclass
@@ -186,15 +239,23 @@ class KalshiRateBroker:
         self._sleeper = sleeper
         self._lock = threading.Lock()
         self.s2_live = bool(s2_live)
-        rates, used_defaults = parse_account_limits(limits)
-        self.rates = rates
-        self.used_defaults = used_defaults
+        parsed = parse_account_limits_detail(limits)
+        self.rates = parsed.rates
+        self.usage_tier = parsed.usage_tier
+        self.used_defaults = parsed.used_defaults
         self.raw_limits = dict(limits) if isinstance(limits, dict) else {}
 
         now = float(self._clock())
         self._buckets: dict[str, _TokenBucket] = {}
-        for name, rps in rates.items():
-            cap = max(1.0, rps * max(1.0, float(burst_seconds)))
+        self.capacities: dict[str, float] = {}
+        for name, rps in parsed.rates.items():
+            parsed_cap = parsed.capacities.get(name)
+            cap = (
+                max(1.0, float(parsed_cap))
+                if parsed_cap is not None
+                else max(1.0, rps * max(1.0, float(burst_seconds)))
+            )
+            self.capacities[name] = cap
             self._buckets[name] = _TokenBucket(
                 rate=rps, capacity=cap, tokens=cap, last_refill=now
             )
@@ -400,6 +461,7 @@ class KalshiRateBroker:
                 }
             return {
                 "s2_live": self.s2_live,
+                "usage_tier": self.usage_tier,
                 "used_defaults": self.used_defaults,
                 "last_429_age_s": round(now - self._last_429_ts, 4) if self._last_429_ts is not None else None,
                 "buckets": buckets_out,
