@@ -89,3 +89,31 @@ this test starts at Step 2 (live-book pick and a single IOC taker order) with
 the funding gate already passed, on this game if its markets are still open or
 on any later night's game, since shard 3 is where Kalshi lists its standard
 sports game markets.
+
+---
+
+# Third run — Dec 29, 2026, ~10:00 PM CT: the one authorized retry; stopped by a second venue 429 before any pick or order
+
+**Classification:** PIPELINE TEST, segregated from the S2 arm's accounting, caps, and Jan 20 read. Not an S2 trade; no S2 registry row.
+
+**Luc's approval:** Dec 29, 2026, 9:46 PM CT, verbatim: "Retry the test once tonight." Exactly one retry was authorized; this was it, and there is no second retry tonight.
+
+## Discipline applied
+
+- Shard 3 already funded ($25.00, verified in run 2); no transfer in this run.
+- Request footprint kept minimal: no bulk series scan. Markets were to be read directly by event ticker (KXNBATOTAL-26DEC29HOULAL and KXNBAGAME-26DEC29HOULAL, nested markets), then one chosen market's book directly.
+- The estate client's internal 429 retry/backoff was disabled for this run (single attempt per request), so any 429 would surface immediately and halt ALL further Kalshi requests for the task, per the brief.
+
+## Outcome: NOT EXECUTED (venue rate limit again; no order placed)
+
+- The first request, the totals event fetch (GET /events/KXNBATOTAL-26DEC29HOULAL, nested markets), succeeded.
+- The second request, the game event fetch (GET /events/KXNBAGAME-26DEC29HOULAL), returned **HTTP 429 `too_many_requests`** at ~04:00Z. Per the brief's hard-stop rule, the run stopped at that instant: no further Kalshi requests of any kind were made — the live book was never read, no market was picked, and **no order was placed**. There is no order id, no fill, no position, and nothing ambiguous to reconcile.
+- The in-band pick therefore never happened. (For reference only, the pregame/first-run in-band candidate was the Over 233.5 at 33c = +203; its live price at this run's execution time was never read, because the stop came first.)
+
+## Settlement
+
+NOT APPLICABLE: no order, no position, no identifiers to follow up. The $25.00 remains on shard 3, untouched by this run.
+
+## State of the test after three runs
+
+The post-send chain (order, fill, position, fee, settlement) remains unexercised. Run 1 stopped at the shard funding gate (since satisfied), runs 2 and 3 both stopped on venue 429s during market discovery, before any order. The venue's rate limiting on this account/session — not funding, not price, not liquidity — is now the binding blocker for the test. Any future attempt starts funded on shard 3 and should go straight to a single market/book read by ticker; whether and when to make that attempt is a fresh decision, not carried authorization.
