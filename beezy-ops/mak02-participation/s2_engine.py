@@ -882,6 +882,7 @@ class S2Engine(Engine):
         self._cancel_retry_counts: dict[str, int] = {}
         self._unresolved_first_seen: dict[str, float] = {}
         self._in_recovery: bool = False
+        self._pending_acceptances: dict[str, dict] = {}
         self._venue_reader = (
             self.transport
             if self.armed
@@ -1607,7 +1608,17 @@ class S2Engine(Engine):
                 if is_hard_auth_error(exc):
                     self.kill(f"terminal_auth_{status}", now=send_now)
                 return dataclasses.replace(d, action=S2_ABSTAIN, reason=SEND_REJECTED_FINAL, arm=None)
-            self.journal.set_quote_state(quote_id, Q_SEND_UNCERTAIN, send_now, note=f"send outcome unknown: {exc!r}")
+            unc_note = f"send outcome unknown: {exc!r}"
+            self.journal.set_quote_state(quote_id, Q_SEND_UNCERTAIN, send_now, note=unc_note)
+            self.journal.meta_set(
+                f"{self.PENDING_RECONCILE_META_PREFIX}{quote_id}", str(float(send_now))
+            )
+            self.journal.event(
+                "s2_pending_reconcile",
+                rfq.rfq_id,
+                {"quote_id": quote_id, "rfq_id": rfq.rfq_id, "note": unc_note},
+                send_now,
+            )
             self.journal.meta_set("sends_paused", "send_uncertain")
             return d
 
@@ -1638,12 +1649,14 @@ class S2Engine(Engine):
             now=send_now,
         )
         if not rb_ok:
+            self._pending_acceptances.pop(str(rfq.rfq_id), None)
             return dataclasses.replace(d, action=S2_ABSTAIN, reason=rb_reason, arm=None)
 
         if ack_ms is not None and ack_ms > self.s2_cfg.ack_pause_after_ms:
             self.journal.meta_set("sends_paused", f"ack_unresolved_{ack_ms:.0f}ms")
         else:
             self.journal.mark_acked(quote_id, send_now)
+        self._drain_pending_acceptance(str(rfq.rfq_id))
         return d
 
     def _abort_unsent_freshness(
@@ -1790,6 +1803,35 @@ class S2Engine(Engine):
         )
         return True, ""
 
+    # ---- pending_reconcile & rfq-keyed acceptance promotion (P0 guards) ----------
+    PENDING_RECONCILE_META_PREFIX = "pending_reconcile:"
+
+    def _has_pending_reconcile_meta(self) -> bool:
+        with self.journal._lock:
+            row = self.journal._c.execute(
+                "SELECT 1 FROM meta WHERE key LIKE ? LIMIT 1",
+                (f"{self.PENDING_RECONCILE_META_PREFIX}%",),
+            ).fetchone()
+        return row is not None
+
+    def _clear_pending_reconcile(self, quote_id: str) -> None:
+        self.journal.meta_del(f"{self.PENDING_RECONCILE_META_PREFIX}{quote_id}")
+
+    def _drain_pending_acceptance(self, rfq_id: str) -> str | None:
+        payload = self._pending_acceptances.pop(str(rfq_id), None)
+        if payload is None:
+            return None
+        return self.on_quote_accepted(**payload)
+
+    def resume_sends(self, now: float | None = None) -> bool:
+        """Refuse to resume sends while any Q_SEND_UNCERTAIN or pending_reconcile meta exists."""
+        cur_now = float(self._clock()) if now is None else float(now)
+        if self.journal.quotes_in((Q_SEND_UNCERTAIN,)) or self._has_pending_reconcile_meta():
+            return False
+        self.journal.meta_del("sends_paused")
+        self.journal.event("sends_resumed", None, {}, cur_now)
+        return True
+
     # ---- venue event path -----------------------------------------------------------
     def on_quote_accepted(
         self,
@@ -1809,7 +1851,25 @@ class S2Engine(Engine):
         """Last look (>1.5c adverse move or scratch declines) + monotonic confirm deadline."""
         cur_now = float(self._clock()) if now is None else float(now)
         q = self.journal.get_quote(quote_id)
-        if q is None or q["state"] not in (Q_SENT, Q_ACKED):
+        if q is None:
+            return "IGNORED"
+        if q["state"] in (Q_INTENT, Q_SEND_UNCERTAIN):
+            rfq_key = str(q["rfq_id"])
+            self._pending_acceptances[rfq_key] = {
+                "quote_id": quote_id,
+                "accepted_side": accepted_side,
+                "fair_now": fair_now,
+                "inputs_fresh": inputs_fresh,
+                "game_ok": game_ok,
+                "now": cur_now,
+                "receipt_mono": receipt_mono,
+                "accept_mono": accept_mono,
+                "adverse_move": adverse_move,
+                "decline_reason": decline_reason,
+                "leg_markets_ok": leg_markets_ok,
+            }
+            return "PROMOTED_PENDING"
+        if q["state"] not in (Q_SENT, Q_ACKED):
             return "IGNORED"
         if accepted_side != "no":
             self.trip_integrity_halt(
@@ -2692,6 +2752,7 @@ class S2Engine(Engine):
         # spanning >= SEND_UNCERTAIN_GRACE_S (120.0s), persisted durably in journal meta.
         for q in self.journal.quotes_in((Q_SEND_UNCERTAIN,)):
             qid = str(q["quote_id"])
+            rfq_id = str(q.get("rfq_id") or "")
             self._unresolved_first_seen.setdefault(qid, cur_now)
 
             ok_lookup, v_row = self._venue_quote_lookup(q)
@@ -2706,10 +2767,24 @@ class S2Engine(Engine):
                         qid,
                         Q_UNSENT,
                         cur_now,
-                        note=f"recovery_send_absent_on_venue(rounds={cur_rounds},elapsed={elapsed_absent_s:.1f}s)",
+                        note="send_uncertain_absent_on_venue",
                     )
                     self.ledger.release_quote(qid, now=cur_now)
                     self._clear_absent_proof("s2_send_uncertain", qid)
+                    self._clear_pending_reconcile(qid)
+                    self._pending_acceptances.pop(rfq_id, None)
+                    self.journal.event(
+                        "s2_pending_reconcile_resolved",
+                        rfq_id,
+                        {
+                            "quote_id": qid,
+                            "rfq_id": rfq_id,
+                            "outcome": "absent_released",
+                            "rounds": cur_rounds,
+                            "elapsed_s": round(elapsed_absent_s, 4),
+                        },
+                        cur_now,
+                    )
                 continue
 
             # Found on venue: clear durable absent counters
@@ -2721,30 +2796,85 @@ class S2Engine(Engine):
             if v_status == "cancelled":
                 self.journal.set_quote_state(qid, Q_CANCELLED, cur_now, note="recovery_send_cancelled")
                 self.ledger.release_quote(qid, now=cur_now)
+                self._clear_pending_reconcile(qid)
+                self._pending_acceptances.pop(rfq_id, None)
+                self.journal.event(
+                    "s2_pending_reconcile_resolved",
+                    rfq_id,
+                    {
+                        "quote_id": qid,
+                        "rfq_id": rfq_id,
+                        "venue_quote_id": v_vid,
+                        "outcome": "venue_cancelled",
+                    },
+                    cur_now,
+                )
             elif v_status == "expired":
                 self.journal.set_quote_state(qid, Q_EXPIRED, cur_now, note="recovery_send_expired")
                 self.ledger.release_quote(qid, now=cur_now)
+                self._clear_pending_reconcile(qid)
+                self._pending_acceptances.pop(rfq_id, None)
+                self.journal.event(
+                    "s2_pending_reconcile_resolved",
+                    rfq_id,
+                    {
+                        "quote_id": qid,
+                        "rfq_id": rfq_id,
+                        "venue_quote_id": v_vid,
+                        "outcome": "venue_expired",
+                    },
+                    cur_now,
+                )
             elif v_status == "open":
                 self.journal.mark_sent(qid, v_vid, cur_now)
-                if self.armed and v_vid:
-                    try:
-                        self.transport.delete_quote(v_vid)
-                    except Exception as exc:  # noqa: BLE001
-                        self.journal.set_quote_state(
-                            qid, Q_CANCEL_PENDING, cur_now, note=f"recovery cancel of uncertain send failed: {exc!r}"
-                        )
-                        continue
-                    ok_post, v_post = self._venue_quote_lookup({**q, "venue_quote_id": v_vid})
-                    post_status = str(v_post.get("status") or "").lower() if v_post is not None else ""
-                    if ok_post and v_post is not None and post_status == "executed":
-                        self._book_venue_execution_row(q, v_post, cur_now)
-                    elif ok_post and (v_post is None or post_status == "cancelled"):
-                        self.journal.set_quote_state(qid, Q_CANCELLED, cur_now, note="recovery_uncertain_cancelled")
-                        self.ledger.release_quote(qid, now=cur_now)
-                    else:
-                        self.journal.set_quote_state(qid, Q_CANCEL_PENDING, cur_now, note="recovery_uncertain_cancel_sent")
+                self._clear_pending_reconcile(qid)
+                self.journal.event(
+                    "s2_pending_reconcile_resolved",
+                    rfq_id,
+                    {
+                        "quote_id": qid,
+                        "rfq_id": rfq_id,
+                        "venue_quote_id": v_vid,
+                        "outcome": "found",
+                    },
+                    cur_now,
+                )
+                if cancel_resting:
+                    self._pending_acceptances.pop(rfq_id, None)
+                    if self.armed and v_vid:
+                        try:
+                            self.transport.delete_quote(v_vid)
+                        except Exception as exc:  # noqa: BLE001
+                            self.journal.set_quote_state(
+                                qid, Q_CANCEL_PENDING, cur_now, note=f"recovery cancel of uncertain send failed: {exc!r}"
+                            )
+                            continue
+                        ok_post, v_post = self._venue_quote_lookup({**q, "venue_quote_id": v_vid})
+                        post_status = str(v_post.get("status") or "").lower() if v_post is not None else ""
+                        if ok_post and v_post is not None and post_status == "executed":
+                            self._book_venue_execution_row(q, v_post, cur_now)
+                        elif ok_post and (v_post is None or post_status == "cancelled"):
+                            self.journal.set_quote_state(qid, Q_CANCELLED, cur_now, note="recovery_uncertain_cancelled")
+                            self.ledger.release_quote(qid, now=cur_now)
+                        else:
+                            self.journal.set_quote_state(qid, Q_CANCEL_PENDING, cur_now, note="recovery_uncertain_cancel_sent")
+                else:
+                    self._drain_pending_acceptance(rfq_id)
             elif v_status == "executed":
                 self._book_venue_execution_row(q, v_row, cur_now)
+                self._clear_pending_reconcile(qid)
+                self._pending_acceptances.pop(rfq_id, None)
+                self.journal.event(
+                    "s2_pending_reconcile_resolved",
+                    rfq_id,
+                    {
+                        "quote_id": qid,
+                        "rfq_id": rfq_id,
+                        "venue_quote_id": v_vid,
+                        "outcome": "venue_executed",
+                    },
+                    cur_now,
+                )
 
         # Step F2: Resolve decline-reservation holds against venue terminal
         # evidence (a local decline never releases its own reservation).
