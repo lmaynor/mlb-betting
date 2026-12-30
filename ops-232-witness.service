@@ -1,0 +1,38 @@
+# OPS-232 LIVE Rust BestBook witness supervisor.
+# Installed 2026-12-27 at the cutover (Luc's decision, 13:58 CT:
+# "Cut the witness over to Rust now, Python kept as fallback").
+# Pattern follows the RFQ runners and the OPS-232 soak: systemd
+# owns restarting the supervisor (Restart=always), and the
+# ops-232-witness-guard cron runs live_service_guard.py --ensure
+# every 5 minutes to restore THIS unit if a VM replacement wipes
+# /etc. This canonical copy lives in the project dir because /etc
+# does not survive VM replacement on this runtime (proven
+# 2026-12-24 15:50Z); live_service_guard.py reinstalls it from here.
+# The supervisor (live_supervisor.sh) owns the Rust follower, the
+# production tape rolls, the board-cache mirror, the state shim,
+# and the mapping-build duty. The Python witness stays installed
+# and stopped-but-ready as the 24 h fallback; see
+# live/fallback_to_python.sh.
+# No MemoryMax/MemoryHigh, per the OPS-223 lesson: systemd has no
+# alert-only memory guard, and a hard cap would SIGKILL the witness.
+[Unit]
+Description=OPS-232 Rust BestBook witness (live production follower)
+After=network.target
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+Environment=HOME=/home/hatch
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+WorkingDirectory=/home/hatch/workspace/beezy/bestbook-witness-rs
+UMask=0007
+ExecStart=/bin/bash /home/hatch/workspace/beezy/bestbook-witness-rs/live_supervisor.sh
+StandardOutput=append:/home/hatch/workspace/beezy/bestbook-witness-rs/live/systemd.log
+StandardError=append:/home/hatch/workspace/beezy/bestbook-witness-rs/live/systemd.log
+Restart=always
+RestartSec=30
+KillMode=control-group
+TimeoutStopSec=60
+
+[Install]
+WantedBy=multi-user.target

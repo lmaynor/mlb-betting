@@ -1,0 +1,35 @@
+# OPS-232 Rust BestBook witness live-shadow soak supervisor.
+# Installed 2026-12-27 (Luc's direction: restart the soak with a
+# restarter and prove it lives). Pattern follows the RFQ runners:
+# systemd owns restarting the supervisor (Restart=always), and the
+# ops-232-soak-guard cron runs soak_service_guard.py --ensure every
+# 5 minutes to restore THIS unit if a VM replacement wipes /etc.
+# This canonical copy lives in the project dir because /etc does not
+# survive VM replacement on this runtime (proven 2026-12-24 15:50Z);
+# soak_service_guard.py reinstalls it from here.
+# SHADOW ONLY: the soak reads the live stream and writes only under
+# the project's own shadow/ and soak/ dirs. No cutover, no live
+# witness/state/guard edits.
+# No MemoryMax/MemoryHigh, per the OPS-223 lesson: systemd has no
+# alert-only memory guard, and a hard cap would SIGKILL the soak.
+[Unit]
+Description=OPS-232 Rust witness live-shadow soak supervisor
+After=network.target
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+Environment=HOME=/home/hatch
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+WorkingDirectory=/home/hatch/workspace/beezy/bestbook-witness-rs
+UMask=0007
+ExecStart=/bin/bash /home/hatch/workspace/beezy/bestbook-witness-rs/soak_supervisor.sh
+StandardOutput=append:/home/hatch/workspace/beezy/bestbook-witness-rs/soak/systemd.log
+StandardError=append:/home/hatch/workspace/beezy/bestbook-witness-rs/soak/systemd.log
+Restart=always
+RestartSec=30
+KillMode=control-group
+TimeoutStopSec=60
+
+[Install]
+WantedBy=multi-user.target
