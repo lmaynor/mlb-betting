@@ -135,27 +135,188 @@ follower peak throughput on the tape side.
   03:07:33Z), live segment 9304 tail (HOU-LAL prices 33–45 s old).
 - OPS-226 registry step note appended in WORKSTREAMS.md.
 
-## Restoration in progress — Dec 30, 2026 (interim note, ~06:10Z)
+## Restoration — Dec 30, 2026 (fold cutovers run5/run6; tape live again 08:20Z)
 
-A parallel-fold restoration was started at 04:19Z (run5, seeded from
-the production cache at seg9262, rendezvous end of seg9306). It did
-not complete: a VM replacement at ~05:11Z killed the three shard
-workers (they had reached ~seg9288), and at 06:06:15Z the entire
-bestbook-witness-rs/catchup/ directory — run5 plus the Dec 29 run2-4
-artifacts — was deleted by an actor outside this lane (no witness
-script references that path; shadow/ and soak/ were untouched). The
-fold work is re-derivable and nothing canonical was lost, but the
-deletion is recorded here because it destroyed in-flight restoration
-work.
+Outcome in plain words: the tape is current again. The production
+follower loaded the run6 merged cache at 07:21Z, reached segment
+lag 0 at 08:15:50Z, and at 08:19:51Z its newest emitted row was
+1.9 seconds behind the stream's newest record. Through the S2
+runner's own reader (TapeConsensus over the production tape), the
+freshest book timestamps for tonight's slate at 08:20:35Z were
+0.4–4.4 seconds old, against ~3,818 s for the live Lakers game at
+the root-cause read. Getting there took two fold attempts, one
+destroyed by events outside this lane, and the cutover itself
+triggered a quota incident that killed the follower repeatedly
+(Defect C, below) before it settled.
 
-A fresh fold (run6) was launched at 06:09Z from the production cache
-at seg9289 @ 132,419,646 (109,030 lines), rendezvous end of seg9331,
-in ~/workspace/beezy/fold-run6/ (workers pids 29967-29969). That
-directory is LIVE RESTORATION WORK, not scratch: do not delete it
-while the fold is running. The production follower, left to itself
-overnight, is not closing: it sat at seg9289 against live seg9341
-(lag 52) at 06:08Z, having lost ground to two hard-ceiling roll
-restarts (05:28Z and 06:07Z) and to heavy VM contention from other
-lanes' batch jobs (load average 7-9 on 1.5 shared CPUs). Final
-cutover results and rate measurements will be appended to this
-section when the fold lands.
+### How the restoration ran
+
+- Run5 (04:19Z, seed = production cache at seg9262 @ 267,248,618,
+  121,691 lines; rendezvous end of seg9306; workers in
+  bestbook-witness-rs/catchup/run5): reached ~seg9288 by 05:11Z at
+  ~0.55 segments/min per worker under heavy contention (other
+  lanes' batch jobs; load average 7–9 on 1.5 shared CPUs). The
+  production follower was SIGSTOP-frozen at 04:57Z (pos seg9274 @
+  88,961,171) to give the workers CPU; a VM replacement at ~05:11Z
+  killed all three workers anyway. Relaunched 05:39Z from their
+  shard caches (seg9286–9288) toward a new rendezvous (end of
+  seg9321), they were destroyed at 06:06:15Z when the entire
+  bestbook-witness-rs/catchup/ directory — run5 plus the Dec 29
+  run2–4 artifacts — was deleted by an actor outside this lane (no
+  witness script references that path; shadow/ and soak/ were
+  untouched). The fold work was re-derivable and nothing canonical
+  was lost, but the deletion destroyed in-flight restoration work
+  and is recorded here for that reason.
+- Run6 (06:09Z, seed = production cache at seg9289 @ 132,419,646,
+  109,030 lines; rendezvous end of seg9331; workers in
+  ~/workspace/beezy/fold-run6/): folded 42 segments at ~0.61
+  segments/min per worker, surviving a second VM replacement
+  (~07:02Z) by relaunch from shard caches at seg9318 (lossless;
+  the caches were current to the workers' last positions). All
+  three workers exited at the rendezvous at 07:18Z, pos seg9331 @
+  268,840,425, records 4,376,870, identical across shards.
+  merge-caches: 35,237 + 35,509 + 35,102 = 105,848 lines, zero
+  collisions, merged cache 161,067,116 bytes at the rendezvous pos.
+- Cutover (07:19–07:21Z): production follower stopped at P =
+  seg9313 @ 116,101,439 (records 4,371,423), well behind the
+  rendezvous. Worker tape slices past P were appended byte-exact
+  (final sizes matched the computed expectations to the byte):
+  all-sport tape +5,813,249,663 B (to 6,748,946,871 B), NBA tape
+  +4,064,211,442 B (to 4,816,376,814 B). Merged cache installed;
+  unit restarted 07:21:15Z; follower verified loading the merged
+  cache (105,848 lines) and folding from seg9332. The supervisor
+  immediately hard-rolled both tapes (the appends had pushed them
+  over the 2 GiB ceiling) — the standing design absorbing the
+  jump, at the usual price of two roll restarts.
+- Solo tail (07:21Z → 08:15:50Z): the follower folded the
+  remaining ~21 segments itself and reached seg_lag 0 (supervisor
+  TAPE_STATUS 08:15:50Z, cache_age 104 s), position key LIVE by
+  08:18Z. Emit-stamp (stream-time) lag closed 5,784 s → 4,460 s →
+  1,660 s → 480 s → ~2 s across 07:52–08:20Z.
+
+### The quota incident the cutover triggered (Defect C, live)
+
+The ~9.8 GB of appends landed on top of two large uncompressed
+rolls (6.75 GB and 4.82 GB) awaiting compression. At 07:26:47Z a
+sweep gzip failed with "Disk quota exceeded" and a spot touch test
+failed EDQUOT at 07:31Z while df showed 33 GB free — the same
+unexplained quota behavior as Dec 29. The follower then died
+repeatedly by the Defect C mechanism, proven from its own log:
+"thread 'main' panicked at stdio.rs:1209: failed printing to
+stderr: Disk quota exceeded (os error 122)" (most recent instance:
+pid 21031, ~07:48Z), with FOLLOWER_DOWN relaunches at 07:27:04,
+07:29:24, 07:30:43, 07:31:28Z and intermittently until ~07:48Z.
+Each relaunch resumed from a fresh cache (cache_age 11–104 s), so
+the deaths cost minutes, not position. Incident handling followed
+the standing rule: the spent run6 shard tapes (22,771,558,216 B,
+re-derivable; their content was already appended into production)
+were deleted at 07:32Z to open headroom — small files (caches,
+checkpoints, state, this lane's scripts) were kept — and the touch
+test passed immediately after and has passed since. The
+compression sweep then drained the roll backlog itself: SWEEP_OK
+at 07:42:07 (4.82 GB NBA roll), 08:07:36 (3.26 GB), 08:12:01
+(3.99 GB, the roll whose first pass had failed verify), 08:18:08
+(6.75 GB, freed 6,187,042,713 B). At 08:20Z the sweep was
+compressing the last large roll (7.79 GB, begun 08:18:08Z) with
+~21.8 GB of uncompressed rotations still on disk in total and
+falling — above the 15 GB standing ceiling but actively draining
+through the sanctioned machinery, not stalled. One pattern worth
+the build lane's attention: two rolls failed their first verify
+("verify_mismatch_after_compress"; one roll's mtime moved ~8
+minutes after its roll) and passed on retry, which points at a
+writer still holding the pre-roll tape inode during compression —
+a roll/relaunch race, named here, not diagnosed further in this
+lane.
+
+### Rate measurement (task step 2)
+
+Measured the root-cause lane's way: emit-stamp advance vs wall
+clock on the production tape.
+
+- Overnight (thin slate, post-cutover): 6.5x across 07:52–07:56Z
+  and 4.5x across 07:56–08:09Z. The follower's byte throughput is
+  roughly constant (~2.1–2.5 MB/s uncontended on this VM); what
+  changes is the stream's creation rate, which overnight is a
+  fraction of the follower's capacity.
+- Peak (Dec 29, from the root-cause section): ~0.95x. The fold
+  does not change the solo follower's peak throughput at all.
+- Verdict for tomorrow's slate: left alone, the follower will
+  again sit at ~0.95–1.0x through the peak, hold any disturbance
+  (a roll restart, a quota flap, a VM replacement) as a standing
+  lag, and starve live-game legs the same way it did on Dec 29.
+  The fold must run on a schedule as the standing bridge until
+  the structural fixes land: one fold launched before the slate
+  (so the peak starts at lag 0) and repeat folds during the slate
+  whenever the tape's emit-stamp age exceeds ~600 s. Trigger on
+  emit-stamp age, not segment lag: overnight, thin segments span
+  ~40 minutes of stream time each, so segment lag understates
+  time lag by more than an order of magnitude exactly when the
+  box looks quiet (tonight seg_lag read 15 while the tape was
+  97 minutes behind in stream time). Cost per fold at tonight's
+  rates: ~1–1.5 h of three-worker CPU on a shared 1.5-CPU box,
+  plus ~10 GB of transient shard tape that must be deleted the
+  moment its slices are appended (see the quota incident above).
+
+### Spec: the smallest permanent build for Defects A and B (not built here)
+
+Defect B first (smaller, and it removes the disturbance the
+follower cannot recover from at peak):
+
+- B1. Roll without restart. Teach the follower to rotate its own
+  outputs: on reaching the roll size (or on a supervisor signal),
+  it closes the current tape files, renames them to the standard
+  rolled names, opens fresh files, and keeps folding from its
+  in-memory board — no process restart, no cache reload, no
+  re-emit window. The supervisor's roll duty shrinks to launching
+  the compression sweep for the rolled names; the 2 GiB hard
+  ceiling itself is unchanged. This is a small, single-binary
+  change in the follower's output layer plus a supervisor
+  simplification.
+- Settling measurement for B: across one full peak slate, zero
+  follower restarts attributable to rolls (supervisor log), tape
+  rolls still occurring at the 2 GiB ceiling, and emit-stamp age
+  p95 < 120 s across the slate.
+
+Defect A (the throughput margin itself):
+
+- A1. Incremental board-cache persistence. Replace the full
+  ~160–230 MB cache rewrite on every save window (measured
+  5.3–8.9 s per save tonight, mid-poll, repeatedly) with an
+  append-only delta journal: each save appends only the lines
+  changed since the last save (upserts and removals, with the
+  position header), and a full snapshot is written only on a slow
+  cadence (e.g. hourly) or at a fold rendezvous. Load = latest
+  snapshot + journal replay. The cache format stays one JSON
+  snapshot plus one JSONL journal, readable by the existing
+  merge-caches path with the journal folded in.
+- Settling measurement for A: cache-save wall time p95 < 0.5 s
+  during a peak fold (vs 5.3–8.9 s tonight), and the solo
+  follower sustaining an emit-stamp advance ≥ 1.25x the stream
+  rate across a full peak slate, returning to seg_lag 0 within
+  15 minutes after the peak hour with no fold running (vs ~0.95x
+  and never, on Dec 29).
+
+Defect C rides the same build (it fired six-plus times tonight
+and is the follower's only death mechanism observed):
+
+- C1. Non-panicking logging. Route the follower's stdout/stderr
+  prints through a writer that swallows errors (or redirect
+  stderr to a small file on a separate filesystem with rotation),
+  so a failed print can never panic the process. Settling
+  measurement: with the workspace quota forced full (or stderr
+  writes fault-injected), the follower keeps folding and its
+  position keeps advancing; zero stdio panics in follower.log
+  across 7 consecutive days.
+
+### Records
+
+- Fold state kept: ~/workspace/beezy/fold-run6/ (shard caches,
+  checkpoints, state files, merged_cache.json, slices.py,
+  runner_view_check.py). Shard tapes were deleted in the quota
+  incident (above); their slices are in the production tapes.
+- bestbook-witness-rs/catchup/ (Dec 29 run2–4 and tonight's run5)
+  was deleted externally at 06:06:15Z; see the run5 note above.
+- Production binary untouched throughout (md5
+  3fdccd2daafbc543c538913fabd4ee93); the shard patch lived only
+  in target-shard/ and in the fold workers. The S2 runner service
+  was not touched in this lane.
