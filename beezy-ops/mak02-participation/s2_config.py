@@ -154,6 +154,7 @@ class S2Config:
     require_probe_confirmation: bool = REQUIRE_PROBE_CONFIRMATION
     quoting_exchange_index: int = 1  # KXMVECROSSCATEGORY's shard, verified 2026-12-29
     shard_balance_refresh_s: float = 300.0
+    metadata_cache_ttl_s: float | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.candidate_id, str) or not self.candidate_id.strip():

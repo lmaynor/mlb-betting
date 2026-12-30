@@ -248,6 +248,7 @@ class S2TransportGuard:
         broker: Any = None,
         outage_tracker: ReadOutageTracker | None = None,
         min_rest_spacing_s: float = 0.0,
+        metadata_cache_ttl_s: float | None = None,
     ):
         self._transport = transport
         self._cfg = default_s2_config() if cfg is None else cfg
@@ -260,6 +261,9 @@ class S2TransportGuard:
         self._broker = broker
         self._outage_tracker = outage_tracker
         self._min_rest_spacing_s = float(min_rest_spacing_s)
+        self.metadata_cache_ttl_s = metadata_cache_ttl_s
+        self._metadata_cache_lock = threading.Lock()
+        self._metadata_cache: dict[str, tuple[float, dict]] = {}
         # Isolated lanes: confirm NEVER acquires `_read_lock` or checks read backoff state.
         self._read_lock = threading.Lock()
         self._confirm_lock = threading.Lock()
@@ -654,6 +658,31 @@ class S2TransportGuard:
             "raw": mkt,
         }
 
+    def get_leg_market_status_cached(
+        self, ticker: str, ttl_s: float = 120.0
+    ) -> dict | None:
+        """Thread-safe per-ticker cache around `get_leg_market_status`.
+
+        Disabled (delegates straight through on every call) when
+        `self.metadata_cache_ttl_s is None` (the default). None results and
+        exceptions are never cached.
+        """
+        if self.metadata_cache_ttl_s is None:
+            return self.get_leg_market_status(ticker)
+        eff_ttl = float(ttl_s)
+        now_mono = float(self._mono_clock())
+        with self._metadata_cache_lock:
+            entry = self._metadata_cache.get(ticker)
+            if entry is not None:
+                cached_mono, cached_val = entry
+                if (now_mono - cached_mono) < eff_ttl:
+                    return cached_val
+        res = self.get_leg_market_status(ticker)
+        if res is not None:
+            with self._metadata_cache_lock:
+                self._metadata_cache[ticker] = (float(self._mono_clock()), res)
+        return res
+
     def delete_quote(self, venue_quote_id: str, *, with_backoff: bool = False, max_retries: int = 3):
         """DELETE `/communications/quotes/{id}` over the Write bucket.
 
@@ -845,6 +874,7 @@ class S2Engine(Engine):
             spend_journal=self.spend_journal,
             broker=self.broker,
             outage_tracker=self.outage_tracker,
+            metadata_cache_ttl_s=self.s2_cfg.metadata_cache_ttl_s,
         )
         if self.armed:
             self.transport = S2TransportGuard(self.transport, **guard_kw)

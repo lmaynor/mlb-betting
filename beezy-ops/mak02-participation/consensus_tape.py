@@ -98,6 +98,7 @@ import math
 import os
 import re
 import statistics
+import threading
 import unicodedata
 from dataclasses import dataclass
 from typing import Iterable
@@ -452,11 +453,15 @@ class TapeConsensus:
         path: str = DEFAULT_TAPE_PATH,
         warm_tail_bytes: int = WARM_TAIL_BYTES,
         catalog_path: str | None = KEYING_CATALOG_PATH,
+        external_poll_only: bool = False,
     ):
         self.path = os.path.expanduser(path)
         self.warm_tail_bytes = max(0, int(warm_tail_bytes))
+        self.external_poll_only = bool(external_poll_only)
+        self._lock = threading.RLock()
         self._offset = 0
         self._file_id: tuple[int, int] | None = None
+        self._head_ts: float = 0.0
         # ticker -> book -> side ('yes'|'no') -> _SideRow
         self._by_tk: dict[str, dict[str, dict[str, _SideRow]]] = {}
         # ticker -> latest non-empty player string
@@ -505,10 +510,12 @@ class TapeConsensus:
                             self._catalog_floors[str(tk)] = float(floor)
             except (OSError, ValueError, AttributeError):
                 self._catalog_floors = {}
-        self._warm()
+        if not self.external_poll_only:
+            self._warm()
 
     def _reset_state(self) -> None:
         self._offset = 0
+        self._head_ts = 0.0
         self._by_tk.clear()
         self._player_by_tk.clear()
         self._ev_team_tk.clear()
@@ -526,13 +533,14 @@ class TapeConsensus:
         self.keying_prot_examples.clear()
 
     def _warm(self) -> None:
-        try:
-            st = os.stat(self.path)
-        except OSError:
-            return
-        self._file_id = (st.st_dev, st.st_ino)
-        start = max(0, st.st_size - self.warm_tail_bytes) if self.warm_tail_bytes > 0 else 0
-        self._read_from(start, skip_first_partial=(start > 0))
+        with self._lock:
+            try:
+                st = os.stat(self.path)
+            except OSError:
+                return
+            self._file_id = (st.st_dev, st.st_ino)
+            start = max(0, st.st_size - self.warm_tail_bytes) if self.warm_tail_bytes > 0 else 0
+            self._read_from(start, skip_first_partial=(start > 0))
 
     @staticmethod
     def _store_row(
@@ -644,6 +652,8 @@ class TapeConsensus:
                                 self._poison_key(k)
             stat = f"rows_keyed:{key[1]}:{key[2]}"
             self.keying_stats[stat] = self.keying_stats.get(stat, 0) + 1
+            if t > self._head_ts:
+                self._head_ts = t
             return True
         if row.get("period") != "full":
             return False
@@ -673,32 +683,35 @@ class TapeConsensus:
                         ev_map = {}
                         self._ev_team_tk[bb_event] = ev_map
                     ev_map[suffix] = tk_s
+        if t > self._head_ts:
+            self._head_ts = t
         return True
 
     def _read_from(self, start_offset: int, *, skip_first_partial: bool = False) -> int:
-        ingested = 0
-        with open(self.path, "rb") as fh:
-            fh.seek(start_offset)
-            if skip_first_partial:
-                partial = fh.readline()
-                if not partial.endswith(b"\n"):
-                    self._offset = start_offset
-                    return 0
-                pos = fh.tell()
-            else:
-                pos = start_offset
-            while True:
-                line = fh.readline()
-                if not line:
-                    break
-                if not line.endswith(b"\n"):
-                    # Incomplete trailing write; wait for the next poll.
-                    break
-                pos = fh.tell()
-                if self._ingest_line(line):
-                    ingested += 1
-            self._offset = pos
-        return ingested
+        with self._lock:
+            ingested = 0
+            with open(self.path, "rb") as fh:
+                fh.seek(start_offset)
+                if skip_first_partial:
+                    partial = fh.readline()
+                    if not partial.endswith(b"\n"):
+                        self._offset = start_offset
+                        return 0
+                    pos = fh.tell()
+                else:
+                    pos = start_offset
+                while True:
+                    line = fh.readline()
+                    if not line:
+                        break
+                    if not line.endswith(b"\n"):
+                        # Incomplete trailing write; wait for the next poll.
+                        break
+                    pos = fh.tell()
+                    if self._ingest_line(line):
+                        ingested += 1
+                self._offset = pos
+            return ingested
 
     def poll(self) -> int:
         """Read bytes appended since the last offset; handle truncation and rotation.
@@ -712,32 +725,42 @@ class TapeConsensus:
         reprints overwrite the carried rows exactly as appends would. An
         in-place shrink of the SAME file is not a rotation: it is a content
         replacement, and state resets instead (audit decision item 3)."""
-        try:
-            st = os.stat(self.path)
-        except OSError:
-            return 0
-        file_id = (st.st_dev, st.st_ino)
-        if self._file_id is None:
-            self._file_id = file_id
-            self._offset = 0
-        elif file_id != self._file_id:
-            # Rotation: the producer moved on to a new file. Carry state
-            # across the boundary (see the docstring above).
-            self._file_id = file_id
-            self._offset = 0
-        elif st.st_size < self._offset:
-            # In-place rewrite / truncation (gate-integrity audit, Dec 26,
-            # 2026, decision item 3): the same file shrank below the read
-            # offset, so the bytes previously read no longer exist at those
-            # offsets -- the content was replaced, not continued. Carrying
-            # state here silently mixed the replacement with the old file
-            # (the reader kept returning a book the new file no longer
-            # contains). Reset and re-read the replacement from the start.
-            self._reset_state()
-            self._offset = 0
-        elif st.st_size == self._offset:
-            return 0
-        return self._read_from(self._offset, skip_first_partial=False)
+        with self._lock:
+            try:
+                st = os.stat(self.path)
+            except OSError:
+                return 0
+            file_id = (st.st_dev, st.st_ino)
+            if self._file_id is None:
+                self._file_id = file_id
+                if self.external_poll_only and self.warm_tail_bytes > 0:
+                    start = max(0, st.st_size - self.warm_tail_bytes)
+                    self._offset = start
+                    return self._read_from(self._offset, skip_first_partial=(start > 0))
+                self._offset = 0
+            elif file_id != self._file_id:
+                # Rotation: the producer moved on to a new file. Carry state
+                # across the boundary (see the docstring above).
+                self._file_id = file_id
+                self._offset = 0
+            elif st.st_size < self._offset:
+                # In-place rewrite / truncation (gate-integrity audit, Dec 26,
+                # 2026, decision item 3): the same file shrank below the read
+                # offset, so the bytes previously read no longer exist at those
+                # offsets -- the content was replaced, not continued. Carrying
+                # state here silently mixed the replacement with the old file
+                # (the reader kept returning a book the new file no longer
+                # contains). Reset and re-read the replacement from the start.
+                self._reset_state()
+                self._offset = 0
+            elif st.st_size == self._offset:
+                return 0
+            return self._read_from(self._offset, skip_first_partial=False)
+
+    def head_ts(self) -> float:
+        """Return the maximum ingested row timestamp observed so far."""
+        with self._lock:
+            return self._head_ts
 
     @staticmethod
     def _aggregate_from_constituents(cons: dict | None) -> tuple[float, float, str, int] | None:
@@ -896,27 +919,28 @@ class TapeConsensus:
     def keying_report(self) -> dict:
         """Summary of keying-join outcomes: rows indexed per class, per-class
         resolution counts, and bounded ambiguous / unmatched examples."""
-        rows_keyed: dict[str, int] = {}
-        matched: dict[str, int] = {}
-        for stat, n in sorted(self.keying_stats.items()):
-            if stat.startswith("rows_keyed:"):
-                rows_keyed[stat.split(":", 1)[1]] = n
-            elif stat.startswith("resolve_matched:"):
-                matched[stat.split(":", 1)[1]] = n
-        return {
-            "rows_keyed_by_class": rows_keyed,
-            "keyed_keys": len(self._keyed),
-            "claimed_keys": len(self._key_claims),
-            "poisoned_keys": len(self._poisoned_keys),
-            "matched_by_class": matched,
-            "unmatched": self.keying_stats.get("resolve_unmatched", 0),
-            "ambiguous": self.keying_stats.get("resolve_ambiguous", 0),
-            "poisoned": self.keying_stats.get("poisoned", 0),
-            "prot_variant_unkeyed": self.keying_stats.get("resolve_prot_variant", 0),
-            "unmatched_examples": list(self.keying_unmatched_examples),
-            "ambiguous_examples": list(self.keying_ambiguous_examples),
-            "prot_variant_examples": list(self.keying_prot_examples),
-        }
+        with self._lock:
+            rows_keyed: dict[str, int] = {}
+            matched: dict[str, int] = {}
+            for stat, n in sorted(self.keying_stats.items()):
+                if stat.startswith("rows_keyed:"):
+                    rows_keyed[stat.split(":", 1)[1]] = n
+                elif stat.startswith("resolve_matched:"):
+                    matched[stat.split(":", 1)[1]] = n
+            return {
+                "rows_keyed_by_class": rows_keyed,
+                "keyed_keys": len(self._keyed),
+                "claimed_keys": len(self._key_claims),
+                "poisoned_keys": len(self._poisoned_keys),
+                "matched_by_class": matched,
+                "unmatched": self.keying_stats.get("resolve_unmatched", 0),
+                "ambiguous": self.keying_stats.get("resolve_ambiguous", 0),
+                "poisoned": self.keying_stats.get("poisoned", 0),
+                "prot_variant_unkeyed": self.keying_stats.get("resolve_prot_variant", 0),
+                "unmatched_examples": list(self.keying_unmatched_examples),
+                "ambiguous_examples": list(self.keying_ambiguous_examples),
+                "prot_variant_examples": list(self.keying_prot_examples),
+            }
 
     def leg_detail(self, ticker: str) -> tuple[float, float, str, int] | None:
         """Return `(p_cons_yes, source_ts, bb_event, n_books)` for `ticker`, or `None` if
@@ -924,28 +948,30 @@ class TapeConsensus:
         falls back to complement pairing within the same `bb_event` for single-sided winner
         tickers. A ticker no tickered row has keyed gets one lazy keying-join
         resolution attempt before failing closed."""
-        direct = self._direct_leg(ticker)
-        if direct is not None:
-            return direct
-        comp = self._complement_leg(ticker)
-        if comp is not None:
-            return comp
-        if self._needs_resolve(ticker):
-            self._try_resolve(ticker)
+        with self._lock:
             direct = self._direct_leg(ticker)
             if direct is not None:
                 return direct
-            return self._complement_leg(ticker)
-        return None
+            comp = self._complement_leg(ticker)
+            if comp is not None:
+                return comp
+            if self._needs_resolve(ticker):
+                self._try_resolve(ticker)
+                direct = self._direct_leg(ticker)
+                if direct is not None:
+                    return direct
+                return self._complement_leg(ticker)
+            return None
 
     def leg(self, ticker: str) -> tuple[float, float, str] | None:
         """Return `(p_cons_yes, source_ts, bb_event)` for `ticker`, or `None` if fewer than
         2 valid non-excluded books contribute. Prefers the direct two-sided form; falls back
         to complement pairing within the same `bb_event` for single-sided winner tickers."""
-        detail = self.leg_detail(ticker)
-        if detail is None:
-            return None
-        return detail[0], detail[1], detail[2]
+        with self._lock:
+            detail = self.leg_detail(ticker)
+            if detail is None:
+                return None
+            return detail[0], detail[1], detail[2]
 
     def _direct_constituents(self, ticker: str) -> dict | None:
         books = self._by_tk.get(ticker)
@@ -1039,31 +1065,34 @@ class TapeConsensus:
         `{"path": "direct"|"complement", "bb_event": str, "books": [{"book": str, "fair": float, "ts_a": float, "ts_b": float}, ...]}`
         or `None` when fewer than `MIN_CONTRIBUTING_BOOKS` contribute. Purely additive.
         """
-        direct = self._direct_constituents(ticker)
-        if direct is not None:
-            return direct
-        comp = self._complement_constituents(ticker)
-        if comp is not None:
-            return comp
-        if self._needs_resolve(ticker):
-            self._try_resolve(ticker)
+        with self._lock:
             direct = self._direct_constituents(ticker)
             if direct is not None:
                 return direct
-            return self._complement_constituents(ticker)
-        return None
+            comp = self._complement_constituents(ticker)
+            if comp is not None:
+                return comp
+            if self._needs_resolve(ticker):
+                self._try_resolve(ticker)
+                direct = self._direct_constituents(ticker)
+                if direct is not None:
+                    return direct
+                return self._complement_constituents(ticker)
+            return None
 
     def player_for(self, ticker: str) -> str | None:
         """Return the latest non-empty player name seen for `ticker`, or `None`."""
-        player = self._player_by_tk.get(ticker)
-        if player is None and self._needs_resolve(ticker):
-            self._try_resolve(ticker)
+        with self._lock:
             player = self._player_by_tk.get(ticker)
-        return player
+            if player is None and self._needs_resolve(ticker):
+                self._try_resolve(ticker)
+                player = self._player_by_tk.get(ticker)
+            return player
 
     def ticker_game_keys(self) -> dict[str, str]:
         """Return a shallow copy of the observed `ticker -> bb_event` mapping."""
-        return dict(self._tk_event)
+        with self._lock:
+            return dict(self._tk_event)
 
     def fair_no_for_legs(self, leg_specs: Iterable) -> float | None:
         """Compute current consensus NO fair for a basket using `candidate.consensus_no_fair`.
@@ -1071,43 +1100,46 @@ class TapeConsensus:
         `leg_specs` yields either `(ticker, side)` 2-tuples or objects with `.ticker`/`.side`.
         Returns `None` if any leg is currently unavailable on the tape.
         """
-        stubs: list[cand.LegInput] = []
-        for spec in leg_specs:
-            if isinstance(spec, tuple):
-                ticker, side = spec[0], spec[1]
-            else:
-                ticker, side = spec.ticker, spec.side
-            res = self.leg(ticker)
-            if res is None:
+        with self._lock:
+            stubs: list[cand.LegInput] = []
+            for spec in leg_specs:
+                if isinstance(spec, tuple):
+                    ticker, side = spec[0], spec[1]
+                else:
+                    ticker, side = spec.ticker, spec.side
+                res = self.leg(ticker)
+                if res is None:
+                    return None
+                p_cons_yes, source_ts, _bb_event = res
+                stubs.append(cand.LegInput(
+                    ticker=ticker,
+                    side=str(side).lower(),
+                    sport="nba",
+                    game_key="",
+                    p_cons_yes=p_cons_yes,
+                    source_ts=source_ts,
+                    game_start_ts=0.0,
+                ))
+            if not stubs:
                 return None
-            p_cons_yes, source_ts, _bb_event = res
-            stubs.append(cand.LegInput(
-                ticker=ticker,
-                side=str(side).lower(),
-                sport="nba",
-                game_key="",
-                p_cons_yes=p_cons_yes,
-                source_ts=source_ts,
-                game_start_ts=0.0,
-            ))
-        if not stubs:
-            return None
-        return cand.consensus_no_fair(stubs)
+            return cand.consensus_no_fair(stubs)
 
     def raw_books_for_ticker(self, ticker: str) -> dict | None:
         """Return the raw stored books dict (`book -> side -> _SideRow`) for `ticker`,
         or `None`. No count floor or aggregation. Mirrors `leg_constituents` by
         attempting lazy keying-join resolution when absent and `_needs_resolve`."""
-        books = self._by_tk.get(ticker)
-        if books is None and self._needs_resolve(ticker):
-            self._try_resolve(ticker)
+        with self._lock:
             books = self._by_tk.get(ticker)
-        return books
+            if books is None and self._needs_resolve(ticker):
+                self._try_resolve(ticker)
+                books = self._by_tk.get(ticker)
+            return books
 
     def raw_books_for_key(self, key: tuple) -> dict | None:
         """Return the raw stored books dict for keyed identity `key`, or `None`.
         Read-only: never claims or poisons any key."""
-        return self._keyed.get(key)
+        with self._lock:
+            return self._keyed.get(key)
 
     def prop_identity(self, ticker: str) -> dict | None:
         """Parse `ticker` into identity candidates and PROT flag without claiming or poisoning."""
@@ -1120,11 +1152,13 @@ class TapeConsensus:
     def lines_for(self, bb_event: str, market: str, period: str, subject: str) -> list[float]:
         """Return sorted distinct line values among keyed rows matching the exact prefix."""
         prefix = (bb_event, market, period, subject)
-        return sorted({float(k[4]) for k in self._keyed if k[:4] == prefix})
+        with self._lock:
+            return sorted({float(k[4]) for k in self._keyed if k[:4] == prefix})
 
     def player_names_for_key(self, key: tuple) -> set[str]:
         """Return a copy of the distinct tape player names indexed under `(bb_event, market, name_code)`."""
-        return set(self._keyed_names.get((key[0], key[1], key[3]), set()))
+        with self._lock:
+            return set(self._keyed_names.get((key[0], key[1], key[3]), set()))
 
     def construction_plan(self, ticker: str) -> dict | None:
         """Decide whether `ticker` is eligible for game-market midpoint construction
@@ -1175,3 +1209,130 @@ class TapeConsensus:
             "low_key": low_key,
             "high_key": high_key,
         }
+
+
+class TapeSnapshotService:
+    """Owns a `TapeConsensus(external_poll_only=True)` polled by a background daemon thread.
+
+    Foreground lookups (`leg`, `leg_detail`, and delegated read methods) read strictly
+    from the current in-memory consensus state under the consensus RLock and never
+    trigger file I/O.
+    """
+
+    def __init__(
+        self,
+        path: str = DEFAULT_TAPE_PATH,
+        *,
+        poll_interval_s: float = 0.2,
+        warm_tail_bytes: int = WARM_TAIL_BYTES,
+        catalog_path: str | None = KEYING_CATALOG_PATH,
+    ):
+        self.poll_interval_s = max(0.01, float(poll_interval_s))
+        self._consensus = TapeConsensus(
+            path,
+            warm_tail_bytes=warm_tail_bytes,
+            catalog_path=catalog_path,
+            external_poll_only=True,
+        )
+        self._stop_event = threading.Event()
+        self._thread: threading.Thread | None = None
+
+    @property
+    def consensus(self) -> TapeConsensus:
+        return self._consensus
+
+    @property
+    def path(self) -> str:
+        return self._consensus.path
+
+    def start(self) -> None:
+        if self._thread is not None and self._thread.is_alive():
+            return
+        self._stop_event.clear()
+        self._thread = threading.Thread(
+            target=self._run,
+            name="tape-snapshot-poller",
+            daemon=True,
+        )
+        self._thread.start()
+
+    def stop(self, timeout_s: float = 5.0) -> None:
+        self._stop_event.set()
+        t = self._thread
+        if t is not None and t.is_alive():
+            t.join(timeout=timeout_s)
+        self._thread = None
+
+    def _run(self) -> None:
+        while not self._stop_event.is_set():
+            try:
+                self._consensus.poll()
+            except OSError:
+                pass
+            self._stop_event.wait(self.poll_interval_s)
+
+    def caught_up(self) -> float:
+        """Poll until the file offset stops advancing and return the head timestamp."""
+        with self._consensus._lock:
+            while True:
+                prev_offset = self._consensus._offset
+                prev_file_id = self._consensus._file_id
+                self._consensus.poll()
+                if (
+                    self._consensus._offset == prev_offset
+                    and self._consensus._file_id == prev_file_id
+                ):
+                    break
+            return self._consensus.head_ts()
+
+    def head_ts(self) -> float:
+        return self._consensus.head_ts()
+
+    def poll(self) -> int:
+        return self._consensus.poll()
+
+    def leg(self, ticker: str) -> tuple[float, float, str] | None:
+        return self._consensus.leg(ticker)
+
+    def leg_detail(self, ticker: str) -> tuple[float, float, str, int] | None:
+        return self._consensus.leg_detail(ticker)
+
+    def leg_constituents(self, ticker: str) -> dict | None:
+        return self._consensus.leg_constituents(ticker)
+
+    def player_for(self, ticker: str) -> str | None:
+        return self._consensus.player_for(ticker)
+
+    def ticker_game_keys(self) -> dict[str, str]:
+        return self._consensus.ticker_game_keys()
+
+    def fair_no_for_legs(self, leg_specs: Iterable) -> float | None:
+        return self._consensus.fair_no_for_legs(leg_specs)
+
+    def raw_books_for_ticker(self, ticker: str) -> dict | None:
+        return self._consensus.raw_books_for_ticker(ticker)
+
+    def raw_books_for_key(self, key: tuple) -> dict | None:
+        return self._consensus.raw_books_for_key(key)
+
+    def prop_identity(self, ticker: str) -> dict | None:
+        return self._consensus.prop_identity(ticker)
+
+    def lines_for(self, bb_event: str, market: str, period: str, subject: str) -> list[float]:
+        return self._consensus.lines_for(bb_event, market, period, subject)
+
+    def player_names_for_key(self, key: tuple) -> set[str]:
+        return self._consensus.player_names_for_key(key)
+
+    def construction_plan(self, ticker: str) -> dict | None:
+        return self._consensus.construction_plan(ticker)
+
+    def keying_report(self) -> dict:
+        return self._consensus.keying_report()
+
+    @property
+    def _catalog_floors(self) -> dict[str, float]:
+        return self._consensus._catalog_floors
+
+    def __getattr__(self, name: str):
+        return getattr(self._consensus, name)

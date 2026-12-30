@@ -1770,6 +1770,9 @@ class S2Runner(ParticipationRunner):
         """Fetch authoritative leg-market status via transport/client, or None if unavailable."""
         eng_t = getattr(self.engine, "transport", None)
         if eng_t is not None and hasattr(eng_t, "get_leg_market_status") and callable(eng_t.get_leg_market_status):
+            ttl = getattr(eng_t, "metadata_cache_ttl_s", None)
+            if ttl is not None and callable(getattr(eng_t, "get_leg_market_status_cached", None)):
+                return eng_t.get_leg_market_status_cached(ticker, ttl_s=ttl)
             return eng_t.get_leg_market_status(ticker)
 
         t = self.transport

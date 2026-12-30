@@ -43,7 +43,7 @@ if str(CODE_DIR) not in sys.path:
 import s2_runner  # noqa: E402 -- ensures repo root is on sys.path
 from s2_runner import S2Runner  # noqa: E402
 from admission import DeadlineEventQueue, GameScheduleCache  # noqa: E402
-from consensus_tape import TapeConsensus  # noqa: E402
+from consensus_tape import TapeConsensus, TapeSnapshotService  # noqa: E402
 from engine import ENABLE_ENV_FLAG  # noqa: E402
 from funnel import FunnelStore, FunnelWriter  # noqa: E402
 from journal import Journal  # noqa: E402
@@ -1084,6 +1084,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out-json", default=DEFAULT_OUT_JSON)
     parser.add_argument("--cohort-a-limit", type=int, default=0, help="0 = all rows in Cohort A window")
     parser.add_argument("--cohort-b-limit", type=int, default=COHORT_B_LIMIT)
+    parser.add_argument("--cohort-b-end-ts", type=float, default=0.0, help="0 = now; override end timestamp for Cohort B 10m window")
+    parser.add_argument("--snapshot-tape", action="store_true", help="Route TapeConsensus through TapeSnapshotService (caught up + background poller)")
+    parser.add_argument("--cohort-b-only", action="store_true", help="Skip Cohort A replay and measure Cohort B only")
     parser.add_argument("--keep-scratch", action="store_true")
     args = parser.parse_args(argv)
 
@@ -1095,6 +1098,7 @@ def main(argv: list[str] | None = None) -> int:
     tape_size = tape_src.stat().st_size
     scratch_parent = _choose_scratch_parent(max(tape_size * 2, 256 * 1024 * 1024))
     scratch_dir = Path(tempfile.mkdtemp(prefix="s2-step0-scratch-", dir=str(scratch_parent)))
+    tape_svc: TapeSnapshotService | None = None
     try:
         print(f"Scratch dir: {scratch_dir}")
         t0 = time.perf_counter()
@@ -1104,29 +1108,44 @@ def main(argv: list[str] | None = None) -> int:
             f"{tape_copy_info['size']:,} bytes, {tape_copy_info['lines']:,} lines"
         )
         t0 = time.perf_counter()
-        tape = TapeConsensus(tape_copy_info["path"])
-        print(f"Loaded TapeConsensus in {time.perf_counter() - t0:.2f}s")
+        if args.snapshot_tape:
+            tape_svc = TapeSnapshotService(tape_copy_info["path"])
+            caught_ts = tape_svc.caught_up()
+            tape_svc.start()
+            tape = tape_svc
+            print(
+                f"Loaded TapeSnapshotService (caught_up head_ts={caught_ts}) in "
+                f"{time.perf_counter() - t0:.2f}s"
+            )
+        else:
+            tape = TapeConsensus(tape_copy_info["path"])
+            print(f"Loaded TapeConsensus in {time.perf_counter() - t0:.2f}s")
         tape_head_ts = float(tape_copy_info["max_ts"] or harness_start_ts)
 
+        b_end_ts = float(args.cohort_b_end_ts) if args.cohort_b_end_ts > 0.0 else harness_start_ts
         rows_a, rows_b, cohort_meta = _load_cohorts(
             args.funnel_db,
-            harness_start_ts,
+            b_end_ts,
             cohort_a_limit=(args.cohort_a_limit or None),
             cohort_b_limit=args.cohort_b_limit,
         )
         print(f"Loaded Cohort A: {len(rows_a)} rows | Cohort B: {len(rows_b)} rows (raw 10m window: {cohort_meta['cohort_b_raw_window_n']}, STALE_AT_INTAKE skipped: {cohort_meta['cohort_b_stale_at_intake_skipped']})")
 
         cfg_base = default_s2_config()
-        t0 = time.perf_counter()
-        _recs_a, sum_a = _replay_cohort(
-            name="A",
-            rows=rows_a,
-            tape=tape,
-            tape_head_ts=tape_head_ts,
-            scratch_dir=scratch_dir,
-            cfg_base=cfg_base,
-        )
-        print(f"Replayed Cohort A in {time.perf_counter() - t0:.2f}s (pricer_reached={sum_a['pricer']['reached_n']})")
+        if args.cohort_b_only:
+            _recs_a, sum_a = [], _summarize_records([])
+            print("Skipped Cohort A (--cohort-b-only)")
+        else:
+            t0 = time.perf_counter()
+            _recs_a, sum_a = _replay_cohort(
+                name="A",
+                rows=rows_a,
+                tape=tape,
+                tape_head_ts=tape_head_ts,
+                scratch_dir=scratch_dir,
+                cfg_base=cfg_base,
+            )
+            print(f"Replayed Cohort A in {time.perf_counter() - t0:.2f}s (pricer_reached={sum_a['pricer']['reached_n']})")
 
         t0 = time.perf_counter()
         _recs_b, sum_b = _replay_cohort(
@@ -1202,6 +1221,8 @@ def main(argv: list[str] | None = None) -> int:
         _print_table(report)
         return 0
     finally:
+        if tape_svc is not None:
+            tape_svc.stop()
         if args.keep_scratch:
             print(f"Kept scratch dir: {scratch_dir}")
         else:
