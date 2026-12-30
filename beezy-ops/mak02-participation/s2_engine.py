@@ -2800,6 +2800,8 @@ class S2Engine(Engine):
             return {"ts": round(cur_now, 4), "in_progress": True}
         self._in_recovery = True
         try:
+            if getattr(self.journal, "async_events", False):
+                self.journal.flush_events()
             cancel_resting = bool(self.journal.killed or self.integrity_halted or self.ledger.envelope_halted)
             reason = self.journal.kill_reason or "startup_recovery"
             status_payload = self._reconcile_cross_stores_and_venue(
@@ -2817,6 +2819,8 @@ class S2Engine(Engine):
             return {"ts": round(cur_now, 4), "in_progress": True}
         self._in_recovery = True
         try:
+            if getattr(self.journal, "async_events", False):
+                self.journal.flush_events()
             reason = self.journal.kill_reason or "kill_recovery"
             status_payload = self._reconcile_cross_stores_and_venue(
                 cur_now, cancel_resting=True, reason=reason

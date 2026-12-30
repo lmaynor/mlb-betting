@@ -2080,6 +2080,8 @@ class S2Runner(ParticipationRunner):
         day_str = datetime.fromtimestamp(cur_now, cand.ET).date().isoformat()
         if day_str in self._recorded_operating_days:
             return day_str
+        if getattr(self.journal, "async_events", False):
+            self.journal.flush_events()
         with self.journal._lock:
             existing = self.journal._c.execute(
                 "SELECT 1 FROM events WHERE kind = 's2_operating_day' AND ref = ? LIMIT 1",
