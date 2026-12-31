@@ -19,13 +19,23 @@ Budget ceilings (Neon ruling section 3, p95 ms):
   * Stage 7 / End-to-end dry-sent (t_committed - t_ws_recv):  2,000 ms
   * Confirm fast-lane (lifecycle receipt -> confirm):         600 ms
 
-Timestamp note: `s2-intake`'s `DispatchEnvelope` carries `recv_mono_ns` (WS
-receive time in `CLOCK_MONOTONIC_RAW` ns) without separate `t_screened` or
-`t_dispatched` fields, so `core_runtime.py` stores `recv_mono_ns` under the
-`t_dispatched` key. Accordingly:
-  * `t_committed - t_ws_recv` uses `row["t_ws_recv"]` if present, else `row["t_dispatched"]`.
-  * Core-side Stage 3 measures `t_eval_start - t_recv` (assembly + worker-slot handoff);
-    `t_recv - t_dispatched` is also reported separately as combined Stage 2+3 IPC.
+Timestamp note (corrected boundaries, Dec 30, 2026 shadow-fix lane):
+`s2-intake`'s `DispatchEnvelope` now carries three distinct monotonic stamps
+— `recv_mono_ns` (WS receive, Stage 1 start), `screened_mono_ns` (screening
+complete, Stage 1 end / Stage 2 start), and `dispatched_mono_ns` (pop +
+work.sock send, Stage 2 end / Stage 3 start) — and `core_runtime.py` stores
+them as `t_ws_recv`, `t_screened`, `t_dispatched`, plus:
+  * `t_eval_start`: core process start on the dispatch, BEFORE assembly
+    (Stage 3 end / Stage 4 start). Assembly is leg resolution, which the
+    ruling's section 1 table budgets inside Stage 4, so Stage 4 measures
+    `t_eval_done - t_eval_start` for pool-evaluated AND assembly early-exit
+    rows alike.
+  * `t_decided` (= `t_eval_done`): decision produced (Stage 4 end).
+  * `t_journal_enqueued`: stamped inside commit immediately after
+    `commit_evaluation` hands the decision record to the journal
+    (Stage 6 = `t_journal_enqueued - t_decided`). Legacy rows without
+    `t_decided` fall back to the old `t_journal_enqueued - t_committed`.
+  * End-to-end uses `t_committed - t_ws_recv`.
 """
 
 from __future__ import annotations
@@ -215,33 +225,40 @@ def compute_budgets(
     if stress_manifest and stress_manifest.get("live_rfq_ids"):
         live_ids = {str(x) for x in stress_manifest["live_rfq_ids"]}
 
-    # Stage 2 (live-injected class binds the 350 ms p95 bar; all dispatched is INFO).
+    # Stage 2 (live class binds the 350 ms p95 bar; all dispatched is INFO).
+    # Ruling boundary: t_dispatched - t_screened, from the intake's own
+    # stamps. In a live shadow (no stress manifest) the live class is every
+    # non-connect-snapshot dispatch, which the intake reports directly as
+    # queue_wait_live_ms.
     if stage2_live_intake_stats["count"] > 0:
         stage2_live_stats = stage2_live_intake_stats
-        stage2_live_note = "live-injected class from intake_metrics.queue_wait_live_ms"
+        stage2_live_note = "live class from intake_metrics.queue_wait_live_ms (t_dispatched - t_screened)"
     elif live_ids:
         live_q_ms = [
             d for r in core_rows
             if str(r.get("rfq_id") or "") in live_ids
-            and (d := _ns_delta_ms(r, "t_recv", _ws_recv_key(r))) is not None
+            and (d := _ns_delta_ms(r, "t_dispatched", "t_screened")) is not None
         ]
         stage2_live_stats = compute_percentiles_ms(live_q_ms)
-        stage2_live_note = (
-            "t_recv - t_dispatched upper bound (queue wait + UDS IPC); "
-            "intake_metrics omits per-class queue_wait_live_ms"
-        )
+        stage2_live_note = "t_dispatched - t_screened for live-injected ids (core row stamps)"
     else:
         stage2_live_stats = {"count": 0, "p50": None, "p95": None, "p99": None, "max": None}
-        stage2_live_note = "no stress_manifest live_rfq_ids provided"
+        stage2_live_note = "no intake queue_wait_live_ms and no stress_manifest live_rfq_ids provided"
 
+    # Stage 3 per the ruling: t_eval_start - t_dispatched, with t_eval_start
+    # stamped when the core takes the dispatch into processing (before
+    # assembly). This is the UDS hop + handoff only; assembly is Stage 4.
     stage3_core_ms = [
-        d for r in core_rows if (d := _ns_delta_ms(r, "t_eval_start", "t_recv")) is not None
+        d for r in core_rows if (d := _ns_delta_ms(r, "t_eval_start", "t_dispatched")) is not None
     ]
     stage23_ipc_ms = [
-        d for r in core_rows if (d := _ns_delta_ms(r, "t_recv", _ws_recv_key(r))) is not None
+        d for r in core_rows if (d := _ns_delta_ms(r, "t_eval_start", _ws_recv_key(r))) is not None
     ]
+    # Stage 4 includes assembly early-exit rows: they are decided by leg
+    # resolution inside Stage 4's boundary. Pool-only slices stay separate.
+    stage4_rows = pool_rows + early_exit_rows
     stage4_all_ms = [
-        d for r in pool_rows if (d := _ns_delta_ms(r, "t_eval_done", "t_eval_start")) is not None
+        d for r in stage4_rows if (d := _ns_delta_ms(r, "t_eval_done", "t_eval_start")) is not None
     ]
     stage4_abstain_ms = [
         d for r in pool_abstain_rows if (d := _ns_delta_ms(r, "t_eval_done", "t_eval_start")) is not None
@@ -249,8 +266,14 @@ def compute_budgets(
     stage4_quote_ms = [
         d for r in pool_quote_rows if (d := _ns_delta_ms(r, "t_eval_done", "t_eval_start")) is not None
     ]
+
+    def _stage6_delta(r: dict[str, Any]) -> float | None:
+        if isinstance(r.get("t_decided"), (int, float)):
+            return _ns_delta_ms(r, "t_journal_enqueued", "t_decided")
+        return _ns_delta_ms(r, "t_journal_enqueued", "t_committed")
+
     stage6_ms = [
-        d for r in pool_rows if (d := _ns_delta_ms(r, "t_journal_enqueued", "t_committed")) is not None
+        d for r in stage4_rows if (d := _stage6_delta(r)) is not None
     ]
     e2e_decided_ms = [
         d for r in decided_rows if (d := _ns_delta_ms(r, "t_committed", _ws_recv_key(r))) is not None
@@ -296,7 +319,11 @@ def compute_budgets(
         BUDGETS_MS["stage2_queue_wait"],
         note=stage2_live_note,
     )
-    stage4_note = "pool not exercised (0 pool-evaluated frames)" if pool_not_exercised else None
+    stage4_note = (
+        "pool not exercised (0 pool-evaluated frames); stage 4 rows are assembly early-exits only"
+        if pool_not_exercised
+        else None
+    )
     e2e_decided_note = (
         f"includes {e2e_ee_count} assembly early-exit + {e2e_pool_count} pool-evaluated rows"
         if e2e_decided_ms
@@ -323,14 +350,14 @@ def compute_budgets(
             "3. UDS IPC + worker handoff (core-side)",
             compute_percentiles_ms(stage3_core_ms),
             BUDGETS_MS["stage3_ipc_handoff"],
-            note="t_eval_start - t_recv (DispatchEnvelope omits separate t_dispatched)",
+            note="t_eval_start - t_dispatched (core process start, before assembly)",
         ),
         _verdict_entry(
             "stage2_plus_3_ipc",
-            "2+3. WS recv -> core work.sock recv",
+            "2+3. WS recv -> core process start",
             compute_percentiles_ms(stage23_ipc_ms),
             None,
-            note="informational: combined queue wait + UDS IPC",
+            note="informational: stage 1 + 2 + 3 span (t_eval_start - t_ws_recv)",
         ),
         _verdict_entry(
             "stage4_eval",
@@ -380,6 +407,7 @@ def compute_budgets(
             "6. Async journal enqueue",
             compute_percentiles_ms(stage6_ms),
             BUDGETS_MS["stage6_journal_enqueue"],
+            note="t_journal_enqueued - t_decided (stamp inside commit, right after commit_evaluation)",
         ),
         _verdict_entry(
             "e2e_decided",
@@ -536,7 +564,7 @@ def format_table(report: dict[str, Any]) -> str:
     lines.append("-" * 105)
     summary = "PASS" if report["all_measured_pass"] else "FAIL"
     pool_msg = (
-        " | POOL NOT EXERCISED (0 pool-evaluated frames; stage 4 NO_DATA)"
+        " | POOL NOT EXERCISED (0 pool-evaluated frames; stage 4 measured on assembly early-exits only)"
         if report.get("pool_not_exercised")
         else ""
     )

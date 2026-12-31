@@ -47,7 +47,12 @@ pub struct DispatchEnvelope {
     pub rfq_id: String,
     pub receipt_ts: f64,
     pub created_ts: Option<f64>,
+    /// WS receive stamp (Neon ruling Stage 1 start, `t_ws_recv`).
     pub recv_mono_ns: u64,
+    /// Screening-completion stamp (Stage 1 end / Stage 2 start).
+    pub screened_mono_ns: u64,
+    /// Dispatch (pop + work.sock send) stamp (Stage 2 end / Stage 3 start).
+    pub dispatched_mono_ns: u64,
     pub is_connect_snapshot: bool,
     pub msg: Box<RawValue>,
 }
@@ -83,6 +88,12 @@ pub struct PipelineCounters {
     pub unparsed_count_only: u64,
     pub enqueued: u64,
     pub dispatched: u64,
+    /// WS connections established (initial connect + every reconnect).
+    pub ws_connects: u64,
+    /// Reconnects forced by the inactivity bound (see `ws::WS_INACTIVITY_BOUND_S`).
+    pub inactivity_reconnects: u64,
+    /// Reconnects after a venue close / stream error surfaced on the read side.
+    pub stream_end_reconnects: u64,
     pub drops_by_reason: BTreeMap<String, u64>,
     pub drops_by_stage: BTreeMap<String, u64>,
     pub server_date_header_absent: u64,
@@ -110,6 +121,10 @@ pub struct IntakePipeline {
     pub counters: PipelineCounters,
     pub stage1_ns: Vec<u64>,
     pub queue_wait_ns: Vec<u64>,
+    /// Stage 2 waits for live-class (non-connect-snapshot) dispatches only;
+    /// this is the class the ruling's 350 ms Stage 2 budget binds.
+    pub queue_wait_live_ns: Vec<u64>,
+    last_enqueued_id: Option<String>,
 }
 
 impl IntakePipeline {
@@ -130,11 +145,14 @@ impl IntakePipeline {
             counters: PipelineCounters::default(),
             stage1_ns: Vec::new(),
             queue_wait_ns: Vec::new(),
+            queue_wait_live_ns: Vec::new(),
+            last_enqueued_id: None,
         }
     }
 
     /// Update connection anchor and server offset on each WS connect/reconnect.
     pub fn on_ws_connect(&mut self, ws_connect_ts: f64, server_offset_s: Option<f64>) {
+        self.counters.ws_connects += 1;
         self.ws_connect_ts = ws_connect_ts;
         match server_offset_s {
             Some(off) if off.is_finite() => self.server_offset_s = off,
@@ -143,6 +161,54 @@ impl IntakePipeline {
                 self.counters.server_date_header_absent += 1;
             }
         }
+    }
+
+    /// Record a reconnect forced by the inactivity bound (ws loop).
+    pub fn note_inactivity_reconnect(&mut self) {
+        self.counters.inactivity_reconnects += 1;
+    }
+
+    /// Record a reconnect after the read side of the stream ended
+    /// (venue close frame, transport error, or stream end).
+    pub fn note_stream_end_reconnect(&mut self) {
+        self.counters.stream_end_reconnects += 1;
+    }
+
+    /// Latency + counter snapshot in the same JSON shape replay mode writes
+    /// (`stage1_ms`, `queue_wait_dispatched_ms`, `queue_wait_live_ms`), so
+    /// live mode emits the ruling's Stage 1 / Stage 2 surfaces too.
+    pub fn latency_metrics_json(&self) -> serde_json::Value {
+        fn pct(samples_ns: &[u64]) -> serde_json::Value {
+            if samples_ns.is_empty() {
+                return serde_json::json!({"count": 0, "p50": 0.0, "p95": 0.0, "p99": 0.0, "max": 0.0});
+            }
+            let mut sorted = samples_ns.to_vec();
+            sorted.sort_unstable();
+            let pick = |p: f64| -> f64 {
+                let idx = ((sorted.len() - 1) as f64 * p).round() as usize;
+                sorted[idx.min(sorted.len() - 1)] as f64 / 1e6
+            };
+            serde_json::json!({
+                "count": sorted.len(),
+                "p50": pick(0.50),
+                "p95": pick(0.95),
+                "p99": pick(0.99),
+                "max": *sorted.last().unwrap() as f64 / 1e6,
+            })
+        }
+        serde_json::json!({
+            "frames_in": self.counters.frames_in,
+            "rfq_created_in": self.counters.rfq_created_in,
+            "enqueued": self.counters.enqueued,
+            "dispatched": self.counters.dispatched,
+            "ws_connects": self.counters.ws_connects,
+            "inactivity_reconnects": self.counters.inactivity_reconnects,
+            "stream_end_reconnects": self.counters.stream_end_reconnects,
+            "drops_by_reason": self.counters.drops_by_reason,
+            "stage1_ms": pct(&self.stage1_ns),
+            "queue_wait_dispatched_ms": pct(&self.queue_wait_ns),
+            "queue_wait_live_ms": pct(&self.queue_wait_live_ns),
+        })
     }
 
     /// Mark an active dispatched RFQ as completed/decided (safe to call if absent).
@@ -249,9 +315,16 @@ impl IntakePipeline {
                     return out;
                 };
                 self.handle_rfq_created(raw_msg, receipt_ts, recv_mono_ns, &mut out);
+                // Screening is complete the instant handle_rfq_created returns:
+                // stamp Stage 1 (t_screened - t_ws_recv) and, if the RFQ was
+                // enqueued, stamp the queue entry so Stage 2 measures
+                // t_dispatched - t_screened per the ruling.
+                let t_screened = screened_mono_fn();
+                if let Some(id) = self.last_enqueued_id.take() {
+                    self.queue.set_screened_mono_ns(&id, t_screened);
+                }
                 if self.cfg.record_latencies {
-                    let t_done = screened_mono_fn();
-                    self.stage1_ns.push(t_done.saturating_sub(recv_mono_ns));
+                    self.stage1_ns.push(t_screened.saturating_sub(recv_mono_ns));
                 }
             }
             "rfq_deleted" => {
@@ -407,13 +480,15 @@ impl IntakePipeline {
             .unwrap_or(false);
 
         let entry = QueueEntry {
-            rfq_id,
+            rfq_id: rfq_id.clone(),
             receipt_ts,
             created_ts,
             recv_mono_ns,
+            screened_mono_ns: 0,
             is_connect_snapshot,
             raw_msg: raw_msg.to_owned(),
         };
+        self.last_enqueued_id = Some(rfq_id);
 
         if let Some(evicted) = self.queue.push(entry) {
             let (ev_age, ev_basis) = self.compute_age(receipt_ts, evicted.receipt_ts, evicted.created_ts);
@@ -523,7 +598,19 @@ impl IntakePipeline {
             self.track_active(&entry.rfq_id);
             self.counters.dispatched += 1;
             if self.cfg.record_latencies {
-                self.queue_wait_ns.push(wait_ns);
+                // Stage 2 per the ruling is t_dispatched - t_screened, NOT
+                // t_dispatched - t_ws_recv (that sum charges Stage 1's screen
+                // time to the queue). Fall back to the recv-based wait only
+                // for entries that never got a screened stamp.
+                let stage2_ns = if entry.screened_mono_ns > 0 {
+                    now_mono_ns.saturating_sub(entry.screened_mono_ns)
+                } else {
+                    wait_ns
+                };
+                self.queue_wait_ns.push(stage2_ns);
+                if !entry.is_connect_snapshot {
+                    self.queue_wait_live_ns.push(stage2_ns);
+                }
             }
             return Some(DispatchEnvelope {
                 env_type: "rfq",
@@ -531,6 +618,8 @@ impl IntakePipeline {
                 receipt_ts: entry.receipt_ts,
                 created_ts: entry.created_ts,
                 recv_mono_ns: entry.recv_mono_ns,
+                screened_mono_ns: entry.screened_mono_ns,
+                dispatched_mono_ns: now_mono_ns,
                 is_connect_snapshot: entry.is_connect_snapshot,
                 msg: entry.raw_msg,
             });

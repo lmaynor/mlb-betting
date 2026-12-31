@@ -55,12 +55,19 @@ def _make_core_row(
     enqueue_ms: float = 1.5,
     base_ns: int = 1_000_000_000_000,
 ) -> dict:
+    # Corrected stamp boundaries: t_ws_recv -> t_screened (stage 1, 1 ms)
+    # -> t_dispatched (stage 2 = queue_ipc_ms) -> t_eval_start (stage 3 =
+    # handoff_ms, core process start before assembly) -> t_eval_done /
+    # t_decided (stage 4 = eval_ms) -> t_journal_enqueued (stage 6 =
+    # enqueue_ms) -> t_committed.
     t_ws = base_ns
-    t_recv = t_ws + int(queue_ipc_ms * 1e6)
-    t_eval_start = t_recv + int(handoff_ms * 1e6)
+    t_screened = t_ws + int(1.0 * 1e6)
+    t_dispatched = t_screened + int(queue_ipc_ms * 1e6)
+    t_recv = t_dispatched + int(1.0 * 1e6)
+    t_eval_start = t_dispatched + int(handoff_ms * 1e6)
     t_eval_done = t_eval_start + int(eval_ms * 1e6)
-    t_committed = t_eval_done + int(commit_ms * 1e6)
-    t_journal = t_committed + int(enqueue_ms * 1e6)
+    t_journal = t_eval_done + int(enqueue_ms * 1e6)
+    t_committed = t_journal + int(commit_ms * 1e6)
     return {
         "rfq_id": rfq_id,
         "seq": 0,
@@ -68,10 +75,13 @@ def _make_core_row(
         "reason": reason,
         "eval_path": "pool",
         "re_evaluated": False,
-        "t_dispatched": t_ws,
+        "t_ws_recv": t_ws,
+        "t_screened": t_screened,
+        "t_dispatched": t_dispatched,
         "t_recv": t_recv,
         "t_eval_start": t_eval_start,
         "t_eval_done": t_eval_done,
+        "t_decided": t_eval_done,
         "t_committed": t_committed,
         "t_journal_enqueued": t_journal,
     }
@@ -240,10 +250,17 @@ def test_stage_budgets_detects_failures_and_unmeasured_shadow_fields(tmp_path):
 
 
 def test_stage_budgets_early_exits_only_counts_e2e_and_flags_pool_not_exercised():
-    def _ee_row(rfq_id: str, q_ms: float, handoff_ms: float) -> dict:
+    def _ee_row(rfq_id: str, q_ms: float, assembly_ms: float) -> dict:
+        # Corrected boundaries: stage 2 = t_dispatched - t_screened (q_ms);
+        # stage 3 = t_eval_start - t_dispatched (2 ms handoff); stage 4 =
+        # t_eval_done - t_eval_start (assembly_ms, decided inside assembly);
+        # stage 6 = 0 (abstain journaled by the assembly path before return).
         base = 2_000_000_000_000
-        t_recv = base + int(q_ms * 1e6)
-        t_done = t_recv + int(handoff_ms * 1e6)
+        t_screened = base + int(1.0 * 1e6)
+        t_dispatched = t_screened + int(q_ms * 1e6)
+        t_recv = t_dispatched + int(1.0 * 1e6)
+        t_eval_start = t_dispatched + int(2.0 * 1e6)
+        t_done = t_eval_start + int(assembly_ms * 1e6)
         return {
             "rfq_id": rfq_id,
             "seq": 0,
@@ -251,10 +268,13 @@ def test_stage_budgets_early_exits_only_counts_e2e_and_flags_pool_not_exercised(
             "reason": "early_exit",
             "eval_path": "assembly",
             "re_evaluated": False,
-            "t_dispatched": base,
+            "t_ws_recv": base,
+            "t_screened": t_screened,
+            "t_dispatched": t_dispatched,
             "t_recv": t_recv,
-            "t_eval_start": t_done,
+            "t_eval_start": t_eval_start,
             "t_eval_done": t_done,
+            "t_decided": t_done,
             "t_committed": t_done,
             "t_journal_enqueued": t_done,
         }
@@ -265,10 +285,10 @@ def test_stage_budgets_early_exits_only_counts_e2e_and_flags_pool_not_exercised(
         "queue_wait_dispatched_ms": {"count": 4, "p50": 400.0, "p95": 900.0, "p99": 950.0, "max": 950.0},
     }
     core_rows = [
-        _ee_row("live-1", q_ms=100.0, handoff_ms=10.0),
-        _ee_row("live-2", q_ms=200.0, handoff_ms=15.0),
-        _ee_row("burst-1", q_ms=800.0, handoff_ms=10.0),
-        _ee_row("burst-2", q_ms=900.0, handoff_ms=10.0),
+        _ee_row("live-1", q_ms=100.0, assembly_ms=10.0),
+        _ee_row("live-2", q_ms=200.0, assembly_ms=15.0),
+        _ee_row("burst-1", q_ms=800.0, assembly_ms=10.0),
+        _ee_row("burst-2", q_ms=900.0, assembly_ms=10.0),
     ]
     manifest = {"live_rfq_ids": ["live-1", "live-2"]}
 
@@ -290,7 +310,7 @@ def test_stage_budgets_early_exits_only_counts_e2e_and_flags_pool_not_exercised(
     assert vm["e2e_decided"]["verdict"] == "PASS"
     assert vm["e2e_dry_sent"]["verdict"] == "NO_DATA"
     assert report["live_slice"]["e2e_decided"]["count"] == 2
-    assert report["live_slice"]["e2e_decided"]["p95_ms"] == pytest.approx(215.0)
+    assert report["live_slice"]["e2e_decided"]["p95_ms"] == pytest.approx(218.0)
     assert report["live_slice"]["e2e_decided"]["verdict"] == "PASS"
     assert report["live_slice"]["e2e_dry_sent"]["verdict"] == "NO_DATA"
 
@@ -301,12 +321,15 @@ def test_stage_budgets_early_exits_only_counts_e2e_and_flags_pool_not_exercised(
     assert vm["stage2_queue_wait_all"]["verdict"] == "INFO"
     assert vm["stage2_queue_wait_all"]["p95_ms"] == pytest.approx(900.0)
 
-    # Stage 4 stays NO_DATA when zero frames reach the pool, and verdict says so plainly
-    for sid in ("stage4_eval", "stage4_eval_abstain", "stage4_eval_quote"):
+    # Corrected boundary: assembly early-exits ARE Stage 4 (leg resolution),
+    # so stage4_eval measures them; the pool-only slices stay NO_DATA and the
+    # report still flags plainly that the pool was never exercised.
+    assert vm["stage4_eval"]["count"] == 4
+    assert vm["stage4_eval"]["verdict"] == "PASS"
+    for sid in ("stage4_eval_abstain", "stage4_eval_quote"):
         assert vm[sid]["verdict"] == "NO_DATA", sid
     table = stage_budgets.format_table(report)
     assert "POOL NOT EXERCISED" in table
-    assert "stage 4 NO_DATA" in table
 
 
 def test_stage_budgets_stage2_prefers_intake_queue_wait_live_ms():

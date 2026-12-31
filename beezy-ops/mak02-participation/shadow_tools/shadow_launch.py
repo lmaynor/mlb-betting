@@ -138,6 +138,8 @@ def _spawn_intake(
         "--socket-dir", str(socket_dir),
         "--broker-socket", str(broker_socket),
         "--freshness-bound-s", str(freshness_bound_s),
+        # Live Stage 1 / Stage 2 latency surface (rewritten every 5 s).
+        "--metrics-out", str(socket_dir.parent / "intake_metrics.json"),
     ]
     out_fh = stdout_log.open("a", encoding="utf-8")
     err_fh = stderr_log.open("a", encoding="utf-8")

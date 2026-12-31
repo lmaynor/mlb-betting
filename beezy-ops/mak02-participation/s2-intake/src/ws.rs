@@ -33,7 +33,61 @@ pub const KALSHI_WS_PATH: &str = "/trade-api/ws/v2";
 pub const ENV_KEY_ID: &str = "S2_INTAKE_KALSHI_KEY_ID";
 pub const ENV_KEY_PEM: &str = "S2_INTAKE_KALSHI_KEY_PEM";
 pub const WS_PING_INTERVAL_S: u64 = 10;
+/// Maximum inbound DATA silence tolerated on one Kalshi WS connection
+/// before the intake tears it down and reconnects through a fresh broker
+/// ws_connect permit.
+///
+/// Evidence for 30 s (Dec 30, 2026 shadow re-run,
+/// S2-SPEED-SHADOW-RERUN-2026-12-30.md, Finding 2): two live connections went
+/// silent after ~55 s and ~13 s of flow and never delivered again; with no
+/// bound the loop parked in `stream.next()` for 7 and 13 minutes. Healthy
+/// communications-channel flow arrives at sub-second cadence in active
+/// windows, the intake's own ping interval is 10 s (so 30 s is three missed
+/// ping cycles), and the venue's own keepalive-close cadence measured on the
+/// Python arm is ~59 s — 30 s detects a swallowed close in half that time.
+///
+/// Only data frames (Text / Binary) count as activity. Protocol Ping/Pong
+/// frames prove the socket lives, not that the subscription delivers — and
+/// this intake pings every 10 s, so the venue's pongs would reset a
+/// protocol-activity watchdog forever on a data-dead connection. Proven
+/// live on the first test of this bound (Dec 31, 2026, shadow expA): zero
+/// data frames for 3+ minutes, no trip, while the live arm's data flow
+/// continued. The failure being bounded is data silence, so the bound is
+/// on data.
+pub const WS_INACTIVITY_BOUND_S: f64 = 30.0;
 const CONNECT_HEAD_MAX_BYTES: usize = 8 * 1024;
+
+/// Tracks inbound activity on one WS connection and decides when the
+/// inactivity bound has been exceeded. Pure and unit-testable.
+pub struct InactivityWatchdog {
+    bound: Duration,
+    last_activity: tokio::time::Instant,
+}
+
+impl InactivityWatchdog {
+    pub fn new(bound: Duration) -> Self {
+        Self {
+            bound,
+            last_activity: tokio::time::Instant::now(),
+        }
+    }
+
+    pub fn note_activity(&mut self) {
+        self.last_activity = tokio::time::Instant::now();
+    }
+
+    pub fn deadline(&self) -> tokio::time::Instant {
+        self.last_activity + self.bound
+    }
+
+    pub fn expired(&self, now: tokio::time::Instant) -> bool {
+        now >= self.deadline()
+    }
+
+    pub fn bound(&self) -> Duration {
+        self.bound
+    }
+}
 
 /// Parsed HTTP egress proxy configuration.
 ///
@@ -634,6 +688,9 @@ pub async fn run_live_ws_loop(
                     let mut ping_iv =
                         tokio::time::interval(Duration::from_secs(WS_PING_INTERVAL_S));
                     ping_iv.tick().await;
+                    let mut watchdog =
+                        InactivityWatchdog::new(Duration::from_secs_f64(WS_INACTIVITY_BOUND_S));
+                    let mut end_by_inactivity = false;
 
                     loop {
                         tokio::select! {
@@ -641,12 +698,29 @@ pub async fn run_live_ws_loop(
                                 let _ = sink.send(Message::Close(None)).await;
                                 return Ok(());
                             }
+                            _ = tokio::time::sleep_until(watchdog.deadline()) => {
+                                // No inbound frame for WS_INACTIVITY_BOUND_S:
+                                // the connection is dead or its close was
+                                // swallowed by the proxy tunnel. Tear it down;
+                                // the outer loop reconnects via a fresh
+                                // broker ws_connect permit.
+                                end_by_inactivity = true;
+                                break;
+                            }
                             _ = ping_iv.tick() => {
                                 if sink.send(Message::Ping(Vec::new().into())).await.is_err() {
                                     break;
                                 }
                             }
                             maybe_msg = stream.next() => {
+                                match &maybe_msg {
+                                    // Only data frames reset the inactivity
+                                    // watchdog (see WS_INACTIVITY_BOUND_S).
+                                    Some(Ok(Message::Text(_))) | Some(Ok(Message::Binary(_))) => {
+                                        watchdog.note_activity();
+                                    }
+                                    _ => {}
+                                }
                                 match maybe_msg {
                                     Some(Ok(Message::Text(text))) => {
                                         let r_ts = wall_ts();
@@ -675,6 +749,19 @@ pub async fn run_live_ws_loop(
                                     _ => {}
                                 }
                             }
+                        }
+                    }
+                    {
+                        let mut p = pipeline.lock().expect("pipeline mutex poisoned");
+                        if end_by_inactivity {
+                            p.note_inactivity_reconnect();
+                            eprintln!(
+                                "s2-intake: no inbound frame for {}s (WS_INACTIVITY_BOUND_S); \
+                                 closing connection and reconnecting via broker permit",
+                                WS_INACTIVITY_BOUND_S
+                            );
+                        } else {
+                            p.note_stream_end_reconnect();
                         }
                     }
                     attempt = attempt.saturating_add(1);

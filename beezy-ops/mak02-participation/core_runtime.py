@@ -230,6 +230,19 @@ class _AssembledRFQ:
     comp_dict: dict[str, Any]
     t_dispatched: int
     t_recv: int
+    # Corrected stage stamps (Neon ruling section 3 boundaries):
+    #   t_ws_recv    = Rust WS receive (Stage 1 start)
+    #   t_screened   = Rust screening completion (Stage 1 end / Stage 2 start)
+    #   t_dispatched = Rust pop + work.sock send (Stage 2 end / Stage 3 start)
+    #   t_eval_start = core process start on the dispatch, BEFORE assembly
+    #                  (Stage 3 end / Stage 4 start; assembly is leg
+    #                  resolution, which the ruling budgets inside Stage 4)
+    #   t_eval_done  = decision produced (Stage 4 end / Stage 6 start;
+    #                  also recorded as t_decided)
+    #   t_journal_enqueued = decision record handed to the journal writer
+    #                  inside commit (Stage 6 end)
+    t_ws_recv: int = 0
+    t_screened: int = 0
     t_eval_start: int = 0
     t_eval_done: int = 0
     t_committed: int = 0
@@ -587,7 +600,9 @@ class S2CoreRuntime:
         if not isinstance(msg, dict):
             return None
         admission = build_admission_dict(env)
-        t_dispatched = int(env.get("recv_mono_ns") or 0)
+        # True dispatch stamp from the Rust envelope (pop + work.sock send).
+        # Older envelopes without it fall back to the WS receive stamp.
+        t_dispatched = int(env.get("dispatched_mono_ns") or env.get("recv_mono_ns") or 0)
         received_ts = float(self._clock()) if self.replay_mode else (
             float(env["receipt_ts"]) if env.get("receipt_ts") is not None else float(self._clock())
         )
@@ -825,6 +840,8 @@ class S2CoreRuntime:
             comp_dict=comp_dict,
             t_dispatched=t_dispatched,
             t_recv=t_recv,
+            t_ws_recv=int(env.get("recv_mono_ns") or 0),
+            t_screened=int(env.get("screened_mono_ns") or 0),
             eval_path=self.eval_mode,
             gen=gen,
         )
@@ -900,6 +917,12 @@ class S2CoreRuntime:
             )
 
         decision = engine.commit_evaluation(ev, now=asm.entry_ts)
+        # Stage 6 ends here: commit_evaluation is where the decision record
+        # is handed to the journal (record_decision / async event enqueue).
+        # The previous stamp sat after the ESPN snapshot journaling, the CLV
+        # update, and the funnel finish, charging all of commit's tail to
+        # the 10 ms enqueue budget.
+        asm.t_journal_enqueued = mono_raw_ns()
         asm.t_committed = mono_raw_ns()
         if decision.action == S2_QUOTE:
             self._comp_version += 1
@@ -956,7 +979,6 @@ class S2CoreRuntime:
             decision=decision,
             started=asm.latency_base,
         )
-        asm.t_journal_enqueued = mono_raw_ns()
         self.stats["committed"] += 1
         self._record_stage_metric({
             "rfq_id": asm.rfq_id,
@@ -965,10 +987,13 @@ class S2CoreRuntime:
             "reason": decision.reason,
             "eval_path": asm.eval_path,
             "re_evaluated": bool(needs_reeval),
+            "t_ws_recv": asm.t_ws_recv,
+            "t_screened": asm.t_screened,
             "t_dispatched": asm.t_dispatched,
             "t_recv": asm.t_recv,
             "t_eval_start": asm.t_eval_start,
             "t_eval_done": asm.t_eval_done,
+            "t_decided": asm.t_eval_done,
             "t_committed": asm.t_committed,
             "t_journal_enqueued": asm.t_journal_enqueued,
         })
@@ -1015,6 +1040,10 @@ class S2CoreRuntime:
         if self._is_stale_gen(dispatch_gen):
             self.stats["abandoned_on_reconnect"] += 1
             return
+        # Stage 3 ends / Stage 4 begins HERE, when the core takes the dispatch
+        # into processing — before assembly. (The previous stamp sat after
+        # assembly, charging leg resolution to the 25 ms IPC budget.)
+        t_eval_start = mono_raw_ns()
         try:
             asm = self._assemble_rfq(seq, env, t_recv, gen=dispatch_gen)
             if asm is None:
@@ -1023,6 +1052,11 @@ class S2CoreRuntime:
                 released = self._drain_ordered_commits()
                 committed_early = True
                 t_done = mono_raw_ns()
+                # Early exits are decided inside assembly (Stage 4 leg
+                # resolution) and their abstain record is journaled by the
+                # assembly path before it returns, so t_decided and
+                # t_journal_enqueued are both <= t_done; t_done is the
+                # honest upper-bound stamp for both.
                 self._record_stage_metric({
                     "rfq_id": rfq_id,
                     "seq": seq,
@@ -1030,10 +1064,13 @@ class S2CoreRuntime:
                     "reason": "early_exit",
                     "eval_path": "assembly",
                     "re_evaluated": False,
-                    "t_dispatched": int(env.get("recv_mono_ns") or 0),
+                    "t_ws_recv": int(env.get("recv_mono_ns") or 0),
+                    "t_screened": int(env.get("screened_mono_ns") or 0),
+                    "t_dispatched": int(env.get("dispatched_mono_ns") or env.get("recv_mono_ns") or 0),
                     "t_recv": t_recv,
-                    "t_eval_start": t_done,
+                    "t_eval_start": t_eval_start,
                     "t_eval_done": t_done,
+                    "t_decided": t_done,
                     "t_committed": t_done,
                     "t_journal_enqueued": t_done,
                 })
@@ -1041,13 +1078,13 @@ class S2CoreRuntime:
                 await self._flush_released_credits([(rfq_id, dispatch_gen)])
                 return
 
+            asm.t_eval_start = t_eval_start
             if self.pool is not None and self._worker_slots is not None and self._worker_exec is not None:
                 slot = await self._worker_slots.get()
                 try:
                     if self._is_stale_gen(dispatch_gen):
                         self.stats["abandoned_on_reconnect"] += 1
                         return
-                    asm.t_eval_start = mono_raw_ns()
                     loop = asyncio.get_running_loop()
                     ev = await loop.run_in_executor(self._worker_exec, self._pool_eval_sync, slot, asm)
                     asm.t_eval_done = mono_raw_ns()
@@ -1055,7 +1092,6 @@ class S2CoreRuntime:
                     self._worker_slots.put_nowait(slot)
             else:
                 asm.eval_path = "serial"
-                asm.t_eval_start = mono_raw_ns()
                 ev = self.engine.evaluate_rfq(
                     asm.rfq_input,
                     asm.snapshot_ts,

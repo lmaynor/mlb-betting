@@ -15,8 +15,8 @@ use s2_intake::screens::{
 };
 use s2_intake::ws::{
     backoff_delay, http_connect_tunnel, no_proxy_matches, parse_proxy_url, parse_server_offset,
-    resolve_proxy_from_vars, KalshiCredentials, ENV_KEY_ID, ENV_KEY_PEM, KALSHI_WS_HOST,
-    KALSHI_WS_PORT,
+    resolve_proxy_from_vars, InactivityWatchdog, KalshiCredentials, ENV_KEY_ID, ENV_KEY_PEM,
+    KALSHI_WS_HOST, KALSHI_WS_PORT, WS_INACTIVITY_BOUND_S,
 };
 use serde_json::value::RawValue;
 use serde_json::json;
@@ -69,6 +69,7 @@ fn test_queue_ordering_live_preempts_snapshot_and_newest_first() {
             receipt_ts: 100.0,
             created_ts: Some(created),
             recv_mono_ns: 1_000,
+            screened_mono_ns: 1_000,
             is_connect_snapshot: is_snap,
             raw_msg: raw_msg("{}"),
         });
@@ -555,4 +556,70 @@ async fn test_http_connect_handshake_200_auth_and_407() {
     assert!(!err.contains("secret-realm"));
     assert!(!err.contains("Proxy Authentication Required"));
     assert!(!err.contains("Basic"));
+}
+
+#[test]
+fn test_inactivity_watchdog_silent_connection_expires_inside_bound() {
+    // A connection that goes silent must trip the watchdog at the bound,
+    // with no frames arriving at all.
+    let bound = Duration::from_millis(60);
+    let wd = InactivityWatchdog::new(bound);
+    let t0 = tokio::time::Instant::now();
+    assert!(!wd.expired(t0 + Duration::from_millis(30)));
+    std::thread::sleep(Duration::from_millis(80));
+    assert!(wd.expired(tokio::time::Instant::now()));
+    assert!(wd.bound() == bound);
+}
+
+#[test]
+fn test_inactivity_watchdog_healthy_stream_never_expires() {
+    // Frames arriving faster than the bound keep resetting the deadline:
+    // a healthy stream must never trigger a self-reconnect.
+    let bound = Duration::from_millis(60);
+    let mut wd = InactivityWatchdog::new(bound);
+    for _ in 0..10 {
+        std::thread::sleep(Duration::from_millis(20));
+        wd.note_activity();
+        assert!(!wd.expired(tokio::time::Instant::now()));
+    }
+}
+
+#[test]
+fn test_inactivity_bound_constant_is_the_documented_30s() {
+    assert_eq!(WS_INACTIVITY_BOUND_S, 30.0);
+}
+
+#[test]
+fn test_stage_stamps_screened_and_dispatched_on_envelope() {
+    // Stage 1 = t_screened - t_ws_recv; Stage 2 = t_dispatched - t_screened.
+    let mut cfg = IntakeConfig::default();
+    cfg.record_latencies = true;
+    let mut p = IntakePipeline::new(cfg, 1000.0, 0.0);
+    let res = p.ingest_raw(
+        &nba_frame("stamp-1", Some(1000.5)),
+        1000.5,
+        2_000_000_000,
+        || 2_003_000_000, // screened 3 ms after recv
+    );
+    assert!(res.enqueued);
+    let env = p.pop_for_dispatch(1000.6, 2_203_000_000).unwrap();
+    assert_eq!(env.recv_mono_ns, 2_000_000_000);
+    assert_eq!(env.screened_mono_ns, 2_003_000_000);
+    assert_eq!(env.dispatched_mono_ns, 2_203_000_000);
+    // Stage 1 recorded 3 ms; Stage 2 recorded 200 ms (dispatch - screened),
+    // NOT 203 ms (dispatch - recv).
+    assert_eq!(p.stage1_ns, vec![3_000_000]);
+    assert_eq!(p.queue_wait_ns, vec![200_000_000]);
+    assert_eq!(p.queue_wait_live_ns, vec![200_000_000]);
+    // Live-mode metrics surface carries the same shapes as replay mode.
+    let m = p.latency_metrics_json();
+    assert_eq!(m["stage1_ms"]["count"], 1);
+    assert_eq!(m["queue_wait_dispatched_ms"]["count"], 1);
+    assert_eq!(m["queue_wait_live_ms"]["count"], 1);
+    assert_eq!(m["ws_connects"], 0);
+    p.on_ws_connect(1001.0, Some(0.0));
+    p.note_inactivity_reconnect();
+    let m = p.latency_metrics_json();
+    assert_eq!(m["ws_connects"], 1);
+    assert_eq!(m["inactivity_reconnects"], 1);
 }

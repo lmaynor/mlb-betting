@@ -49,6 +49,9 @@ pub struct QueueEntry {
     pub receipt_ts: f64,
     pub created_ts: Option<f64>,
     pub recv_mono_ns: u64,
+    /// Monotonic stamp taken the instant intake screening completed for this
+    /// RFQ (Neon ruling Stage 1 end / Stage 2 start). 0 until stamped.
+    pub screened_mono_ns: u64,
     pub is_connect_snapshot: bool,
     pub raw_msg: Box<RawValue>,
 }
@@ -116,6 +119,15 @@ impl BoundedNewestQueue {
             self.index.remove(&e.rfq_id);
             e
         })
+    }
+
+    /// Stamp the screening-completion time on a queued entry (Stage 1 end).
+    pub fn set_screened_mono_ns(&mut self, rfq_id: &str, screened_mono_ns: u64) {
+        if let Some(key) = self.index.get(rfq_id).cloned() {
+            if let Some(entry) = self.map.get_mut(&key) {
+                entry.screened_mono_ns = screened_mono_ns;
+            }
+        }
     }
 
     /// Evict a queued entry by `rfq_id`.

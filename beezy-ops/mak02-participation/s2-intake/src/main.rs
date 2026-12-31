@@ -37,12 +37,14 @@ USAGE:
             [--freshness-bound-s <S>] [--credit-rate <R>]
             [--external-consumer] [--drain-timeout-s <S>]
   s2-intake --mode live --socket-dir <D> --broker-socket <P>
-            [--freshness-bound-s <S>]
+            [--freshness-bound-s <S>] [--metrics-out <M>]
 
 OPTIONS:
   --mode <replay|live>         Run mode (required)
   --replay-file <path>         NDJSON replay input file (replay mode)
-  --metrics-out <path>         Output JSON metrics path (replay mode)
+  --metrics-out <path>         Output JSON metrics path (replay mode; in live
+                               mode, rewritten every 5 s with the live
+                               Stage 1 / Stage 2 latency surface)
   --socket-dir <path>          Directory for lifecycle.sock, work.sock, drops.sock
   --broker-socket <path>       Kalshi rate-broker Unix socket path (live mode)
   --freshness-bound-s <float>  Venue-age freshness bound in seconds (default: {DEFAULT_FRESHNESS_BOUND_S})
@@ -204,8 +206,30 @@ async fn main() -> Result<()> {
 
             let mut cfg = IntakeConfig::default();
             cfg.freshness_bound_s = args.freshness_bound_s;
+            // Live mode records Stage 1 / Stage 2 latencies so the ruling's
+            // stage table is measurable live, not only in replay.
+            cfg.record_latencies = true;
             let pipeline = Arc::new(Mutex::new(IntakePipeline::new(cfg, wall_ts(), 0.0)));
             let ipc = IpcServers::start(&socket_dir, Arc::clone(&pipeline))?;
+
+            // Live metrics surface: rewrite the metrics JSON every 5 s.
+            let metrics_task = args.metrics_out.clone().map(|path| {
+                let pipeline = Arc::clone(&pipeline);
+                tokio::spawn(async move {
+                    let mut iv = tokio::time::interval(std::time::Duration::from_secs(5));
+                    loop {
+                        iv.tick().await;
+                        let snapshot = {
+                            let p = pipeline.lock().expect("pipeline mutex poisoned");
+                            p.latency_metrics_json()
+                        };
+                        let tmp = path.with_extension("json.tmp");
+                        if std::fs::write(&tmp, format!("{snapshot}\n")).is_ok() {
+                            let _ = std::fs::rename(&tmp, &path);
+                        }
+                    }
+                })
+            });
 
             let (shutdown_tx, shutdown_rx) = tokio::sync::watch::channel(false);
             let ws_task = tokio::spawn(run_live_ws_loop(
@@ -234,6 +258,9 @@ async fn main() -> Result<()> {
 
             let _ = shutdown_tx.send(true);
             let _ = ws_task.await;
+            if let Some(t) = metrics_task {
+                t.abort();
+            }
             ipc.shutdown().await;
             Ok(())
         }
