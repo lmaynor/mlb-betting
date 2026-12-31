@@ -94,12 +94,14 @@ def test_s2_funnel_round_trips_target_cost_and_excludes_fees(tmp_path):
         "target_cost_excludes_fees": True,
     }, received_ts=NOW)
 
-    assert funnel.get_rfq("s2-tc-fold") is None
+    r3 = funnel.get_rfq("s2-tc-fold")
+    assert r3 is not None
+    assert r3["decision_reason"] == "S2_ABSTAIN_SAME_GAME"
     totals = funnel.class_count_totals()
     assert len(totals) == 1
     assert totals[0]["has_target_cost"] == 1
     assert totals[0]["target_cost_excludes_fees"] == 1
-    assert totals[0]["n"] == 1
+    assert totals[0]["n"] == 0
 
     funnel.close()
     eng.ledger.close()

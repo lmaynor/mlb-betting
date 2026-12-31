@@ -47,6 +47,13 @@ QUOTE_RESERVED_STATES = (Q_INTENT, Q_SEND_UNCERTAIN, Q_SENT, Q_ACKED, Q_ACCEPTED
                          Q_CONFIRMED, Q_CANCEL_PENDING)
 QUOTE_TERMINAL_STATES = (Q_EXECUTED, Q_CANCELLED, Q_EXPIRED, Q_DECLINED, Q_UNSENT)
 
+FUNNEL_OUTCOME_SHED_STALE = "shed_stale"
+FUNNEL_OUTCOME_EVICTED_DELETED = "evicted_deleted"
+FUNNEL_OUTCOME_FAST_ABSTAINED = "fast_abstained"
+FUNNEL_OUTCOME_DECIDED = "decided"
+FUNNEL_OUTCOMES = (FUNNEL_OUTCOME_SHED_STALE, FUNNEL_OUTCOME_EVICTED_DELETED,
+                   FUNNEL_OUTCOME_FAST_ABSTAINED, FUNNEL_OUTCOME_DECIDED)
+
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE IF NOT EXISTS events (
@@ -84,6 +91,14 @@ CREATE TABLE IF NOT EXISTS positions (
 CREATE TABLE IF NOT EXISTS cash_events (
     id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL NOT NULL, kind TEXT NOT NULL,
     amount REAL NOT NULL, ref TEXT NOT NULL, note TEXT);
+CREATE TABLE IF NOT EXISTS funnel_claims (
+    rfq_id TEXT PRIMARY KEY, claim_ts REAL NOT NULL,
+    created_ts REAL, ws_recv_ts REAL, clock_offset_s REAL);
+CREATE TABLE IF NOT EXISTS funnel_outcomes (
+    rfq_id TEXT PRIMARY KEY, outcome TEXT NOT NULL, reason TEXT, action TEXT,
+    created_ts REAL, ws_recv_ts REAL, eval_start_ts REAL, decided_ts REAL,
+    clock_offset_s REAL, consensus_coverage INTEGER,
+    quote_price REAL, fair_no REAL, recorded_ts REAL NOT NULL);
 """
 
 
@@ -359,3 +374,141 @@ class Journal:
             self._c.execute("INSERT INTO cash_events (ts, kind, amount, ref, note) VALUES (?,?,?,?,?)",
                             (ts, kind, amount, ref, note))
             self._c.commit()
+
+    # ---- funnel accounting ------------------------------------------------------------
+    def record_funnel_claim(
+        self,
+        rfq_id: str,
+        claim_ts: float,
+        *,
+        created_ts: float | None = None,
+        ws_recv_ts: float | None = None,
+        clock_offset_s: float | None = None,
+    ) -> bool:
+        """Record the first claim for an RFQ. Returns True iff a new row was inserted."""
+        with self._lock:
+            cur = self._c.execute(
+                "INSERT OR IGNORE INTO funnel_claims"
+                " (rfq_id, claim_ts, created_ts, ws_recv_ts, clock_offset_s)"
+                " VALUES (?,?,?,?,?)",
+                (rfq_id, claim_ts, created_ts, ws_recv_ts, clock_offset_s),
+            )
+            self._c.commit()
+            return cur.rowcount == 1
+
+    def record_funnel_outcome(
+        self,
+        rfq_id: str,
+        outcome: str,
+        *,
+        reason: str | None = None,
+        action: str | None = None,
+        created_ts: float | None = None,
+        ws_recv_ts: float | None = None,
+        eval_start_ts: float | None = None,
+        decided_ts: float | None = None,
+        clock_offset_s: float | None = None,
+        consensus_coverage: int | None = None,
+        quote_price: float | None = None,
+        fair_no: float | None = None,
+        recorded_ts: float | None = None,
+    ) -> bool:
+        """Record the first terminal outcome for an RFQ (first writer wins).
+        Returns True iff a new row was inserted."""
+        rec_ts = time.time() if recorded_ts is None else recorded_ts
+        with self._lock:
+            cur = self._c.execute(
+                "INSERT OR IGNORE INTO funnel_outcomes"
+                " (rfq_id, outcome, reason, action, created_ts, ws_recv_ts, eval_start_ts,"
+                "  decided_ts, clock_offset_s, consensus_coverage, quote_price, fair_no, recorded_ts)"
+                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (
+                    rfq_id,
+                    outcome,
+                    reason,
+                    action,
+                    created_ts,
+                    ws_recv_ts,
+                    eval_start_ts,
+                    decided_ts,
+                    clock_offset_s,
+                    consensus_coverage,
+                    quote_price,
+                    fair_no,
+                    rec_ts,
+                ),
+            )
+            self._c.commit()
+            return cur.rowcount == 1
+
+    def funnel_claim_for(self, rfq_id: str) -> dict | None:
+        with self._lock:
+            r = self._c.execute("SELECT * FROM funnel_claims WHERE rfq_id=?", (rfq_id,)).fetchone()
+        return dict(r) if r else None
+
+    def funnel_outcome_for(self, rfq_id: str) -> dict | None:
+        with self._lock:
+            r = self._c.execute("SELECT * FROM funnel_outcomes WHERE rfq_id=?", (rfq_id,)).fetchone()
+        return dict(r) if r else None
+
+    def funnel_conservation(
+        self,
+        since_ts: float | None = None,
+        until_ts: float | None = None,
+    ) -> dict:
+        """Compute exact SQL-aggregated funnel conservation counts for claims in [since_ts, until_ts)."""
+        conds: list[str] = []
+        args: list = [
+            FUNNEL_OUTCOME_SHED_STALE,
+            FUNNEL_OUTCOME_EVICTED_DELETED,
+            FUNNEL_OUTCOME_FAST_ABSTAINED,
+            FUNNEL_OUTCOME_DECIDED,
+        ]
+        if since_ts is not None:
+            conds.append("c.claim_ts >= ?")
+            args.append(since_ts)
+        if until_ts is not None:
+            conds.append("c.claim_ts < ?")
+            args.append(until_ts)
+        where_sql = (" WHERE " + " AND ".join(conds)) if conds else ""
+        agg_sql = (
+            "SELECT"
+            " COUNT(*) AS received_unique,"
+            " COALESCE(SUM(CASE WHEN o.outcome = ? THEN 1 ELSE 0 END), 0) AS shed_stale,"
+            " COALESCE(SUM(CASE WHEN o.outcome = ? THEN 1 ELSE 0 END), 0) AS evicted_deleted,"
+            " COALESCE(SUM(CASE WHEN o.outcome = ? THEN 1 ELSE 0 END), 0) AS fast_abstained,"
+            " COALESCE(SUM(CASE WHEN o.outcome = ? THEN 1 ELSE 0 END), 0) AS decided,"
+            " COALESCE(SUM(CASE WHEN o.rfq_id IS NULL THEN 1 ELSE 0 END), 0) AS in_flight"
+            " FROM funnel_claims c"
+            " LEFT JOIN funnel_outcomes o ON o.rfq_id = c.rfq_id"
+            + where_sql
+        )
+        orphan_sql = (
+            "SELECT COUNT(*) AS n"
+            " FROM funnel_outcomes o"
+            " LEFT JOIN funnel_claims c ON c.rfq_id = o.rfq_id"
+            " WHERE c.rfq_id IS NULL"
+        )
+        with self._lock:
+            row = self._c.execute(agg_sql, args).fetchone()
+            orphan_row = self._c.execute(orphan_sql).fetchone()
+        received_unique = int(row["received_unique"])
+        shed_stale = int(row["shed_stale"])
+        evicted_deleted = int(row["evicted_deleted"])
+        fast_abstained = int(row["fast_abstained"])
+        decided = int(row["decided"])
+        in_flight = int(row["in_flight"])
+        orphan_outcomes = int(orphan_row["n"])
+        discrepancy = received_unique - (shed_stale + evicted_deleted + fast_abstained + decided) - in_flight
+        return {
+            "since_ts": since_ts,
+            "until_ts": until_ts,
+            "received_unique": received_unique,
+            "shed_stale": shed_stale,
+            "evicted_deleted": evicted_deleted,
+            "fast_abstained": fast_abstained,
+            "decided": decided,
+            "in_flight": in_flight,
+            "orphan_outcomes": orphan_outcomes,
+            "discrepancy": discrepancy,
+        }

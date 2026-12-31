@@ -39,7 +39,7 @@ import candidate as cand                                         # noqa: E402
 import manifest                                                  # noqa: E402
 from admission import (                                          # noqa: E402
     AUDIT_SAMPLE_RATE, DeadlineEventQueue, GameScheduleCache,
-    audit_sample_selected, classify_admission,
+    audit_sample_selected, classify_admission, parse_venue_created_ts,
 )
 from consensus_tape import DEFAULT_TAPE_PATH, TapeConsensus      # noqa: E402
 from engine import ENABLE_ENV_FLAG, Engine                       # noqa: E402
@@ -576,6 +576,7 @@ class WSEventPrefilter:
         schedule_cache: GameScheduleCache | None = None,
         admission_cfg: cand.CandidateConfig | None = None,
         audit_rate: float = AUDIT_SAMPLE_RATE,
+        rfq_created_sink: Callable[[tuple], bool] | None = None,
     ):
         self._ev_queue = ev_queue
         self._known_rfqs = known_rfqs
@@ -585,6 +586,7 @@ class WSEventPrefilter:
         self._schedule_cache = schedule_cache
         self._admission_cfg = admission_cfg
         self._audit_rate = float(audit_rate)
+        self._rfq_created_sink = rfq_created_sink
         self._deadline_queue = hasattr(ev_queue, "put_rfq")
         self._lock = threading.Lock()
         self._minute_counts: dict[int, list[int]] = {}
@@ -631,6 +633,8 @@ class WSEventPrefilter:
                     else:
                         self._bump_drop_locked(minute_ts, non_nba=1)
                 return False
+            if self._rfq_created_sink is not None and self._deadline_queue:
+                return bool(self._rfq_created_sink((typ, msg, event_ts)))
             if not self._deadline_queue:
                 try:
                     self._ev_queue.put_nowait((typ, msg, event_ts))
@@ -832,6 +836,264 @@ class WSEventPrefilter:
         with self._lock:
             return self._ignored_created
 
+    def process_rfq_created_intake(
+        self,
+        item: tuple,
+        *,
+        screen_fn: Callable[[dict, float, dict], bool] | None = None,
+        outcome_sink=None,
+    ) -> str:
+        """Process an already-classified NBA `rfq_created` item off the WS thread."""
+        _typ, msg, event_ts = item
+        minute_ts = int(event_ts // 60) * 60
+        rfq_id = (
+            str(msg.get("id") or msg.get("rfq_id") or "").strip()
+            if isinstance(msg, dict)
+            else ""
+        )
+        venue_created_ts = parse_venue_created_ts(msg)
+        ws_recv_ts = (
+            (msg.get("_s2_ws_recv_ts") if isinstance(msg, dict) else None)
+            or event_ts
+        )
+
+        verdict = None
+        if self._admission_cfg is None:
+            klass = 0
+            sort_key = event_ts
+            deadline = None
+            earliest_start = None
+            sampled = False
+            would_exclude = None
+            timeout = 0.0
+        else:
+            raw_legs = msg.get("mve_selected_legs") or msg.get("legs") or []
+            legs = [
+                {
+                    "event_ticker": str(leg.get("event_ticker") or ""),
+                    "market_ticker": str(leg.get("market_ticker") or leg.get("ticker") or ""),
+                }
+                for leg in raw_legs
+                if isinstance(leg, dict)
+            ]
+            sampled = audit_sample_selected(rfq_id, self._audit_rate) if rfq_id else False
+            verdict = classify_admission(legs, self._schedule_cache, event_ts, self._admission_cfg)
+            if verdict.action == "exclude" and not sampled:
+                excl_key = (
+                    "excluded_same_game"
+                    if verdict.exclude_reason == "same_game"
+                    else "excluded_timing_dead"
+                )
+                with self._lock:
+                    self._bump_admission_locked(minute_ts, excl_key)
+                return "excluded"
+            would_exclude = (
+                verdict.exclude_reason
+                if (sampled and verdict.action == "exclude")
+                else None
+            )
+            klass = verdict.klass
+            sort_key = verdict.sort_key
+            deadline = verdict.deadline
+            earliest_start = verdict.earliest_start
+            timeout = self._lifecycle_put_timeout_s if sampled else 0.0
+
+        meta = {
+            "deadline": deadline,
+            "sampled": sampled,
+            "would_exclude": would_exclude,
+            "earliest_start": earliest_start,
+            "venue_created_ts": venue_created_ts,
+        }
+
+        def _claim_entry() -> dict:
+            return {
+                "rfq_id": rfq_id,
+                "claim_ts": event_ts,
+                "created_ts": venue_created_ts,
+                "ws_recv_ts": ws_recv_ts,
+            }
+
+        ev_q = self._ev_queue
+        if hasattr(ev_q, "admit_rfq") and hasattr(ev_q, "enqueue_admitted"):
+            status = ev_q.admit_rfq(item, sampled=sampled)
+            if status == "duplicate":
+                with self._lock:
+                    self._bump_admission_locked(minute_ts, "dup_ignored")
+                if outcome_sink is not None:
+                    outcome_sink.add_dup({"rfq_id": rfq_id, "ts": event_ts})
+                return "duplicate"
+            if status == "stale":
+                with self._lock:
+                    self._bump_admission_locked(minute_ts, "stale_at_intake")
+                if outcome_sink is not None:
+                    outcome_sink.add_claim(_claim_entry())
+                return "stale"
+            if status == "deleted":
+                with self._lock:
+                    self._bump_admission_locked(minute_ts, "rfq_deleted_evicted")
+                if outcome_sink is not None:
+                    outcome_sink.add_claim(_claim_entry())
+                return "deleted"
+            if screen_fn is not None and screen_fn(msg, event_ts, meta):
+                with self._lock:
+                    self._bump_admission_locked(minute_ts, "fast_abstained")
+                if outcome_sink is not None:
+                    outcome_sink.add_claim(_claim_entry())
+                return "fast_abstained"
+            status2 = ev_q.enqueue_admitted(
+                item,
+                klass=klass,
+                sort_key=sort_key,
+                deadline=deadline,
+                sampled=sampled,
+                would_exclude=would_exclude,
+                earliest_start=earliest_start,
+                timeout=timeout,
+            )
+            if status2 == "enqueued":
+                if verdict is not None:
+                    with self._lock:
+                        if would_exclude is not None:
+                            self._bump_admission_locked(minute_ts, "audit_would_exclude_admitted")
+                        if not verdict.resolved:
+                            self._bump_admission_locked(minute_ts, "admitted_unknown")
+                        elif verdict.klass == 1:
+                            self._bump_admission_locked(minute_ts, "admitted_class1")
+                        else:
+                            self._bump_admission_locked(minute_ts, "admitted_class0")
+                if outcome_sink is not None:
+                    outcome_sink.add_claim(_claim_entry())
+                return "enqueued"
+            if status2 == "deleted":
+                with self._lock:
+                    self._bump_admission_locked(minute_ts, "rfq_deleted_evicted")
+                if outcome_sink is not None:
+                    outcome_sink.add_claim(_claim_entry())
+                return "deleted"
+            with self._lock:
+                self._overflow_dropped += 1
+            return "full"
+
+        status = self._put_rfq_status(
+            item,
+            klass=klass,
+            sort_key=sort_key,
+            deadline=deadline,
+            earliest_start=earliest_start,
+            sampled=sampled,
+            would_exclude=would_exclude,
+            timeout=timeout,
+        )
+        if status == "enqueued":
+            if verdict is not None:
+                with self._lock:
+                    if would_exclude is not None:
+                        self._bump_admission_locked(minute_ts, "audit_would_exclude_admitted")
+                    if not verdict.resolved:
+                        self._bump_admission_locked(minute_ts, "admitted_unknown")
+                    elif verdict.klass == 1:
+                        self._bump_admission_locked(minute_ts, "admitted_class1")
+                    else:
+                        self._bump_admission_locked(minute_ts, "admitted_class0")
+            return "enqueued"
+        with self._lock:
+            if status == "stale":
+                self._bump_admission_locked(minute_ts, "stale_at_intake")
+            elif status == "deleted":
+                self._bump_admission_locked(minute_ts, "rfq_deleted_evicted")
+            else:
+                self._overflow_dropped += 1
+        return status
+
+
+class IntakeOutcomeSink:
+    """Thread-safe hand-off of intake outcomes from the drain thread to the main loop."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._claims: list[dict] = []
+        self._dups: list[dict] = []
+        self._fast_abstains: list[dict] = []
+
+    def add_claim(self, entry: dict) -> None:
+        with self._lock:
+            self._claims.append(entry)
+
+    def add_dup(self, entry: dict) -> None:
+        with self._lock:
+            self._dups.append(entry)
+
+    def add_fast_abstain(self, entry: dict) -> None:
+        with self._lock:
+            self._fast_abstains.append(entry)
+
+    def drain(self) -> dict:
+        with self._lock:
+            out = {
+                "claims": self._claims,
+                "dups": self._dups,
+                "fast_abstains": self._fast_abstains,
+            }
+            self._claims = []
+            self._dups = []
+            self._fast_abstains = []
+        return out
+
+    def __len__(self) -> int:
+        with self._lock:
+            return len(self._claims) + len(self._dups) + len(self._fast_abstains)
+
+
+class IntakeDrain:
+    """Dedicated intake thread: processes raw rfq_created frames off the WS thread."""
+
+    def __init__(self, process_fn=None, *, maxsize: int = 50_000, log_fn=None):
+        self.process_fn = process_fn
+        self._queue: queue.Queue = queue.Queue(maxsize=int(maxsize))
+        self._stop = threading.Event()
+        self._thread: threading.Thread | None = None
+        self.dropped = 0
+        self.errors = 0
+        self._log = log_fn or (lambda *a, **kw: None)
+
+    def submit(self, item) -> bool:
+        try:
+            self._queue.put_nowait(item)
+            return True
+        except queue.Full:
+            self.dropped += 1
+            return False
+
+    def start(self) -> None:
+        self._thread = threading.Thread(
+            target=self._run, name="s2-intake-drain", daemon=True
+        )
+        self._thread.start()
+
+    def _run(self) -> None:
+        while True:
+            if self._stop.is_set() and self._queue.empty():
+                return
+            try:
+                item = self._queue.get(timeout=0.05)
+            except queue.Empty:
+                continue
+            try:
+                if self.process_fn is not None:
+                    self.process_fn(item)
+            except Exception as exc:  # noqa: BLE001 -- never die
+                self.errors += 1
+                try:
+                    self._log("error", "intake_drain_process_failed", error=repr(exc))
+                except Exception:  # noqa: BLE001
+                    pass
+
+    def stop(self, timeout: float = 5.0) -> None:
+        self._stop.set()
+        if self._thread is not None:
+            self._thread.join(timeout=timeout)
+
 
 def flush_prefilter_minutes(
     prefilter: WSEventPrefilter,
@@ -1025,7 +1287,9 @@ class ParticipationRunner:
         self._clock = clock
         self.funnel = funnel
         self._funnel_enabled = funnel is not None
-        self._funnel_state: dict[str, tuple[float, list[dict]]] = {}
+        self._funnel_state: dict[str, tuple[float, list[dict], int]] = {}
+        self._funnel_pending_recs: dict[str, dict] = {}
+        self._funnel_bumped: set[str] = set()
         self.fee_reconciler = fee_reconciler
         self.known_rfqs = known_rfqs
         self.metrics = metrics
@@ -1141,6 +1405,8 @@ class ParticipationRunner:
         if self._funnel_enabled:
             self._funnel_enabled = False
             self._funnel_state.clear()
+            self._funnel_pending_recs.clear()
+            self._funnel_bumped.clear()
             try:
                 self._log(
                     "warning", "funnel_disabled",
@@ -1261,10 +1527,13 @@ class ParticipationRunner:
                     has_target_cost=1 if parsed["target_cost_dollars"] is not None else 0,
                     target_cost_excludes_fees=-1 if excl is None else int(excl),
                 )
+                self._funnel_pending_recs[rfq_id] = rec
+                self._funnel_bumped.add(rfq_id)
+                self._funnel_state[rfq_id] = (latency_base, elig, coverage)
                 return
             inserted = self.funnel.record_rfq(rec)
             if inserted:
-                self._funnel_state[rfq_id] = (latency_base, elig)
+                self._funnel_state[rfq_id] = (latency_base, elig, coverage)
         except Exception as exc:  # noqa: BLE001
             self._disable_funnel(exc, "record_rfq")
 
@@ -1274,15 +1543,39 @@ class ParticipationRunner:
         eligibility_entry: dict | None,
         decision: cand.Decision | None = None,
         started: float | None = None,
-    ) -> None:
+    ) -> int | None:
         if not self._funnel_enabled or self.funnel is None:
             self._funnel_state.pop(rfq_id, None)
-            return
+            self._funnel_bumped.discard(rfq_id)
+            self._funnel_pending_recs.pop(rfq_id, None)
+            return None
         try:
             state = self._funnel_state.pop(rfq_id, None)
+            was_bumped = rfq_id in self._funnel_bumped
+            if was_bumped:
+                self._funnel_bumped.discard(rfq_id)
+                pending_rec = self._funnel_pending_recs.pop(rfq_id, None)
+            else:
+                pending_rec = None
             if state is None:
-                return
-            state_started, elig = state
+                return None
+            state_started, elig, coverage = state
+            if was_bumped:
+                if decision is None:
+                    return coverage
+                if pending_rec is not None:
+                    self.funnel.record_rfq(pending_rec)
+                    excl = pending_rec["target_cost_excludes_fees"]
+                    self.funnel.bump_class_count(
+                        int(pending_rec["first_seen_ts"] // 60) * 60,
+                        pending_rec["cross_game"] if pending_rec["cross_game"] is not None else -1,
+                        quantity_class(pending_rec["resolved_quantity"]),
+                        pending_rec["consensus_coverage"],
+                        pending_rec["band_hypothetical"] or "none",
+                        n=-1,
+                        has_target_cost=1 if pending_rec["target_cost_dollars"] is not None else 0,
+                        target_cost_excludes_fees=-1 if excl is None else int(excl),
+                    )
             if eligibility_entry is not None:
                 elig.append(eligibility_entry)
             base_ts = state_started if state_started is not None else started
@@ -1298,8 +1591,10 @@ class ParticipationRunner:
                 fields["decision_arm"] = decision.arm
                 fields["decision_band"] = decision.band
             self.funnel.update_decision(rfq_id, fields)
+            return coverage
         except Exception as exc:  # noqa: BLE001
             self._disable_funnel(exc, "update_decision")
+            return None
 
     def flush_funnel(self) -> bool:
         """Commit any deferred funnel writes; disable funnel on failure."""

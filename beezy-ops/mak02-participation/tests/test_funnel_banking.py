@@ -7,6 +7,7 @@ import sqlite3
 
 import pytest
 
+import candidate as cand
 from consensus_tape import TapeConsensus
 from engine import Engine
 from funnel import FunnelStore, FunnelWriter
@@ -197,7 +198,8 @@ def test_runner_funnel_record_nba_banks_target_cost_in_both_paths(tmp_path):
     assert row["target_cost_dollars"] == pytest.approx(25.0)
     assert row["target_cost_excludes_fees"] == 0
 
-    # Non-protected row (same-game) -> folded into funnel_class_counts with new dims
+    # Non-protected row (same-game) -> decided RFQs materialize their funnel row
+    # at finish and reverse the retention class-count bump (leaving n == 0).
     runner.handle_event("rfq_created", {
         "id": "tc-fold",
         "market_ticker": "MVE",
@@ -208,12 +210,14 @@ def test_runner_funnel_record_nba_banks_target_cost_in_both_paths(tmp_path):
         "target_cost_dollars": "10.00",
         "target_cost_excludes_fees": True,
     }, received_ts=NOW)
-    assert funnel.get_rfq("tc-fold") is None
+    fold_row = funnel.get_rfq("tc-fold")
+    assert fold_row is not None
+    assert fold_row["decision_reason"] == cand.R_SAME_GAME
     totals = funnel.class_count_totals()
     assert len(totals) == 1
     assert totals[0]["has_target_cost"] == 1
     assert totals[0]["target_cost_excludes_fees"] == 1
-    assert totals[0]["n"] == 1
+    assert totals[0]["n"] == 0
     funnel.close()
     j.close()
 

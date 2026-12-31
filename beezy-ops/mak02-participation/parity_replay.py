@@ -92,6 +92,37 @@ def _copy_tape_and_max_ts(src: Path, dst: Path) -> tuple[int, float]:
     return size, max_ts
 
 
+def _load_window(
+    funnel_db_path: str,
+    start: float,
+    end: float,
+    limit: int | None = None,
+) -> list[dict[str, Any]]:
+    uri = f"file:{funnel_db_path}?mode=ro"
+    con = sqlite3.connect(uri, uri=True)
+    con.row_factory = sqlite3.Row
+    try:
+        cols = (
+            "rfq_id, first_seen_ts, received_ts, market_ticker, contracts_raw, "
+            "legs_json, game_keys_json, earliest_start_ts, decision_action, "
+            "decision_reason, decision_latency_ms, target_cost_dollars, "
+            "target_cost_excludes_fees"
+        )
+        sql = (
+            f"SELECT {cols} FROM funnel_rfqs "
+            "WHERE received_ts >= ? AND received_ts < ? "
+            "AND legs_json IS NOT NULL "
+            "ORDER BY received_ts ASC"
+        )
+        params: list[Any] = [float(start), float(end)]
+        if limit is not None and limit > 0:
+            sql += " LIMIT ?"
+            params.append(int(limit))
+        return [dict(r) for r in con.execute(sql, params).fetchall()]
+    finally:
+        con.close()
+
+
 def _load_cohort_a(funnel_db_path: str, limit: int | None = None) -> list[dict[str, Any]]:
     uri = f"file:{funnel_db_path}?mode=ro"
     con = sqlite3.connect(uri, uri=True)
@@ -239,7 +270,10 @@ def _worker_run(args: argparse.Namespace) -> int:
     import s2_read
     from s2_runner import KnownRFQSet, MetricsRecorder, S2Runner
 
-    rows = _load_cohort_a(args.funnel_db, limit=args.limit)
+    if args.window_start is not None and args.window_end is not None:
+        rows = _load_window(args.funnel_db, args.window_start, args.window_end, limit=args.limit)
+    else:
+        rows = _load_cohort_a(args.funnel_db, limit=args.limit)
     tape_path = str(Path(args.tape_copy).resolve())
     tape_head_ts = float(args.tape_head_ts)
 
@@ -321,21 +355,8 @@ def _worker_run(args: argparse.Namespace) -> int:
 
     max_syn_now = tape_head_ts
     dec_by_rfq: dict[str, dict[str, Any]] = {}
-    for row in rows:
-        rec_ts = float(row["received_ts"])
-        syn_now = max(rec_ts, tape_head_ts)
-        if syn_now > max_syn_now:
-            max_syn_now = syn_now
-        cur_now[0] = syn_now
-        mono_now[0] += 0.01
-        msg = _reconstruct_rfq_msg(row)
-        dec = runner.handle_event(
-            "rfq_created",
-            msg,
-            received_ts=syn_now,
-            receipt_mono=mono_now[0],
-        )
-        rfq_id = str(row["rfq_id"])
+
+    def _capture_outcome(rfq_id: str, dec) -> None:
         j_dec = journal.decision_for_rfq(rfq_id)
         if j_dec is not None:
             dec_by_rfq[rfq_id] = {
@@ -362,10 +383,109 @@ def _worker_run(args: argparse.Namespace) -> int:
                 "resolved_quantity": None,
             }
 
+    if args.intake_mode == "intake":
+        from admission import DeadlineEventQueue, GameScheduleCache
+        from runner import IntakeOutcomeSink, WSEventPrefilter, build_schedule_mapping
+        from s2_runner import _record_stale_drops
+
+        ev_queue = DeadlineEventQueue(
+            maxsize=20000,
+            clock=lambda: cur_now[0],
+            freshness_bound_s=cfg.intake_freshness_bound_s,
+            claim_limit=100000,
+        )
+        sched_cache = GameScheduleCache()
+        sched_cache.update(build_schedule_mapping(tape, _espn_fn()))
+        sink = IntakeOutcomeSink()
+
+        def _screen_fn(msg, event_ts, meta):
+            if args.fast_screen != "on":
+                return False
+            outcome = runner.fast_screen(msg, received_ts=event_ts)
+            if outcome is None:
+                return False
+            sink.add_fast_abstain({"outcome": outcome, "meta": meta, "received_ts": event_ts})
+            return True
+
+        pre = WSEventPrefilter(
+            ev_queue,
+            runner.known_rfqs,
+            schedule_cache=sched_cache,
+            admission_cfg=cand_cfg,
+        )
+        pre._rfq_created_sink = lambda item: (
+            pre.process_rfq_created_intake(item, screen_fn=_screen_fn, outcome_sink=sink),
+            True,
+        )[1]
+
+        for row in rows:
+            rec_ts = float(row["received_ts"])
+            syn_now = max(rec_ts, tape_head_ts)
+            if syn_now > max_syn_now:
+                max_syn_now = syn_now
+            cur_now[0] = syn_now
+            mono_now[0] += 0.01
+            msg = _reconstruct_rfq_msg(row)
+            msg["_s2_ws_recv_ts"] = syn_now
+            pre("rfq_created", msg, syn_now)
+
+        while True:
+            try:
+                typ, q_msg, recv_ts, meta = ev_queue.get(timeout=0)
+            except queue.Empty:
+                break
+            dec = runner.handle_event(
+                typ,
+                q_msg,
+                received_ts=recv_ts,
+                admission=meta or None,
+            )
+            rfq_id = str(q_msg.get("id") or q_msg.get("rfq_id") or "")
+            if rfq_id:
+                _capture_outcome(rfq_id, dec)
+
+        stale = ev_queue.drain_stale_records()
+        rest: list[dict[str, Any]] = []
+        for rec in stale:
+            if rec.get("reason") == "DUPLICATE_RFQ":
+                sink.add_dup({"rfq_id": rec.get("rfq_id"), "ts": rec.get("shed_ts")})
+            else:
+                rest.append(rec)
+        if rest:
+            _record_stale_drops(
+                funnel_writer,
+                rest,
+                bound_s=cfg.intake_freshness_bound_s,
+                log_fn=lambda *a, **k: None,
+            )
+            runner.record_drop_outcomes(rest)
+        runner.record_intake_outcomes(sink)
+        for row in rows:
+            rfq_id = str(row["rfq_id"])
+            if rfq_id not in dec_by_rfq:
+                _capture_outcome(rfq_id, None)
+    else:
+        for row in rows:
+            rec_ts = float(row["received_ts"])
+            syn_now = max(rec_ts, tape_head_ts)
+            if syn_now > max_syn_now:
+                max_syn_now = syn_now
+            cur_now[0] = syn_now
+            mono_now[0] += 0.01
+            msg = _reconstruct_rfq_msg(row)
+            dec = runner.handle_event(
+                "rfq_created",
+                msg,
+                received_ts=syn_now,
+                receipt_mono=mono_now[0],
+            )
+            _capture_outcome(str(row["rfq_id"]), dec)
+
     # Flush async writers before reading funnel & journal reader rollups.
     funnel_writer.close(timeout=15.0)
     if getattr(journal, "async_events", False):
         journal.flush_events()
+    conservation = journal.funnel_conservation()
 
     f_con = sqlite3.connect(str(scratch_root / "funnel.sqlite3"))
     f_con.row_factory = sqlite3.Row
@@ -411,6 +531,9 @@ def _worker_run(args: argparse.Namespace) -> int:
         "code_dir": code_dir,
         "n_rfqs": len(outcomes),
         "tape_head_ts": tape_head_ts,
+        "intake_mode": args.intake_mode,
+        "fast_screen": args.fast_screen,
+        "conservation": conservation,
         "outcomes": outcomes,
         "reader_rollup": reader_rollup,
     }
@@ -454,6 +577,8 @@ def _diff_reports(ref: dict[str, Any], cand: dict[str, Any]) -> dict[str, Any]:
         "cand_code_dir": cand["code_dir"],
         "n_ref": ref["n_rfqs"],
         "n_cand": cand["n_rfqs"],
+        "conservation_ref": ref.get("conservation"),
+        "conservation_cand": cand.get("conservation"),
         "outcome_diff_count": len(outcome_diffs),
         "reader_diff_sections": sorted(reader_diffs.keys()),
         "reader_diffs": reader_diffs,
@@ -1190,8 +1315,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--scratch-dir", help="Scratch dir for worker state")
     parser.add_argument("--out", help="Output JSON path (single mode or diff JSON)")
     parser.add_argument("--out-dir", help="Output dir for compare mode artifacts")
+    parser.add_argument("--window-start", type=float, default=None, help="Optional window start epoch seconds (inclusive)")
+    parser.add_argument("--window-end", type=float, default=None, help="Optional window end epoch seconds (exclusive)")
+    parser.add_argument("--intake-mode", choices=("direct", "intake"), default="direct")
+    parser.add_argument("--fast-screen", choices=("off", "on"), default="off")
+    parser.add_argument("--ref-fast-screen", choices=("off", "on"), default=None)
+    parser.add_argument("--cand-fast-screen", choices=("off", "on"), default=None)
     parser.add_argument("--limit", type=int, default=None)
     args = parser.parse_args(argv)
+
+    if (args.window_start is None) != (args.window_end is None):
+        parser.error("--window-start and --window-end must be specified together")
 
     if args.worker:
         return _worker_run(args)
@@ -1440,7 +1574,11 @@ def main(argv: list[str] | None = None) -> int:
                 "--tape-head-ts", str(head_ts),
                 "--scratch-dir", str(td_path / "run"),
                 "--out", str(out_path),
+                "--intake-mode", args.intake_mode,
+                "--fast-screen", args.fast_screen,
             ]
+            if args.window_start is not None and args.window_end is not None:
+                cmd += ["--window-start", str(args.window_start), "--window-end", str(args.window_end)]
             if args.limit is not None:
                 cmd += ["--limit", str(args.limit)]
             subprocess.run(cmd, check=True)
@@ -1467,9 +1605,11 @@ def main(argv: list[str] | None = None) -> int:
 
         ref_json = out_dir / "ref_outcomes.json"
         cand_json = out_dir / "cand_outcomes.json"
-        for label, code_dir, out_json in (
-            ("ref", args.ref_code_dir, ref_json),
-            ("cand", args.cand_code_dir, cand_json),
+        ref_fs = args.ref_fast_screen if args.ref_fast_screen is not None else args.fast_screen
+        cand_fs = args.cand_fast_screen if args.cand_fast_screen is not None else args.fast_screen
+        for label, code_dir, out_json, fs_mode in (
+            ("ref", args.ref_code_dir, ref_json, ref_fs),
+            ("cand", args.cand_code_dir, cand_json, cand_fs),
         ):
             cmd = [
                 sys.executable,
@@ -1481,7 +1621,11 @@ def main(argv: list[str] | None = None) -> int:
                 "--tape-head-ts", str(head_ts),
                 "--scratch-dir", str(td_path / f"run_{label}"),
                 "--out", str(out_json),
+                "--intake-mode", args.intake_mode,
+                "--fast-screen", fs_mode,
             ]
+            if args.window_start is not None and args.window_end is not None:
+                cmd += ["--window-start", str(args.window_start), "--window-end", str(args.window_end)]
             if args.limit is not None:
                 cmd += ["--limit", str(args.limit)]
             t0 = time.perf_counter()

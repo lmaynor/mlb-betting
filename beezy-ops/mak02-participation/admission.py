@@ -68,6 +68,19 @@ def _extract_rfq_id(msg) -> str:
     return str(msg.get("id") or msg.get("rfq_id") or "")
 
 
+def _extract_ws_recv_ts(msg) -> float | None:
+    if not isinstance(msg, dict):
+        return None
+    try:
+        raw = msg.get("_s2_ws_recv_ts")
+        if raw is None or isinstance(raw, bool):
+            return None
+        val = float(raw)
+        return val if math.isfinite(val) else None
+    except (TypeError, ValueError):
+        return None
+
+
 def audit_sample_selected(rfq_id: str, rate: float = AUDIT_SAMPLE_RATE) -> bool:
     """Deterministic hash-based audit selection for a given `rfq_id`."""
     if rate <= 0.0:
@@ -250,10 +263,13 @@ class DeadlineEventQueue:
         maxsize: int = 20_000,
         clock: Callable[[], float] = time.time,
         freshness_bound_s: float | None = None,
+        claim_limit: int | None = None,
     ):
         self.maxsize = int(maxsize)
         self._clock = clock
         self._freshness_bound_s = freshness_bound_s
+        self._claim_limit = int(claim_limit) if (claim_limit is not None and int(claim_limit) > 0) else None
+        self._claimed: dict[str, float] = {}
         self._cond = threading.Condition()
         self._lifecycle: deque[tuple] = deque()
         self._heap: list[tuple] = []
@@ -263,6 +279,63 @@ class DeadlineEventQueue:
         self._evicted_shed = 0
         self._deleted_rfq_ids: dict[str, float] = {}
         self._stale_records: deque[dict] = deque(maxlen=200_000)
+
+    def _claim_locked(self, rfq_id: str, now: float) -> bool:
+        if rfq_id in self._claimed:
+            return False
+        self._claimed[rfq_id] = now
+        while self._claim_limit is not None and len(self._claimed) > self._claim_limit:
+            self._claimed.pop(next(iter(self._claimed)))
+        return True
+
+    def _release_claim_locked(self, rfq_id: str) -> None:
+        self._claimed.pop(rfq_id, None)
+
+    def _intake_check_locked(
+        self,
+        *,
+        rfq_id: str,
+        receipt_ts: float,
+        venue_created_ts: float | None,
+        sampled: bool,
+        ws_recv_ts: float | None = None,
+    ) -> str | None:
+        if self._freshness_bound_s is None:
+            return None
+        if rfq_id and rfq_id in self._deleted_rfq_ids:
+            shed_ts = self._clock()
+            self._evicted_shed += 1
+            self._append_drop_record_locked(
+                rfq_id=rfq_id,
+                receipt_ts=receipt_ts,
+                shed_ts=shed_ts,
+                venue_created_ts=venue_created_ts,
+                drop_stage="intake",
+                reason="RFQ_DELETED_EVICTED",
+                sampled=bool(sampled),
+                ws_recv_ts=ws_recv_ts,
+            )
+            return "deleted"
+        shed_ts = self._clock()
+        age = (
+            (shed_ts - venue_created_ts)
+            if venue_created_ts is not None
+            else (shed_ts - receipt_ts)
+        )
+        if age > self._freshness_bound_s:
+            self._stale_shed += 1
+            self._append_drop_record_locked(
+                rfq_id=rfq_id,
+                receipt_ts=receipt_ts,
+                shed_ts=shed_ts,
+                venue_created_ts=venue_created_ts,
+                drop_stage="intake",
+                reason="STALE_AT_INTAKE",
+                sampled=bool(sampled),
+                ws_recv_ts=ws_recv_ts,
+            )
+            return "stale"
+        return None
 
     def _append_drop_record_locked(
         self,
@@ -274,6 +347,7 @@ class DeadlineEventQueue:
         drop_stage: str,
         reason: str,
         sampled: bool,
+        ws_recv_ts: float | None = None,
     ) -> None:
         if venue_created_ts is not None:
             venue_age_s = shed_ts - venue_created_ts
@@ -290,6 +364,7 @@ class DeadlineEventQueue:
             "venue_age_s": venue_age_s,
             "queue_wait_s": queue_wait_s,
             "created_ts": venue_created_ts,
+            "ws_recv_ts": ws_recv_ts,
             "basis": basis,
             "drop_stage": drop_stage,
             "reason": reason,
@@ -336,6 +411,92 @@ class DeadlineEventQueue:
             self._cond.notify()
             return True
 
+    def admit_rfq(self, item: tuple, *, sampled: bool) -> str:
+        """Run claim-once dedup and intake checks; return ``"claimed"|"duplicate"|"stale"|"deleted"``."""
+        _typ, msg, receipt_ts = item
+        venue_created_ts = parse_venue_created_ts(msg)
+        ws_recv_ts = _extract_ws_recv_ts(msg)
+        rfq_id = _extract_rfq_id(msg)
+        with self._cond:
+            if self._claim_limit is not None and rfq_id:
+                now = self._clock()
+                if not self._claim_locked(rfq_id, now):
+                    self._append_drop_record_locked(
+                        rfq_id=rfq_id,
+                        receipt_ts=receipt_ts,
+                        shed_ts=now,
+                        venue_created_ts=venue_created_ts,
+                        drop_stage="intake",
+                        reason="DUPLICATE_RFQ",
+                        sampled=bool(sampled),
+                        ws_recv_ts=ws_recv_ts,
+                    )
+                    return "duplicate"
+            status = self._intake_check_locked(
+                rfq_id=rfq_id,
+                receipt_ts=receipt_ts,
+                venue_created_ts=venue_created_ts,
+                sampled=sampled,
+                ws_recv_ts=ws_recv_ts,
+            )
+            if status is not None:
+                return status
+            return "claimed"
+
+    def enqueue_admitted(
+        self,
+        item: tuple,
+        *,
+        klass: int,
+        sort_key: float,
+        deadline: float | None,
+        sampled: bool,
+        would_exclude: str | None = None,
+        earliest_start: float | None = None,
+        timeout: float = 0.0,
+    ) -> str:
+        """Enqueue a previously admitted RFQ; return ``"enqueued"|"deleted"|"full"``."""
+        wait_s = 0.0 if timeout is None else float(timeout)
+        _typ, msg, receipt_ts = item
+        venue_created_ts = parse_venue_created_ts(msg)
+        ws_recv_ts = _extract_ws_recv_ts(msg)
+        meta = {
+            "deadline": deadline,
+            "sampled": bool(sampled),
+            "would_exclude": would_exclude,
+            "earliest_start": earliest_start,
+            "venue_created_ts": venue_created_ts,
+        }
+        rfq_id = _extract_rfq_id(msg)
+        with self._cond:
+            if self._freshness_bound_s is not None and rfq_id and rfq_id in self._deleted_rfq_ids:
+                shed_ts = self._clock()
+                self._evicted_shed += 1
+                self._append_drop_record_locked(
+                    rfq_id=rfq_id,
+                    receipt_ts=receipt_ts,
+                    shed_ts=shed_ts,
+                    venue_created_ts=venue_created_ts,
+                    drop_stage="intake",
+                    reason="RFQ_DELETED_EVICTED",
+                    sampled=bool(sampled),
+                    ws_recv_ts=ws_recv_ts,
+                )
+                return "deleted"
+            if not self._wait_for_space_locked(wait_s):
+                if self._claim_limit is not None and rfq_id:
+                    self._release_claim_locked(rfq_id)
+                return "full"
+            self._seq += 1
+            heap_key = (
+                -receipt_ts
+                if (self._freshness_bound_s is not None and klass == 0)
+                else sort_key
+            )
+            heapq.heappush(self._heap, (klass, heap_key, self._seq, item, meta))
+            self._cond.notify()
+            return "enqueued"
+
     def put_rfq_status(
         self,
         item: tuple,
@@ -348,10 +509,11 @@ class DeadlineEventQueue:
         earliest_start: float | None = None,
         timeout: float = 0.0,
     ) -> str:
-        """Enqueue an RFQ item and return ``"enqueued"|"stale"|"deleted"|"full"``."""
+        """Enqueue an RFQ item and return ``"enqueued"|"duplicate"|"stale"|"deleted"|"full"``."""
         wait_s = 0.0 if timeout is None else float(timeout)
         _typ, msg, receipt_ts = item
         venue_created_ts = parse_venue_created_ts(msg)
+        ws_recv_ts = _extract_ws_recv_ts(msg)
         meta = {
             "deadline": deadline,
             "sampled": bool(sampled),
@@ -361,39 +523,34 @@ class DeadlineEventQueue:
         }
         rfq_id = _extract_rfq_id(msg)
         with self._cond:
-            if self._freshness_bound_s is not None:
-                if rfq_id and rfq_id in self._deleted_rfq_ids:
-                    shed_ts = self._clock()
-                    self._evicted_shed += 1
+            claimed_now = False
+            if self._claim_limit is not None and rfq_id:
+                now = self._clock()
+                if not self._claim_locked(rfq_id, now):
                     self._append_drop_record_locked(
                         rfq_id=rfq_id,
                         receipt_ts=receipt_ts,
-                        shed_ts=shed_ts,
+                        shed_ts=now,
                         venue_created_ts=venue_created_ts,
                         drop_stage="intake",
-                        reason="RFQ_DELETED_EVICTED",
+                        reason="DUPLICATE_RFQ",
                         sampled=bool(sampled),
+                        ws_recv_ts=ws_recv_ts,
                     )
-                    return "deleted"
-                shed_ts = self._clock()
-                age = (
-                    (shed_ts - venue_created_ts)
-                    if venue_created_ts is not None
-                    else (shed_ts - receipt_ts)
-                )
-                if age > self._freshness_bound_s:
-                    self._stale_shed += 1
-                    self._append_drop_record_locked(
-                        rfq_id=rfq_id,
-                        receipt_ts=receipt_ts,
-                        shed_ts=shed_ts,
-                        venue_created_ts=venue_created_ts,
-                        drop_stage="intake",
-                        reason="STALE_AT_INTAKE",
-                        sampled=bool(sampled),
-                    )
-                    return "stale"
+                    return "duplicate"
+                claimed_now = True
+            status = self._intake_check_locked(
+                rfq_id=rfq_id,
+                receipt_ts=receipt_ts,
+                venue_created_ts=venue_created_ts,
+                sampled=sampled,
+                ws_recv_ts=ws_recv_ts,
+            )
+            if status is not None:
+                return status
             if not self._wait_for_space_locked(wait_s):
+                if claimed_now:
+                    self._release_claim_locked(rfq_id)
                 return "full"
             self._seq += 1
             heap_key = (
@@ -441,14 +598,28 @@ class DeadlineEventQueue:
         while self._heap:
             klass, _sort_key, _seq, item, meta = heapq.heappop(self._heap)
             deadline = meta["deadline"]
-            if deadline is not None and not meta["sampled"] and self._clock() > deadline:
-                self._expired_shed += 1
-                shed_any = True
-                continue
+            if deadline is not None and not meta["sampled"]:
+                shed_ts = self._clock()
+                if shed_ts > deadline:
+                    _typ, msg, ts = item
+                    self._expired_shed += 1
+                    self._append_drop_record_locked(
+                        rfq_id=_extract_rfq_id(msg),
+                        receipt_ts=ts,
+                        shed_ts=shed_ts,
+                        venue_created_ts=meta.get("venue_created_ts"),
+                        drop_stage="queue",
+                        reason="DEADLINE_EXPIRED",
+                        sampled=bool(meta["sampled"]),
+                        ws_recv_ts=_extract_ws_recv_ts(msg),
+                    )
+                    shed_any = True
+                    continue
             if self._freshness_bound_s is not None and klass == 0:
                 _typ, msg, ts = item
                 rfq_id = _extract_rfq_id(msg)
                 venue_created_ts = meta.get("venue_created_ts")
+                ws_recv_ts = _extract_ws_recv_ts(msg)
                 shed_ts = self._clock()
                 if rfq_id and rfq_id in self._deleted_rfq_ids:
                     self._evicted_shed += 1
@@ -460,6 +631,7 @@ class DeadlineEventQueue:
                         drop_stage="queue",
                         reason="RFQ_DELETED_EVICTED",
                         sampled=bool(meta["sampled"]),
+                        ws_recv_ts=ws_recv_ts,
                     )
                     shed_any = True
                     continue
@@ -481,6 +653,7 @@ class DeadlineEventQueue:
                         drop_stage="queue",
                         reason="STALE_AT_INTAKE",
                         sampled=bool(meta["sampled"]),
+                        ws_recv_ts=ws_recv_ts,
                     )
                     shed_any = True
                     continue

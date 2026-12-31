@@ -27,7 +27,7 @@ import statistics
 import sys
 import threading
 import time
-from dataclasses import asdict, replace
+from dataclasses import asdict, dataclass, replace
 from typing import Callable, Sequence
 
 _PKG_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -45,13 +45,17 @@ import prop_models                                                 # noqa: E402
 import prop_pricing                                                # noqa: E402
 import settlement                                                  # noqa: E402
 from prop_pricing import model_fv_price                            # noqa: E402
-from admission import DeadlineEventQueue, GameScheduleCache        # noqa: E402
+from admission import DeadlineEventQueue, GameScheduleCache, parse_venue_created_ts  # noqa: E402
 from consensus_tape import DEFAULT_TAPE_PATH, TapeConsensus        # noqa: E402
 from engine import ENABLE_ENV_FLAG                                 # noqa: E402
 from pricing_construction import construct_price, line_consensus   # noqa: E402
 from fee_reconcile import FeeReconciler                            # noqa: E402
 from funnel import FunnelStore, FunnelWriter                       # noqa: E402
 from journal import (                                              # noqa: E402
+    FUNNEL_OUTCOME_DECIDED,
+    FUNNEL_OUTCOME_EVICTED_DELETED,
+    FUNNEL_OUTCOME_FAST_ABSTAINED,
+    FUNNEL_OUTCOME_SHED_STALE,
     Journal,
     QUOTE_RESERVED_STATES,
     Q_CANCELLED,
@@ -64,7 +68,10 @@ from journal import (                                              # noqa: E402
     Q_SENT,
     Q_UNSENT,
 )
-from kalshi_transport import KalshiRFQTransport                    # noqa: E402
+from kalshi_transport import (                                     # noqa: E402
+    KalshiRFQTransport,
+    measure_server_clock_offset,
+)
 from mlb.execution.kalshi.client import (                          # noqa: E402
     KalshiAPIError,
     PROD_QUOTES_ARM_ENV,
@@ -80,6 +87,8 @@ from runner import (                                               # noqa: E402
     FAIR_SWEEP_INTERVAL_S,
     FEE_RECONCILE_INTERVAL_S,
     FUNNEL_FLUSH_INTERVAL_S,
+    IntakeDrain,
+    IntakeOutcomeSink,
     JsonLineLogger,
     KnownRFQSet,
     MetricsRecorder,
@@ -130,15 +139,18 @@ from s2_decide import (                                            # noqa: E402
     S2RFQInput,
     S2_ABSTAIN,
     S2_BOOK_COUNT,
+    S2_COMPONENT_BRIDGE,
     S2_FV_MISSING,
     S2_KILLED,
     S2_LEG_BUILD_FAILED,
     S2_QUOTE,
     S2_QUOTES_STOPPED,
     S2_STALE_INPUT,
+    S2_TIMING,
     S2_ESPN_SNAPSHOT_STALE,
     WITNESS_FUZZ,
     decide_s2,
+    leg_freshness_rule,
 )
 from s2_engine import (                                            # noqa: E402
     KNOWN_UNKNOWN_MARKERS,
@@ -321,6 +333,7 @@ class S2PrefilterWrapper:
         if isinstance(msg, dict):
             msg = dict(msg)
             msg["_s2_receipt_mono"] = receipt_mono
+            msg["_s2_ws_recv_ts"] = time.time()
         return self._inner(typ, msg, ts)
 
     def __getattr__(self, name: str):
@@ -338,6 +351,20 @@ _CLV_RECONCILE_STATES = (
     "accepted",
     "confirmed",
 )
+
+
+@dataclass
+class _ScreenOutcome:
+    decision: S2Decision
+    leg_inputs: list[S2LegInput]
+    book_counts: dict[str, int]
+    snap: object
+    eval_start_ts: float
+    parsed: dict
+    raw_legs: list[dict]
+    created_ts: float | None
+    ws_recv_ts: float | None
+    via_decide_s2: bool = False
 
 
 class S2Runner(ParticipationRunner):
@@ -373,6 +400,8 @@ class S2Runner(ParticipationRunner):
         self._reconcile_pending: bool = False
         self._last_rest_call_ts: float | None = None
         self._status_path: str | None = None
+        self._screen_ctx = threading.local()
+        self._next_conservation_ts: float | None = None
         serving_dir = DEFAULT_PROP_SERVING_DIR if prop_serving_dir is None else prop_serving_dir
         try:
             self.prop_store: prop_pricing.PropServingStore | None = prop_pricing.PropServingStore(serving_dir)
@@ -386,6 +415,80 @@ class S2Runner(ParticipationRunner):
         else:
             self.parlay = parlay_client  # type: ignore[assignment]
         self._log("info", "parlayapi_fallback", enabled=bool(self.parlay is not None))
+
+    def _clock_offset_s(self) -> float | None:
+        fn = getattr(self.transport, "clock_offset_s", None)
+        if not callable(fn):
+            return None
+        try:
+            return fn()
+        except Exception:  # noqa: BLE001
+            return None
+
+    def _emit_funnel_outcome(
+        self,
+        rfq_id: str,
+        outcome: str,
+        *,
+        reason: str | None = None,
+        action: str | None = None,
+        created_ts: float | None = None,
+        ws_recv_ts: float | None = None,
+        eval_start_ts: float | None = None,
+        decided_ts: float | None = None,
+        consensus_coverage: int | None = None,
+        quote_price: float | None = None,
+        fair_no: float | None = None,
+    ) -> None:
+        try:
+            self.journal.record_funnel_outcome(
+                rfq_id,
+                outcome,
+                reason=reason,
+                action=action,
+                created_ts=created_ts,
+                ws_recv_ts=ws_recv_ts,
+                eval_start_ts=eval_start_ts,
+                decided_ts=decided_ts,
+                clock_offset_s=self._clock_offset_s(),
+                consensus_coverage=consensus_coverage,
+                quote_price=quote_price,
+                fair_no=fair_no,
+                recorded_ts=float(self._clock()),
+            )
+        except Exception as exc:  # noqa: BLE001
+            self._log("error", "s2_funnel_outcome_failed", rfq_id=rfq_id, error=repr(exc))
+
+    def _leg_fail_reason(
+        self,
+        leg_failures: dict[str, str],
+        book_counts: dict[str, int],
+        built_legs: list[S2LegInput],
+    ) -> str:
+        if any(v == "fv_missing" for v in leg_failures.values()):
+            return S2_FV_MISSING
+        constructed = {
+            l.ticker for l in built_legs
+            if l.price_source in CONSTRUCTED_PRICE_SOURCES
+            or l.price_source in FV_PRICE_SOURCES
+        }
+        if (
+            any(
+                bc < self.s2_cfg.min_books_per_leg
+                for t, bc in book_counts.items() if t not in constructed
+            )
+            or any(v == "book_count" for v in leg_failures.values())
+        ):
+            return S2_BOOK_COUNT
+        return S2_LEG_BUILD_FAILED
+
+    def _screen_parlay_blocked(self) -> bool:
+        if getattr(self._screen_ctx, "active", False):
+            self._screen_ctx.parlay_consults = (
+                getattr(self._screen_ctx, "parlay_consults", 0) + 1
+            )
+            return True
+        return False
 
     def _check_429(self) -> None:
         """R1: Read-path 429s must NEVER kill or raise RateLimitStop on S2."""
@@ -825,7 +928,7 @@ class S2Runner(ParticipationRunner):
                     }
 
             # (ii) ParlayAPI anchor
-            if chosen is None and self.parlay is not None:
+            if chosen is None and self.parlay is not None and not self._screen_parlay_blocked():
                 pa = self.parlay.prop_anchor(bb_event, market, surname, player_full)
                 if pa is not None:
                     anchored_pa, _pa_ref = prop_pricing.anchored_price(
@@ -1296,6 +1399,7 @@ class S2Runner(ParticipationRunner):
                 not is_prop_ticker
                 and self.parlay is not None
                 and single_game_key is not None
+                and not self._screen_parlay_blocked()
             ):
                 sg_bb_event, sg_market, sg_period, sg_subject, sg_line = single_game_key
                 if sg_period == "full" and sg_market in ("total", "spread", "winner", "moneyline", "h2h"):
@@ -1471,6 +1575,10 @@ class S2Runner(ParticipationRunner):
         admission: dict | None,
         leg_inputs: list[S2LegInput],
         decision: S2Decision,
+        canonical_outcome: str = FUNNEL_OUTCOME_DECIDED,
+        funnel_check: str = "s2_gate",
+        created_ts: float | None = None,
+        ws_recv_ts: float | None = None,
     ) -> S2Decision:
         rfq_id = parsed["rfq_id"]
         self.counters["rfqs_seen"] += 1
@@ -1498,11 +1606,24 @@ class S2Runner(ParticipationRunner):
             )
             self._journal_espn_snapshot(
                 rfq_id, snap, _espn_snapshot_age_sec(snap, entry_ts), now, decision)
-        self._funnel_finish(
+        coverage = self._funnel_finish(
             rfq_id,
-            {"check": "s2_gate", "result": decision.reason},
+            {"check": funnel_check, "result": decision.reason},
             decision=decision,
             started=latency_base,
+        )
+        self._emit_funnel_outcome(
+            rfq_id,
+            canonical_outcome,
+            reason=decision.reason,
+            action=decision.action,
+            created_ts=created_ts,
+            ws_recv_ts=ws_recv_ts,
+            eval_start_ts=entry_ts,
+            decided_ts=float(self._clock()),
+            consensus_coverage=coverage,
+            quote_price=decision.quote_price,
+            fair_no=decision.fair_no,
         )
         if self.metrics is not None:
             starts = [float(l.game_start_ts) for l in leg_inputs if l.game_start_ts]
@@ -1513,6 +1634,261 @@ class S2Runner(ParticipationRunner):
             )
             self.metrics.record_decision(rfq_id, now, deadline)
         return decision
+
+    def fast_screen(
+        self,
+        msg: dict,
+        *,
+        received_ts: float | None = None,
+    ) -> _ScreenOutcome | None:
+        """Pure, side-effect-free fast screen for definitely-abstaining RFQs.
+
+        Never raises; returns None whenever an RFQ must proceed to the main thread.
+        """
+        try:
+            now = float(self._clock())
+            if getattr(self.journal, "killed", False):
+                return None
+            if getattr(self.engine, "integrity_halted", False):
+                return None
+            ledger = getattr(self.engine, "ledger", None)
+            if ledger is not None and getattr(ledger, "envelope_halted", False):
+                return None
+            outage = getattr(self, "outage_tracker", None)
+            if outage is not None and getattr(outage, "parked", False):
+                return None
+            if now >= self.s2_cfg.quotes_stop_ts:
+                return None
+            fee_rec = getattr(self, "fee_reconciler", None)
+            if fee_rec is not None and getattr(fee_rec, "paused", False):
+                return None
+
+            parsed = parse_rfq_msg(msg)
+            if parsed is None:
+                return None
+            raw_legs = parsed["legs"]
+            if not raw_legs or any(not l["event_ticker"].startswith("KXNBA") for l in raw_legs):
+                return None
+
+            snap = self._espn_state()
+            if _espn_snapshot_stale(snap, now):
+                return None
+
+            self._screen_ctx.active = True
+            self._screen_ctx.parlay_consults = 0
+            try:
+                built_legs, book_counts, all_complete, leg_failures = (
+                    self._build_leg_inputs_partial(raw_legs, snap, now=now)
+                )
+            finally:
+                self._screen_ctx.active = False
+
+            if getattr(self._screen_ctx, "parlay_consults", 0) > 0:
+                return None
+
+            created_ts = parse_venue_created_ts(msg)
+            ws_recv_ts = msg.get("_s2_ws_recv_ts") if isinstance(msg, dict) else None
+            if ws_recv_ts is None:
+                ws_recv_ts = received_ts
+
+            rfq_id = parsed["rfq_id"]
+            if not all_complete:
+                games = tuple(sorted({l.game_key for l in built_legs if l.game_key}))
+                starts = [float(l.game_start_ts) for l in built_legs if l.game_start_ts]
+                minutes_out = ((min(starts) - now) / 60.0) if starts else None
+                timing_known = bool(starts)
+                reason = self._leg_fail_reason(leg_failures, book_counts, built_legs)
+                d_fail = S2Decision(
+                    action=S2_ABSTAIN,
+                    reason=reason,
+                    rfq_id=rfq_id,
+                    target_cost_dollars=parsed["target_cost_dollars"],
+                    target_cost_excludes_fees=parsed["target_cost_excludes_fees"],
+                    component_games=games,
+                    minutes_out=minutes_out,
+                    timing_known=timing_known,
+                )
+                return _ScreenOutcome(
+                    decision=d_fail,
+                    leg_inputs=built_legs,
+                    book_counts=book_counts,
+                    snap=snap,
+                    eval_start_ts=now,
+                    parsed=parsed,
+                    raw_legs=raw_legs,
+                    created_ts=created_ts,
+                    ws_recv_ts=ws_recv_ts,
+                    via_decide_s2=False,
+                )
+
+            rfq_input = S2RFQInput(
+                rfq_id=rfq_id,
+                market_ticker=parsed["market_ticker"],
+                legs=tuple(built_legs),
+                contracts=parsed["contracts"],
+                target_cost_dollars=parsed["target_cost_dollars"],
+                target_cost_excludes_fees=parsed["target_cost_excludes_fees"],
+            )
+            decision = decide_s2(
+                rfq_input,
+                now,
+                self.s2_cfg,
+                book_counts=book_counts,
+                ledger=None,
+                components=None,
+            )
+            if decision.action == S2_QUOTE:
+                return None
+            if decision.reason == S2_COMPONENT_BRIDGE:
+                return None
+            if decision.reason == S2_STALE_INPUT:
+                for leg in built_legs:
+                    if (
+                        leg.source_ts is not None
+                        and leg_freshness_rule(leg) != FRESHNESS_RULE_MODEL_IMPLIED
+                    ):
+                        age = now - float(leg.source_ts)
+                        if age < 0.0:
+                            return None
+            elif decision.reason == S2_TIMING:
+                non_pregame = any(l.game_status != "pregame" for l in built_legs)
+                too_close = (
+                    decision.minutes_out is not None
+                    and decision.minutes_out < self.s2_cfg.window_min_minutes - 1e-9
+                )
+                if not (non_pregame or too_close):
+                    return None
+            return _ScreenOutcome(
+                decision=decision,
+                leg_inputs=built_legs,
+                book_counts=book_counts,
+                snap=snap,
+                eval_start_ts=now,
+                parsed=parsed,
+                raw_legs=raw_legs,
+                created_ts=created_ts,
+                ws_recv_ts=ws_recv_ts,
+                via_decide_s2=True,
+            )
+        except Exception as exc:  # noqa: BLE001
+            self._log("error", "s2_fast_screen_failed", error=repr(exc))
+            return None
+
+    def record_fast_abstain(
+        self,
+        outcome: _ScreenOutcome,
+        *,
+        admission: dict | None = None,
+        received_ts: float | None = None,
+    ) -> S2Decision:
+        return self._record_abstain_with_funnel(
+            parsed=outcome.parsed,
+            raw_legs=outcome.raw_legs,
+            snap=outcome.snap,
+            received_ts=received_ts,
+            entry_ts=outcome.eval_start_ts,
+            latency_base=(received_ts if received_ts is not None else outcome.eval_start_ts),
+            admission=admission,
+            leg_inputs=outcome.leg_inputs,
+            decision=outcome.decision,
+            canonical_outcome=FUNNEL_OUTCOME_FAST_ABSTAINED,
+            funnel_check="s2_engine_decision" if outcome.via_decide_s2 else "s2_gate",
+            created_ts=outcome.created_ts,
+            ws_recv_ts=outcome.ws_recv_ts,
+        )
+
+    def record_intake_outcomes(self, sink) -> dict:
+        batch = sink.drain()
+        claims = batch.get("claims") or []
+        dups = batch.get("dups") or []
+        fast_abstains = batch.get("fast_abstains") or []
+        off = self._clock_offset_s()
+        for entry in claims:
+            try:
+                self.journal.record_funnel_claim(
+                    entry["rfq_id"],
+                    entry["claim_ts"],
+                    created_ts=entry.get("created_ts"),
+                    ws_recv_ts=entry.get("ws_recv_ts"),
+                    clock_offset_s=off,
+                )
+            except Exception as exc:  # noqa: BLE001
+                self._log("error", "s2_intake_outcome_failed", kind="claim", error=repr(exc))
+        if dups:
+            try:
+                self.journal.event(
+                    "dup_ignored",
+                    None,
+                    {
+                        "count": len(dups),
+                        "rfq_ids": [d["rfq_id"] for d in dups][:50],
+                    },
+                    float(self._clock()),
+                )
+            except Exception as exc:  # noqa: BLE001
+                self._log("error", "s2_intake_outcome_failed", kind="dup", error=repr(exc))
+        for entry in fast_abstains:
+            try:
+                self.record_fast_abstain(
+                    entry["outcome"],
+                    admission=entry.get("meta"),
+                    received_ts=entry.get("received_ts"),
+                )
+            except Exception as exc:  # noqa: BLE001
+                self._log("error", "s2_intake_outcome_failed", kind="fast_abstain", error=repr(exc))
+        return {
+            "claims": len(claims),
+            "dups": len(dups),
+            "fast_abstains": len(fast_abstains),
+        }
+
+    def record_drop_outcomes(self, records: Sequence[dict]) -> int:
+        emitted = 0
+        for rec in records:
+            rfq_id = str(rec.get("rfq_id") or "")
+            if not rfq_id:
+                continue
+            reason = str(rec.get("reason") or "")
+            if reason == "RFQ_DELETED_EVICTED":
+                outcome = FUNNEL_OUTCOME_EVICTED_DELETED
+            elif reason in ("STALE_AT_INTAKE", "DEADLINE_EXPIRED"):
+                outcome = FUNNEL_OUTCOME_SHED_STALE
+            else:
+                continue
+            self._emit_funnel_outcome(
+                rfq_id,
+                outcome,
+                reason=reason,
+                created_ts=rec.get("created_ts"),
+                ws_recv_ts=rec.get("ws_recv_ts"),
+                eval_start_ts=rec.get("shed_ts"),
+                decided_ts=rec.get("shed_ts"),
+            )
+            emitted += 1
+        return emitted
+
+    def check_funnel_conservation(self, now: float) -> dict | None:
+        try:
+            cur_now = float(now)
+            if self._next_conservation_ts is None:
+                self._next_conservation_ts = (int(cur_now // 3600) + 1) * 3600
+                return None
+            if cur_now < self._next_conservation_ts:
+                return None
+            report = self.journal.funnel_conservation()
+            self.journal.event("s2_funnel_conservation", None, report, cur_now)
+            level = (
+                "info"
+                if report["discrepancy"] == 0 and report["orphan_outcomes"] == 0
+                else "warning"
+            )
+            self._log(level, "s2_funnel_conservation", **report)
+            while self._next_conservation_ts <= cur_now:
+                self._next_conservation_ts += 3600
+            return report
+        except Exception as exc:  # noqa: BLE001
+            self._log("error", "s2_funnel_conservation_failed", error=repr(exc))
+            return None
 
     def on_rfq_created(
         self,
@@ -1536,6 +1912,10 @@ class S2Runner(ParticipationRunner):
             return None
 
         rfq_id = parsed["rfq_id"]
+        created_ts = parse_venue_created_ts(msg)
+        ws_recv_ts = msg.get("_s2_ws_recv_ts") if isinstance(msg, dict) else None
+        if ws_recv_ts is None:
+            ws_recv_ts = received_ts
         existing = self.journal.decision_for_rfq(rfq_id)
         if existing is not None:
             return S2Decision(existing["action"], existing["reason"], rfq_id)
@@ -1607,6 +1987,8 @@ class S2Runner(ParticipationRunner):
                 admission=admission,
                 leg_inputs=audit_legs,
                 decision=d_stale,
+                created_ts=created_ts,
+                ws_recv_ts=ws_recv_ts,
             )
         built_legs, book_counts, all_complete, leg_failures = self._build_leg_inputs_partial(
             raw_legs, snap, now=entry_ts
@@ -1627,24 +2009,7 @@ class S2Runner(ParticipationRunner):
 
         if not all_complete:
             # Explicit reason when leg build failed, while still preserving partial legs + timing!
-            if any(v == "fv_missing" for v in leg_failures.values()):
-                reason = S2_FV_MISSING
-            else:
-                constructed = {
-                    l.ticker for l in built_legs
-                    if l.price_source in CONSTRUCTED_PRICE_SOURCES
-                    or l.price_source in FV_PRICE_SOURCES
-                }
-                if (
-                    any(
-                        bc < self.s2_cfg.min_books_per_leg
-                        for t, bc in book_counts.items() if t not in constructed
-                    )
-                    or any(v == "book_count" for v in leg_failures.values())
-                ):
-                    reason = S2_BOOK_COUNT
-                else:
-                    reason = S2_LEG_BUILD_FAILED
+            reason = self._leg_fail_reason(leg_failures, book_counts, built_legs)
             d_fail = S2Decision(
                 action=S2_ABSTAIN,
                 reason=reason,
@@ -1665,6 +2030,8 @@ class S2Runner(ParticipationRunner):
                 admission=admission,
                 leg_inputs=built_legs,
                 decision=d_fail,
+                created_ts=created_ts,
+                ws_recv_ts=ws_recv_ts,
             )
 
         self.counters["rfqs_seen"] += 1
@@ -1767,11 +2134,24 @@ class S2Runner(ParticipationRunner):
         q = self.journal.quote_for_rfq(rfq_id)
         if q is not None and q["state"] in (Q_SENT, "acked", Q_SEND_UNCERTAIN):
             self.counters["quotes_sent"] += 1
-        self._funnel_finish(
+        coverage = self._funnel_finish(
             rfq_id,
             {"check": "s2_engine_decision", "result": decision.reason},
             decision=decision,
             started=latency_base,
+        )
+        self._emit_funnel_outcome(
+            rfq_id,
+            FUNNEL_OUTCOME_DECIDED,
+            reason=decision.reason,
+            action=decision.action,
+            created_ts=created_ts,
+            ws_recv_ts=ws_recv_ts,
+            eval_start_ts=entry_ts,
+            decided_ts=float(self._clock()),
+            consensus_coverage=coverage,
+            quote_price=decision.quote_price,
+            fair_no=decision.fair_no,
         )
         return decision
 
@@ -2956,6 +3336,8 @@ def run_s2_loop(
     run_startup_recovery: bool = True,
     force_due_on_start: bool = False,
     liveness_bound_s: float | None = None,
+    intake_sink=None,
+    intake_drain=None,
 ) -> int:
     """Testable S2 main event + sweep loop with bounded intervals and shutdown cleanup."""
     now = float(clock())
@@ -3066,6 +3448,11 @@ def run_s2_loop(
                 except queue.Empty:
                     pass
 
+            if intake_sink is not None:
+                if len(intake_sink):
+                    runner.record_intake_outcomes(intake_sink)
+                runner.check_funnel_conservation(float(clock()))
+
             now = float(clock())
             ws_connects = int(getattr(stream, "connects", 0)) if stream is not None else 0
             runner.record_operating_day_if_eligible(now)
@@ -3133,23 +3520,35 @@ def run_s2_loop(
                 if ev_queue is not None and hasattr(ev_queue, "drain_stale_records"):
                     stale_records = ev_queue.drain_stale_records()
                     if stale_records:
-                        active_funnel = (
-                            funnel
-                            if (funnel_flush_enabled and funnel is not None and runner._funnel_enabled)
-                            else None
-                        )
-                        _record_stale_drops(
-                            active_funnel,
-                            stale_records,
-                            bound_s=runner.s2_cfg.intake_freshness_bound_s,
-                            log_fn=runner._log,
-                        )
+                        remaining_records = []
                         for rec in stale_records:
-                            reason = str(rec.get("reason") or "STALE_AT_INTAKE")
-                            if reason == "RFQ_DELETED_EVICTED":
-                                runner.counters["rfq_deleted_evicted"] += 1
+                            if str(rec.get("reason") or "") == "DUPLICATE_RFQ":
+                                if intake_sink is not None:
+                                    intake_sink.add_dup({
+                                        "rfq_id": str(rec.get("rfq_id") or ""),
+                                        "ts": rec.get("shed_ts"),
+                                    })
                             else:
-                                runner.counters["stale_at_intake"] += 1
+                                remaining_records.append(rec)
+                        if remaining_records:
+                            active_funnel = (
+                                funnel
+                                if (funnel_flush_enabled and funnel is not None and runner._funnel_enabled)
+                                else None
+                            )
+                            _record_stale_drops(
+                                active_funnel,
+                                remaining_records,
+                                bound_s=runner.s2_cfg.intake_freshness_bound_s,
+                                log_fn=runner._log,
+                            )
+                            for rec in remaining_records:
+                                reason = str(rec.get("reason") or "STALE_AT_INTAKE")
+                                if reason == "RFQ_DELETED_EVICTED":
+                                    runner.counters["rfq_deleted_evicted"] += 1
+                                else:
+                                    runner.counters["stale_at_intake"] += 1
+                            runner.record_drop_outcomes(remaining_records)
                 next_funnel_flush = now + FUNNEL_FLUSH_INTERVAL_S
 
             if funnel_flush_enabled:
@@ -3180,6 +3579,10 @@ def run_s2_loop(
     finally:
         if watchdog is not None:
             watchdog.stop()
+        if intake_sink is not None and len(intake_sink):
+            runner.record_intake_outcomes(intake_sink)
+        if intake_drain is not None:
+            intake_drain.stop()
         shutdown_cleanup(
             runner,
             stream=stream,
@@ -3381,6 +3784,9 @@ def main(argv: list[str] | None = None, *, cfg: S2Config | None = None) -> int:
     client, ws_env = _build_client(args.env, bool(args.arm), key_id, pem_bytes)
     rfq_cache: dict[str, dict] = {}
     transport = KalshiRFQTransport(client, rfq_meta=rfq_cache.get)
+    _startup_offset = measure_server_clock_offset(client)
+    if _startup_offset is not None:
+        transport.clock_tracker.note_offset(_startup_offset, time.time())
     # Run cross-store & venue recovery BEFORE arming/starting the live WS quoting loop.
     pre_arm_engine = S2Engine(
         journal,
@@ -3512,18 +3918,34 @@ def main(argv: list[str] | None = None, *, cfg: S2Config | None = None) -> int:
     ev_queue = DeadlineEventQueue(
         maxsize=WS_EVENT_QUEUE_MAXSIZE,
         freshness_bound_s=s2_cfg.intake_freshness_bound_s,
+        claim_limit=100_000,
     )
     schedule_cache = GameScheduleCache()
     schedule_cache.update(build_schedule_mapping(tape, espn.snapshot()))
+    intake_sink = IntakeOutcomeSink()
+
+    def _screen_fn(msg, event_ts, meta) -> bool:
+        outcome = runner.fast_screen(msg, received_ts=event_ts)
+        if outcome is None:
+            return False
+        intake_sink.add_fast_abstain({"outcome": outcome, "meta": meta, "received_ts": event_ts})
+        return True
+
+    intake_drain = IntakeDrain(log_fn=logger.log)
     base_prefilter = WSEventPrefilter(
         ev_queue,
         runner.known_rfqs,
         log_fn=logger.log,
         schedule_cache=schedule_cache,
         admission_cfg=cand_cfg,
+        rfq_created_sink=intake_drain.submit,
+    )
+    intake_drain.process_fn = lambda item: base_prefilter.process_rfq_created_intake(
+        item, screen_fn=_screen_fn, outcome_sink=intake_sink
     )
     prefilter = S2PrefilterWrapper(base_prefilter, mono_clock=runner._mono_clock)
     stream = KalshiRFQStream(ws_env, key_id, load_private_key(pem_bytes), prefilter)
+    intake_drain.start()
     ws_thread = threading.Thread(
         target=lambda: asyncio.run(stream.run()), name="kalshi-rfq-ws-s2", daemon=True
     )
@@ -3553,6 +3975,8 @@ def main(argv: list[str] | None = None, *, cfg: S2Config | None = None) -> int:
         stop_checker=lambda: stop_requested,
         run_startup_recovery=False,
         liveness_bound_s=S2_LIVENESS_BOUND_S,
+        intake_sink=intake_sink,
+        intake_drain=intake_drain,
     )
 
 
