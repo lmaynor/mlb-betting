@@ -64,6 +64,26 @@ FUNNEL_OUTCOMES = (FUNNEL_OUTCOME_SHED_STALE, FUNNEL_OUTCOME_EVICTED_DELETED,
 # status bound (wedge-fix deploy, 2026-12-31 17:33-17:59Z).
 DECISIONS_TOTAL_KEY = "decisions_total"
 FUNNEL_RECONCILED_THROUGH_KEY = "funnel_reconciled_through_ts"
+# Funnel-conservation fix (OPS-226, 2026-12-31): the unwindowed hourly
+# conservation counts live in meta as running counters, bumped inside the
+# same transaction as every funnel claim/outcome write. The old
+# funnel_conservation() ran a full LEFT JOIN over all claims x outcomes
+# (plus a reverse anti-join for orphans) on the main loop thread at every
+# hour boundary: on the copied live journal (198,491 claims / 198,014
+# outcomes, random UUID keys, so every join probe is a random page read)
+# the aggregate alone measured 75.5 s cold-cache and 2.9-16.3 s warm, and
+# the 2026-12-31 19:00Z-class live dump caught it inside the 249.6 s
+# watchdog stall (journal.py:494 on 0d290bb). Its cost grows with total
+# funnel history; the counters are O(1) at any history size. Windowed
+# calls (since/until given) keep the exact SQL computation: their callers
+# are offline readers and tests, never the live loop.
+FUNNEL_CONSERVATION_COUNTERS_KEY = "funnel_conservation_counters"
+_FUNNEL_CONS_OUTCOME_KEYS = {
+    FUNNEL_OUTCOME_SHED_STALE: "shed_stale",
+    FUNNEL_OUTCOME_EVICTED_DELETED: "evicted_deleted",
+    FUNNEL_OUTCOME_FAST_ABSTAINED: "fast_abstained",
+    FUNNEL_OUTCOME_DECIDED: "decided",
+}
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
@@ -440,14 +460,30 @@ class Journal:
     ) -> bool:
         """Record the first claim for an RFQ. Returns True iff a new row was inserted."""
         with self._lock:
+            counters = self._funnel_cons_counters_locked()
             cur = self._c.execute(
                 "INSERT OR IGNORE INTO funnel_claims"
                 " (rfq_id, claim_ts, created_ts, ws_recv_ts, clock_offset_s)"
                 " VALUES (?,?,?,?,?)",
                 (rfq_id, claim_ts, created_ts, ws_recv_ts, clock_offset_s),
             )
+            inserted = cur.rowcount == 1
+            if inserted:
+                counters["claims"] += 1
+                row = self._c.execute(
+                    "SELECT outcome FROM funnel_outcomes WHERE rfq_id=?", (rfq_id,)
+                ).fetchone()
+                if row is not None:
+                    # A pre-existing orphan outcome joins this claim: it
+                    # leaves the orphan count and joins its outcome bucket.
+                    counters["joined"] += 1
+                    counters["orphans"] -= 1
+                    key = _FUNNEL_CONS_OUTCOME_KEYS.get(row[0])
+                    if key is not None:
+                        counters[key] += 1
+                self._store_funnel_cons_counters_locked(counters)
             self._c.commit()
-            return cur.rowcount == 1
+            return inserted
 
     def record_funnel_outcome(
         self,
@@ -470,6 +506,7 @@ class Journal:
         Returns True iff a new row was inserted."""
         rec_ts = time.time() if recorded_ts is None else recorded_ts
         with self._lock:
+            counters = self._funnel_cons_counters_locked()
             cur = self._c.execute(
                 "INSERT OR IGNORE INTO funnel_outcomes"
                 " (rfq_id, outcome, reason, action, created_ts, ws_recv_ts, eval_start_ts,"
@@ -491,8 +528,21 @@ class Journal:
                     rec_ts,
                 ),
             )
+            inserted = cur.rowcount == 1
+            if inserted:
+                has_claim = self._c.execute(
+                    "SELECT 1 FROM funnel_claims WHERE rfq_id=?", (rfq_id,)
+                ).fetchone() is not None
+                if has_claim:
+                    counters["joined"] += 1
+                    key = _FUNNEL_CONS_OUTCOME_KEYS.get(outcome)
+                    if key is not None:
+                        counters[key] += 1
+                else:
+                    counters["orphans"] += 1
+                self._store_funnel_cons_counters_locked(counters)
             self._c.commit()
-            return cur.rowcount == 1
+            return inserted
 
     def funnel_claim_for(self, rfq_id: str) -> dict | None:
         with self._lock:
@@ -504,12 +554,63 @@ class Journal:
             r = self._c.execute("SELECT * FROM funnel_outcomes WHERE rfq_id=?", (rfq_id,)).fetchone()
         return dict(r) if r else None
 
-    def funnel_conservation(
+    # ---- funnel conservation counters ------------------------------------
+    # Invariant: counters == the unwindowed SQL computation below, at all
+    # times. Every funnel_claims / funnel_outcomes write in this class
+    # (single and bulk) seeds the counters if needed BEFORE its insert and
+    # applies its delta in the same transaction, so a crash leaves the
+    # rows and the counters consistent (both committed or neither).
+    #   claims  = rows in funnel_claims
+    #   joined  = outcomes whose rfq_id has a claim (any outcome string)
+    #   <bucket> = joined outcomes in that canonical outcome class
+    #   orphans = outcomes whose rfq_id has no claim
+    # Derived exactly as the SQL form: in_flight = claims - joined, and
+    # discrepancy = claims - (four buckets) - in_flight (= joined minus
+    # the four buckets, so a non-canonical joined outcome still surfaces
+    # as a discrepancy, never silently absorbed).
+
+    def _store_funnel_cons_counters_locked(self, counters: dict) -> None:
+        self._c.execute(
+            "INSERT INTO meta (key, value) VALUES (?,?) "
+            "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+            (FUNNEL_CONSERVATION_COUNTERS_KEY, json.dumps(counters, sort_keys=True)),
+        )
+
+    def _funnel_cons_counters_locked(self) -> dict:
+        """Running conservation counters from meta (caller holds the lock).
+        Seeds itself with one full SQL computation the first time it is
+        read or bumped on a journal that predates the counters; every
+        later access is O(1). Callers must invoke this BEFORE applying a
+        funnel write, so the seed reflects the pre-write state."""
+        row = self._c.execute(
+            "SELECT value FROM meta WHERE key=?", (FUNNEL_CONSERVATION_COUNTERS_KEY,)
+        ).fetchone()
+        if row is not None:
+            stored = json.loads(row[0])
+            return {k: int(stored[k]) for k in
+                    ("claims", "joined", "shed_stale", "evicted_deleted",
+                     "fast_abstained", "decided", "orphans")}
+        sql = self._funnel_conservation_sql_locked(None, None)
+        counters = {
+            "claims": sql["received_unique"],
+            "joined": sql["received_unique"] - sql["in_flight"],
+            "shed_stale": sql["shed_stale"],
+            "evicted_deleted": sql["evicted_deleted"],
+            "fast_abstained": sql["fast_abstained"],
+            "decided": sql["decided"],
+            "orphans": sql["orphan_outcomes"],
+        }
+        self._store_funnel_cons_counters_locked(counters)
+        self._c.commit()
+        return counters
+
+    def _funnel_conservation_sql_locked(
         self,
-        since_ts: float | None = None,
-        until_ts: float | None = None,
+        since_ts: float | None,
+        until_ts: float | None,
     ) -> dict:
-        """Compute exact SQL-aggregated funnel conservation counts for claims in [since_ts, until_ts)."""
+        """The original exact SQL computation (caller holds the lock).
+        Kept for windowed calls and for seeding the counters."""
         conds: list[str] = []
         args: list = [
             FUNNEL_OUTCOME_SHED_STALE,
@@ -563,6 +664,42 @@ class Journal:
             "decided": decided,
             "in_flight": in_flight,
             "orphan_outcomes": orphan_outcomes,
+            "discrepancy": discrepancy,
+        }
+
+    def funnel_conservation(
+        self,
+        since_ts: float | None = None,
+        until_ts: float | None = None,
+    ) -> dict:
+        """Exact funnel conservation counts for claims in [since_ts, until_ts).
+
+        The unwindowed form (the live hourly check's call) is served from
+        the running counters in O(1): identical numbers to the SQL form,
+        at any history size. A windowed call keeps the SQL form, whose
+        cost is proportional to the claims scanned; its callers are
+        offline readers and tests, never the live loop."""
+        if since_ts is not None or until_ts is not None:
+            with self._lock:
+                return self._funnel_conservation_sql_locked(since_ts, until_ts)
+        with self._lock:
+            counters = self._funnel_cons_counters_locked()
+        received_unique = counters["claims"]
+        in_flight = counters["claims"] - counters["joined"]
+        discrepancy = received_unique - (
+            counters["shed_stale"] + counters["evicted_deleted"]
+            + counters["fast_abstained"] + counters["decided"]
+        ) - in_flight
+        return {
+            "since_ts": None,
+            "until_ts": None,
+            "received_unique": received_unique,
+            "shed_stale": counters["shed_stale"],
+            "evicted_deleted": counters["evicted_deleted"],
+            "fast_abstained": counters["fast_abstained"],
+            "decided": counters["decided"],
+            "in_flight": in_flight,
+            "orphan_outcomes": counters["orphans"],
             "discrepancy": discrepancy,
         }
 
@@ -645,14 +782,40 @@ class Journal:
         ]
         inserted = 0
         with self._lock:
+            counters = self._funnel_cons_counters_locked()
             for start in range(0, len(params), chunk):
+                part = params[start:start + chunk]
+                # Orphan outcomes among this chunk's ids join when their
+                # claim lands below; classify BEFORE the insert, from the
+                # pre-chunk state (first occurrence wins for dup ids).
+                ids = list(dict.fromkeys(p[0] for p in part))
+                marks = ",".join("?" * len(ids))
+                existing_claims = {
+                    r[0] for r in self._c.execute(
+                        f"SELECT rfq_id FROM funnel_claims WHERE rfq_id IN ({marks})", ids
+                    ).fetchall()
+                }
+                joining = {
+                    r[0]: r[1] for r in self._c.execute(
+                        f"SELECT rfq_id, outcome FROM funnel_outcomes WHERE rfq_id IN ({marks})", ids
+                    ).fetchall()
+                    if r[0] not in existing_claims
+                }
                 cur = self._c.executemany(
                     "INSERT OR IGNORE INTO funnel_claims"
                     " (rfq_id, claim_ts, created_ts, ws_recv_ts, clock_offset_s)"
                     " VALUES (?,?,?,?,?)",
-                    params[start:start + chunk],
+                    part,
                 )
                 inserted += cur.rowcount
+                counters["claims"] += cur.rowcount
+                for outcome in joining.values():
+                    counters["joined"] += 1
+                    counters["orphans"] -= 1
+                    key = _FUNNEL_CONS_OUTCOME_KEYS.get(outcome)
+                    if key is not None:
+                        counters[key] += 1
+                self._store_funnel_cons_counters_locked(counters)
                 self._c.commit()
         return inserted
 
@@ -679,14 +842,45 @@ class Journal:
         ]
         inserted = 0
         with self._lock:
+            counters = self._funnel_cons_counters_locked()
             for start in range(0, len(params), chunk):
+                part = params[start:start + chunk]
+                # Classify this chunk's first-occurrence ids BEFORE the
+                # insert, from the pre-chunk state: an inserted outcome
+                # joins its claim if one exists, else it is an orphan.
+                ids = list(dict.fromkeys(p[0] for p in part))
+                marks = ",".join("?" * len(ids))
+                existing_outcomes = {
+                    r[0] for r in self._c.execute(
+                        f"SELECT rfq_id FROM funnel_outcomes WHERE rfq_id IN ({marks})", ids
+                    ).fetchall()
+                }
+                existing_claims = {
+                    r[0] for r in self._c.execute(
+                        f"SELECT rfq_id FROM funnel_claims WHERE rfq_id IN ({marks})", ids
+                    ).fetchall()
+                }
+                first_outcome: dict = {}
+                for p in part:
+                    first_outcome.setdefault(p[0], p[1])
                 cur = self._c.executemany(
                     "INSERT OR IGNORE INTO funnel_outcomes"
                     " (rfq_id, outcome, reason, action, created_ts, ws_recv_ts, eval_start_ts,"
                     "  decided_ts, clock_offset_s, consensus_coverage, quote_price, fair_no, recorded_ts)"
                     " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                    params[start:start + chunk],
+                    part,
                 )
                 inserted += cur.rowcount
+                for rfq_id, outcome in first_outcome.items():
+                    if rfq_id in existing_outcomes:
+                        continue
+                    if rfq_id in existing_claims:
+                        counters["joined"] += 1
+                        key = _FUNNEL_CONS_OUTCOME_KEYS.get(outcome)
+                        if key is not None:
+                            counters[key] += 1
+                    else:
+                        counters["orphans"] += 1
+                self._store_funnel_cons_counters_locked(counters)
                 self._c.commit()
         return inserted
