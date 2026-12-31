@@ -307,6 +307,11 @@ RECOVERY_SWEEP_INTERVAL_S = 15.0
 # (journal commits ~150 ms, REST calls individually spaced and timed out)
 # and far below the 13+ minutes the traced 2026-12-31 stall sat frozen.
 S2_LIVENESS_BOUND_S = 240.0
+# Cold-start fix (OPS-226, 2026-12-31): startup funnel reconciliation scans
+# only back to (last completed reconciliation watermark - this overlap).
+# The overlap absorbs clock skew between claim_ts writers and a process
+# that died between writing claims and its own start's reconciliation.
+FUNNEL_RECONCILE_OVERLAP_S = 3600.0
 DEFAULT_S2_JOURNAL_PATH = os.path.expanduser(os.path.join(S2_STATE_DIR, "journal.sqlite3"))
 DEFAULT_PROP_SERVING_DIR = os.path.expanduser(os.path.join(S2_STATE_DIR, "prop_serving"))
 
@@ -2008,7 +2013,22 @@ class S2Runner(ParticipationRunner):
         cutoff = float(now) if before_ts is None else float(before_ts)
         off = self._clock_offset_s()
         try:
-            stranded = self.journal.unresolved_funnel_claims(before_ts=cutoff)
+            # Cold-start fix (OPS-226, 2026-12-31): bound the scan to claims
+            # and outcomes newer than the last completed reconciliation's
+            # watermark (minus an overlap that absorbs clock skew and claims
+            # written by a process that died mid-reconcile). The unbounded
+            # form anti-joined the entire funnel history (198k x 198k rows on
+            # the live journal) at every start to resolve a few hundred
+            # stranded rows, and wedged cold starts past the service guard's
+            # 600 s status bound. The first reconcile on a journal with no
+            # watermark still scans everything once and sets the watermark.
+            watermark = self.journal.funnel_reconciled_through()
+            since_ts = (
+                None if watermark is None else watermark - FUNNEL_RECONCILE_OVERLAP_S
+            )
+            stranded = self.journal.unresolved_funnel_claims(
+                before_ts=cutoff, since_ts=since_ts
+            )
             rows: list[dict] = []
             decided = 0
             shed = 0
@@ -2054,7 +2074,7 @@ class S2Runner(ParticipationRunner):
                     })
                     shed += 1
             inserted = self.journal.record_funnel_outcomes_bulk(rows, recorded_ts=float(now)) if rows else 0
-            orphans = self.journal.orphan_funnel_outcomes()
+            orphans = self.journal.orphan_funnel_outcomes(since_ts=since_ts)
             claim_rows = [
                 {
                     "rfq_id": str(o["rfq_id"]),
@@ -2092,6 +2112,11 @@ class S2Runner(ParticipationRunner):
                     shed=shed,
                     orphan_claims=orphan_claims,
                 )
+            # Reconciliation completed: advance the watermark so the next
+            # start scans only the overlap window plus new claims. A failure
+            # anywhere above lands in the except branch and leaves the
+            # watermark untouched, so nothing is ever skipped unreconciled.
+            self.journal.set_funnel_reconciled_through(cutoff)
             return {"reconciled": total, "decided": decided, "shed": shed, "orphan_claims": orphan_claims}
         except Exception as exc:  # noqa: BLE001
             self._log("error", "s2_funnel_reconcile_failed", error=repr(exc))

@@ -54,6 +54,17 @@ FUNNEL_OUTCOME_DECIDED = "decided"
 FUNNEL_OUTCOMES = (FUNNEL_OUTCOME_SHED_STALE, FUNNEL_OUTCOME_EVICTED_DELETED,
                    FUNNEL_OUTCOME_FAST_ABSTAINED, FUNNEL_OUTCOME_DECIDED)
 
+# Cold-start fix (OPS-226, 2026-12-31): the decisions total and the funnel
+# reconciliation window live in meta so startup work is bounded by what is
+# new, not by total journal history. A plain COUNT(*) over the decisions
+# table scans every historical row (648k rows / ~900 MB on the live journal)
+# and ran on every status write; the funnel startup reconciliation ran two
+# full anti-join scans over all claims/outcomes to resolve a few hundred
+# stranded rows. Both wedged cold starts past the service guard's 600 s
+# status bound (wedge-fix deploy, 2026-12-31 17:33-17:59Z).
+DECISIONS_TOTAL_KEY = "decisions_total"
+FUNNEL_RECONCILED_THROUGH_KEY = "funnel_reconciled_through_ts"
+
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE IF NOT EXISTS events (
@@ -181,6 +192,7 @@ class Journal:
                  d.quote_price, d.tick_delta, d.component_id, d.event_date, d.resolved_quantity,
                  json.dumps(list(d.component_games)), json.dumps(players),
                  json.dumps(legs, default=str)))
+            self._bump_decisions_total_locked()
             self._c.commit()
         self.event("decision", d.rfq_id, {"action": d.action, "reason": d.reason, "arm": d.arm,
                                           "band": d.band, "price": d.quote_price}, ts)
@@ -206,7 +218,46 @@ class Journal:
             r = self._c.execute("SELECT * FROM decisions WHERE decision_id=?", (decision_id,)).fetchone()
         return self._decision_row(r)
 
+    def _decisions_total_locked(self) -> int:
+        """Running decisions total from meta (caller holds the lock). Seeds
+        itself with one full COUNT(*) the first time it is read on a journal
+        that predates the counter; every later read is O(1)."""
+        row = self._c.execute(
+            "SELECT value FROM meta WHERE key=?", (DECISIONS_TOTAL_KEY,)
+        ).fetchone()
+        if row is not None:
+            return int(row[0])
+        total = int(self._c.execute("SELECT COUNT(*) AS n FROM decisions").fetchone()["n"])
+        self._c.execute(
+            "INSERT INTO meta (key, value) VALUES (?,?)", (DECISIONS_TOTAL_KEY, str(total))
+        )
+        self._c.commit()
+        return total
+
+    def _bump_decisions_total_locked(self) -> None:
+        """Increment the running decisions total inside the caller's
+        transaction (caller holds the lock and commits). If the counter has
+        never been seeded, the COUNT(*) here already includes the row the
+        caller just inserted in this transaction, so it IS the new total."""
+        row = self._c.execute(
+            "SELECT value FROM meta WHERE key=?", (DECISIONS_TOTAL_KEY,)
+        ).fetchone()
+        if row is None:
+            total = int(self._c.execute("SELECT COUNT(*) AS n FROM decisions").fetchone()["n"])
+            self._c.execute(
+                "INSERT INTO meta (key, value) VALUES (?,?)",
+                (DECISIONS_TOTAL_KEY, str(total)),
+            )
+        else:
+            self._c.execute(
+                "UPDATE meta SET value=? WHERE key=?",
+                (str(int(row[0]) + 1), DECISIONS_TOTAL_KEY),
+            )
+
     def count_decisions(self, action: str | None = None, band: str | None = None) -> int:
+        if action is None and band is None:
+            with self._lock:
+                return self._decisions_total_locked()
         q = "SELECT COUNT(*) AS n FROM decisions"
         conds, args = [], []
         if action:
@@ -513,11 +564,30 @@ class Journal:
             "discrepancy": discrepancy,
         }
 
-    def unresolved_funnel_claims(self, before_ts: float | None = None) -> list[dict]:
-        """Claims with no funnel outcome yet (optionally only claim_ts < before_ts)."""
+    def funnel_reconciled_through(self) -> float | None:
+        """Watermark: the before_ts cutoff of the last COMPLETED startup
+        funnel reconciliation, or None if none has completed on this
+        journal. Startup reconciliation only needs to scan claims/outcomes
+        from (watermark - overlap) forward: claims are written only by a
+        running process, and every earlier start's completed reconciliation
+        already resolved everything older."""
+        raw = self.meta_get(FUNNEL_RECONCILED_THROUGH_KEY)
+        return None if raw is None else float(raw)
+
+    def set_funnel_reconciled_through(self, ts: float) -> None:
+        self.meta_set(FUNNEL_RECONCILED_THROUGH_KEY, repr(float(ts)))
+
+    def unresolved_funnel_claims(
+        self, before_ts: float | None = None, since_ts: float | None = None
+    ) -> list[dict]:
+        """Claims with no funnel outcome yet (optionally only
+        since_ts <= claim_ts < before_ts)."""
         sql = ("SELECT c.* FROM funnel_claims c LEFT JOIN funnel_outcomes o"
                " ON o.rfq_id = c.rfq_id WHERE o.rfq_id IS NULL")
         args: list = []
+        if since_ts is not None:
+            sql += " AND c.claim_ts >= ?"
+            args.append(float(since_ts))
         if before_ts is not None:
             sql += " AND c.claim_ts < ?"
             args.append(float(before_ts))
@@ -526,13 +596,18 @@ class Journal:
             rows = self._c.execute(sql, args).fetchall()
         return [dict(r) for r in rows]
 
-    def orphan_funnel_outcomes(self) -> list[dict]:
-        """Outcome rows with no matching claim row."""
+    def orphan_funnel_outcomes(self, since_ts: float | None = None) -> list[dict]:
+        """Outcome rows with no matching claim row (optionally only
+        recorded_ts >= since_ts)."""
+        sql = ("SELECT o.* FROM funnel_outcomes o LEFT JOIN funnel_claims c"
+               " ON c.rfq_id = o.rfq_id WHERE c.rfq_id IS NULL")
+        args: list = []
+        if since_ts is not None:
+            sql += " AND o.recorded_ts >= ?"
+            args.append(float(since_ts))
+        sql += " ORDER BY o.recorded_ts"
         with self._lock:
-            rows = self._c.execute(
-                "SELECT o.* FROM funnel_outcomes o LEFT JOIN funnel_claims c"
-                " ON c.rfq_id = o.rfq_id WHERE c.rfq_id IS NULL ORDER BY o.recorded_ts"
-            ).fetchall()
+            rows = self._c.execute(sql, args).fetchall()
         return [dict(r) for r in rows]
 
     # Wedge fix (OPS-226, 2026-12-31): bulk funnel writes commit in bounded
