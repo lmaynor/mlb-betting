@@ -97,6 +97,8 @@ CREATE TABLE IF NOT EXISTS clv_close_obs (
     PRIMARY KEY (event_id, ticker, side, capture_ts)
 );
 CREATE INDEX IF NOT EXISTS ix_clv_close_lookup ON clv_close_obs(event_id, ticker, side, capture_ts);
+CREATE INDEX IF NOT EXISTS ix_clv_prints_state_closed ON clv_prints(state, closed);
+CREATE INDEX IF NOT EXISTS ix_clv_prints_filled_state ON clv_prints(filled, state);
 """
 
 
@@ -675,15 +677,24 @@ class S2ClvStore:
             return completed
 
     def open_print_legs(self) -> list[dict]:
-        """Return legs of unclosed `VALID` prints ONLY (excludes QUARANTINED/UNRECONCILED/void)."""
+        """Return legs of unclosed `VALID` prints ONLY (excludes QUARANTINED/UNRECONCILED/void).
+
+        Driven from `clv_prints` via `ix_clv_prints_state_closed` so the cost is
+        proportional to the legs of unclosed VALID prints, never to total leg
+        history: the legs-driven form scanned every `clv_legs` row ever recorded
+        (240k rows on the live store, returning 0) on every 15 s sweep, and on a
+        cold page cache that scan was the statement the liveness watchdog caught
+        at 242.6 s after the Dec 31, 2026 machine replacement (OPS-226 CLV
+        cold-start fix).
+        """
         with self._lock:
             rows = self._conn.execute(
                 """
                 SELECT l.rfq_id, l.leg_seq, l.ticker, l.side, l.game_key, l.event_id,
                        l.start_ts, l.p_quote, l.p_close, l.leg_clv,
                        l.close_capture_ts, l.close_obs_ts, l.close_status
-                FROM clv_legs l
-                JOIN clv_prints p ON p.rfq_id = l.rfq_id
+                FROM clv_prints p
+                JOIN clv_legs l ON l.rfq_id = p.rfq_id
                 WHERE p.closed = 0 AND p.state = 'VALID'
                 ORDER BY l.start_ts ASC, l.rfq_id ASC, l.leg_seq ASC
                 """
