@@ -1,0 +1,35 @@
+# MOD-59 Phase 0 zero-variant diagnostics — Dec 31, 2026
+
+What was tested: the five read-only Phase 0 checks the Dec 31, 2026 Neon design review (~/workspace/beezy/argon-rulings/RUL-20261231-mod59-design-review.md, Q3/Q4) ordered before any construction change, run on MOD-59's frozen fixed-pipeline dev (2024) artifacts. Zero variants spent, zero refits, the 2025 holdout was never read (predictions were loaded with a pyarrow season filter <= 2024).
+
+What happened, in plain terms:
+
+1. **The headline dispersion number was partly a measuring-stick artifact.** The model's disp_ratio of 1.181 was read as "the distribution is 18% too narrow." Run against synthetic data drawn from the model's own distributions (where the truth is known exactly), the same scorer reads 1.0586, not 1.00 — the scorer divides a pooled residual SD by a mean per-row SD, and mixing high-variance and low-variance player-games mechanically inflates that ratio (the analytic cross-check, RMS(sd)/mean(sd) = 1.0554, lands in the same place). The randomized PIT, the audit's other half, is clean (mean 0.49977, CI includes 0.500), so the PIT scorer is fine; only the dispersion ratio carries the definitional inflation. Corrected, the model's true disp_ratio is **1.1155**: the distribution really is about 12% too narrow, not 18%. That is still above the ruling's 1.08 materiality floor, and the raw engaged slope (0.1538) is independently below 0.50, so Phase 1 (Borrow 6a, role-conditioned availability / zero-atom mixture) remains the named next construction step.
+
+2. **The naive-baseline kill screen fired.** Against a trivial rival — each player's own exponentially weighted historical hit rate at the same line, recalibrated through the identical pipeline — the generative model's edge on the 4,302 engaged rows is positive on the point estimate (ΔLL +0.002312 nats, ΔBrier +0.001134) but the player-clustered 95% lower bound is at or below zero on both metrics ([-0.000274, +0.004669] and [-0.000154, +0.002300]). Per the ruling's anti-substitution firewall this screen can only halt, never promote: GENERATIVE_LEG_UNDERPERFORMS_NAIVE is flagged, and incremental dispersion tweaks are halted until the carry-share / YPC mean architecture is diagnosed. It changes nothing about the standing classification (Tier 3, c = 0.00) and earns no promotion credit in either direction.
+
+3. **No leakage.** The Borrow 4 perturbation test (scramble one game's carries, yards and player ids; rebuild; every feature row dated at or before that game must be byte-identical) is installed as a standing regression test (test_leak.py, beside test_fixes.py) and passes.
+
+4. **The level deficit is real but modest on the probability scale.** Ratio of means 0.9360; realized over rate 0.4721 against a recalibrated mean probability of 0.4689; on the median scale the model's median sits at 0.8034 of the realized mean and realized yards beat the model median 57.2% of the time.
+
+5. **The ranking leg is not at luck's limit.** Split-half noise ceiling for player-game rushing yards is 0.8929 (Spearman-Brown, split-half r 0.8065 over 110 players with >= 6 dev games), well above the model's ranking correlation (0.5936 on dev panel rows; 0.616 as recorded at run 1). Week-ahead leg correlations sit at their public benchmarks: carry-share r 0.7725 (benchmark 0.75), yards-per-carry r 0.1462 (benchmark band 0.08-0.12).
+
+6. **Grade artifact re-emitted under the engaged-window gate of record** (outputs/grade_reemit.json): ENGAGED_GATE = PASS (slope 1.0576 ± 0.5079, ECE 0.0070, LL 0.6896); POOLED_EXHIBIT 0.0760 / 0.0274 labeled EXHIBIT_ONLY; UNENGAGED_EXHIBIT raw 0.0296 / 0.1511 / LL 0.8012 labeled EXHIBIT_ONLY (94.29% of pooled logit variance); raw engaged slope 0.1538, median applied Platt b 0.1227, recalibrated logit SD 0.1170; CALIBRATION-CARRIED flag set (raw engaged slope < 0.50).
+
+What it means: the dispersion defect survives the audit at a corrected size (1.1155), so Borrow 6(a) stays first in the Phase 1 queue — but the kill screen says the mean architecture has not proven it earns its complexity over a naive baseline, so the ruling's own ordering now points at a mean-architecture diagnosis before dispersion variants are spent. No decision is taken here: Tier 3 / c = 0.00 stands, the holdout stays sealed, and Phase 1 was not run.
+
+## Method and provenance
+
+- Code: ~/workspace/beezy/mod-59-nfl-rushing-yards/phase0_diagnostics.py (drafted via agy to ~/workspace/beezy/AGY-BRIEF-MOD59-PHASE0.md, diff-reviewed line by line, then re-run by the parent lane) and test_leak.py. Outputs: ~/workspace/beezy/mod-59-nfl-rushing-yards/outputs/phase0_diagnostics.json and grade_reemit.json.
+- Inputs: the fixed pipeline's artifacts, gs://concrete-crow-445205-m4-mlb-data/desktop-runner/outputs/mod59-fix/ (panel_dev.parquet, player_game_predictions.parquet), pulled locally; nflverse 2023-2024 files for the leak test.
+- Verification built into Section 0: the saved p_model reproduces exactly from p_model_raw through the package's own recalibration (max |diff| 2.2e-16), which also validates the naive baseline's identical recalibration treatment; observed disp_ratio recomputes to 1.1809 and level_ratio to 0.9360, matching the recorded fixed-run values.
+- Borrow 1 audit design: 200 synthetic replicates; per replicate, one draw per dev panel row from that row's own frozen composed pmf (the same carries/YPC shapes and zero mass as the model itself), randomized PIT per the standard discrete definition, disp_ratio by the family's scorer of record (calib-diagnostic/diagnostic.py: SD(y - mu)/mean(sd) over pmf moments). Branch rule applied exactly as the ruling states: synthetic disp_ratio > 1.03 -> recompute the true ratio on the frozen predictions as observed / synthetic-null = 1.1809 / 1.0586 = 1.1155.
+- Borrow 3 construction: EW hit rate with halflife 4 games (the feature layer's own HL), hits scored against the current row's line over the player's strictly prior player-games in the predictions bank, 4 pseudo-games at 0.5 shrinkage; recalibrated with model.apply_rolling_recalibration under the same settings as the model pipeline; paired diffs on the 4,302 engaged rows; 2,000-rep player-clustered bootstrap. gate_role: "DIAGNOSTIC_KILL_SCREEN_ONLY_NOT_PROMOTION".
+- Borrow 6b population: dev-season prediction rows in the graded panel (1,624 player-games); split-half on players with >= 6 games (110 players), halves by chronological count, middle game dropped when odd.
+- Tests: test_leak.py + test_fixes.py + test_smoke.py — 5 passed under ~/workspace/.mod04-venv (pytest). test_leak.py skips cleanly when MOD59_DATA_DIR is unset.
+
+## What was NOT done
+
+- No Phase 1 (Borrow 6a) or Phase 2 (Borrow 2) work; no refit of any kind.
+- preregistration.py was not edited: the Dec 15 engaged-window amendment block in it is frozen verbatim, and the gate-of-record lock is recorded in the re-emitted grade JSON and the registry row instead of by rewriting a frozen file.
+- The 2025 holdout was not read, graded, or unsealed. Branch/PR and the BestBook carriage check remain the parent's items.
