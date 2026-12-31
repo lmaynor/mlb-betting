@@ -176,3 +176,37 @@ then copies exiting 0 without landing files at the target path);
 wrapper-side PowerShell gcloud transfers with relative file
 destinations are the proven route, and the MOD-50 job used them end
 to end.
+
+## Bounded resume window 2 (Dec 31, 2026, Luc's order, OPEN)
+
+Luc ordered a second bounded exception on Dec 31, 2026 (12:35 PM CT):
+"Run MOD-68 once more with the proven transfer pattern", then
+re-pause. Scope is the MOD-68 grade only, rerun with wrapper-side
+PowerShell transfers and the bootstrap in --local mode (the MOD-50
+pattern from window 1), after the first window's two transfer
+failures produced no grade. Every transfer compressed (code as gzip;
+inputs are parquet, natively compressed). Pre-submit verification on
+the VM: PREREG.md SHA-256 unchanged
+(ff808b01d1ee21145f3130f0f1d4908cc151d6a634b581a6ac687c170a046c34);
+the pre-flight assertion suite re-run against the bucket-staged
+inputs passes all 8 assertions and reproduces the saved preflight
+report exactly; bucket input sizes match the first window's verified
+record object for object, and SHA-256 hashes of all seven input files
+are recorded in the run-2 report and embedded in the job wrapper,
+which re-verifies size and hash on the desktop before compute.
+Window close-out (re-pause verification) is appended below when the
+run lands.
+
+Window 2 close-out (same day): the MOD-68 grade ran once on the
+proven pattern and landed (job mod68-pace-totals-test-run2,
+DESKTOP-0J6E5EV, exit 0, 91.85s; smoke job passed immediately
+before). Frozen bar NOT met on either leg (pooled ΔMAE +0.1211
+[+0.0590, +0.1842]; season ΔRMSE intervals entirely above zero in
+2022-23 and 2023-24); full record in
+MOD-68-GRADE-RUN2-2026-12-31.md. Re-pause verified at close:
+`desktop-runner/queue/` is empty, the run's claimed/ entry is a
+finished-work record with its result on file (status ok), nothing
+is claimed-pending, and the no-submit order is back in force
+exactly as before the window. The desktop-side runner task was
+never stopped; the pause remains the no-submit order plus the
+empty queue.
