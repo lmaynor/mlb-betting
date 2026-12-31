@@ -973,6 +973,8 @@ class WSEventPrefilter:
                 return "deleted"
             with self._lock:
                 self._overflow_dropped += 1
+            if hasattr(ev_q, "release_claim"):
+                ev_q.release_claim(rfq_id)
             return "full"
 
         status = self._put_rfq_status(

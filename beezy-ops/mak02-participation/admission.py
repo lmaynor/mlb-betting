@@ -291,6 +291,21 @@ class DeadlineEventQueue:
     def _release_claim_locked(self, rfq_id: str) -> None:
         self._claimed.pop(rfq_id, None)
 
+    def release_claim(self, rfq_id: str) -> bool:
+        """Release a claim-once claim (e.g. queue-full drop). Returns True iff a claim was held."""
+        if not rfq_id:
+            return False
+        with self._cond:
+            held = str(rfq_id) in self._claimed
+            self._release_claim_locked(str(rfq_id))
+            return held
+
+    def has_claim(self, rfq_id: str) -> bool:
+        if not rfq_id:
+            return False
+        with self._cond:
+            return str(rfq_id) in self._claimed
+
     def _intake_check_locked(
         self,
         *,

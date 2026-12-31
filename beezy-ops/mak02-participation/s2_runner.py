@@ -143,6 +143,7 @@ from s2_decide import (                                            # noqa: E402
     S2_FV_MISSING,
     S2_KILLED,
     S2_LEG_BUILD_FAILED,
+    S2_NOT_NBA,
     S2_QUOTE,
     S2_QUOTES_STOPPED,
     S2_STALE_INPUT,
@@ -321,6 +322,12 @@ INDEPENDENT_CANCELLATION_WATCHDOG_NOTE = (
 )
 
 
+FUNNEL_REASON_RESTART_STRANDED = "RESTART_STRANDED_CLAIM"
+FUNNEL_REASON_PARKED_OUTAGE = "S2_PARKED_READ_OUTAGE"
+FUNNEL_REASON_FEE_PAUSED = "S2_FEE_RECONCILIATION_PAUSED"
+FUNNEL_REASON_UNPARSEABLE = "S2_UNPARSEABLE_RFQ"
+
+
 class S2PrefilterWrapper:
     """Wrap `WSEventPrefilter` to stamp monotonic receipt time before enqueueing."""
 
@@ -439,8 +446,16 @@ class S2Runner(ParticipationRunner):
         consensus_coverage: int | None = None,
         quote_price: float | None = None,
         fair_no: float | None = None,
+        claim_ts: float | None = None,
     ) -> None:
         try:
+            self.journal.record_funnel_claim(
+                rfq_id,
+                float(claim_ts if claim_ts is not None else (decided_ts or eval_start_ts or self._clock())),
+                created_ts=created_ts,
+                ws_recv_ts=ws_recv_ts,
+                clock_offset_s=self._clock_offset_s(),
+            )
             self.journal.record_funnel_outcome(
                 rfq_id,
                 outcome,
@@ -636,6 +651,16 @@ class S2Runner(ParticipationRunner):
     ):
         """Extract monotonic receipt anchor from admission or message; never manufacture one."""
         if typ == "rfq_created" and self.outage_tracker.parked:
+            rfq_id = (
+                str(msg.get("id") or msg.get("rfq_id") or "")
+                if isinstance(msg, dict)
+                else ""
+            )
+            self._resolve_claimed_drop(
+                rfq_id,
+                FUNNEL_OUTCOME_FAST_ABSTAINED,
+                reason=FUNNEL_REASON_PARKED_OUTAGE,
+            )
             self._log("debug", "s2_rfq_skipped_parked_read_outage", state=STATE_PARKED_READ_OUTAGE)
             return None
         if typ == "rfq_created":
@@ -651,6 +676,12 @@ class S2Runner(ParticipationRunner):
                 except Exception:  # noqa: BLE001 -- fail-open: pre-check must never break intake
                     existing = None
                 if existing is not None:
+                    self._resolve_claimed_drop(
+                        rfq_id,
+                        FUNNEL_OUTCOME_DECIDED,
+                        reason=existing["reason"],
+                        action=existing["action"],
+                    )
                     self.counters["skipped_already_decided"] += 1
                     return cand.Decision(existing["action"], existing["reason"], rfq_id)
         if receipt_mono is None and isinstance(admission, dict):
@@ -1842,6 +1873,32 @@ class S2Runner(ParticipationRunner):
             "fast_abstains": len(fast_abstains),
         }
 
+    def _resolve_claimed_drop(self, rfq_id, outcome, *, reason, action=None, created_ts=None, ws_recv_ts=None) -> bool:
+        """Emit a canonical outcome ONLY if a journal claim exists and has no outcome yet.
+        Returns True iff an outcome was emitted. Never creates a claim for an unclaimed RFQ."""
+        if not rfq_id:
+            return False
+        try:
+            if self.journal.funnel_claim_for(rfq_id) is None:
+                return False
+            if self.journal.funnel_outcome_for(rfq_id) is not None:
+                return False
+        except Exception:  # noqa: BLE001
+            return False
+        now = float(self._clock())
+        self._emit_funnel_outcome(
+            rfq_id,
+            outcome,
+            reason=reason,
+            action=action,
+            created_ts=created_ts,
+            ws_recv_ts=ws_recv_ts,
+            eval_start_ts=now,
+            decided_ts=now,
+            claim_ts=now,
+        )
+        return True
+
     def record_drop_outcomes(self, records: Sequence[dict]) -> int:
         emitted = 0
         for rec in records:
@@ -1863,9 +1920,68 @@ class S2Runner(ParticipationRunner):
                 ws_recv_ts=rec.get("ws_recv_ts"),
                 eval_start_ts=rec.get("shed_ts"),
                 decided_ts=rec.get("shed_ts"),
+                claim_ts=(rec.get("receipt_ts") if rec.get("receipt_ts") is not None else rec.get("shed_ts")),
             )
             emitted += 1
         return emitted
+
+    def reconcile_stranded_funnel_claims(self, now: float, *, before_ts: float | None = None) -> dict:
+        """Resolve funnel claims left unresolved by a previous process.
+        A journal decision -> decided; otherwise shed_stale with FUNNEL_REASON_RESTART_STRANDED.
+        Returns {"reconciled": n, "decided": d, "shed": s}."""
+        cutoff = float(now) if before_ts is None else float(before_ts)
+        decided = 0
+        shed = 0
+        try:
+            stranded = self.journal.unresolved_funnel_claims(before_ts=cutoff)
+        except Exception as exc:  # noqa: BLE001
+            self._log("error", "s2_funnel_reconcile_failed", error=repr(exc))
+            return {"reconciled": 0, "decided": 0, "shed": 0}
+        for claim in stranded:
+            rfq_id = str(claim.get("rfq_id") or "")
+            if not rfq_id:
+                continue
+            existing = None
+            try:
+                existing = self.journal.decision_for_rfq(rfq_id)
+            except Exception:  # noqa: BLE001
+                existing = None
+            if existing is not None:
+                self._emit_funnel_outcome(
+                    rfq_id,
+                    FUNNEL_OUTCOME_DECIDED,
+                    reason=existing["reason"],
+                    action=existing["action"],
+                    created_ts=claim.get("created_ts"),
+                    ws_recv_ts=claim.get("ws_recv_ts"),
+                    decided_ts=float(now),
+                    claim_ts=claim.get("claim_ts"),
+                )
+                decided += 1
+            else:
+                self._emit_funnel_outcome(
+                    rfq_id,
+                    FUNNEL_OUTCOME_SHED_STALE,
+                    reason=FUNNEL_REASON_RESTART_STRANDED,
+                    created_ts=claim.get("created_ts"),
+                    ws_recv_ts=claim.get("ws_recv_ts"),
+                    decided_ts=float(now),
+                    claim_ts=claim.get("claim_ts"),
+                )
+                shed += 1
+        total = decided + shed
+        if total:
+            try:
+                self.journal.event(
+                    "s2_funnel_restart_reconciliation",
+                    None,
+                    {"reconciled": total, "decided": decided, "shed": shed, "before_ts": cutoff},
+                    float(now),
+                )
+            except Exception:  # noqa: BLE001
+                pass
+            self._log("info", "s2_funnel_restart_reconciliation", reconciled=total, decided=decided, shed=shed)
+        return {"reconciled": total, "decided": decided, "shed": shed}
 
     def check_funnel_conservation(self, now: float) -> dict | None:
         try:
@@ -1898,26 +2014,49 @@ class S2Runner(ParticipationRunner):
     ) -> S2Decision | None:
         entry_ts = float(self._clock())
         latency_base = entry_ts if received_ts is None else float(received_ts)
+        created_ts = parse_venue_created_ts(msg)
+        ws_recv_ts = msg.get("_s2_ws_recv_ts") if isinstance(msg, dict) else None
+        if ws_recv_ts is None:
+            ws_recv_ts = received_ts
         parsed = parse_rfq_msg(msg)
         if parsed is None:
             self.counters["rfqs_seen"] += 1
             self._funnel_bump_minute(entry_ts, unparsed=1)
+            rfq_id = str(msg.get("id") or msg.get("rfq_id") or "") if isinstance(msg, dict) else ""
+            self._resolve_claimed_drop(
+                rfq_id,
+                FUNNEL_OUTCOME_FAST_ABSTAINED,
+                reason=FUNNEL_REASON_UNPARSEABLE,
+                created_ts=created_ts,
+                ws_recv_ts=ws_recv_ts,
+            )
             return None
 
+        rfq_id = parsed["rfq_id"]
         raw_legs = parsed["legs"]
         if not raw_legs or any(not l["event_ticker"].startswith("KXNBA") for l in raw_legs):
             self.counters["rfqs_seen"] += 1
             self.counters["skipped_non_nba"] += 1
             self._funnel_bump_minute(entry_ts, non_nba=1)
+            self._resolve_claimed_drop(
+                rfq_id,
+                FUNNEL_OUTCOME_FAST_ABSTAINED,
+                reason=S2_NOT_NBA,
+                created_ts=created_ts,
+                ws_recv_ts=ws_recv_ts,
+            )
             return None
 
-        rfq_id = parsed["rfq_id"]
-        created_ts = parse_venue_created_ts(msg)
-        ws_recv_ts = msg.get("_s2_ws_recv_ts") if isinstance(msg, dict) else None
-        if ws_recv_ts is None:
-            ws_recv_ts = received_ts
         existing = self.journal.decision_for_rfq(rfq_id)
         if existing is not None:
+            self._resolve_claimed_drop(
+                rfq_id,
+                FUNNEL_OUTCOME_DECIDED,
+                reason=existing["reason"],
+                action=existing["action"],
+                created_ts=created_ts,
+                ws_recv_ts=ws_recv_ts,
+            )
             return S2Decision(existing["action"], existing["reason"], rfq_id)
 
         snap = self._espn_state()
@@ -2048,6 +2187,13 @@ class S2Runner(ParticipationRunner):
                 {"check": "fee_pause", "result": "paused_fee_reconciliation"},
                 decision=None,
                 started=latency_base,
+            )
+            self._resolve_claimed_drop(
+                rfq_id,
+                FUNNEL_OUTCOME_FAST_ABSTAINED,
+                reason=FUNNEL_REASON_FEE_PAUSED,
+                created_ts=created_ts,
+                ws_recv_ts=ws_recv_ts,
             )
             return None
 
@@ -3350,6 +3496,7 @@ def run_s2_loop(
     )
     if run_startup_recovery:
         runner.engine.recovery_protocol(now)
+    runner.reconcile_stranded_funnel_claims(now, before_ts=now)
     # R5: query GET /account/limits once at boot (read-only; never upgrades tier).
     runner.query_account_limits_at_boot(now)
 
@@ -3583,6 +3730,14 @@ def run_s2_loop(
             runner.record_intake_outcomes(intake_sink)
         if intake_drain is not None:
             intake_drain.stop()
+        if ev_queue is not None and hasattr(ev_queue, "drain_stale_records"):
+            try:
+                _pending = ev_queue.drain_stale_records()
+                _pending = [r for r in _pending if str(r.get("reason") or "") != "DUPLICATE_RFQ"]
+                if _pending:
+                    runner.record_drop_outcomes(_pending)
+            except Exception:  # noqa: BLE001
+                pass
         shutdown_cleanup(
             runner,
             stream=stream,

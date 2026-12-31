@@ -512,3 +512,16 @@ class Journal:
             "orphan_outcomes": orphan_outcomes,
             "discrepancy": discrepancy,
         }
+
+    def unresolved_funnel_claims(self, before_ts: float | None = None) -> list[dict]:
+        """Claims with no funnel outcome yet (optionally only claim_ts < before_ts)."""
+        sql = ("SELECT c.* FROM funnel_claims c LEFT JOIN funnel_outcomes o"
+               " ON o.rfq_id = c.rfq_id WHERE o.rfq_id IS NULL")
+        args: list = []
+        if before_ts is not None:
+            sql += " AND c.claim_ts < ?"
+            args.append(float(before_ts))
+        sql += " ORDER BY c.claim_ts"
+        with self._lock:
+            rows = self._c.execute(sql, args).fetchall()
+        return [dict(r) for r in rows]
