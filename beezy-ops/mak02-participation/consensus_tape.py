@@ -112,6 +112,21 @@ DEFAULT_TAPE_PATH = os.path.expanduser("~/workspace/beezy/live-odds-measurement/
 # service). 320 MB restores the warm state a long-lived runner accumulates
 # in memory; state kept is still only the latest row per (tk, book, side).
 WARM_TAIL_BYTES = 320 * 1024 * 1024
+# Per-call byte budget for poll() (2026-12-31, stall root fix). poll() runs
+# inside the S2 main loop every 0.25 s; before this bound, a single call
+# read until EOF with no limit. The tape is a firehose (~3 MB/s, 2 GB
+# segments rotating about every 11 min) and ingestion under CPU contention
+# runs slower than the write rate, so one poll() call chased the tail
+# forever and the loop never completed another iteration (the
+# stall-without-exit wedge: journal/status/spend frozen, CPU burning, venue
+# 1011 keepalive timeouts, SIGTERM unanswerable). With the budget, a call
+# ingests at most this many bytes and the backlog drains across subsequent
+# calls (capacity ~16 MB/s at the 0.25 s cadence, well above the firehose)
+# while the loop keeps iterating between calls. Rotation backlog (a fresh
+# segment noticed late) drains the same way; if the next rotation arrives
+# first, the identity change abandons the stale remainder, which is the
+# correct failure mode (fresh data wins).
+POLL_READ_BUDGET_BYTES = 4 * 1024 * 1024
 EXCLUDED_BOOKS = frozenset({
     "kalshi", "consensus", "open",
     "dkp", "fliff", "sleeper", "underdog", "prizepicks", "dabble", "betr",
@@ -452,9 +467,11 @@ class TapeConsensus:
         path: str = DEFAULT_TAPE_PATH,
         warm_tail_bytes: int = WARM_TAIL_BYTES,
         catalog_path: str | None = KEYING_CATALOG_PATH,
+        poll_read_budget_bytes: int | None = POLL_READ_BUDGET_BYTES,
     ):
         self.path = os.path.expanduser(path)
         self.warm_tail_bytes = max(0, int(warm_tail_bytes))
+        self.poll_read_budget_bytes = poll_read_budget_bytes
         self._offset = 0
         self._file_id: tuple[int, int] | None = None
         # ticker -> book -> side ('yes'|'no') -> _SideRow
@@ -675,7 +692,13 @@ class TapeConsensus:
                     ev_map[suffix] = tk_s
         return True
 
-    def _read_from(self, start_offset: int, *, skip_first_partial: bool = False) -> int:
+    def _read_from(
+        self,
+        start_offset: int,
+        *,
+        skip_first_partial: bool = False,
+        max_bytes: int | None = None,
+    ) -> int:
         ingested = 0
         with open(self.path, "rb") as fh:
             fh.seek(start_offset)
@@ -697,6 +720,11 @@ class TapeConsensus:
                 pos = fh.tell()
                 if self._ingest_line(line):
                     ingested += 1
+                if max_bytes is not None and pos - start_offset >= max_bytes:
+                    # Per-call budget exhausted (poll path only): stop at
+                    # this complete-line boundary; the next poll resumes
+                    # from self._offset. See POLL_READ_BUDGET_BYTES.
+                    break
             self._offset = pos
         return ingested
 
@@ -711,7 +739,13 @@ class TapeConsensus:
         (inventory row 4). Latest-per-key storage means rows the new segment
         reprints overwrite the carried rows exactly as appends would. An
         in-place shrink of the SAME file is not a rotation: it is a content
-        replacement, and state resets instead (audit decision item 3)."""
+        replacement, and state resets instead (audit decision item 3).
+
+        Per-call bound (2026-12-31, stall root fix): the read is capped at
+        poll_read_budget_bytes per call (see POLL_READ_BUDGET_BYTES). The
+        from-0 rotation read above is unchanged semantically; it now
+        drains across as many poll() calls as it needs instead of holding
+        the main loop inside one call until EOF."""
         try:
             st = os.stat(self.path)
         except OSError:
@@ -737,7 +771,11 @@ class TapeConsensus:
             self._offset = 0
         elif st.st_size == self._offset:
             return 0
-        return self._read_from(self._offset, skip_first_partial=False)
+        return self._read_from(
+            self._offset,
+            skip_first_partial=False,
+            max_bytes=self.poll_read_budget_bytes,
+        )
 
     @staticmethod
     def _aggregate_from_constituents(cons: dict | None) -> tuple[float, float, str, int] | None:
