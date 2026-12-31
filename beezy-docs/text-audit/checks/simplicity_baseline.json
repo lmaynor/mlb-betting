@@ -7,14 +7,14 @@
    "files": 65,
    "functions": 773,
    "functions_over_complexity_10": 123,
-   "loc": 15761,
+   "loc": 15763,
    "untyped_functions": 451
   },
   "dirs": [
    "beezy/text-audit/checks",
    "mlb-betting-ops183/ev"
   ],
-  "note": "Baseline struck 2026-12-31 after check_simplicity_ratchet.py itself landed in the scope (the ratchet caught its own addition on first run: +1 file, +159 LOC, +42 branches, +34 ruff; those counts are in these numbers).",
+  "note": "Baseline struck 2026-12-31 after check_simplicity_ratchet.py itself landed in the scope (the ratchet caught its own addition on first run: +1 file, +159 LOC, +42 branches, +34 ruff; those counts are in these numbers). Registering the checker in run_checks.py added 2 LOC, included in this strike.",
   "ruff_total": 4480
  },
  "estate_reference": {

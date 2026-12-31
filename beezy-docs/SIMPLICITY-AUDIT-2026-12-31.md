@@ -153,7 +153,7 @@ Configs, ready to commit, in `~/workspace/beezy/simplicity-gate/`:
 | Clippy pedantic + restriction picks | tape-scanner-rs (1,643 LOC) | **149** warnings (map_unwrap_or 28, format_push_string 27, unwrap_used 7, ...) |
 | Rust wildcard arms `_ =>` | 5 first-party crates' src/ | 77 |
 | TS explicit `any` | beezy-vip (33,922 LOC) | 11 |
-| Enforced-scope AST (ratchet) | checks + ev (65 files, 15,761 LOC) | branches 4,028; untyped 451 of 773; cx>10: 123; ruff 4,480 |
+| Enforced-scope AST (ratchet) | checks + ev (65 files, 15,763 LOC) | branches 4,028; untyped 451 of 773; cx>10: 123; ruff 4,480 |
 
 Full ruff counts by code are in the baseline JSON and in `~/workspace/beezy/simplicity-audit-work/ruff_counts.json`.
 
