@@ -7,6 +7,8 @@ Covers s2_service_guard.py (OPS-226 runner) and watchdog_service_guard.py
 from __future__ import annotations
 
 import io
+import json
+import time
 
 import s2_service_guard as s2g
 import watchdog_service_guard as wdg
@@ -185,3 +187,103 @@ def test_watchdog_guard_missing_unit_installed_and_started(tmp_path):
     verbs = [c[1] for c in calls]
     assert verbs == ["daemon-reload", "enable", "is-active", "start"]
     assert "watchdog_service_guard_restored" in stdout.getvalue()
+
+
+# --- S2 stall-without-exit backstop (2026-12-31) ---
+
+
+def _s2_state_with_status(tmp_path, *, status_age_s: float):
+    state_dir, jpath = _s2_state(tmp_path)
+    (state_dir / "runner_status.json").write_text(
+        json.dumps({"ts": time.time() - status_age_s})
+    )
+    dest = tmp_path / "etc" / s2g.UNIT_NAME
+    dest.parent.mkdir()
+    dest.write_text(UNIT_BODY)
+    return state_dir, jpath, dest
+
+
+def _fake_run_with_service_age(calls: list, service_age_s: float):
+    def fake_run(cmd):
+        calls.append(cmd)
+        if cmd[:2] == ["systemctl", "is-active"]:
+            return 0, "active"
+        if cmd[:2] == ["systemctl", "show"]:
+            start_us = int(
+                (time.clock_gettime(time.CLOCK_MONOTONIC) - service_age_s) * 1_000_000
+            )
+            return 0, str(start_us)
+        return 0, ""
+
+    return fake_run
+
+
+def test_s2_guard_stale_heartbeat_old_service_restarts(tmp_path):
+    state_dir, jpath, dest = _s2_state_with_status(tmp_path, status_age_s=1000.0)
+    calls = []
+    stdout = io.StringIO()
+    rc = s2g.ensure_service(
+        state_dir=str(state_dir), journal_path=jpath,
+        unit_dest=str(dest),
+        run_fn=_fake_run_with_service_age(calls, service_age_s=1000.0),
+        stdout=stdout,
+    )
+    assert rc == 0
+    assert ["systemctl", "restart", s2g.UNIT_NAME] in calls
+    assert "service_guard_stall_restart" in stdout.getvalue()
+    assert "stall_restart" in stdout.getvalue()
+
+
+def test_s2_guard_stale_heartbeat_young_service_not_restarted(tmp_path):
+    state_dir, jpath, dest = _s2_state_with_status(tmp_path, status_age_s=1000.0)
+    calls = []
+    stdout = io.StringIO()
+    rc = s2g.ensure_service(
+        state_dir=str(state_dir), journal_path=jpath,
+        unit_dest=str(dest),
+        run_fn=_fake_run_with_service_age(calls, service_age_s=100.0),
+        stdout=stdout,
+    )
+    assert rc == 0
+    assert ["systemctl", "restart", s2g.UNIT_NAME] not in calls
+    assert stdout.getvalue() == ""
+
+
+def test_s2_guard_fresh_heartbeat_no_extra_systemctl_calls(tmp_path):
+    state_dir, jpath, dest = _s2_state_with_status(tmp_path, status_age_s=10.0)
+    calls = []
+
+    def fake_run(cmd):
+        calls.append(cmd)
+        return 0, "active"
+
+    stdout = io.StringIO()
+    rc = s2g.ensure_service(
+        state_dir=str(state_dir), journal_path=jpath,
+        unit_dest=str(dest), run_fn=fake_run, stdout=stdout,
+    )
+    assert rc == 0
+    assert stdout.getvalue() == ""
+    assert calls == [["systemctl", "is-active", s2g.UNIT_NAME]]
+
+
+def test_s2_guard_stale_heartbeat_unreadable_service_age_fails_safe(tmp_path):
+    state_dir, jpath, dest = _s2_state_with_status(tmp_path, status_age_s=1000.0)
+    calls = []
+
+    def fake_run(cmd):
+        calls.append(cmd)
+        if cmd[:2] == ["systemctl", "is-active"]:
+            return 0, "active"
+        if cmd[:2] == ["systemctl", "show"]:
+            return 0, "not-a-number"
+        return 0, ""
+
+    stdout = io.StringIO()
+    rc = s2g.ensure_service(
+        state_dir=str(state_dir), journal_path=jpath,
+        unit_dest=str(dest), run_fn=fake_run, stdout=stdout,
+    )
+    assert rc == 0
+    assert ["systemctl", "restart", s2g.UNIT_NAME] not in calls
+    assert stdout.getvalue() == ""

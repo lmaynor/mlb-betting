@@ -18,6 +18,15 @@ across a VM replacement:
     `service_guard_killed_recovery_start`, exit 3.
   * Not killed and service not active -> start it, emit
     `service_guard_restored`, exit 0.
+  * Not killed, service active, but the runner's status heartbeat
+    (runner_status.json ts) is stale past STALL_STATUS_BOUND_S AND this
+    service instance is older than the same bound -> the runner is wedged
+    with every output frozen while systemd sees a live process (traced
+    2026-12-31 00:30:25Z), so ask systemd to restart it and emit
+    `service_guard_stall_restart`, exit 0. This is the external backstop
+    for the runner's in-process _LivenessWatchdog; the service-age
+    requirement rules out restarting a still-starting runner, and any
+    unreadable input fails safe (no restart).
   * Everything in place -> silent, exit 0.
 
 The guard NEVER launches, terminates, or signals the runner process directly;
@@ -34,6 +43,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
@@ -45,6 +55,44 @@ from s2_config import S2_STATE_DIR  # noqa: E402
 UNIT_NAME = "ops-226-runner.service"
 DEFAULT_STATE_DIR = os.path.expanduser(S2_STATE_DIR)
 DEFAULT_UNIT_DEST = os.path.join("/etc/systemd/system", UNIT_NAME)
+
+# Stall-without-exit backstop bound (2026-12-31). A healthy runner rewrites
+# runner_status.json every 15 s, so a heartbeat older than 600 s means the
+# loop has been frozen for 40 missed writes; requiring the service instance
+# itself to be older than 600 s rules out a runner still in startup.
+STALL_STATUS_BOUND_S = 600.0
+
+
+def _status_ts_age_s(state_dir: str) -> float | None:
+    """Age in seconds of runner_status.json's ts, or None if unreadable."""
+    try:
+        with open(os.path.join(state_dir, "runner_status.json")) as f:
+            ts = float(json.load(f)["ts"])
+    except Exception:  # noqa: BLE001
+        return None
+    return time.time() - ts
+
+
+def _service_age_s(run_fn) -> float | None:
+    """Seconds since the service's main process started, or None if unknown."""
+    rc, output = run_fn(
+        [
+            "systemctl",
+            "show",
+            UNIT_NAME,
+            "--property=ExecMainStartTimestampMonotonic",
+            "--value",
+        ]
+    )
+    if rc != 0:
+        return None
+    try:
+        start_mono_us = int(str(output).strip())
+    except (TypeError, ValueError):
+        return None
+    if start_mono_us <= 0:
+        return None
+    return time.clock_gettime(time.CLOCK_MONOTONIC) - start_mono_us / 1_000_000.0
 
 
 def _default_run(cmd: list[str]) -> tuple[int, str]:
@@ -111,6 +159,30 @@ def ensure_service(
     if not is_active:
         rc2, _ = run_fn(["systemctl", "start", UNIT_NAME])
         actions.append("service_started" if rc2 == 0 else "service_start_failed")
+
+    if is_active:
+        # Stall-without-exit backstop: an active service can still be a
+        # wedged runner (frozen journal/status, live process), which
+        # systemd's Restart=on-failure never sees. The status file is read
+        # first (no systemctl call) so a healthy or just-restarted runner
+        # costs nothing; only a provably stale heartbeat escalates to the
+        # service-age check and, if both bounds are exceeded, a restart.
+        status_age = _status_ts_age_s(state_dir)
+        if status_age is not None and status_age > STALL_STATUS_BOUND_S:
+            service_age = _service_age_s(run_fn)
+            if service_age is not None and service_age > STALL_STATUS_BOUND_S:
+                rc3, _ = run_fn(["systemctl", "restart", UNIT_NAME])
+                actions.append(
+                    "stall_restart" if rc3 == 0 else "stall_restart_failed"
+                )
+                _alert(
+                    "service_guard_stall_restart",
+                    status_age_s=round(status_age, 1),
+                    service_age_s=round(service_age, 1),
+                    bound_s=STALL_STATUS_BOUND_S,
+                    actions=actions,
+                )
+                return 0
 
     if actions:
         _alert("service_guard_restored", actions=actions)
