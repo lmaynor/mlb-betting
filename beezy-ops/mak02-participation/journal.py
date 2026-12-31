@@ -110,6 +110,8 @@ CREATE TABLE IF NOT EXISTS funnel_outcomes (
     created_ts REAL, ws_recv_ts REAL, eval_start_ts REAL, decided_ts REAL,
     clock_offset_s REAL, consensus_coverage INTEGER,
     quote_price REAL, fair_no REAL, recorded_ts REAL NOT NULL);
+CREATE INDEX IF NOT EXISTS ix_funnel_claims_claim_ts ON funnel_claims(claim_ts);
+CREATE INDEX IF NOT EXISTS ix_funnel_outcomes_recorded_ts ON funnel_outcomes(recorded_ts);
 """
 
 
