@@ -2,9 +2,11 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use anyhow::{anyhow, Context, Result};
-use async_tungstenite::tokio::connect_async;
+use async_tungstenite::tokio::{client_async_with_config, TokioAdapter};
 use async_tungstenite::tungstenite::client::IntoClientRequest;
+use async_tungstenite::tungstenite::handshake::client::{Request, Response};
 use async_tungstenite::tungstenite::Message;
+use async_tungstenite::WebSocketStream;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use base64::Engine;
 use futures_util::StreamExt;
@@ -12,7 +14,12 @@ use http::HeaderValue;
 use rand::Rng;
 use ring::rand::SystemRandom;
 use ring::signature::{RsaKeyPair, RSA_PSS_SHA256};
+use rustls::pki_types::ServerName;
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
+use tokio::net::TcpStream;
 use tokio::sync::{mpsc, Notify};
+use tokio_rustls::client::TlsStream;
+use tokio_rustls::TlsConnector;
 
 use crate::broker::BrokerPermitClient;
 use crate::clock::{mono_raw_ns, wall_ts};
@@ -20,10 +27,391 @@ use crate::drops::DEFAULT_DROP_BATCH_SIZE;
 use crate::pipeline::{IntakePipeline, LifecycleEnvelope};
 
 pub const KALSHI_WS_URL: &str = "wss://external-api-ws.kalshi.com/trade-api/ws/v2";
+pub const KALSHI_WS_HOST: &str = "external-api-ws.kalshi.com";
+pub const KALSHI_WS_PORT: u16 = 443;
 pub const KALSHI_WS_PATH: &str = "/trade-api/ws/v2";
 pub const ENV_KEY_ID: &str = "S2_INTAKE_KALSHI_KEY_ID";
 pub const ENV_KEY_PEM: &str = "S2_INTAKE_KALSHI_KEY_PEM";
 pub const WS_PING_INTERVAL_S: u64 = 10;
+const CONNECT_HEAD_MAX_BYTES: usize = 8 * 1024;
+
+/// Parsed HTTP egress proxy configuration.
+///
+/// Security: `proxy_auth_basic` is kept private and intentionally omitted from
+/// `Debug` output and error messages.
+#[derive(Clone, PartialEq, Eq)]
+pub struct ProxyConfig {
+    pub host: String,
+    pub port: u16,
+    proxy_auth_basic: Option<String>,
+}
+
+impl ProxyConfig {
+    pub fn host_port(&self) -> String {
+        if self.host.contains(':') && !self.host.starts_with('[') {
+            format!("[{}]:{}", self.host, self.port)
+        } else {
+            format!("{}:{}", self.host, self.port)
+        }
+    }
+
+    pub fn has_auth(&self) -> bool {
+        self.proxy_auth_basic.is_some()
+    }
+}
+
+impl std::fmt::Debug for ProxyConfig {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ProxyConfig")
+            .field("host", &self.host)
+            .field("port", &self.port)
+            .field("has_auth", &self.proxy_auth_basic.is_some())
+            .finish()
+    }
+}
+
+fn hex_val(b: u8) -> Option<u8> {
+    match b {
+        b'0'..=b'9' => Some(b - b'0'),
+        b'a'..=b'f' => Some(b - b'a' + 10),
+        b'A'..=b'F' => Some(b - b'A' + 10),
+        _ => None,
+    }
+}
+
+fn percent_decode_bytes(input: &str) -> Result<Vec<u8>> {
+    let bytes = input.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' {
+            if i + 2 >= bytes.len() {
+                return Err(anyhow!("invalid percent-encoding in proxy URL"));
+            }
+            let hi = hex_val(bytes[i + 1])
+                .ok_or_else(|| anyhow!("invalid percent-encoding in proxy URL"))?;
+            let lo = hex_val(bytes[i + 2])
+                .ok_or_else(|| anyhow!("invalid percent-encoding in proxy URL"))?;
+            out.push((hi << 4) | lo);
+            i += 3;
+        } else {
+            out.push(bytes[i]);
+            i += 1;
+        }
+    }
+    Ok(out)
+}
+
+/// Parse an `http://[userinfo@]host[:port]` proxy URL (default port 80).
+/// Errors never echo the proxy URL or userinfo.
+pub fn parse_proxy_url(raw: &str) -> Result<ProxyConfig> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Err(anyhow!("empty proxy URL"));
+    }
+    let rest = if trimmed.len() >= 7 && trimmed[..7].eq_ignore_ascii_case("http://") {
+        &trimmed[7..]
+    } else {
+        return Err(anyhow!("unsupported proxy URL scheme (expected http://)"));
+    };
+
+    // Strip any path, query, or fragment.
+    let authority_end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
+    let authority = &rest[..authority_end];
+
+    let (proxy_auth_basic, hostport) = match authority.rsplit_once('@') {
+        Some((userinfo, hp)) => {
+            let auth = if userinfo.is_empty() {
+                None
+            } else {
+                let decoded = percent_decode_bytes(userinfo)?;
+                Some(format!("Basic {}", BASE64.encode(decoded)))
+            };
+            (auth, hp)
+        }
+        None => (None, authority),
+    };
+
+    let (host, port) = if let Some(after_open) = hostport.strip_prefix('[') {
+        let (addr, tail) = after_open
+            .split_once(']')
+            .ok_or_else(|| anyhow!("unterminated IPv6 literal in proxy URL"))?;
+        let port = if tail.is_empty() {
+            80
+        } else if let Some(p_str) = tail.strip_prefix(':') {
+            if p_str.is_empty() {
+                80
+            } else {
+                let p: u16 = p_str
+                    .parse()
+                    .map_err(|_| anyhow!("invalid port in proxy URL"))?;
+                if p == 0 {
+                    return Err(anyhow!("invalid port in proxy URL"));
+                }
+                p
+            }
+        } else {
+            return Err(anyhow!("invalid port in proxy URL"));
+        };
+        (addr, port)
+    } else if let Some((h, p_str)) = hostport.rsplit_once(':') {
+        let port = if p_str.is_empty() {
+            80
+        } else {
+            let p: u16 = p_str
+                .parse()
+                .map_err(|_| anyhow!("invalid port in proxy URL"))?;
+            if p == 0 {
+                return Err(anyhow!("invalid port in proxy URL"));
+            }
+            p
+        };
+        (h, port)
+    } else {
+        (hostport, 80)
+    };
+
+    if host.is_empty() {
+        return Err(anyhow!("missing host in proxy URL"));
+    }
+    if host.bytes().any(|b| b <= b' ' || b == 0x7f) {
+        return Err(anyhow!("invalid character in proxy host"));
+    }
+
+    Ok(ProxyConfig {
+        host: host.to_owned(),
+        port,
+        proxy_auth_basic,
+    })
+}
+
+/// Return true if a comma-separated `NO_PROXY` list bypasses the proxy for `target_host`.
+pub fn no_proxy_matches(no_proxy: &str, target_host: &str) -> bool {
+    let target = target_host
+        .trim()
+        .trim_end_matches('.')
+        .to_ascii_lowercase();
+    if target.is_empty() {
+        return false;
+    }
+
+    for raw_entry in no_proxy.split(',') {
+        let mut entry = raw_entry.trim();
+        if entry.is_empty() {
+            continue;
+        }
+        if entry == "*" {
+            return true;
+        }
+
+        // Strip optional :port suffix (supporting [ipv6]:port and host:port).
+        if let Some(after_open) = entry.strip_prefix('[') {
+            if let Some((addr, _)) = after_open.split_once(']') {
+                entry = addr;
+            }
+        } else if let Some((h, p)) = entry.rsplit_once(':') {
+            if !h.contains(':') && !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()) {
+                entry = h;
+            }
+        }
+
+        let entry = entry.trim_end_matches('.').to_ascii_lowercase();
+        if entry.is_empty() {
+            continue;
+        }
+
+        if let Some(domain) = entry.strip_prefix('.') {
+            if !domain.is_empty() && (target == domain || target.ends_with(&entry)) {
+                return true;
+            }
+        } else if target == entry
+            || (target.len() > entry.len()
+                && target.ends_with(&entry)
+                && target.as_bytes()[target.len() - entry.len() - 1] == b'.')
+        {
+            return true;
+        }
+    }
+    false
+}
+
+/// Pure env-lookup helper for resolving the egress proxy for `target_host`.
+///
+/// Precedence:
+/// - Bypass if `NO_PROXY` (else `no_proxy`) matches `target_host`.
+/// - Otherwise pick first non-empty of `HTTPS_PROXY`, `https_proxy`, `HTTP_PROXY`, `http_proxy`.
+pub fn resolve_proxy_from_vars(
+    get_var: impl Fn(&str) -> Option<String>,
+    target_host: &str,
+) -> Result<Option<ProxyConfig>> {
+    let no_proxy = get_var("NO_PROXY")
+        .filter(|s| !s.trim().is_empty())
+        .or_else(|| get_var("no_proxy").filter(|s| !s.trim().is_empty()));
+    if let Some(np) = no_proxy {
+        if no_proxy_matches(&np, target_host) {
+            return Ok(None);
+        }
+    }
+
+    let raw_proxy = ["HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy"]
+        .into_iter()
+        .find_map(|k| get_var(k).filter(|s| !s.trim().is_empty()));
+
+    match raw_proxy {
+        Some(raw) => Ok(Some(parse_proxy_url(&raw)?)),
+        None => Ok(None),
+    }
+}
+
+/// Resolve the egress proxy from process environment variables.
+pub fn resolve_proxy_for_host(target_host: &str) -> Result<Option<ProxyConfig>> {
+    resolve_proxy_from_vars(|k| std::env::var(k).ok(), target_host)
+}
+
+fn parse_connect_status_code(status_line: &str) -> Option<u16> {
+    let rest = status_line
+        .strip_prefix("HTTP/1.1 ")
+        .or_else(|| status_line.strip_prefix("HTTP/1.0 "))?;
+    if rest.len() < 3 {
+        return None;
+    }
+    let code_bytes = &rest.as_bytes()[..3];
+    if !code_bytes.iter().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    if rest.len() > 3 && rest.as_bytes()[3] != b' ' {
+        return None;
+    }
+    rest[..3].parse::<u16>().ok()
+}
+
+/// Perform an HTTP/1.1 `CONNECT` handshake over an already-connected stream.
+///
+/// Reads the response head one byte at a time (bounded to 8 KB) so bytes sent
+/// immediately after `\r\n\r\n` (e.g. TLS records) are left unread in `stream`.
+/// Security: error messages may include `proxy.host_port()` and the numeric HTTP
+/// status code, never the proxy URL, userinfo, `Proxy-Authorization` header, or
+/// response text.
+pub async fn http_connect_tunnel<S>(
+    stream: &mut S,
+    target_host: &str,
+    target_port: u16,
+    proxy: &ProxyConfig,
+) -> Result<()>
+where
+    S: AsyncRead + AsyncWrite + Unpin,
+{
+    let hp = proxy.host_port();
+    let authority = format!("{target_host}:{target_port}");
+    let mut req = format!("CONNECT {authority} HTTP/1.1\r\nHost: {authority}\r\n");
+    if let Some(auth) = &proxy.proxy_auth_basic {
+        req.push_str("Proxy-Authorization: ");
+        req.push_str(auth);
+        req.push_str("\r\n");
+    }
+    req.push_str("\r\n");
+
+    stream
+        .write_all(req.as_bytes())
+        .await
+        .map_err(|e| anyhow!("failed to send CONNECT request to proxy {hp}: {e}"))?;
+    stream
+        .flush()
+        .await
+        .map_err(|e| anyhow!("failed to flush CONNECT request to proxy {hp}: {e}"))?;
+
+    let mut head = Vec::with_capacity(256);
+    let mut byte = [0u8; 1];
+    loop {
+        let n = stream
+            .read(&mut byte)
+            .await
+            .map_err(|e| anyhow!("failed to read CONNECT response from proxy {hp}: {e}"))?;
+        if n == 0 {
+            return Err(anyhow!(
+                "proxy {hp} closed connection during CONNECT handshake"
+            ));
+        }
+        head.push(byte[0]);
+        if head.ends_with(b"\r\n\r\n") {
+            break;
+        }
+        if head.len() >= CONNECT_HEAD_MAX_BYTES {
+            return Err(anyhow!(
+                "proxy {hp} CONNECT response head exceeded {CONNECT_HEAD_MAX_BYTES} bytes"
+            ));
+        }
+    }
+
+    let head_str = std::str::from_utf8(&head)
+        .map_err(|_| anyhow!("malformed HTTP CONNECT response from proxy {hp}"))?;
+    let status_line = head_str
+        .split("\r\n")
+        .next()
+        .ok_or_else(|| anyhow!("malformed HTTP CONNECT response from proxy {hp}"))?;
+    let status = parse_connect_status_code(status_line)
+        .ok_or_else(|| anyhow!("malformed HTTP CONNECT response from proxy {hp}"))?;
+
+    if status != 200 {
+        return Err(anyhow!("proxy {hp} CONNECT failed with status {status}"));
+    }
+    Ok(())
+}
+
+fn build_tls_connector() -> Result<TlsConnector> {
+    let mut root_store = rustls::RootCertStore::empty();
+    let native_certs = rustls_native_certs::load_native_certs();
+    let (added, _ignored) = root_store.add_parsable_certificates(native_certs.certs);
+    if added == 0 {
+        if let Some(err) = native_certs.errors.into_iter().next() {
+            return Err(anyhow!("failed to load native root certificates: {err}"));
+        }
+        return Err(anyhow!("no native root certificates found"));
+    }
+    let config = rustls::ClientConfig::builder_with_provider(Arc::new(
+        rustls::crypto::ring::default_provider(),
+    ))
+    .with_safe_default_protocol_versions()
+    .map_err(|_| anyhow!("failed to configure TLS protocol versions"))?
+    .with_root_certificates(root_store)
+    .with_no_client_auth();
+    Ok(TlsConnector::from(Arc::new(config)))
+}
+
+/// Open a TCP stream (directly or via HTTP CONNECT proxy), upgrade it with TLS
+/// using native root certs, and complete the WebSocket client handshake.
+async fn connect_kalshi_ws(
+    req: Request,
+    tls_connector: &TlsConnector,
+) -> Result<(WebSocketStream<TokioAdapter<TlsStream<TcpStream>>>, Response)> {
+    let tcp = match resolve_proxy_for_host(KALSHI_WS_HOST)? {
+        Some(proxy) => {
+            let hp = proxy.host_port();
+            let mut stream = TcpStream::connect((proxy.host.as_str(), proxy.port))
+                .await
+                .map_err(|e| anyhow!("TCP connect to proxy {hp} failed: {e}"))?;
+            http_connect_tunnel(&mut stream, KALSHI_WS_HOST, KALSHI_WS_PORT, &proxy).await?;
+            stream
+        }
+        None => TcpStream::connect((KALSHI_WS_HOST, KALSHI_WS_PORT))
+            .await
+            .map_err(|e| {
+                anyhow!("TCP connect to {KALSHI_WS_HOST}:{KALSHI_WS_PORT} failed: {e}")
+            })?,
+    };
+
+    let server_name = ServerName::try_from(KALSHI_WS_HOST)
+        .map_err(|_| anyhow!("invalid TLS server name"))?
+        .to_owned();
+    let tls = tls_connector
+        .connect(server_name, tcp)
+        .await
+        .map_err(|e| anyhow!("TLS handshake failed: {e}"))?;
+
+    client_async_with_config(req, tls, None)
+        .await
+        .map_err(|e| anyhow!("WS handshake failed: {e}"))
+}
 
 pub struct KalshiCredentials {
     key_id: String,
@@ -188,6 +576,7 @@ pub async fn run_live_ws_loop(
 ) -> Result<()> {
     #[allow(deprecated)]
     let _ = rustls::crypto::ring::default_provider().install_default();
+    let tls_connector = build_tls_connector()?;
 
     let mut attempt: u32 = 0;
     let mut cmd_id: u64 = 0;
@@ -218,7 +607,7 @@ pub async fn run_live_ws_loop(
         headers.insert("KALSHI-ACCESS-TIMESTAMP", HeaderValue::from_str(&ts_str)?);
         headers.insert("KALSHI-ACCESS-SIGNATURE", HeaderValue::from_str(&sig)?);
 
-        match connect_async(req).await {
+        match connect_kalshi_ws(req, &tls_connector).await {
             Ok((ws_stream, response)) => {
                 let local_wall = wall_ts();
                 let date_hdr = response

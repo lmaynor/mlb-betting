@@ -13,10 +13,15 @@ use s2_intake::screens::{
     REASON_DUPLICATE_AT_INTAKE, REASON_NOT_NBA, REASON_RFQ_DELETED_EVICTED,
     REASON_STALE_AT_INTAKE, REASON_UNPARSED_AT_INTAKE,
 };
-use s2_intake::ws::{backoff_delay, parse_server_offset, KalshiCredentials, ENV_KEY_ID, ENV_KEY_PEM};
+use s2_intake::ws::{
+    backoff_delay, http_connect_tunnel, no_proxy_matches, parse_proxy_url, parse_server_offset,
+    resolve_proxy_from_vars, KalshiCredentials, ENV_KEY_ID, ENV_KEY_PEM, KALSHI_WS_HOST,
+    KALSHI_WS_PORT,
+};
 use serde_json::value::RawValue;
 use serde_json::json;
-use tokio::net::UnixStream;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::{TcpListener, TcpStream, UnixStream};
 
 fn raw_msg(s: &str) -> Box<RawValue> {
     RawValue::from_string(s.to_owned()).unwrap()
@@ -353,4 +358,201 @@ fn test_ws_helpers_and_missing_env_error() {
     let off = parse_server_offset(Some("Wed, 30 Dec 2026 22:00:05 GMT"), 1798668000.0).unwrap();
     assert!((off - 5.0).abs() < 1e-3);
     assert!(parse_server_offset(None, 1798668000.0).is_none());
+}
+
+#[test]
+fn test_proxy_url_parsing_and_no_proxy_matching() {
+    // Standard host:port without userinfo.
+    let p = parse_proxy_url("http://hatch-egress-proxy:3128").unwrap();
+    assert_eq!(p.host, "hatch-egress-proxy");
+    assert_eq!(p.port, 3128);
+    assert_eq!(p.host_port(), "hatch-egress-proxy:3128");
+    assert!(!p.has_auth());
+
+    // Default port 80 and trailing slash.
+    let p_def = parse_proxy_url("http://proxy.internal/").unwrap();
+    assert_eq!(p_def.host, "proxy.internal");
+    assert_eq!(p_def.port, 80);
+    assert!(!p_def.has_auth());
+
+    // With percent-encoded userinfo; Debug must never reveal secret/userinfo.
+    let p_auth = parse_proxy_url("http://alice%40co:s%3Aecret%21@proxy.internal:8080").unwrap();
+    assert_eq!(p_auth.host, "proxy.internal");
+    assert_eq!(p_auth.port, 8080);
+    assert!(p_auth.has_auth());
+    let dbg = format!("{p_auth:?}");
+    assert!(!dbg.contains("alice"));
+    assert!(!dbg.contains("ecret"));
+    assert!(!dbg.contains("Basic"));
+
+    // Invalid scheme / port / host errors must not echo input or credentials.
+    let bad_err = parse_proxy_url("https://secretuser:secretpass@bad.proxy:3128")
+        .unwrap_err()
+        .to_string();
+    assert!(!bad_err.contains("secretuser"));
+    assert!(!bad_err.contains("secretpass"));
+    assert!(!bad_err.contains("bad.proxy"));
+    assert!(parse_proxy_url("http://proxy:99999").is_err());
+    assert!(parse_proxy_url("http://").is_err());
+    assert!(parse_proxy_url("http://user:bad%ZZ@proxy:3128").is_err());
+
+    // NO_PROXY matching rules.
+    assert!(no_proxy_matches("external-api-ws.kalshi.com", KALSHI_WS_HOST));
+    assert!(no_proxy_matches("localhost, .kalshi.com", KALSHI_WS_HOST));
+    assert!(no_proxy_matches("kalshi.com:443", KALSHI_WS_HOST));
+    assert!(no_proxy_matches("EXTERNAL-API-WS.KALSHI.COM", KALSHI_WS_HOST));
+    assert!(no_proxy_matches("*", KALSHI_WS_HOST));
+    assert!(!no_proxy_matches("notkalshi.com", KALSHI_WS_HOST));
+    assert!(!no_proxy_matches("localhost,127.0.0.1", KALSHI_WS_HOST));
+    assert!(!no_proxy_matches("", KALSHI_WS_HOST));
+
+    // Env resolution precedence and NO_PROXY bypass.
+    fn lookup<'a>(pairs: &'a [(&'a str, &'a str)]) -> impl Fn(&str) -> Option<String> + 'a {
+        move |key: &str| {
+            pairs
+                .iter()
+                .find(|(k, _)| *k == key)
+                .map(|(_, v)| (*v).to_owned())
+        }
+    }
+    let resolved = resolve_proxy_from_vars(
+        lookup(&[
+            ("HTTPS_PROXY", "http://primary:3128"),
+            ("https_proxy", "http://lower:3128"),
+            ("HTTP_PROXY", "http://http-proxy:3128"),
+        ]),
+        KALSHI_WS_HOST,
+    )
+    .unwrap()
+    .unwrap();
+    assert_eq!(resolved.host_port(), "primary:3128");
+
+    let resolved_lower = resolve_proxy_from_vars(
+        lookup(&[
+            ("HTTPS_PROXY", ""),
+            ("https_proxy", "http://lower:3129"),
+            ("HTTP_PROXY", "http://http-proxy:3128"),
+        ]),
+        KALSHI_WS_HOST,
+    )
+    .unwrap()
+    .unwrap();
+    assert_eq!(resolved_lower.host_port(), "lower:3129");
+
+    let resolved_http = resolve_proxy_from_vars(
+        lookup(&[("http_proxy", "http://fallback:8080")]),
+        KALSHI_WS_HOST,
+    )
+    .unwrap()
+    .unwrap();
+    assert_eq!(resolved_http.host_port(), "fallback:8080");
+
+    let bypassed = resolve_proxy_from_vars(
+        lookup(&[
+            ("HTTPS_PROXY", "http://primary:3128"),
+            ("NO_PROXY", "localhost,.kalshi.com"),
+        ]),
+        KALSHI_WS_HOST,
+    )
+    .unwrap();
+    assert!(bypassed.is_none());
+
+    let unset = resolve_proxy_from_vars(lookup(&[]), KALSHI_WS_HOST).unwrap();
+    assert!(unset.is_none());
+}
+
+async fn read_http_head(stream: &mut TcpStream) -> String {
+    let mut buf = Vec::new();
+    let mut b = [0u8; 1];
+    while !buf.ends_with(b"\r\n\r\n") {
+        let n = stream.read(&mut b).await.unwrap();
+        assert!(n > 0, "unexpected EOF reading request head");
+        buf.push(b[0]);
+    }
+    String::from_utf8(buf).unwrap()
+}
+
+#[tokio::test]
+async fn test_http_connect_handshake_200_auth_and_407() {
+    use base64::engine::general_purpose::STANDARD as BASE64;
+    use base64::Engine;
+
+    // 1. 200 OK without Proxy-Authorization, verifying tunneled bytes stay intact.
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let server = tokio::spawn(async move {
+        let (mut sock, _) = listener.accept().await.unwrap();
+        let req_head = read_http_head(&mut sock).await;
+        sock.write_all(b"HTTP/1.1 200 Connection Established\r\n\r\nping")
+            .await
+            .unwrap();
+        let mut echo = [0u8; 4];
+        sock.read_exact(&mut echo).await.unwrap();
+        (req_head, echo)
+    });
+
+    let proxy = parse_proxy_url(&format!("http://{addr}")).unwrap();
+    let mut client = TcpStream::connect(addr).await.unwrap();
+    http_connect_tunnel(&mut client, KALSHI_WS_HOST, KALSHI_WS_PORT, &proxy)
+        .await
+        .unwrap();
+    let mut trailing = [0u8; 4];
+    client.read_exact(&mut trailing).await.unwrap();
+    assert_eq!(&trailing, b"ping");
+    client.write_all(b"pong").await.unwrap();
+
+    let (req_head, echo) = server.await.unwrap();
+    assert!(req_head.starts_with("CONNECT external-api-ws.kalshi.com:443 HTTP/1.1\r\n"));
+    assert!(req_head.contains("Host: external-api-ws.kalshi.com:443\r\n"));
+    assert!(!req_head.to_ascii_lowercase().contains("proxy-authorization:"));
+    assert_eq!(&echo, b"pong");
+
+    // 2. 200 OK with percent-encoded userinfo -> Proxy-Authorization: Basic <base64(decoded)>.
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let server = tokio::spawn(async move {
+        let (mut sock, _) = listener.accept().await.unwrap();
+        let req_head = read_http_head(&mut sock).await;
+        sock.write_all(b"HTTP/1.1 200 Connection Established\r\n\r\n")
+            .await
+            .unwrap();
+        req_head
+    });
+
+    let proxy = parse_proxy_url(&format!("http://alice%40co:p%3Ass@{addr}")).unwrap();
+    let mut client = TcpStream::connect(addr).await.unwrap();
+    http_connect_tunnel(&mut client, KALSHI_WS_HOST, KALSHI_WS_PORT, &proxy)
+        .await
+        .unwrap();
+    let req_head = server.await.unwrap();
+    let expected_b64 = BASE64.encode(b"alice@co:p:ss");
+    assert!(req_head.contains(&format!("Proxy-Authorization: Basic {expected_b64}\r\n")));
+
+    // 3. 407 Proxy Authentication Required -> rejected with status-only error (no secrets/reason/headers).
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let server = tokio::spawn(async move {
+        let (mut sock, _) = listener.accept().await.unwrap();
+        let _req_head = read_http_head(&mut sock).await;
+        sock.write_all(
+            b"HTTP/1.1 407 Proxy Authentication Required\r\nProxy-Authenticate: Basic realm=\"secret-realm\"\r\n\r\n",
+        )
+        .await
+        .unwrap();
+    });
+
+    let proxy = parse_proxy_url(&format!("http://secretuser:secretpass@{addr}")).unwrap();
+    let mut client = TcpStream::connect(addr).await.unwrap();
+    let err = http_connect_tunnel(&mut client, KALSHI_WS_HOST, KALSHI_WS_PORT, &proxy)
+        .await
+        .unwrap_err()
+        .to_string();
+    server.await.unwrap();
+    assert!(err.contains("407"), "expected status 407 in error: {err}");
+    assert!(err.contains(&addr.to_string()), "expected host:port in error: {err}");
+    assert!(!err.contains("secretuser"));
+    assert!(!err.contains("secretpass"));
+    assert!(!err.contains("secret-realm"));
+    assert!(!err.contains("Proxy Authentication Required"));
+    assert!(!err.contains("Basic"));
 }

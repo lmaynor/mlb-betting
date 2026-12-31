@@ -607,9 +607,11 @@ dependencies = [
  "rand",
  "ring",
  "rustls",
+ "rustls-native-certs",
  "serde",
  "serde_json",
  "tokio",
+ "tokio-rustls",
  "tungstenite",
 ]
 
