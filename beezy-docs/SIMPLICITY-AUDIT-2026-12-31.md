@@ -1,5 +1,7 @@
 # Simplicity audit, Dec 31, 2026: the cut plan and the gate
 
+**Status, Dec 31, 2026 (later):** cuts 1 and 2 were executed on Luc's order the same day. Twelve of the fifteen copy trees are gone (three deleted after GitHub tip verification, nine archived to `~/workspace/beezy/attic-2026-12-31/`), and all nineteen named clones were deleted after clean-clone verification. Two copies survive by safeguard, not by choice: `s2-read-budget-wt` is the live rate broker's systemd home, and the cold-start lane's working copy in `ops226-coldstart` was in flight. First-party code re-measured at 1,716,850 LOC / 305,704 branches (from 6,327,475 / 1,101,893 measured just before the cut). Full record: `SIMPLICITY-CUT-EXECUTION-2026-12-31.md`. Cuts 3-10 remain unexecuted.
+
 ## Plain language first
 
 The estate is not one codebase. It is one codebase copied about fifteen times, plus a shelf of other people's repos, plus the real thing.

@@ -1,0 +1,56 @@
+item	action	size_mb_before	branch_or_origin	tip_or_note
+s2-reconciled-wt	deleted	363	beezy-ops/ops-226-shadow-fix	worktree removed via /home/hatch/workspace/mlb-betting-main; branch tip 0fd016bd10d8a7f6470136241877f1937d0365c4 verified identical on GitHub lmaynor/mlb-betting
+s2-split-fuzzy-wt	deleted	79	beezy-ops/ops-226-split-fuzzy-policy	worktree removed via /home/hatch/workspace/mlb-betting-main; branch tip 7c2e3483175ba6f54f4b3268a6ebbc4587d8bd26 verified identical on GitHub lmaynor/mlb-betting
+ops223-stop-rehearsal-wt	deleted	79	beezy-ops/ops-223-stop-rehearsal	worktree removed via /home/hatch/workspace/mlb-betting-main; branch tip 1522cb1845d881d411636ab8a0ba839f008edd10 verified identical on GitHub lmaynor/mlb-betting
+cardfix-2026-12-15	archived+deleted	650	-	worktree of mlb-betting-sgpcash, branch beezy-ops/contest-live-card-layout-fixes tip 4aa0ceb6d01182edfadc3ca180c2203abae81b2e NOT on GitHub (branch 404, commit compare 404); parent dir also holds non-git files; archive=cardfix-2026-12-15.tar.zst 160MB
+resume-fix-wt	archived+deleted	70	-	worktree of beezy/hillclimb-follower/worktree, branch ops-232-heartbeat-fix tip 077d155642a05f6b7ce78ea530f2dda44e37faba; dirty: untracked target/ (build output); archive=resume-fix-wt.tar.zst 18MB
+ops152-deploy-tree	archived+deleted	2	-	full monorepo copy, not a git repo: state unverifiable, archived per rule; archive=ops152-deploy-tree.tar.zst 1MB
+ops160-backend-tree	archived+deleted	81	-	full monorepo copy, not a git repo: state unverifiable, archived per rule; archive=ops160-backend-tree.tar.zst 20MB
+ops163-backend-tree	archived+deleted	73	-	full monorepo copy, not a git repo: state unverifiable, archived per rule; archive=ops163-backend-tree.tar.zst 18MB
+ops165-backend-tree	archived+deleted	73	-	full monorepo copy, not a git repo: state unverifiable, archived per rule; archive=ops165-backend-tree.tar.zst 18MB
+ops177-backend-tree	archived+deleted	73	-	full monorepo copy, not a git repo: state unverifiable, archived per rule; archive=ops177-backend-tree.tar.zst 18MB
+ops179-backend-tree	archived+deleted	73	-	full monorepo copy, not a git repo: state unverifiable, archived per rule; archive=ops179-backend-tree.tar.zst 18MB
+ops122-deploy	archived+deleted	74	-	full monorepo copy, not a git repo: state unverifiable, archived per rule; archive=ops122-deploy.tar.zst 18MB
+astra-cadence-deploy-2026-12-19	archived+deleted	1	-	small deploy staging dir, not a git repo: archived per rule; archive=astra-cadence-deploy-2026-12-19.tar.zst 1MB
+betsfix-deploy	archived+deleted	1	-	small deploy staging dir, not a git repo: archived per rule; archive=betsfix-deploy.tar.zst 1MB
+cashout502-deploy-2026-12-19	archived+deleted	1	-	small deploy staging dir, not a git repo: archived per rule; archive=cashout502-deploy-2026-12-19.tar.zst 1MB
+fau-fix-deploy-2026-12-18	archived+deleted	1	-	small deploy staging dir, not a git repo: archived per rule; archive=fau-fix-deploy-2026-12-18.tar.zst 1MB
+follower-deploy	archived+deleted	1	-	small deploy staging dir, not a git repo: archived per rule; archive=follower-deploy.tar.zst 1MB
+hidden503-deploy-2026-12-20	archived+deleted	1	-	small deploy staging dir, not a git repo: archived per rule; archive=hidden503-deploy-2026-12-20.tar.zst 1MB
+livealt-fix-deploy-2026-12-18	archived+deleted	1	-	small deploy staging dir, not a git repo: archived per rule; archive=livealt-fix-deploy-2026-12-18.tar.zst 1MB
+livecadence-deploy-2026-12-19	archived+deleted	1	-	small deploy staging dir, not a git repo: archived per rule; archive=livecadence-deploy-2026-12-19.tar.zst 1MB
+ops110-deploy	archived+deleted	1	-	small deploy staging dir, not a git repo: archived per rule; archive=ops110-deploy.tar.zst 1MB
+ops165-deploy	archived+deleted	1	-	small deploy staging dir, not a git repo: archived per rule; archive=ops165-deploy.tar.zst 1MB
+ops171-deploy	archived+deleted	1	-	small deploy staging dir, not a git repo: archived per rule; archive=ops171-deploy.tar.zst 1MB
+ops173-deploy	archived+deleted	1	-	small deploy staging dir, not a git repo: archived per rule; archive=ops173-deploy.tar.zst 1MB
+ops177-deploy	archived+deleted	1	-	small deploy staging dir, not a git repo: archived per rule; archive=ops177-deploy.tar.zst 1MB
+ops179-deploy	archived+deleted	1	-	small deploy staging dir, not a git repo: archived per rule; archive=ops179-deploy.tar.zst 1MB
+ops205-206-deploy	archived+deleted	1	-	small deploy staging dir, not a git repo: archived per rule; archive=ops205-206-deploy.tar.zst 1MB
+ops215-deploy	archived+deleted	1	-	small deploy staging dir, not a git repo: archived per rule; archive=ops215-deploy.tar.zst 1MB
+ops216-deploy	archived+deleted	1	-	small deploy staging dir, not a git repo: archived per rule; archive=ops216-deploy.tar.zst 1MB
+ops221-deploy	archived+deleted	1	-	small deploy staging dir, not a git repo: archived per rule; archive=ops221-deploy.tar.zst 1MB
+ops222-deploy	archived+deleted	1	-	small deploy staging dir, not a git repo: archived per rule; archive=ops222-deploy.tar.zst 1MB
+pooltab-deploy-2026-12-19	archived+deleted	1	-	small deploy staging dir, not a git repo: archived per rule; archive=pooltab-deploy-2026-12-19.tar.zst 1MB
+pooltab496-deploy-2026-12-19	archived+deleted	1	-	small deploy staging dir, not a git repo: archived per rule; archive=pooltab496-deploy-2026-12-19.tar.zst 1MB
+sgpalt-deploy-2026-12-19	archived+deleted	1	-	small deploy staging dir, not a git repo: archived per rule; archive=sgpalt-deploy-2026-12-19.tar.zst 1MB
+slipalt-deploy-2026-12-20	archived+deleted	1	-	small deploy staging dir, not a git repo: archived per rule; archive=slipalt-deploy-2026-12-20.tar.zst 1MB
+crawl-fantasy-hub	archived+deleted	16	-	cloned repo checked in as a package (audit cut 1); not a git repo on disk, clean-clone state unverifiable: archived per rule; archive=crawl-fantasy-hub.tar.zst 6MB
+wow-dig/clone/repo	deleted	79	https://github.com/gregoryharper84-ship-it/WOW-Dashboard.git	clean clone, HEAD 34365460 == origin default-branch ref
+methods2/clones/NFL-game-testing-model-	deleted	7	https://github.com/bigburls50/NFL-game-testing-model-	clean clone, HEAD b63a8dca == origin default-branch ref
+methods2/clones/Td-lab	deleted	349	https://github.com/jar647/Td-lab	clean clone, HEAD bedf224e == origin default-branch ref
+methods2/clones/archer-odds-tool	deleted	20	https://github.com/bythebarr/archer-odds-tool	clean clone, HEAD 7898e5a9 == origin default-branch ref
+methods2/clones/nfl-edge	deleted	2	https://github.com/JROtto5/nfl-edge	clean clone, HEAD 843ecb7d == origin default-branch ref
+methods2/clones/nfl-pricing-model	deleted	4	https://github.com/anaborne/nfl-pricing-model	clean clone, HEAD 87ba5263 == origin default-branch ref
+methods2/clones/oddsphere	deleted	133	https://github.com/oddsphereai-sketch/oddsphere	clean clone, HEAD 25a3033e == origin default-branch ref
+methods2/clones/payoff-pitch-	deleted	16	https://github.com/drfobusan-debug/payoff-pitch-	clean clone, HEAD 4cd6179b == origin default-branch ref
+methods2/clones/proswisher	deleted	1	https://github.com/op3x/proswisher	clean clone, HEAD e27f174b == origin default-branch ref
+methods2/clones/td-predictor	deleted	68	https://github.com/tmono2130-creator/td-predictor	clean clone, HEAD c5362e9f == origin default-branch ref
+scan-work/clones/TransferSportal	deleted	24	https://github.com/TransferSportal/TransferSportal.git	clean clone, HEAD 89e2b007 == origin default-branch ref
+scan-work/clones/forsberg	deleted	21	https://github.com/fakeronjan/forsberg.git	clean clone, HEAD 8ce21555 == origin default-branch ref
+scan-work/clones/hockey_hacks	deleted	17	https://github.com/rbtgorman/hockey_hacks.git	clean clone, HEAD 77fda9c4 == origin default-branch ref
+scan-work/clones/ml-for-sports-betting	deleted	8	https://github.com/conorwalsh99/ml-for-sports-betting.git	clean clone, HEAD 19109354 == origin default-branch ref
+scan-work/clones/nba-shot-prediction-diagnostics	deleted	8	https://github.com/rameezali-ds/nba-shot-prediction-diagnostics.git	clean clone, HEAD f0d85c1e == origin default-branch ref
+scan-work/clones/nhl-xg-model	deleted	1	https://github.com/sports-data-hq/nhl-xg-model.git	clean clone, HEAD 32042008 == origin default-branch ref
+scan-work/clones/sports-betting-quant-proof	deleted	1	https://github.com/guillemustafa-ux/sports-betting-quant-proof.git	clean clone, HEAD df894035 == origin default-branch ref
+scan-work/clones/xG-Model	deleted	1	https://github.com/HarryShomer/xG-Model.git	clean clone, HEAD 4477d4ef == origin default-branch ref
+crawl-sports-data-platform/clone	deleted	31	https://github.com/jacknola/sports-data-platform	clean clone, HEAD 59125bd3 == origin default-branch ref
