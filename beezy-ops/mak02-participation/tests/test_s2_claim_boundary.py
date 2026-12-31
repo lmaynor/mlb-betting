@@ -292,7 +292,7 @@ def test_restart_stranded_claims_reconciled(tmp_path):
         j.record_funnel_claim("current-proc", NOW)
 
         res = runner.reconcile_stranded_funnel_claims(NOW, before_ts=NOW)
-        assert res == {"reconciled": 2, "decided": 1, "shed": 1}
+        assert res == {"reconciled": 2, "decided": 1, "shed": 1, "orphan_claims": 0}
 
         o_dec = j.funnel_outcome_for("stranded-decided")
         assert o_dec is not None
@@ -423,5 +423,33 @@ def test_conservation_end_state_zero(tmp_path):
         assert c["in_flight"] == 0
         assert c["discrepancy"] == 0
         assert c["received_unique"] == 3
+    finally:
+        _close_runner(j, eng, funnel)
+
+
+# --- 8. Restart reconciliation synthesizes claims for legacy orphan outcomes ---
+
+def test_restart_reconcile_synthesizes_orphan_claims(tmp_path):
+    j, _t, eng, funnel, runner = _make_runner(tmp_path / "orphan_synth")
+    try:
+        # Legacy orphan: an outcome row with no claim (pre-fix emitter behavior),
+        # written directly through the journal exactly as the old code left it.
+        assert j.record_funnel_outcome(
+            "legacy-orphan-1", FUNNEL_OUTCOME_EVICTED_DELETED,
+            reason="RFQ_DELETED_EVICTED", created_ts=NOW - 60.0, ws_recv_ts=NOW - 1.0,
+            decided_ts=NOW - 1.0, recorded_ts=NOW - 1.0,
+        ) is True
+        assert j.funnel_conservation()["orphan_outcomes"] == 1
+
+        res = runner.reconcile_stranded_funnel_claims(NOW, before_ts=NOW)
+        assert res["orphan_claims"] == 1
+        claim = j.funnel_claim_for("legacy-orphan-1")
+        assert claim is not None
+        assert claim["created_ts"] == NOW - 60.0
+        assert claim["ws_recv_ts"] == NOW - 1.0
+        c = j.funnel_conservation()
+        assert c["orphan_outcomes"] == 0
+        assert c["in_flight"] == 0
+        assert c["discrepancy"] == 0
     finally:
         _close_runner(j, eng, funnel)

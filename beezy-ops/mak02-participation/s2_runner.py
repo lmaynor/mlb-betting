@@ -1926,62 +1926,101 @@ class S2Runner(ParticipationRunner):
         return emitted
 
     def reconcile_stranded_funnel_claims(self, now: float, *, before_ts: float | None = None) -> dict:
-        """Resolve funnel claims left unresolved by a previous process.
+        """Resolve funnel claims left unresolved by a previous process in bulk, and
+        synthesize claim rows for any orphan funnel outcomes.
         A journal decision -> decided; otherwise shed_stale with FUNNEL_REASON_RESTART_STRANDED.
-        Returns {"reconciled": n, "decided": d, "shed": s}."""
+        Returns {"reconciled": n, "decided": d, "shed": s, "orphan_claims": o}."""
         cutoff = float(now) if before_ts is None else float(before_ts)
-        decided = 0
-        shed = 0
+        off = self._clock_offset_s()
         try:
             stranded = self.journal.unresolved_funnel_claims(before_ts=cutoff)
+            rows: list[dict] = []
+            decided = 0
+            shed = 0
+            for claim in stranded:
+                rfq_id = str(claim.get("rfq_id") or "")
+                if not rfq_id:
+                    continue
+                existing = None
+                try:
+                    existing = self.journal.decision_for_rfq(rfq_id)
+                except Exception:  # noqa: BLE001
+                    existing = None
+                if existing is not None:
+                    rows.append({
+                        "rfq_id": rfq_id,
+                        "outcome": FUNNEL_OUTCOME_DECIDED,
+                        "reason": existing["reason"],
+                        "action": existing["action"],
+                        "created_ts": claim.get("created_ts"),
+                        "ws_recv_ts": claim.get("ws_recv_ts"),
+                        "eval_start_ts": None,
+                        "decided_ts": float(now),
+                        "clock_offset_s": off,
+                        "consensus_coverage": None,
+                        "quote_price": None,
+                        "fair_no": None,
+                    })
+                    decided += 1
+                else:
+                    rows.append({
+                        "rfq_id": rfq_id,
+                        "outcome": FUNNEL_OUTCOME_SHED_STALE,
+                        "reason": FUNNEL_REASON_RESTART_STRANDED,
+                        "action": None,
+                        "created_ts": claim.get("created_ts"),
+                        "ws_recv_ts": claim.get("ws_recv_ts"),
+                        "eval_start_ts": None,
+                        "decided_ts": float(now),
+                        "clock_offset_s": off,
+                        "consensus_coverage": None,
+                        "quote_price": None,
+                        "fair_no": None,
+                    })
+                    shed += 1
+            inserted = self.journal.record_funnel_outcomes_bulk(rows, recorded_ts=float(now)) if rows else 0
+            orphans = self.journal.orphan_funnel_outcomes()
+            claim_rows = [
+                {
+                    "rfq_id": str(o["rfq_id"]),
+                    "claim_ts": (o.get("recorded_ts") or o.get("decided_ts") or float(now)),
+                    "created_ts": o.get("created_ts"),
+                    "ws_recv_ts": o.get("ws_recv_ts"),
+                    "clock_offset_s": off,
+                }
+                for o in orphans
+                if o.get("rfq_id")
+            ]
+            orphan_claims = self.journal.record_funnel_claims_bulk(claim_rows) if claim_rows else 0
+            total = inserted
+            if total or orphan_claims:
+                try:
+                    self.journal.event(
+                        "s2_funnel_restart_reconciliation",
+                        None,
+                        {
+                            "reconciled": total,
+                            "decided": decided,
+                            "shed": shed,
+                            "orphan_claims": orphan_claims,
+                            "before_ts": cutoff,
+                        },
+                        float(now),
+                    )
+                except Exception:  # noqa: BLE001
+                    pass
+                self._log(
+                    "info",
+                    "s2_funnel_restart_reconciliation",
+                    reconciled=total,
+                    decided=decided,
+                    shed=shed,
+                    orphan_claims=orphan_claims,
+                )
+            return {"reconciled": total, "decided": decided, "shed": shed, "orphan_claims": orphan_claims}
         except Exception as exc:  # noqa: BLE001
             self._log("error", "s2_funnel_reconcile_failed", error=repr(exc))
-            return {"reconciled": 0, "decided": 0, "shed": 0}
-        for claim in stranded:
-            rfq_id = str(claim.get("rfq_id") or "")
-            if not rfq_id:
-                continue
-            existing = None
-            try:
-                existing = self.journal.decision_for_rfq(rfq_id)
-            except Exception:  # noqa: BLE001
-                existing = None
-            if existing is not None:
-                self._emit_funnel_outcome(
-                    rfq_id,
-                    FUNNEL_OUTCOME_DECIDED,
-                    reason=existing["reason"],
-                    action=existing["action"],
-                    created_ts=claim.get("created_ts"),
-                    ws_recv_ts=claim.get("ws_recv_ts"),
-                    decided_ts=float(now),
-                    claim_ts=claim.get("claim_ts"),
-                )
-                decided += 1
-            else:
-                self._emit_funnel_outcome(
-                    rfq_id,
-                    FUNNEL_OUTCOME_SHED_STALE,
-                    reason=FUNNEL_REASON_RESTART_STRANDED,
-                    created_ts=claim.get("created_ts"),
-                    ws_recv_ts=claim.get("ws_recv_ts"),
-                    decided_ts=float(now),
-                    claim_ts=claim.get("claim_ts"),
-                )
-                shed += 1
-        total = decided + shed
-        if total:
-            try:
-                self.journal.event(
-                    "s2_funnel_restart_reconciliation",
-                    None,
-                    {"reconciled": total, "decided": decided, "shed": shed, "before_ts": cutoff},
-                    float(now),
-                )
-            except Exception:  # noqa: BLE001
-                pass
-            self._log("info", "s2_funnel_restart_reconciliation", reconciled=total, decided=decided, shed=shed)
-        return {"reconciled": total, "decided": decided, "shed": shed}
+            return {"reconciled": 0, "decided": 0, "shed": 0, "orphan_claims": 0}
 
     def check_funnel_conservation(self, now: float) -> dict | None:
         try:

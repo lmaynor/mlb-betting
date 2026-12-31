@@ -525,3 +525,58 @@ class Journal:
         with self._lock:
             rows = self._c.execute(sql, args).fetchall()
         return [dict(r) for r in rows]
+
+    def orphan_funnel_outcomes(self) -> list[dict]:
+        """Outcome rows with no matching claim row."""
+        with self._lock:
+            rows = self._c.execute(
+                "SELECT o.* FROM funnel_outcomes o LEFT JOIN funnel_claims c"
+                " ON c.rfq_id = o.rfq_id WHERE c.rfq_id IS NULL ORDER BY o.recorded_ts"
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def record_funnel_claims_bulk(self, rows) -> int:
+        """INSERT OR IGNORE many claims in ONE transaction. Each row is a dict with
+        rfq_id, claim_ts and optional created_ts, ws_recv_ts, clock_offset_s.
+        Returns the number of rows actually inserted."""
+        rows = list(rows)
+        if not rows:
+            return 0
+        inserted = 0
+        with self._lock:
+            for r in rows:
+                cur = self._c.execute(
+                    "INSERT OR IGNORE INTO funnel_claims"
+                    " (rfq_id, claim_ts, created_ts, ws_recv_ts, clock_offset_s)"
+                    " VALUES (?,?,?,?,?)",
+                    (r["rfq_id"], float(r["claim_ts"]), r.get("created_ts"),
+                     r.get("ws_recv_ts"), r.get("clock_offset_s")),
+                )
+                inserted += cur.rowcount
+            self._c.commit()
+        return inserted
+
+    def record_funnel_outcomes_bulk(self, rows, *, recorded_ts: float) -> int:
+        """INSERT OR IGNORE many outcomes in ONE transaction. Each row is a dict with
+        rfq_id, outcome and optional reason, action, created_ts, ws_recv_ts,
+        eval_start_ts, decided_ts, clock_offset_s, consensus_coverage, quote_price,
+        fair_no. Returns the number of rows actually inserted."""
+        rows = list(rows)
+        if not rows:
+            return 0
+        inserted = 0
+        with self._lock:
+            for r in rows:
+                cur = self._c.execute(
+                    "INSERT OR IGNORE INTO funnel_outcomes"
+                    " (rfq_id, outcome, reason, action, created_ts, ws_recv_ts, eval_start_ts,"
+                    "  decided_ts, clock_offset_s, consensus_coverage, quote_price, fair_no, recorded_ts)"
+                    " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (r["rfq_id"], r["outcome"], r.get("reason"), r.get("action"),
+                     r.get("created_ts"), r.get("ws_recv_ts"), r.get("eval_start_ts"),
+                     r.get("decided_ts"), r.get("clock_offset_s"), r.get("consensus_coverage"),
+                     r.get("quote_price"), r.get("fair_no"), float(recorded_ts)),
+                )
+                inserted += cur.rowcount
+            self._c.commit()
+        return inserted
