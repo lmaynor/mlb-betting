@@ -137,3 +137,98 @@ and stable (no self-trip from the recorded window state).
   action key is shadow_decisions, which these trips never
   blocked; the books-tape flags they read alongside are now
   cleared).
+
+## Addendum, Dec 31, 2026: first catch under the re-scoped retention check, and the age-basis correction it exposed
+
+At 2026-12-31T00:01:21Z the guard paged and blocked
+nba_books_tape: "retention not enforced: superseded roll
+20261230T223120Z is 5400s old, beyond the 2700s bound"
+(consecutive trips: 1). The store did hold a superseded roll
+group beside the newest at that moment, so the window was, at
+that instant, unenforced. This is the first genuine catch by
+the re-scoped check (d), and the trace around it is the proof
+the kept retention check works; it also exposed a flaw in the
+check's own age basis, corrected below.
+
+Timeline (UTC; retention manifest and guard state):
+
+- 22:31:20Z: roll 20261230T223120Z cut on nba_books_tape and
+  becomes the newest roll. The sweep's next periodic pass
+  (22:32:47Z) deletes the group it superseded (20261230T204222Z).
+- 23:58:53Z: roll 20261230T235853Z cut; the 223120Z group
+  becomes superseded. The periodic sweep pass at 23:58:20Z had
+  run 33 s before the cut.
+- 00:01:21Z: the guard runs, sees the superseded group, trips,
+  blocks the bank.
+- 00:03:32Z: the sweep's next periodic pass deletes the
+  223120Z group (2,143,289,123 bytes; manifest delete record),
+  279 s after the roll. The deletion that restored the window
+  was the sweep's own; no manual deletion was needed or made.
+
+Why the sweep had not removed it sooner: it had not failed,
+errored, or skipped the store. live_supervisor.sh launches
+tape_compress_sweep.py only periodically (~5 min; manifest
+passes at 23:53:13Z, 23:58:20Z, 00:03:32Z), and the 23:58:20Z
+pass landed 33 s before the roll, so the group waited one
+period. One premise correction, here and in
+tape_compress_sweep.py's docstring (both now fixed in the
+docstring): no per-roll sweep launcher exists in the current
+machinery. Grep of live_supervisor.sh and the Rust follower
+source finds only the periodic launch; the sweep's --one mode
+has no caller. The worst legitimate enforcement lag is one
+sweep period (~5-6 min) after a roll, which a 45-min bound
+absorbs easily when measured from the right instant.
+
+That basis was the real defect. _check_bank_window aged a
+superseded group from its own file mtime. A roll's mtime is
+its cut time, and the roll then spends a full roll period as
+the newest roll before it is superseded at all: on
+nba_books_tape a fill takes ~87 min at the evening rate, so at
+the 23:58:53Z cut the 223120Z group was already 5,253 s old
+by mtime, nearly double the 2,700 s bound, and any guard run
+landing between a roll and the sweep's next pass would trip.
+(The all-league store fills a roll in ~27-31 min, under the
+bound, which is why only the slow store paged.) The check's
+intent was to bound how long a superseded group may linger
+beside the newest; it measured the wrong clock.
+
+Fix (bank_integrity_guard.py, check (d) only; the bound is
+unchanged at RETENTION_MAX_AGE_S = 2700 s): linger is now
+measured from the newest roll's cut (its file mtime), the
+instant the extra group became superseded. A superseded group
+still present 45 min after the newest roll was cut still
+trips, so a dead sweep is still caught. The trip message now
+reports the linger and the newest roll's stem.
+
+Traced proof (integrity-layer/tests/test_invariants.py,
+TestInv09RollingWindow): the stale-extra case was re-based to
+the corrected basis (newest roll aged 3600 s with the
+superseded group still present -> "retention not enforced"
+trip + blocked), and a new regression case replays the
+production numbers exactly (superseded group aged 5,400 s by
+mtime, newest roll cut 147 s before the run -> clean, no
+block). Window classes (INV-01/09): 15/15 pass (14 before,
++1 new case). Full suite: 53 passed / 10 failed, and the
+failure set is identical to the baseline measured immediately
+before this fix (INV-02 x4, INV-05 x3, INV-06 x2, witness
+board cache x1; none imports bank_integrity_guard). The
+baseline differs from this report's 53/9 by one INV-05 case
+(test_inv05_share_judged_population) that fails independently
+of this module.
+
+Production proof, all on live flow with no manual deletion:
+
+- The store has been inside the window since the sweep's
+  00:03:32Z deletion (read-only grouping probe at 00:15Z:
+  exactly one roll group, 20261230T235853Z, nothing pending).
+- The next two natural roll cycles on this store each
+  self-enforced on the sweep's first following pass: roll
+  20261231T003443Z cut at 00:34:43Z superseded the 235853Z
+  group, deleted by the sweep at 00:37:14Z (151 s later);
+  roll 20261231T005541Z cut at 00:55:41Z superseded the
+  003443Z group, deleted at 00:57:51Z (130 s later).
+- The guard's own next run, 2026-12-31T01:01:21Z, evaluated
+  clean under the corrected basis and cleared the block
+  through its own path: blocked = [], inv09_nba_books_tape
+  consecutive trips reset to 0. No guard state was
+  hand-edited at any point in this catch.
