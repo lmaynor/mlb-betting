@@ -1834,15 +1834,22 @@ class S2Runner(ParticipationRunner):
         dups = batch.get("dups") or []
         fast_abstains = batch.get("fast_abstains") or []
         off = self._clock_offset_s()
-        for entry in claims:
+        if claims:
+            # Bulk single-transaction claim write: a per-claim commit here wedged
+            # the main loop past the 240 s liveness bound under connect-burst
+            # backlogs (watchdog stack, 2026-12-31 07:53Z), crash-looping the arm.
             try:
-                self.journal.record_funnel_claim(
-                    entry["rfq_id"],
-                    entry["claim_ts"],
-                    created_ts=entry.get("created_ts"),
-                    ws_recv_ts=entry.get("ws_recv_ts"),
-                    clock_offset_s=off,
-                )
+                self.journal.record_funnel_claims_bulk([
+                    {
+                        "rfq_id": entry["rfq_id"],
+                        "claim_ts": entry["claim_ts"],
+                        "created_ts": entry.get("created_ts"),
+                        "ws_recv_ts": entry.get("ws_recv_ts"),
+                        "clock_offset_s": off,
+                    }
+                    for entry in claims
+                    if entry.get("rfq_id")
+                ])
             except Exception as exc:  # noqa: BLE001
                 self._log("error", "s2_intake_outcome_failed", kind="claim", error=repr(exc))
         if dups:
@@ -1900,7 +1907,14 @@ class S2Runner(ParticipationRunner):
         return True
 
     def record_drop_outcomes(self, records: Sequence[dict]) -> int:
-        emitted = 0
+        # Bulk single-transaction writes (claims first, then outcomes, so no
+        # outcome is ever an orphan): a per-record commit pair here wedged the
+        # main loop past the 240 s liveness bound on thousand-record flushes
+        # (watchdog stack, 2026-12-31 07:53Z), crash-looping the arm.
+        now = float(self._clock())
+        off = self._clock_offset_s()
+        claim_rows: list[dict] = []
+        outcome_rows: list[dict] = []
         for rec in records:
             rfq_id = str(rec.get("rfq_id") or "")
             if not rfq_id:
@@ -1912,18 +1926,40 @@ class S2Runner(ParticipationRunner):
                 outcome = FUNNEL_OUTCOME_SHED_STALE
             else:
                 continue
-            self._emit_funnel_outcome(
-                rfq_id,
-                outcome,
-                reason=reason,
-                created_ts=rec.get("created_ts"),
-                ws_recv_ts=rec.get("ws_recv_ts"),
-                eval_start_ts=rec.get("shed_ts"),
-                decided_ts=rec.get("shed_ts"),
-                claim_ts=(rec.get("receipt_ts") if rec.get("receipt_ts") is not None else rec.get("shed_ts")),
-            )
-            emitted += 1
-        return emitted
+            claim_ts = rec.get("receipt_ts")
+            if claim_ts is None:
+                claim_ts = rec.get("shed_ts")
+            if claim_ts is None:
+                claim_ts = now
+            claim_rows.append({
+                "rfq_id": rfq_id,
+                "claim_ts": float(claim_ts),
+                "created_ts": rec.get("created_ts"),
+                "ws_recv_ts": rec.get("ws_recv_ts"),
+                "clock_offset_s": off,
+            })
+            outcome_rows.append({
+                "rfq_id": rfq_id,
+                "outcome": outcome,
+                "reason": reason,
+                "action": None,
+                "created_ts": rec.get("created_ts"),
+                "ws_recv_ts": rec.get("ws_recv_ts"),
+                "eval_start_ts": rec.get("shed_ts"),
+                "decided_ts": rec.get("shed_ts"),
+                "clock_offset_s": off,
+                "consensus_coverage": None,
+                "quote_price": None,
+                "fair_no": None,
+            })
+        if not outcome_rows:
+            return 0
+        try:
+            self.journal.record_funnel_claims_bulk(claim_rows)
+            return self.journal.record_funnel_outcomes_bulk(outcome_rows, recorded_ts=now)
+        except Exception as exc:  # noqa: BLE001
+            self._log("error", "s2_funnel_outcome_failed", error=repr(exc))
+            return 0
 
     def reconcile_stranded_funnel_claims(self, now: float, *, before_ts: float | None = None) -> dict:
         """Resolve funnel claims left unresolved by a previous process in bulk, and
