@@ -532,3 +532,27 @@ Two launches:
 
 Step 5 remains Luc's call. Nothing in this program flips S2_INTAKE_MODE
 on the live arm.
+
+## Records (program close, Dec 31, 2026)
+
+- Code: branch beezy-ops/ops-226-read-budget-build2 pushed via the
+  Git Data API; remote tip 8a2db82 read back and equal to the local
+  tip (chain 839fb09 -> 8a2db82, 16 commits, every recreated SHA
+  matched). Full Python suite at the tip: 629 passed, 0 failed.
+  Cargo: 13/13.
+- Registry: OPS-226 step note appended in WORKSTREAMS.md;
+  check_registry.py PASS (501 rows, 0 violations, 0 warnings).
+  check_framework.py shows exactly the 9 pre-existing OWED-NEON MOD
+  items and nothing from this program.
+- Docs: this report, the registry, and the step briefs pushed to
+  beezy-ops/reference-docs-2026-12-27 under beezy-docs/, tip
+  88038495, blob SHAs read back equal to the local files.
+- Nothing from this program is left running: the shadow and its
+  guard are stopped, all agy sessions completed, no processes owned
+  by this program remain. The estate rate broker is running (restored
+  at 00:08:05Z via its own service_guard --ensure, invoked by this
+  lane during the shadow incident; see Step 4). The live OPS-226
+  runner was still silent at program close (last journal write
+  00:04:57Z) and was not restarted by this program; it is flagged to
+  the parent as the estate's next action, ahead of any shadow re-run
+  or cutover decision.
