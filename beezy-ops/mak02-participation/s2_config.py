@@ -21,6 +21,26 @@ from risk import RiskConfig
 S2_CANDIDATE_ID = "ops226_s2_target_cost_v1"
 S2_STATE_DIR = "~/workspace/beezy/mak02-participation-s2"
 
+PAUSE_MARKER_NAME = "pause.active"
+
+
+def read_pause_state(state_dir: str) -> dict | None:
+    """Deliberate-pause marker (Luc's order, 2026-12-30): while
+    `pause.active` exists in the state dir, the arm is intentionally down.
+    The service guard will not start the runner while it exists, and the
+    runner exits 0 without arming if it is started anyway (boot enable,
+    manual start). Returns the marker's JSON payload, {} if the marker
+    exists but is unreadable, or None when no marker exists."""
+    path = os.path.join(os.path.expanduser(state_dir), PAUSE_MARKER_NAME)
+    try:
+        with open(path) as fh:
+            data = json.load(fh)
+    except FileNotFoundError:
+        return None
+    except Exception:  # noqa: BLE001
+        return {}
+    return data if isinstance(data, dict) else {}
+
 # Frozen preregistration constants
 ENVELOPE_MAX_NET_LOSS = 500.00
 PER_QUOTE_CAP = 25.00

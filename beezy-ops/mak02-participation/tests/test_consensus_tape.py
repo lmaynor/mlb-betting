@@ -501,3 +501,65 @@ def test_r1fix_tape_out_of_order_replay_deterministic(tmp_path):
     assert leg1 is not None and leg2 is not None
     assert leg1 == leg2
     assert leg1[2] == _E2
+
+
+def test_poll_read_budget_bounds_single_call_and_drains(tmp_path):
+    """Stall root fix (2026-12-31): one poll() call must never chase the
+    tail of a fast-growing tape to EOF. With a small budget, each call
+    ingests a bounded slice and the backlog drains across calls; the final
+    consensus equals a full read."""
+    tape_path = tmp_path / "tape.jsonl"
+    _write_rows(tape_path, [])
+    tc = TapeConsensus(str(tape_path), poll_read_budget_bytes=400)
+    rows = []
+    for i in range(10):
+        rows.append(_row("A", "dk", "yes", 0.50, 100.0 + i))
+        rows.append(_row("A", "dk", "no", 0.50, 100.0 + i))
+        rows.append(_row("A", "fd", "yes", 0.60, 100.0 + i))
+        rows.append(_row("A", "fd", "no", 0.40, 100.0 + i))
+    _write_rows(tape_path, rows, mode="a")
+    first = tc.poll()
+    assert 0 < first < len(rows)
+    total = first
+    for _ in range(200):
+        n = tc.poll()
+        assert n <= first
+        total += n
+        if n == 0:
+            break
+    assert total == len(rows)
+    assert tc._offset == os.path.getsize(tape_path)
+    assert tc.leg("A")[0] == pytest.approx(0.55)
+
+
+def test_poll_rotation_backlog_drains_across_calls(tmp_path):
+    """A rotation noticed late hands poll() a large backlog in the new
+    segment; with the budget it drains across calls (state carried, per
+    the Dec 26 rotation semantics) instead of wedging one call."""
+    tape_path = tmp_path / "tape.jsonl"
+    _write_rows(tape_path, [
+        _row("A", "dk", "yes", 0.50, 10.0),
+        _row("A", "dk", "no", 0.50, 10.0),
+    ])
+    tc = TapeConsensus(str(tape_path), poll_read_budget_bytes=400)
+    rotated = tmp_path / "tape.rotated"
+    rows = []
+    for i in range(10):
+        rows.append(_row("B", "dk", "yes", 0.40, 20.0 + i))
+        rows.append(_row("B", "dk", "no", 0.60, 20.0 + i))
+        rows.append(_row("B", "fd", "yes", 0.40, 20.0 + i))
+        rows.append(_row("B", "fd", "no", 0.60, 20.0 + i))
+    _write_rows(rotated, rows, mode="w")
+    os.replace(rotated, tape_path)
+    first = tc.poll()
+    assert 0 < first < len(rows)
+    total = first
+    for _ in range(200):
+        n = tc.poll()
+        total += n
+        if n == 0:
+            break
+    assert total == len(rows)
+    assert tc.leg("B") is not None
+    assert tc.leg("B")[0] == pytest.approx(0.40)
+    assert "A" in tc._by_tk  # carried state survived the rotation

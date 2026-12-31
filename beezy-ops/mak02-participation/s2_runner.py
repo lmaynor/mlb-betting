@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 from datetime import datetime
+import faulthandler
 import json
 import math
 import os
@@ -116,6 +117,7 @@ from s2_config import (                                            # noqa: E402
     S2_CANDIDATE_ID,
     S2_STATE_DIR,
     default_s2_config,
+    read_pause_state,
     reserve_cents,
     s2_candidate_config,
 )
@@ -284,6 +286,14 @@ CLV_SWEEP_INTERVAL_S = 15.0
 CLV_MISSING_PRINT_AGE_S = 120.0
 SETTLEMENT_POLL_INTERVAL_S = 15.0
 RECOVERY_SWEEP_INTERVAL_S = 15.0
+# Stall-without-exit bound (2026-12-31): the main loop must complete an
+# iteration at least this often while running, or the _LivenessWatchdog
+# forces a non-zero exit so systemd restarts the runner. Healthy iterations
+# complete in well under a second (status writes land every
+# STATUS_INTERVAL_S = 15 s); 240 s is far above any legitimate in-loop block
+# (journal commits ~150 ms, REST calls individually spaced and timed out)
+# and far below the 13+ minutes the traced 2026-12-31 stall sat frozen.
+S2_LIVENESS_BOUND_S = 240.0
 DEFAULT_S2_JOURNAL_PATH = os.path.expanduser(os.path.join(S2_STATE_DIR, "journal.sqlite3"))
 DEFAULT_PROP_SERVING_DIR = os.path.expanduser(os.path.join(S2_STATE_DIR, "prop_serving"))
 
@@ -2842,6 +2852,88 @@ def _record_stale_drops(
     return len(records)
 
 
+class _LivenessWatchdog:
+    """In-process progress watchdog for the S2 main loop (stall fix, 2026-12-31).
+
+    Traced failure (2026-12-31 00:30:25Z): after repeated venue 1011
+    keepalive timeouts the main loop wedged -- journal, funnel, status file
+    and spend journal all froze while the process kept burning ~63% CPU --
+    so systemd's Restart=on-failure never fired and the arm sat dead until
+    a human noticed. run_s2_loop calls progress() at the end of every
+    iteration; if no iteration completes within bound_s, this watchdog
+    forces exit code 1 via os._exit (a wedged loop cannot be trusted to
+    unwind) so systemd restarts the runner. A best-effort journal event is
+    attempted on a side thread with a bounded 2 s join; the stderr line is
+    the guaranteed record. External backstop: s2_service_guard.py restarts
+    the service when the status heartbeat is provably stale, which covers
+    the case where this thread itself is starved.
+    """
+
+    def __init__(
+        self,
+        *,
+        bound_s: float,
+        journal_event_fn: Callable[[], None] | None = None,
+        exit_fn: Callable[[int], None] | None = None,
+        mono_clock: Callable[[], float] = time.monotonic,
+        check_interval_s: float | None = None,
+    ) -> None:
+        self._bound_s = float(bound_s)
+        self._journal_event_fn = journal_event_fn
+        self._exit_fn = exit_fn if exit_fn is not None else os._exit
+        self._mono = mono_clock
+        self._check_interval_s = (
+            float(check_interval_s)
+            if check_interval_s is not None
+            else min(15.0, max(1.0, self._bound_s / 4.0))
+        )
+        self._last_progress = self._mono()
+        self._stopped = threading.Event()
+        self._thread: threading.Thread | None = None
+
+    def progress(self) -> None:
+        self._last_progress = self._mono()
+
+    def start(self) -> None:
+        self._thread = threading.Thread(
+            target=self._run, name="s2-liveness-watchdog", daemon=True
+        )
+        self._thread.start()
+
+    def stop(self) -> None:
+        self._stopped.set()
+
+    def _run(self) -> None:
+        while not self._stopped.wait(self._check_interval_s):
+            if self._mono() - self._last_progress > self._bound_s:
+                self._trip()
+                return
+
+    def _trip(self) -> None:
+        stalled_s = self._mono() - self._last_progress
+        # Name the wedge before exiting (stall diagnosis lane, 2026-12-31):
+        # dump every thread's stack to stderr (runner_error.log) so a
+        # future freeze is attributable to a function and line instead of
+        # being inferred from I/O evidence. Best-effort only; the exit
+        # below must not depend on it.
+        try:
+            faulthandler.dump_traceback(file=sys.stderr)
+        except Exception:  # noqa: BLE001
+            pass
+        if self._journal_event_fn is not None:
+            t = threading.Thread(target=self._journal_event_fn, daemon=True)
+            t.start()
+            t.join(timeout=2.0)
+        print(
+            "s2_liveness_watchdog_exit "
+            f"bound_s={self._bound_s} stalled_s={stalled_s:.1f} "
+            "exiting 1 for systemd restart",
+            file=sys.stderr,
+            flush=True,
+        )
+        self._exit_fn(1)
+
+
 def run_s2_loop(
     runner: S2Runner,
     *,
@@ -2863,6 +2955,7 @@ def run_s2_loop(
     close_stores_on_exit: bool = True,
     run_startup_recovery: bool = True,
     force_due_on_start: bool = False,
+    liveness_bound_s: float | None = None,
 ) -> int:
     """Testable S2 main event + sweep loop with bounded intervals and shutdown cleanup."""
     now = float(clock())
@@ -2931,6 +3024,23 @@ def run_s2_loop(
         if funnel_flush_enabled and runner._funnel_enabled and funnel is not None:
             for m_ts, payload in sorted(metrics.drain_minutes(before_minute=before_minute).items()):
                 funnel.record_metrics(m_ts, payload)
+
+    watchdog: _LivenessWatchdog | None = None
+    if liveness_bound_s is not None:
+
+        def _liveness_journal() -> None:
+            runner.journal.event(
+                "s2_liveness_watchdog_exit",
+                start_day,
+                {"bound_s": float(liveness_bound_s)},
+                float(clock()),
+            )
+
+        watchdog = _LivenessWatchdog(
+            bound_s=float(liveness_bound_s), journal_event_fn=_liveness_journal
+        )
+        watchdog.progress()
+        watchdog.start()
 
     try:
         while True:
@@ -3059,12 +3169,17 @@ def run_s2_loop(
             if now >= next_counters:
                 runner.log_counters(ws_connects=ws_connects)
                 next_counters = now + COUNTER_LOG_INTERVAL_S
+
+            if watchdog is not None:
+                watchdog.progress()
     except RateLimitStop as exc:
         # R1/R7: read-path 429s must NEVER kill or exit the S2 runner.
         runner._log("warning", "s2_rate_limit_stop_suppressed", detail=str(exc)[:200])
     except KeyboardInterrupt:
         pass
     finally:
+        if watchdog is not None:
+            watchdog.stop()
         shutdown_cleanup(
             runner,
             stream=stream,
@@ -3150,6 +3265,37 @@ def main(argv: list[str] | None = None, *, cfg: S2Config | None = None) -> int:
         "killed": journal.killed,
         "kill_reason": journal.kill_reason,
     })
+
+    # Deliberate pause (Luc's order, 2026-12-30): while the pause marker
+    # exists in the state dir, any start exits 0 without arming, so a
+    # boot-time or manual start cannot resurrect a deliberately paused
+    # arm. The service guard honors the same marker and will not start
+    # the service at all; this is the second line for starts that bypass
+    # the guard. No recovery sweep: the pause is only ever set with zero
+    # live quotes, and the ttl-watchdog remains the stale-quote net while
+    # the arm is down.
+    pause_state = read_pause_state(journal_dir)
+    if pause_state is not None:
+        journal.event("s2_pause_startup_exit", None, pause_state, time.time())
+        write_status_file(status_path, {
+            "ts": round(time.time(), 4),
+            "arm": "ops226_s2",
+            "candidate_id": s2_cfg.candidate_id,
+            "env": args.env,
+            "mode": "paused",
+            "probe_pending": bool(PROBE_PENDING),
+            "probe_pending_markers": sorted(PROBE_PENDING_MARKERS.keys()),
+            "probe_confirmed_markers": sorted(PROBE_CONFIRMED_MARKERS.keys()),
+            "known_unknowns": sorted(KNOWN_UNKNOWN_MARKERS.keys()),
+            "paused": True,
+            "pause_reason": pause_state.get("reason"),
+            "killed": journal.killed,
+            "kill_reason": journal.kill_reason,
+        })
+        logger.log("warning", "startup_paused_exit", pause=pause_state)
+        journal.close()
+        logger.close()
+        return 0
 
     # Killed startup: run kill recovery sweep FIRST and write exposure status before exit.
     if journal.killed:
@@ -3406,6 +3552,7 @@ def main(argv: list[str] | None = None, *, cfg: S2Config | None = None) -> int:
         logger=logger,
         stop_checker=lambda: stop_requested,
         run_startup_recovery=False,
+        liveness_bound_s=S2_LIVENESS_BOUND_S,
     )
 
 
