@@ -150,3 +150,45 @@ MemAvailable is at or above 1 GB:
 - The records-only PREREG addendum for the re-bank is deliberately
   held until the re-bank actually runs; writing it now would record
   an event that has not happened.
+
+## Completion note — Dec 31, 2026 (re-bank executed and verified)
+
+The staged re-bank left pending above ran on Dec 31, 2026, in the
+06:10 CT follow-up run (job bnk23-dec29-slate-rebank).
+
+Memory fence: MemAvailable was sampled six times over about 10 minutes
+(06:10–06:20 CT): 206 MB, 659 MB, 396 MB, 1,585 MB, 1,491 MB, 1,130 MB.
+The last three samples cleared the shadow job's 1 GB fence, and a final
+check immediately before the run read 1,154 MB, so the run proceeded
+under the standing rule rather than against it.
+
+Command run, exactly as staged in the completion addendum above:
+`cd ~/workspace/beezy/nhl-sog-v2-refinement-2 && GOOGLE_APPLICATION_CREDENTIALS=~/.config/gcloud/legacy_credentials/lmaynor21@gmail.com/adc.json GOOGLE_CLOUD_PROJECT=concrete-crow-445205-m4 ~/workspace/.minutes-venv/bin/python code/shadow_run.py 2026-12-29`
+Exit 0; banked shadow_bank/2026-12-29.parquet.
+
+Verification against the checklist, all passing:
+- 250 rows banked, 11 games — the identical population to the original
+  bank (library_rows_raw 6,281; priced_rows_pre_join 267;
+  priced_rows_joined_box 250).
+- Real lineup states present, no NO_SNAPSHOT rows: GRADED 241,
+  NEW_TO_LINEUP 6, NOT_IN_SNAPSHOT 3 (was NO_SNAPSHOT 250).
+- p_v5 differs from p_v2 on 50 of 250 rows (max absolute difference
+  0.1495, mean 0.0041); all 6 NEW_TO_LINEUP rows differ, 44 GRADED rows
+  differ, and the 3 NOT_IN_SNAPSHOT rows are unchanged, as expected
+  where no lineup signal bites.
+- Feature-agreement diagnostics are 0.0 on every feature (mu_raw,
+  log_mu, toi_min, att60, onnet_sh, opp_factor, is_home, posD, log_gp).
+- Frozen params SHA unchanged:
+  d10e1e33ea63c754e9449139c96336cb91f69be310a220b65f48020d494877be.
+- The pre-rebank summary at
+  shadow_bank/2026-12-29.summary.PRE-REBANK.json is untouched (SHA-256
+  89fa998ac2c14e1bb3b4c91265015beb8428ef8235d4f204a849205034de0e43,
+  unchanged size and timestamp).
+
+Records: the records-only PREREG addendum for this re-bank is now
+written, appended to nhl-sog-v2-refinement-2/PREREG.md in the Dec 11,
+2026 fenced-dates style (what changed: lineup_state and the v5 arm
+only; why: the slate had banked outside the preregistration's
+completeness condition because the local data clone was stale; Luc's
+Dec 30, 2026 approval). No parameter, population, or rule changes.
+Registry step note added to the BNK-23 row in WORKSTREAMS.md.
