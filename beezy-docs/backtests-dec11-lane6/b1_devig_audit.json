@@ -1,0 +1,593 @@
+{
+  "spec": {
+    "governing_ruling": "~/workspace/beezy/argon-rulings/RUL-20261231-mod51-design-review.md#Q1",
+    "candidates": {
+      "proportional": {
+        "params": 1,
+        "form": "clip(m * q)",
+        "fit": "minimize_scalar bounded (0.05, 2.0)"
+      },
+      "power": {
+        "params": 1,
+        "form": "clip(q ** k)",
+        "fit": "minimize_scalar bounded (1.0, 4.0)"
+      },
+      "platt": {
+        "params": 2,
+        "form": "inv_logit(a + b * logit(q))",
+        "fit": "band_recalibration.fit_platt Newton MLE"
+      }
+    },
+    "clip_eps": 1e-06,
+    "fit_objective": "mean NLL (grading_protocol.logloss)",
+    "scored_seasons": [
+      {
+        "score": 2024,
+        "fit": [
+          2023
+        ]
+      },
+      {
+        "score": 2025,
+        "fit": [
+          2023,
+          2024
+        ]
+      }
+    ],
+    "bootstrap": {
+      "function": "grading_protocol.clustered_paired_interval",
+      "cluster_col": "game_id",
+      "reps_primary": 5000,
+      "reps_parity": 1000,
+      "seed": 42,
+      "diff": "LL(platt) - LL(candidate)"
+    },
+    "switch_rule": {
+      "min_improvement_nats": 0.001,
+      "require_ci95_lo_gt_0_both_seasons": true,
+      "require_point_ge_min_both_seasons": true,
+      "require_parity_pass": true
+    },
+    "primary_source": "/home/hatch/workspace/mlb-betting-ops-mod51/beezy-ops/ops-200-attd-wrte/grade_outputs/lined_panel_ab.parquet",
+    "primary_filter": "season_type == 'REG' & panel_prob notna & position in {WR, TE} & season in {2023, 2024, 2025}",
+    "holdout_2026_status": "SEALED \u2014 excluded from all reads, fits, and scores"
+  },
+  "population_counts": {
+    "primary_wrte_reg": {
+      "2023": {
+        "n": 3575,
+        "n_games": 272,
+        "wr": 2403,
+        "te": 1172,
+        "y_rate": 0.16727272727272727,
+        "panel_prob_mean": 0.20705624182436677,
+        "n_zero_snap": 119
+      },
+      "2024": {
+        "n": 3624,
+        "n_games": 272,
+        "wr": 2420,
+        "te": 1204,
+        "y_rate": 0.17549668874172186,
+        "panel_prob_mean": 0.2010405520367099,
+        "n_zero_snap": 131
+      },
+      "2025": {
+        "n": 3756,
+        "n_games": 272,
+        "wr": 2481,
+        "te": 1275,
+        "y_rate": 0.16773162939297126,
+        "panel_prob_mean": 0.19718270531417478,
+        "n_zero_snap": 181
+      }
+    },
+    "pooled_attd_diagnostic": {
+      "2024_fit": 7033,
+      "2025_score": 7024
+    }
+  },
+  "fits": {
+    "2024": {
+      "proportional": {
+        "m": 0.8176113059761935,
+        "fit_nll": 0.4072223068705304,
+        "bounds": [
+          0.05,
+          2.0
+        ],
+        "success": true,
+        "nfev": 10
+      },
+      "power": {
+        "k": 1.1507574072793618,
+        "fit_nll": 0.4067510190354328,
+        "bounds": [
+          1.0,
+          4.0
+        ],
+        "success": true,
+        "nfev": 12
+      },
+      "platt": {
+        "a": -0.2288438529752773,
+        "b": 1.0534015590850152,
+        "fit_nll": 0.40659475182872545
+      }
+    },
+    "2025": {
+      "proportional": {
+        "m": 0.8477110758353162,
+        "fit_nll": 0.4118306321598818,
+        "bounds": [
+          0.05,
+          2.0
+        ],
+        "success": true,
+        "nfev": 10
+      },
+      "power": {
+        "k": 1.1247235048912982,
+        "fit_nll": 0.4113977012123847,
+        "bounds": [
+          1.0,
+          4.0
+        ],
+        "success": true,
+        "nfev": 12
+      },
+      "platt": {
+        "a": -0.16337728435698212,
+        "b": 1.0637001361895662,
+        "fit_nll": 0.41138450549216227
+      }
+    }
+  },
+  "per_season_ll": {
+    "2024": {
+      "raw_panel_prob": 0.4182540765079977,
+      "platt": 0.4164843817695316,
+      "proportional": 0.4166678415150319,
+      "power": 0.41627947325048814
+    },
+    "2025": {
+      "raw_panel_prob": 0.4078795811792064,
+      "platt": 0.404680759437616,
+      "proportional": 0.40493477579195214,
+      "power": 0.4046979856371896
+    }
+  },
+  "paired_intervals": {
+    "2024": {
+      "proportional": {
+        "definition": "LL(platt) - LL(candidate); positive means candidate beats Platt",
+        "reps_5000": {
+          "mean": -0.0001834597455003302,
+          "lo": -0.001117397093907211,
+          "hi": 0.000768123393387399,
+          "se_clustered": 0.0004832412379471044,
+          "p_value": 0.7032,
+          "n": 3624,
+          "n_clusters": 272
+        },
+        "reps_1000": {
+          "mean": -0.0001834597455003302,
+          "lo": -0.001119556752622703,
+          "hi": 0.0007614307564112827,
+          "se_clustered": 0.0004832412379471044,
+          "p_value": 0.756,
+          "n": 3624,
+          "n_clusters": 272
+        }
+      },
+      "power": {
+        "definition": "LL(platt) - LL(candidate); positive means candidate beats Platt",
+        "reps_5000": {
+          "mean": 0.00020490851904349504,
+          "lo": -0.000130787627720331,
+          "hi": 0.0005336608292240053,
+          "se_clustered": 0.00016862942415426092,
+          "p_value": 0.232,
+          "n": 3624,
+          "n_clusters": 272
+        },
+        "reps_1000": {
+          "mean": 0.00020490851904349504,
+          "lo": -0.000122565972638712,
+          "hi": 0.0005496551236928475,
+          "se_clustered": 0.00016862942415426092,
+          "p_value": 0.26,
+          "n": 3624,
+          "n_clusters": 272
+        }
+      }
+    },
+    "2025": {
+      "proportional": {
+        "definition": "LL(platt) - LL(candidate); positive means candidate beats Platt",
+        "reps_5000": {
+          "mean": -0.00025401635433606844,
+          "lo": -0.0011651560395289137,
+          "hi": 0.0006661992569235399,
+          "se_clustered": 0.0004602165456498655,
+          "p_value": 0.5736,
+          "n": 3756,
+          "n_clusters": 272
+        },
+        "reps_1000": {
+          "mean": -0.00025401635433606844,
+          "lo": -0.0011289727543855928,
+          "hi": 0.0006604730990706048,
+          "se_clustered": 0.0004602165456498655,
+          "p_value": 0.584,
+          "n": 3756,
+          "n_clusters": 272
+        }
+      },
+      "power": {
+        "definition": "LL(platt) - LL(candidate); positive means candidate beats Platt",
+        "reps_5000": {
+          "mean": -1.7226199573621366e-05,
+          "lo": -0.00015728586779522935,
+          "hi": 0.000122032061050732,
+          "se_clustered": 7.059604500576565e-05,
+          "p_value": 0.836,
+          "n": 3756,
+          "n_clusters": 272
+        },
+        "reps_1000": {
+          "mean": -1.7226199573621366e-05,
+          "lo": -0.00015916726479718336,
+          "hi": 0.00011304691978292737,
+          "se_clustered": 7.059604500576565e-05,
+          "p_value": 0.8,
+          "n": 3756,
+          "n_clusters": 272
+        }
+      }
+    }
+  },
+  "switch_rule_check": {
+    "proportional": {
+      "per_season": {
+        "2024": {
+          "mean_improvement": -0.0001834597455003302,
+          "ci95_lo_5000": -0.001117397093907211,
+          "ci95_hi_5000": 0.000768123393387399,
+          "ci95_lo_1000": -0.001119556752622703,
+          "ci95_hi_1000": 0.0007614307564112827,
+          "ci_above_zero_5000": false,
+          "ci_above_zero_1000": false,
+          "ge_0_001_nats": false,
+          "clears_season": false
+        },
+        "2025": {
+          "mean_improvement": -0.00025401635433606844,
+          "ci95_lo_5000": -0.0011651560395289137,
+          "ci95_hi_5000": 0.0006661992569235399,
+          "ci95_lo_1000": -0.0011289727543855928,
+          "ci95_hi_1000": 0.0006604730990706048,
+          "ci_above_zero_5000": false,
+          "ci_above_zero_1000": false,
+          "ge_0_001_nats": false,
+          "clears_season": false
+        }
+      },
+      "clears_both_seasons": false
+    },
+    "power": {
+      "per_season": {
+        "2024": {
+          "mean_improvement": 0.00020490851904349504,
+          "ci95_lo_5000": -0.000130787627720331,
+          "ci95_hi_5000": 0.0005336608292240053,
+          "ci95_lo_1000": -0.000122565972638712,
+          "ci95_hi_1000": 0.0005496551236928475,
+          "ci_above_zero_5000": false,
+          "ci_above_zero_1000": false,
+          "ge_0_001_nats": false,
+          "clears_season": false
+        },
+        "2025": {
+          "mean_improvement": -1.7226199573621366e-05,
+          "ci95_lo_5000": -0.00015728586779522935,
+          "ci95_hi_5000": 0.000122032061050732,
+          "ci95_lo_1000": -0.00015916726479718336,
+          "ci95_hi_1000": 0.00011304691978292737,
+          "ci_above_zero_5000": false,
+          "ci_above_zero_1000": false,
+          "ge_0_001_nats": false,
+          "clears_season": false
+        }
+      },
+      "clears_both_seasons": false
+    }
+  },
+  "pooled_diagnostic": {
+    "diagnostic_only": true,
+    "can_trigger_switch": false,
+    "reason": "Single scored season only (fit on 2024, score on 2025); no banked 2023 pooled lined panel exists. Recorded as corroboration only.",
+    "filter": "vacate_frac < 0.99 & panel_prob present (ALL positions)",
+    "fit_season": 2024,
+    "score_season": 2025,
+    "positions_fit": {
+      "WR": 2856,
+      "RB": 1877,
+      "TE": 1724,
+      "QB": 576
+    },
+    "positions_score": {
+      "WR": 2855,
+      "RB": 1876,
+      "TE": 1722,
+      "QB": 571
+    },
+    "n_fit": 7033,
+    "n_score": 7024,
+    "n_games_score": 272,
+    "y_rate_fit": 0.15740082468363428,
+    "y_rate_score": 0.15632118451025057,
+    "fits": {
+      "proportional": {
+        "m": 0.7988603965981029,
+        "fit_nll": 0.36549363912562105,
+        "bounds": [
+          0.05,
+          2.0
+        ],
+        "success": true,
+        "nfev": 9
+      },
+      "power": {
+        "k": 1.2002500554855238,
+        "fit_nll": 0.3631471921214153,
+        "bounds": [
+          1.0,
+          4.0
+        ],
+        "success": true,
+        "nfev": 12
+      },
+      "platt": {
+        "a": -0.17692925047286104,
+        "b": 1.1647674222743396,
+        "fit_nll": 0.3632283504012579
+      }
+    },
+    "ll": {
+      "raw_panel_prob": 0.3713778342482474,
+      "platt": 0.364021281845391,
+      "proportional": 0.36525771346873914,
+      "power": 0.3637433983782854
+    },
+    "paired_intervals": {
+      "proportional": {
+        "definition": "LL(platt) - LL(candidate); positive means candidate beats Platt",
+        "reps_5000": {
+          "mean": -0.0012364316233482106,
+          "lo": -0.0027894050383851674,
+          "hi": 0.0002966895054793614,
+          "se_clustered": 0.0007916085780600546,
+          "p_value": 0.1224,
+          "n": 7024,
+          "n_clusters": 272
+        },
+        "reps_1000": {
+          "mean": -0.0012364316233482106,
+          "lo": -0.002771730862940672,
+          "hi": 0.00029704867516795166,
+          "se_clustered": 0.0007916085780600546,
+          "p_value": 0.13,
+          "n": 7024,
+          "n_clusters": 272
+        }
+      },
+      "power": {
+        "definition": "LL(platt) - LL(candidate); positive means candidate beats Platt",
+        "reps_5000": {
+          "mean": 0.00027788346710557843,
+          "lo": -0.00012971975090463972,
+          "hi": 0.0006879546302713911,
+          "se_clustered": 0.00020546841751148753,
+          "p_value": 0.1708,
+          "n": 7024,
+          "n_clusters": 272
+        },
+        "reps_1000": {
+          "mean": 0.00027788346710557843,
+          "lo": -0.00015260496719362017,
+          "hi": 0.0007086209034971955,
+          "se_clustered": 0.00020546841751148753,
+          "p_value": 0.182,
+          "n": 7024,
+          "n_clusters": 272
+        }
+      }
+    }
+  },
+  "parity": {
+    "rule": "PASS iff treatment of lined_panel_ab WR/TE snap_pct==0 rows is identical across Arm A, Arm B, and MOD-45 spine (WR/TE filtered subset) in both 2024 and 2025: all include all 0-snap rows, or all exclude all.",
+    "join_keys": [
+      "game_id",
+      "player_id"
+    ],
+    "per_season": {
+      "2023": {
+        "n_lined": 3575,
+        "n_zero_snap_lined": 119,
+        "n_zero_snap_anytime_td_1": 8,
+        "note": "Arms do not grade 2023; 2023 rows serve as B1 fit population only."
+      },
+      "2024": {
+        "n_lined": 3624,
+        "n_zero_snap_lined": 131,
+        "n_zero_snap_anytime_td_1": 3,
+        "armA": {
+          "graded_rows": 3624,
+          "zero_snap_present": 131,
+          "zero_snap_missing": 0,
+          "treatment": "all_included"
+        },
+        "armB": {
+          "graded_rows": 3614,
+          "zero_snap_present": 127,
+          "zero_snap_missing": 4,
+          "treatment": "partial"
+        },
+        "mod45_spine_wrte": {
+          "graded_rows": 4580,
+          "zero_snap_present": 128,
+          "zero_snap_missing": 3,
+          "treatment": "partial"
+        },
+        "parity_pass": false
+      },
+      "2025": {
+        "n_lined": 3756,
+        "n_zero_snap_lined": 181,
+        "n_zero_snap_anytime_td_1": 3,
+        "armA": {
+          "graded_rows": 3756,
+          "zero_snap_present": 181,
+          "zero_snap_missing": 0,
+          "treatment": "all_included"
+        },
+        "armB": {
+          "graded_rows": 3730,
+          "zero_snap_present": 177,
+          "zero_snap_missing": 4,
+          "treatment": "partial"
+        },
+        "mod45_spine_wrte": {
+          "graded_rows": 4577,
+          "zero_snap_present": 179,
+          "zero_snap_missing": 2,
+          "treatment": "partial"
+        },
+        "parity_pass": false
+      }
+    },
+    "parity_pass": false,
+    "root_cause_diagnostic": {
+      "note": "Informational only \u2014 does NOT override strict parity_pass. Shows whether missing 0-snap rows are absent from the MOD-45 spine entirely or merely assigned a different position label across panels.",
+      "by_season": {
+        "2024": {
+          "mod45_spine_all_positions_zero_snap_present": 131,
+          "mod45_spine_all_positions_all_lined_present": 3624,
+          "armA_all_lined_present": 3624,
+          "armB_all_lined_present": 3614,
+          "armB_all_lined_missing": 10,
+          "armB_missing_with_spine_position_mismatch": 10,
+          "missing_zero_snap_rows": [
+            {
+              "game_id": "2024_01_LV_LAC",
+              "player_id": "00-0037450",
+              "lined_position": "WR",
+              "spine_position": "RB",
+              "spine_offense_snaps": 0.0,
+              "in_armA": true,
+              "in_armB": false,
+              "in_mod45_spine_wrte": false,
+              "in_mod45_spine_all_positions": true
+            },
+            {
+              "game_id": "2024_02_NYG_WAS",
+              "player_id": "00-0039686",
+              "lined_position": "TE",
+              "spine_position": "RB",
+              "spine_offense_snaps": 0.0,
+              "in_armA": true,
+              "in_armB": false,
+              "in_mod45_spine_wrte": false,
+              "in_mod45_spine_all_positions": true
+            },
+            {
+              "game_id": "2024_04_WAS_ARI",
+              "player_id": "00-0039686",
+              "lined_position": "TE",
+              "spine_position": "RB",
+              "spine_offense_snaps": 0.0,
+              "in_armA": true,
+              "in_armB": false,
+              "in_mod45_spine_wrte": false,
+              "in_mod45_spine_all_positions": true
+            },
+            {
+              "game_id": "2024_05_MIA_NE",
+              "player_id": "00-0037348",
+              "lined_position": "TE",
+              "spine_position": "WR",
+              "spine_offense_snaps": 0.0,
+              "in_armA": true,
+              "in_armB": false,
+              "in_mod45_spine_wrte": true,
+              "in_mod45_spine_all_positions": true
+            }
+          ]
+        },
+        "2025": {
+          "mod45_spine_all_positions_zero_snap_present": 181,
+          "mod45_spine_all_positions_all_lined_present": 3756,
+          "armA_all_lined_present": 3756,
+          "armB_all_lined_present": 3730,
+          "armB_all_lined_missing": 26,
+          "armB_missing_with_spine_position_mismatch": 26,
+          "missing_zero_snap_rows": [
+            {
+              "game_id": "2025_01_ARI_NO",
+              "player_id": "00-0037745",
+              "lined_position": "WR",
+              "spine_position": "RB",
+              "spine_offense_snaps": 0.0,
+              "in_armA": true,
+              "in_armB": false,
+              "in_mod45_spine_wrte": false,
+              "in_mod45_spine_all_positions": true
+            },
+            {
+              "game_id": "2025_01_LV_NE",
+              "player_id": "00-0038590",
+              "lined_position": "TE",
+              "spine_position": "WR",
+              "spine_offense_snaps": 0.0,
+              "in_armA": true,
+              "in_armB": false,
+              "in_mod45_spine_wrte": true,
+              "in_mod45_spine_all_positions": true
+            },
+            {
+              "game_id": "2025_03_NO_SEA",
+              "player_id": "00-0037745",
+              "lined_position": "WR",
+              "spine_position": "RB",
+              "spine_offense_snaps": 0.0,
+              "in_armA": true,
+              "in_armB": false,
+              "in_mod45_spine_wrte": false,
+              "in_mod45_spine_all_positions": true
+            },
+            {
+              "game_id": "2025_04_CHI_LV",
+              "player_id": "00-0038590",
+              "lined_position": "TE",
+              "spine_position": "WR",
+              "spine_offense_snaps": 0.0,
+              "in_armA": true,
+              "in_armB": false,
+              "in_mod45_spine_wrte": true,
+              "in_mod45_spine_all_positions": true
+            }
+          ]
+        }
+      }
+    }
+  },
+  "verdict": {
+    "locked_witness": "UNLOCKED \u2014 parity failure must be fixed before B1's winner is declared",
+    "shape_winner_if_parity_cleared": "platt",
+    "switch_triggered": false,
+    "parity_pass": false
+  },
+  "artifact_sha256": "3e2a6c078dc2c6033267120313bbbc39d4c22e5f4305d4e74131d53619f1496c"
+}

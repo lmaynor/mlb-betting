@@ -1,0 +1,446 @@
+{
+  "task": "OPS-195",
+  "ruling": "/home/hatch/workspace/beezy/argon-rulings/RUL-20261231-mod45b-design-review.md",
+  "cli_blend_variant": "served_post_rb_revert",
+  "design_fingerprint": "34750de567dccd36f1de127e4b2c776e5945a0f10b16ffa3aff01fb12ff9e275",
+  "design_specs": {
+    "governing": {
+      "spec": {
+        "rule_def_id": "MOD-45b-hist-window-median",
+        "threshold": 0.05,
+        "blend_version": "band_recalibration_oof2024+w0.32",
+        "w": 0.32,
+        "witness": "platt_devig_med_fit_on_2024_oof",
+        "blend_variant": "served_post_rb_revert",
+        "rb_revert": true
+      },
+      "sha256": "34750de567dccd36f1de127e4b2c776e5945a0f10b16ffa3aff01fb12ff9e275"
+    },
+    "legacy": {
+      "spec": {
+        "rule_def_id": "MOD-45b-hist-window-median",
+        "threshold": 0.05,
+        "blend_version": "band_recalibration_oof2024+w0.32",
+        "w": 0.32,
+        "witness": "platt_devig_med_fit_on_2024_oof",
+        "blend_variant": "legacy_pre_rb_revert",
+        "rb_revert": false
+      },
+      "sha256": "3136b99a8a42b2dae2a36491cde4f049f8397f243bdd8e075bf786c2087bc493"
+    },
+    "control": {
+      "spec": {
+        "rule_def_id": "MOD-45b-hist-window-median",
+        "threshold": 0.05,
+        "blend_version": "band_recalibration_oof2024+w0.32",
+        "w": 0.32,
+        "witness": "platt_devig_med_fit_on_2024_oof",
+        "blend_variant": "vig_subtraction_control",
+        "rb_revert": false,
+        "market_leg": "p_devig_med"
+      },
+      "sha256": "a52fe070b74f741a31d6efefbd8a90bd7b02a568a6468290beb36d79c9242af9"
+    }
+  },
+  "frozen_config": {
+    "w": 0.32,
+    "threshold": 0.05,
+    "seed": 42,
+    "devig_platt_a": -0.17692925047286104,
+    "devig_platt_b": 1.1647674222743396,
+    "devig_fit_source": "dev_oof",
+    "n_fit_rows_2024": 7033
+  },
+  "sanity_whole_2025": {
+    "n_2025": 7024,
+    "games_2025": 272,
+    "raw_panel_prob_logloss": 0.3713778342482474,
+    "devig_panel_prob_logloss": 0.364021281845391,
+    "raw_minus_devig_wedge": 0.007356552402856376,
+    "reference_mod51_raw": 0.37138,
+    "reference_mod51_devig": 0.36402
+  },
+  "governing": {
+    "blend_variant": "served_post_rb_revert",
+    "witness_tag": "platt_devig_med",
+    "design_fingerprint": "34750de567dccd36f1de127e4b2c776e5945a0f10b16ffa3aff01fb12ff9e275",
+    "n": 792,
+    "games": 226,
+    "reps_5000": {
+      "mean": -0.010972556400571652,
+      "lo": -0.017143913482746482,
+      "hi": -0.0044916106947159775,
+      "se_clustered": 0.003261458243366521,
+      "p_value": 0.0012,
+      "n": 792,
+      "n_clusters": 226
+    },
+    "reps_1000": {
+      "mean": -0.010972556400571652,
+      "lo": -0.0169267175733321,
+      "hi": -0.004753325554509463,
+      "se_clustered": 0.003261458243366521,
+      "p_value": 0.004,
+      "n": 792,
+      "n_clusters": 226
+    },
+    "holm_survives": true,
+    "verdict": "REJECTED (VIG ARTIFACT)"
+  },
+  "holm": {
+    "governing_3_shard_family": {
+      "alpha": 0.05,
+      "labels": [
+        "mod45_outlier_2025_served_vs_devig",
+        "sgp_proxy",
+        "exchange_no_proxy"
+      ],
+      "p_values": [
+        0.0012,
+        0.008,
+        0.09
+      ],
+      "rejected": [
+        true,
+        true,
+        false
+      ],
+      "outlier_survives": true,
+      "other_shards_source": "/home/hatch/workspace/mlb-betting-ops183/beezy-ops/ops-183-attd-v2/grade_outputs/hillclimb_results.json:step3_context_shards.shards"
+    },
+    "diagnostic_ops195_3_comparisons_2025": {
+      "diagnostic_only": true,
+      "alpha": 0.05,
+      "labels": [
+        "served_vs_devig",
+        "legacy_vs_devig",
+        "control_vs_devig"
+      ],
+      "p_values": [
+        0.0012,
+        0.0096,
+        0.9644
+      ],
+      "rejected": [
+        true,
+        true,
+        false
+      ]
+    }
+  },
+  "verdict": "REJECTED (VIG ARTIFACT)",
+  "fold_2025": {
+    "n": 792,
+    "games": 226,
+    "witness_tag": "platt_devig_med",
+    "descriptive_only": false,
+    "position_splits": {
+      "n_rb": 291,
+      "n_non_rb": 501,
+      "games_rb": 164,
+      "games_nonrb": 192,
+      "rb_share": 0.36742424242424243
+    },
+    "comparisons": {
+      "served_vs_devig": {
+        "label": "served blend (post-RB-revert) vs p_devig_med",
+        "role": "governing_screen",
+        "design_fingerprint": "34750de567dccd36f1de127e4b2c776e5945a0f10b16ffa3aff01fb12ff9e275",
+        "candidate_logloss": 0.4673151364536823,
+        "witness_logloss": 0.4563425800531107,
+        "reps_5000": {
+          "mean": -0.010972556400571652,
+          "lo": -0.017143913482746482,
+          "hi": -0.0044916106947159775,
+          "se_clustered": 0.003261458243366521,
+          "p_value": 0.0012,
+          "n": 792,
+          "n_clusters": 226
+        },
+        "reps_1000": {
+          "mean": -0.010972556400571652,
+          "lo": -0.0169267175733321,
+          "hi": -0.004753325554509463,
+          "se_clustered": 0.003261458243366521,
+          "p_value": 0.004,
+          "n": 792,
+          "n_clusters": 226
+        }
+      },
+      "legacy_vs_devig": {
+        "label": "legacy pre-revert blend vs p_devig_med",
+        "role": "lineage_attribution",
+        "design_fingerprint": "3136b99a8a42b2dae2a36491cde4f049f8397f243bdd8e075bf786c2087bc493",
+        "candidate_logloss": 0.4649210955650061,
+        "witness_logloss": 0.4563425800531107,
+        "reps_5000": {
+          "mean": -0.008578515511895425,
+          "lo": -0.014790916753628347,
+          "hi": -0.0021014918352662065,
+          "se_clustered": 0.003236839182364047,
+          "p_value": 0.0096,
+          "n": 792,
+          "n_clusters": 226
+        },
+        "reps_1000": {
+          "mean": -0.008578515511895425,
+          "lo": -0.015223484835571063,
+          "hi": -0.0022745697664627177,
+          "se_clustered": 0.003236839182364047,
+          "p_value": 0.002,
+          "n": 792,
+          "n_clusters": 226
+        }
+      },
+      "control_vs_devig": {
+        "label": "vig-subtraction control (0.32*band_p + 0.68*p_devig_med) vs p_devig_med",
+        "role": "vig_subtraction_control",
+        "design_fingerprint": "a52fe070b74f741a31d6efefbd8a90bd7b02a568a6468290beb36d79c9242af9",
+        "candidate_logloss": 0.45649560431282915,
+        "witness_logloss": 0.4563425800531107,
+        "reps_5000": {
+          "mean": -0.0001530242597185269,
+          "lo": -0.00502320837621206,
+          "hi": 0.00465662885228055,
+          "se_clustered": 0.0024215554356930543,
+          "p_value": 0.9644,
+          "n": 792,
+          "n_clusters": 226
+        },
+        "reps_1000": {
+          "mean": -0.0001530242597185269,
+          "lo": -0.005059135963687874,
+          "hi": 0.0043520140871024845,
+          "se_clustered": 0.0024215554356930543,
+          "p_value": 0.972,
+          "n": 792,
+          "n_clusters": 226
+        }
+      }
+    },
+    "three_line_breakdown": {
+      "reps": 5000,
+      "served_all_rows": {
+        "n": 792,
+        "games": 226,
+        "interval": {
+          "mean": -0.010972556400571652,
+          "lo": -0.017143913482746482,
+          "hi": -0.0044916106947159775,
+          "se_clustered": 0.003261458243366521,
+          "p_value": 0.0012,
+          "n": 792,
+          "n_clusters": 226
+        }
+      },
+      "served_non_rb_only": {
+        "n": 501,
+        "games": 192,
+        "interval": {
+          "mean": -0.004952525508479822,
+          "lo": -0.012267971532930392,
+          "hi": 0.002667990108081155,
+          "se_clustered": 0.003803291791427705,
+          "p_value": 0.2036,
+          "n": 501,
+          "n_clusters": 192
+        }
+      },
+      "legacy_all_rows": {
+        "n": 792,
+        "games": 226,
+        "interval": {
+          "mean": -0.008578515511895425,
+          "lo": -0.014790916753628347,
+          "hi": -0.0021014918352662065,
+          "se_clustered": 0.003236839182364047,
+          "p_value": 0.0096,
+          "n": 792,
+          "n_clusters": 226
+        }
+      },
+      "served_rb_only_mechanical": {
+        "n": 291,
+        "games": 164,
+        "label": "mechanical: on RB rows served == panel_prob, so this line is the witness wedge only",
+        "interval": {
+          "mean": -0.02133693948283284,
+          "lo": -0.03277678619138457,
+          "hi": -0.010105600460010918,
+          "se_clustered": 0.005853321087628141,
+          "p_value": 0.0016,
+          "n": 291,
+          "n_clusters": 164
+        }
+      }
+    },
+    "note": "RB revert was motivated by inspecting 2025; any post-revert lift on 2025 is partially in-sample and must carry this caveat.",
+    "coverage": "7024/7024",
+    "legacy_vs_raw_median_reproduction": {
+      "stored_source": "/home/hatch/workspace/beezy/backtests-dec11-lane6/td_extension_results.json",
+      "stored_ll_gain": 0.0076241259504872755,
+      "recomputed_interval": {
+        "mean": 0.0076241259504872755,
+        "lo": 0.0018474320685252586,
+        "hi": 0.013148948820864684,
+        "se_clustered": 0.0028371971024466892,
+        "p_value": 0.004,
+        "n": 792,
+        "n_clusters": 226
+      },
+      "abs_diff": 0.0,
+      "tolerance": 1e-06,
+      "passed": true
+    }
+  },
+  "fold_2024_descriptive": {
+    "n": 766,
+    "games": 232,
+    "witness_tag": "imputed_devig",
+    "descriptive_only": true,
+    "position_splits": {
+      "n_rb": 302,
+      "n_non_rb": 464,
+      "games_rb": 164,
+      "games_nonrb": 196,
+      "rb_share": 0.39425587467362927
+    },
+    "comparisons": {
+      "served_vs_devig": {
+        "label": "served blend (post-RB-revert) vs p_devig_med",
+        "role": "descriptive",
+        "design_fingerprint": "34750de567dccd36f1de127e4b2c776e5945a0f10b16ffa3aff01fb12ff9e275",
+        "candidate_logloss": 0.46657487886267934,
+        "witness_logloss": 0.4514137514748974,
+        "reps_1000": {
+          "mean": -0.015161127387782027,
+          "lo": -0.021283173822537017,
+          "hi": -0.00874341365311402,
+          "se_clustered": 0.0033025419603996188,
+          "p_value": 0.0,
+          "n": 766,
+          "n_clusters": 232
+        },
+        "reps_5000": {
+          "mean": -0.015161127387782027,
+          "lo": -0.021298661029297464,
+          "hi": -0.008630425337272986,
+          "se_clustered": 0.0033025419603996188,
+          "p_value": 0.0,
+          "n": 766,
+          "n_clusters": 232
+        }
+      },
+      "legacy_vs_devig": {
+        "label": "legacy pre-revert blend vs p_devig_med",
+        "role": "lineage_attribution",
+        "design_fingerprint": "3136b99a8a42b2dae2a36491cde4f049f8397f243bdd8e075bf786c2087bc493",
+        "candidate_logloss": 0.4600175261510525,
+        "witness_logloss": 0.4514137514748974,
+        "reps_1000": {
+          "mean": -0.008603774676155163,
+          "lo": -0.015202425450210834,
+          "hi": -0.0016906368375719544,
+          "se_clustered": 0.0033783876719426444,
+          "p_value": 0.012,
+          "n": 766,
+          "n_clusters": 232
+        }
+      },
+      "control_vs_devig": {
+        "label": "vig-subtraction control (0.32*band_p + 0.68*p_devig_med) vs p_devig_med",
+        "role": "vig_subtraction_control",
+        "design_fingerprint": "a52fe070b74f741a31d6efefbd8a90bd7b02a568a6468290beb36d79c9242af9",
+        "candidate_logloss": 0.4500358560552553,
+        "witness_logloss": 0.4514137514748974,
+        "reps_1000": {
+          "mean": 0.0013778954196420696,
+          "lo": -0.00337169353576808,
+          "hi": 0.006500226926981115,
+          "se_clustered": 0.002604485148434316,
+          "p_value": 0.588,
+          "n": 766,
+          "n_clusters": 232
+        }
+      }
+    },
+    "three_line_breakdown": {
+      "reps": 1000,
+      "served_all_rows": {
+        "n": 766,
+        "games": 232,
+        "interval": {
+          "mean": -0.015161127387782027,
+          "lo": -0.021283173822537017,
+          "hi": -0.00874341365311402,
+          "se_clustered": 0.0033025419603996188,
+          "p_value": 0.0,
+          "n": 766,
+          "n_clusters": 232
+        }
+      },
+      "served_non_rb_only": {
+        "n": 464,
+        "games": 196,
+        "interval": {
+          "mean": -0.010458322198825002,
+          "lo": -0.015985133122136286,
+          "hi": -0.00385561336156236,
+          "se_clustered": 0.0032068962595848093,
+          "p_value": 0.0,
+          "n": 464,
+          "n_clusters": 196
+        }
+      },
+      "legacy_all_rows": {
+        "n": 766,
+        "games": 232,
+        "interval": {
+          "mean": -0.008603774676155163,
+          "lo": -0.015202425450210834,
+          "hi": -0.0016906368375719544,
+          "se_clustered": 0.0033783876719426444,
+          "p_value": 0.012,
+          "n": 766,
+          "n_clusters": 232
+        }
+      },
+      "served_rb_only_mechanical": {
+        "n": 302,
+        "games": 164,
+        "label": "mechanical: on RB rows served == panel_prob, so this line is the witness wedge only",
+        "interval": {
+          "mean": -0.022386629399954408,
+          "lo": -0.03564416544111664,
+          "hi": -0.008942395953287184,
+          "se_clustered": 0.006894976537726161,
+          "p_value": 0.002,
+          "n": 302,
+          "n_clusters": 164
+        }
+      }
+    },
+    "note": "DESCRIPTIVE ONLY: two-way prices do not exist in the Yes-only panel (verified: one odds per player-book, no paired NO price). The witness applies the frozen 2024-fit DevigRecord to 2024 panel_prob (in-sample imputation). 2024 is also in-sample for the band recalibration and w=0.32.",
+    "coverage": "7033/7033"
+  },
+  "combined_2024_2025_descriptive": {
+    "n": 1558,
+    "games": 458,
+    "games_disjoint": true,
+    "served_vs_devig_reps_1000": {
+      "mean": -0.013031892328815008,
+      "lo": -0.017529465683330355,
+      "hi": -0.008507748216848373,
+      "se_clustered": 0.0023257090487836755,
+      "p_value": 0.0,
+      "n": 1558,
+      "n_clusters": 458
+    },
+    "provenance": {
+      "blend": "served_post_rb_revert",
+      "witness": "platt_devig_med (2025 causal / 2024 imputed)",
+      "folds": "2024_blend_insample + 2025_filter_insample",
+      "descriptive_only": true
+    }
+  }
+}
