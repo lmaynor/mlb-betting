@@ -101,9 +101,10 @@ reinstalled and the service did not exist. This lane picked the arm up at
 ## The stall (why the verdict is not "healthy")
 
 At **00:30:25Z** every output froze at once: last journal event id
-1,249,436 (`espn_snapshot`), status file ts frozen at 1798677025,
-decisions flat at 623,360, funnel_rfqs flat at 414,910, spend journal's
-last entry 00:29:58Z. The process did not die: PID 9419 alive, RSS
+1,249,436 (`espn_snapshot`), decisions flat at 623,360, funnel_rfqs
+flat at 414,910, spend journal's last entry 00:29:58Z, and the status
+file's final write at 00:31:16Z (ts 1798677076, decisions_total still
+623,360). The process did not die: PID 9419 alive, RSS
 216 MB, ~63% CPU, still burning (CPU time advanced 13.6 s across a 20 s
 sample). Verified flat across two checks about 12 minutes apart,
 including a 30-second growth window in which decisions, max event id,
