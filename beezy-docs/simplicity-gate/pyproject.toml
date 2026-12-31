@@ -1,0 +1,90 @@
+# Beezy simplicity gate: Python (ruff + mypy strict).
+# Estate-level template. Copy this file's [tool.ruff] / [tool.mypy] sections
+# into a package's pyproject.toml, or run ruff/mypy with --config pointing
+# here during the ratchet phase. Standard: ~/AGENTS.md "Extreme-simplicity
+# code standard (2026-12-31)".
+#
+# Why mypy over pyright: the estate is plain scripts and packages with no
+# pydantic/django plugin needs today, but mypy's strict flag is a single
+# switch, its error codes are stable and greppable (the ratchet counts by
+# code), and it runs from one binary in CI without a Node toolchain. Pyright
+# is stricter on narrowing in places, but two checkers is exactly the kind
+# of duplicate machinery this standard exists to cut. One checker: mypy.
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+# Broad select, EMPTY ignore list. The ratchet baseline (not noqa, not
+# ignores) is how existing violations are grandfathered: counts may only
+# go down. If a rule truly does not apply to a file, that is a baseline
+# entry with a reason in simplicity_baseline.json, never a silent ignore.
+select = [
+  "E", "W",      # pycodestyle
+  "F",           # pyflakes: undefined names, unused imports
+  "I",           # import sorting
+  "UP",          # pyupgrade
+  "B",           # bugbear: mutable defaults and real traps
+  "A",           # builtins shadowing
+  "C4",          # comprehension simplifications
+  "C90",         # mccabe complexity (budget below)
+  "SIM",         # simplify: collapsible ifs, needless branches
+  "RET",         # return discipline
+  "PLR0911",     # too many return statements
+  "PLR0912",     # too many branches
+  "PLR0913",     # too many arguments
+  "PLR0915",     # too many statements
+  "PLR2004",     # magic values (state constants belong in an enum/union)
+  "ANN",         # annotations required on every function
+  "ARG",         # unused arguments
+  "PTH",         # pathlib over os.path
+  "ERA",         # commented-out code is deleted code
+  "FBT",         # no boolean positional traps; keyword-only flags
+  "PERF",        # performance anti-patterns
+  "RUF",         # ruff-specific, incl. RUF100 unused noqa
+  "TCH",         # type-only imports behind TYPE_CHECKING
+  "TRY",         # exception discipline
+  "EM",          # no inline string literals in exceptions/logging calls
+  "G",           # logging format discipline
+  "N",           # naming
+  "S",           # bandit: real security traps
+  "BLE",         # no blind except Exception
+  "FBT001", "FBT002",
+]
+ignore = []
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.pylint]
+max-branches = 12
+max-returns = 6
+max-args = 5
+max-statements = 50
+
+[tool.ruff.lint.per-file-ignores]
+# None. See the note above: grandfathering lives in the ratchet baseline.
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+# strict = true already implies: disallow_untyped_defs, disallow_any_generics,
+# disallow_subclassing_any, disallow_untyped_calls, disallow_incomplete_defs,
+# check_untyped_defs, disallow_untyped_decorators, no_implicit_optional,
+# warn_redundant_casts, warn_unused_ignores, warn_return_any,
+# no_implicit_reexport, strict_equality, strict_bytes.
+warn_unreachable = true
+warn_unused_configs = true
+show_error_codes = true
+# Any `# type: ignore` must carry an error code: bare ignores are errors
+# under strict (warn_unused_ignores + explicit code requirement in review).
+# Untrusted data is parsed into typed structures at the boundary
+# (pydantic / dataclasses), never passed raw: no module may export a bare
+# dict[str, Any] across a package boundary (review-enforced, ANN + the
+# ratchet's any_count metric track it).
+
+[[tool.mypy.overrides]]
+# No overrides in the template. A package that needs one adds it locally
+# with a comment naming the reason and the removal date.
+module = []

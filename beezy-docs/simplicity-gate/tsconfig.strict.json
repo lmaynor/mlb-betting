@@ -1,0 +1,19 @@
+{
+  // Beezy simplicity gate: TypeScript. Extends the app tsconfig of any
+  // first-party TS package (contest-app, beezy-vip). Standard:
+  // ~/AGENTS.md "Extreme-simplicity code standard (2026-12-31)".
+  // State is a discriminated union; every switch over a union is
+  // exhaustive, enforced by typescript-eslint switch-exhaustiveness-check
+  // (see eslint.snippet.mjs) plus the assertNever pattern in code.
+  "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noImplicitOverride": true,
+    "noUncheckedSideEffectImports": true,
+    "noFallthroughCasesInSwitch": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "forceConsistentCasingInFileNames": true,
+    "noEmit": true
+  }
+}

@@ -1,0 +1,12 @@
+# clippy.toml: place at each Rust crate root (or workspace root).
+# Complexity budgets mirror the Python gate: cyclomatic/cognitive <= 10
+# is the design target; clippy's cognitive-complexity counts differently,
+# so the hard deny threshold is set at 25 while the ratchet tracks the
+# count of functions over 10 separately and may only decrease.
+cognitive-complexity-threshold = 25
+too-many-arguments-threshold = 5
+too-many-lines-threshold = 100
+type-complexity-threshold = 250
+# No disallowed-names / disallowed-methods in the template: a crate that
+# bans a method (e.g. a raw tape read without the poll budget) adds it
+# here with the reason, locally.

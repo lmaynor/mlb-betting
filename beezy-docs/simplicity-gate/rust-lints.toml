@@ -1,0 +1,38 @@
+# Beezy simplicity gate: Rust.
+# Two parts: (1) the [lints] table below goes into each crate's Cargo.toml
+# (or the workspace root Cargo.toml as [workspace.lints], with
+# `[lints] workspace = true` in each crate). (2) clippy.toml settings.
+#
+# Standard: ~/AGENTS.md "Extreme-simplicity code standard (2026-12-31)".
+# Discriminated unions are enums; state is matched exhaustively. A wildcard
+# arm that hides a variant is a defect, so wildcard_enum_match_arm is deny.
+# Suppressions use #[expect(...)] with a reason, never #[allow(...)]:
+# expect fires when the lint stops triggering, so suppressions cannot rot.
+
+# ---- paste into Cargo.toml ----
+[lints.rust]
+unsafe_code = "deny"
+missing_debug_implementations = "warn"
+unused_lifetimes = "warn"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "warn", priority = -1 }
+# Restriction lints are enabled one by one (never as a group, per clippy docs):
+wildcard_enum_match_arm = "deny"   # exhaustive match on enums; no hiding variants
+wildcard_imports = "deny"          # no use foo::*;
+unwrap_used = "deny"               # no .unwrap() outside tests
+expect_used = "deny"               # no .expect() outside tests either; use ?
+panic = "deny"                     # no panic! in library/hot-path code
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+print_stdout = "warn"
+print_stderr = "warn"
+exhaustive_enums = "warn"          # public enums are #[non_exhaustive] only on purpose
+exhaustive_structs = "warn"
+# Complexity budgets (thresholds live in clippy.toml):
+too_many_lines = "deny"
+too_many_arguments = "deny"
+cognitive_complexity = "deny"
