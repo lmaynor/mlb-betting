@@ -96,7 +96,17 @@ def _service_age_s(run_fn) -> float | None:
 
 
 def _default_run(cmd: list[str]) -> tuple[int, str]:
-    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+    # 300 s, not 60: `systemctl restart` of a wedged runner waits out the
+    # unit's TimeoutStopSec (120 s) before SIGKILL, so a 60 s client
+    # timeout fires mid-restart (traced live 2026-12-31 00:55Z: the guard
+    # crashed with TimeoutExpired and its health.log alert was lost,
+    # though systemd completed the restart). A timeout that still expires
+    # returns rc 124 instead of raising, so the guard records the outcome
+    # rather than dying with a traceback.
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+    except subprocess.TimeoutExpired:
+        return 124, "timeout after 300s"
     return proc.returncode, (proc.stdout or "") + (proc.stderr or "")
 
 
@@ -171,10 +181,18 @@ def ensure_service(
         if status_age is not None and status_age > STALL_STATUS_BOUND_S:
             service_age = _service_age_s(run_fn)
             if service_age is not None and service_age > STALL_STATUS_BOUND_S:
-                rc3, _ = run_fn(["systemctl", "restart", UNIT_NAME])
-                actions.append(
-                    "stall_restart" if rc3 == 0 else "stall_restart_failed"
-                )
+                try:
+                    rc3, _ = run_fn(["systemctl", "restart", UNIT_NAME])
+                    restart_action = (
+                        "stall_restart" if rc3 == 0 else "stall_restart_failed"
+                    )
+                except subprocess.TimeoutExpired:
+                    # systemd accepts the restart job before the client
+                    # waits on it; a client-side timeout does not cancel
+                    # the restart (proven live 2026-12-31 00:55Z). Record
+                    # it as requested, never crash the guard.
+                    restart_action = "stall_restart_requested"
+                actions.append(restart_action)
                 _alert(
                     "service_guard_stall_restart",
                     status_age_s=round(status_age, 1),
