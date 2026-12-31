@@ -1,5 +1,5 @@
 {
-  "manifest_hash": "6ed1a3411a086f7c2c151462c8c4fafa2ade6edd9135c1bd4cc81845bc550978",
+  "manifest_hash": "132a28fc886b68ce9cc0612fa0aa0ed8c127b1d5a52ce836430f06239171830a",
   "payload": {
     "candidate_config": {
       "ack_pause_after_ms": 500.0,
@@ -45,12 +45,12 @@
     "code_files_sha256": {
       "candidate.py": "c393afe2b43f9c454f29504e09facbd64bde13a84c15f3da0fdda095231ffd3a",
       "engine.py": "ba97063c3a3c04a868fab3262dc9c383a37b87329b678f9020dc651ab0bb7548",
-      "journal.py": "ddddd3fba2fd8aaa7c0f759bd4c692b6127f8da28686847102d08faba61fa3d6",
+      "journal.py": "753c9dda86ec665740ba9f57bce24933bd84517ba63e1efd0ec32bb690d0d6b3",
       "manifest.py": "e1f0463a431948095ab97bdc342ec5e9fdc7e9c965dacc617a0282f7f6bd60a4",
       "risk.py": "2eaf919f121bad9fcbbfa1fa9b2533fc2662d4dc9a7ec44f5733e7e3e161255a",
       "settlement.py": "fbf05d9ff1c4620726c0c2f3069dfd5079ddf300e1da348f11bdcafc6beccc3b"
     },
-    "git_head_at_freeze": "d553ba06a6a12420e4a6da20add6367cf88eca50",
+    "git_head_at_freeze": "5151d55553e36bd72d074d78a90a3e30945fcf2e",
     "risk_config": {
       "campaign_envelope": 60.0,
       "max_concurrent_exposure": 20.0,
