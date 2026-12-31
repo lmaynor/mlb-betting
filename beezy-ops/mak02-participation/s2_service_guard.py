@@ -10,6 +10,15 @@ across a VM replacement:
 
   * Unit file missing or drifted from the canonical copy -> install it,
     daemon-reload, enable (done even when killed so startup recovery can run).
+  * Deliberate pause marker present (`pause.active` in the state dir;
+    Luc's order, 2026-12-30) -> never start or restart the service: the
+    arm is intentionally down and no automatic path may resurrect it.
+    Takes precedence over every start path below, including the
+    kill-recovery start. If the service is somehow active, emit
+    `service_guard_paused_but_active` (a transient state: the runner's
+    own startup pause check exits 0 without arming). Otherwise silent,
+    exit 0. The unit install above still runs while paused, so a VM
+    replacement during the pause does not lose the unit.
   * Campaign kill switch tripped AND service active -> alert, exit 3 (do not
     restart an already-running process).
   * Campaign kill switch tripped AND service NOT active -> start the service
@@ -50,7 +59,7 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
 import health_check as hc  # noqa: E402
-from s2_config import S2_STATE_DIR  # noqa: E402
+from s2_config import PAUSE_MARKER_NAME, S2_STATE_DIR, read_pause_state  # noqa: E402
 
 UNIT_NAME = "ops-226-runner.service"
 DEFAULT_STATE_DIR = os.path.expanduser(S2_STATE_DIR)
@@ -153,6 +162,31 @@ def ensure_service(
     rc, output = run_fn(["systemctl", "is-active", UNIT_NAME])
     is_active = rc == 0 and output.strip() == "active"
 
+    # 3b. Deliberate pause: while the marker exists, no start path below
+    # may run (not the normal restore, not the kill-recovery start, not
+    # the stall restart). The unit install in step 2 has already run, so
+    # the unit survives a VM replacement during the pause; only process
+    # starts are suppressed.
+    pause_state = read_pause_state(state_dir)
+    if pause_state is not None:
+        if is_active:
+            _alert(
+                "service_guard_paused_but_active",
+                pause_reason=pause_state.get("reason"),
+                actions=actions,
+            )
+        elif actions:
+            # Unit restored while paused: keep the forensic record in
+            # health.log without a stdout alert line, so the pause stays
+            # quiet on the hook/cron alert paths.
+            hc.append_health_log(
+                health_log_path,
+                "info",
+                "service_guard_paused_unit_restored",
+                actions=actions,
+            )
+        return 0
+
     if killed:
         if is_active:
             _alert("service_guard_killed_no_start", kill_reason=kill_reason, actions=actions)
@@ -213,12 +247,35 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument("--journal", default=None)
     p.add_argument("--unit-dest", default=DEFAULT_UNIT_DEST)
     p.add_argument("--ensure", action="store_true", help="Run one guard cycle.")
+    p.add_argument("--set-pause", action="store_true",
+                   help="Write the deliberate-pause marker and exit (no guard cycle).")
+    p.add_argument("--clear-pause", action="store_true",
+                   help="Remove the deliberate-pause marker and exit (no guard cycle).")
+    p.add_argument("--reason", default=None, help="Pause reason recorded in the marker.")
     return p
 
 
 def main(argv: list[str] | None = None) -> int:
     args = _build_parser().parse_args(argv)
     state_dir = os.path.abspath(os.path.expanduser(args.state_dir))
+    if args.set_pause:
+        marker = os.path.join(state_dir, PAUSE_MARKER_NAME)
+        payload = {
+            "reason": args.reason,
+            "set_by": "s2_service_guard --set-pause",
+            "ts": round(time.time(), 4),
+        }
+        with open(marker, "w") as fh:
+            json.dump(payload, fh, indent=2, sort_keys=True)
+        print(json.dumps({"pause_marker": marker, **payload}, sort_keys=True))
+        return 0
+    if args.clear_pause:
+        marker = os.path.join(state_dir, PAUSE_MARKER_NAME)
+        existed = os.path.exists(marker)
+        if existed:
+            os.remove(marker)
+        print(json.dumps({"pause_marker": marker, "cleared": existed}, sort_keys=True))
+        return 0
     journal_path = (
         os.path.abspath(os.path.expanduser(args.journal))
         if args.journal

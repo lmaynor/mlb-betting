@@ -117,3 +117,39 @@ def test_run_s2_loop_healthy_with_watchdog_armed(tmp_path):
         liveness_bound_s=60.0,
     )
     assert rc == 0
+
+
+def test_watchdog_trip_dumps_thread_stacks(capfd):
+    """The trip must name the wedge: faulthandler dumps every thread's
+    stack to stderr before the exit (stall diagnosis lane, 2026-12-31)."""
+    exits: list[int] = []
+    wd = _LivenessWatchdog(
+        bound_s=0.3, check_interval_s=0.05, exit_fn=exits.append
+    )
+    wd.progress()
+    wd._trip()
+    assert exits == [1]
+    err = capfd.readouterr().err
+    assert "s2_liveness_watchdog_exit" in err
+    assert "_trip" in err  # the faulthandler stack dump reached stderr
+
+
+def test_runner_main_exits_paused_without_arming(tmp_path):
+    """Deliberate pause (Luc's order, 2026-12-30): with pause.active in
+    the state dir, a start exits 0 before credentials/arming and writes a
+    paused status, so a boot-time or manual start cannot resurrect the
+    arm while it is deliberately down."""
+    import json as _json
+
+    import s2_runner
+
+    journal_path = tmp_path / "journal.sqlite3"
+    (tmp_path / "pause.active").write_text(
+        _json.dumps({"reason": "unit test pause", "set_by": "test", "ts": 1.0})
+    )
+    rc = s2_runner.main(["--journal", str(journal_path), "--env", "production"])
+    assert rc == 0
+    status = _json.loads((tmp_path / "runner_status.json").read_text())
+    assert status["mode"] == "paused"
+    assert status["paused"] is True
+    assert status["pause_reason"] == "unit test pause"

@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 from datetime import datetime
+import faulthandler
 import json
 import math
 import os
@@ -116,6 +117,7 @@ from s2_config import (                                            # noqa: E402
     S2_CANDIDATE_ID,
     S2_STATE_DIR,
     default_s2_config,
+    read_pause_state,
     reserve_cents,
     s2_candidate_config,
 )
@@ -2904,6 +2906,15 @@ class _LivenessWatchdog:
 
     def _trip(self) -> None:
         stalled_s = self._mono() - self._last_progress
+        # Name the wedge before exiting (stall diagnosis lane, 2026-12-31):
+        # dump every thread's stack to stderr (runner_error.log) so a
+        # future freeze is attributable to a function and line instead of
+        # being inferred from I/O evidence. Best-effort only; the exit
+        # below must not depend on it.
+        try:
+            faulthandler.dump_traceback(file=sys.stderr)
+        except Exception:  # noqa: BLE001
+            pass
         if self._journal_event_fn is not None:
             t = threading.Thread(target=self._journal_event_fn, daemon=True)
             t.start()
@@ -3249,6 +3260,37 @@ def main(argv: list[str] | None = None, *, cfg: S2Config | None = None) -> int:
         "killed": journal.killed,
         "kill_reason": journal.kill_reason,
     })
+
+    # Deliberate pause (Luc's order, 2026-12-30): while the pause marker
+    # exists in the state dir, any start exits 0 without arming, so a
+    # boot-time or manual start cannot resurrect a deliberately paused
+    # arm. The service guard honors the same marker and will not start
+    # the service at all; this is the second line for starts that bypass
+    # the guard. No recovery sweep: the pause is only ever set with zero
+    # live quotes, and the ttl-watchdog remains the stale-quote net while
+    # the arm is down.
+    pause_state = read_pause_state(journal_dir)
+    if pause_state is not None:
+        journal.event("s2_pause_startup_exit", None, pause_state, time.time())
+        write_status_file(status_path, {
+            "ts": round(time.time(), 4),
+            "arm": "ops226_s2",
+            "candidate_id": s2_cfg.candidate_id,
+            "env": args.env,
+            "mode": "paused",
+            "probe_pending": bool(PROBE_PENDING),
+            "probe_pending_markers": sorted(PROBE_PENDING_MARKERS.keys()),
+            "probe_confirmed_markers": sorted(PROBE_CONFIRMED_MARKERS.keys()),
+            "known_unknowns": sorted(KNOWN_UNKNOWN_MARKERS.keys()),
+            "paused": True,
+            "pause_reason": pause_state.get("reason"),
+            "killed": journal.killed,
+            "kill_reason": journal.kill_reason,
+        })
+        logger.log("warning", "startup_paused_exit", pause=pause_state)
+        journal.close()
+        logger.close()
+        return 0
 
     # Killed startup: run kill recovery sweep FIRST and write exposure status before exit.
     if journal.killed:
