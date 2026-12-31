@@ -535,48 +535,81 @@ class Journal:
             ).fetchall()
         return [dict(r) for r in rows]
 
-    def record_funnel_claims_bulk(self, rows) -> int:
-        """INSERT OR IGNORE many claims in ONE transaction. Each row is a dict with
-        rfq_id, claim_ts and optional created_ts, ws_recv_ts, clock_offset_s.
-        Returns the number of rows actually inserted."""
+    # Wedge fix (OPS-226, 2026-12-31): bulk funnel writes commit in bounded
+    # chunks instead of one unbounded transaction per batch. The single
+    # transaction form (d7b03bd) removed the per-record commit cost but left
+    # the batch size unbounded: under the post-restart reconnect burst the
+    # main loop drained tens of thousands of accumulated drop/intake rows in
+    # one synchronous call and could not beat the 240 s liveness watchdog
+    # until the whole batch finished (watchdog exits 13:27-13:53Z on
+    # 0d290bb, main thread sampled inside these bulk writes). Chunked
+    # commits bound each transaction; the caller-facing semantics are
+    # unchanged (INSERT OR IGNORE, first writer wins, same rows). A crash
+    # mid-batch leaves a committed prefix; the un-written remainder is
+    # re-driven by the restart reconciliation, exactly as a crash before
+    # the old single commit would have been.
+    FUNNEL_BULK_CHUNK_SIZE = 500
+
+    def record_funnel_claims_bulk(self, rows, *, chunk_size: int | None = None) -> int:
+        """INSERT OR IGNORE many claims, committing every chunk_size rows.
+        Each row is a dict with rfq_id, claim_ts and optional created_ts,
+        ws_recv_ts, clock_offset_s. Returns the number of rows actually
+        inserted."""
         rows = list(rows)
         if not rows:
             return 0
+        chunk = int(chunk_size) if chunk_size else self.FUNNEL_BULK_CHUNK_SIZE
+        if chunk < 1:
+            chunk = self.FUNNEL_BULK_CHUNK_SIZE
+        params = [
+            (r["rfq_id"], float(r["claim_ts"]), r.get("created_ts"),
+             r.get("ws_recv_ts"), r.get("clock_offset_s"))
+            for r in rows
+        ]
         inserted = 0
         with self._lock:
-            for r in rows:
-                cur = self._c.execute(
+            for start in range(0, len(params), chunk):
+                cur = self._c.executemany(
                     "INSERT OR IGNORE INTO funnel_claims"
                     " (rfq_id, claim_ts, created_ts, ws_recv_ts, clock_offset_s)"
                     " VALUES (?,?,?,?,?)",
-                    (r["rfq_id"], float(r["claim_ts"]), r.get("created_ts"),
-                     r.get("ws_recv_ts"), r.get("clock_offset_s")),
+                    params[start:start + chunk],
                 )
                 inserted += cur.rowcount
-            self._c.commit()
+                self._c.commit()
         return inserted
 
-    def record_funnel_outcomes_bulk(self, rows, *, recorded_ts: float) -> int:
-        """INSERT OR IGNORE many outcomes in ONE transaction. Each row is a dict with
-        rfq_id, outcome and optional reason, action, created_ts, ws_recv_ts,
-        eval_start_ts, decided_ts, clock_offset_s, consensus_coverage, quote_price,
-        fair_no. Returns the number of rows actually inserted."""
+    def record_funnel_outcomes_bulk(self, rows, *, recorded_ts: float,
+                                     chunk_size: int | None = None) -> int:
+        """INSERT OR IGNORE many outcomes, committing every chunk_size rows.
+        Each row is a dict with rfq_id, outcome and optional reason, action,
+        created_ts, ws_recv_ts, eval_start_ts, decided_ts, clock_offset_s,
+        consensus_coverage, quote_price, fair_no. Returns the number of rows
+        actually inserted."""
         rows = list(rows)
         if not rows:
             return 0
+        chunk = int(chunk_size) if chunk_size else self.FUNNEL_BULK_CHUNK_SIZE
+        if chunk < 1:
+            chunk = self.FUNNEL_BULK_CHUNK_SIZE
+        rec_ts = float(recorded_ts)
+        params = [
+            (r["rfq_id"], r["outcome"], r.get("reason"), r.get("action"),
+             r.get("created_ts"), r.get("ws_recv_ts"), r.get("eval_start_ts"),
+             r.get("decided_ts"), r.get("clock_offset_s"), r.get("consensus_coverage"),
+             r.get("quote_price"), r.get("fair_no"), rec_ts)
+            for r in rows
+        ]
         inserted = 0
         with self._lock:
-            for r in rows:
-                cur = self._c.execute(
+            for start in range(0, len(params), chunk):
+                cur = self._c.executemany(
                     "INSERT OR IGNORE INTO funnel_outcomes"
                     " (rfq_id, outcome, reason, action, created_ts, ws_recv_ts, eval_start_ts,"
                     "  decided_ts, clock_offset_s, consensus_coverage, quote_price, fair_no, recorded_ts)"
                     " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                    (r["rfq_id"], r["outcome"], r.get("reason"), r.get("action"),
-                     r.get("created_ts"), r.get("ws_recv_ts"), r.get("eval_start_ts"),
-                     r.get("decided_ts"), r.get("clock_offset_s"), r.get("consensus_coverage"),
-                     r.get("quote_price"), r.get("fair_no"), float(recorded_ts)),
+                    params[start:start + chunk],
                 )
                 inserted += cur.rowcount
-            self._c.commit()
+                self._c.commit()
         return inserted

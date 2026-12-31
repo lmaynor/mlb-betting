@@ -1828,7 +1828,7 @@ class S2Runner(ParticipationRunner):
             ws_recv_ts=outcome.ws_recv_ts,
         )
 
-    def record_intake_outcomes(self, sink) -> dict:
+    def record_intake_outcomes(self, sink, *, progress_fn: Callable[[], None] | None = None) -> dict:
         batch = sink.drain()
         claims = batch.get("claims") or []
         dups = batch.get("dups") or []
@@ -1865,7 +1865,14 @@ class S2Runner(ParticipationRunner):
                 )
             except Exception as exc:  # noqa: BLE001
                 self._log("error", "s2_intake_outcome_failed", kind="dup", error=repr(exc))
-        for entry in fast_abstains:
+        if progress_fn is not None:
+            # The claims/dups writes above are the unbounded-batch part of
+            # this drain that shares the drop-flush wedge class (watchdog
+            # stack 2026-12-31 on 0d290bb caught the main thread inside
+            # record_intake_outcomes -> record_decision); beat before the
+            # per-entry fast-abstain loop and periodically inside it.
+            progress_fn()
+        for idx, entry in enumerate(fast_abstains):
             try:
                 self.record_fast_abstain(
                     entry["outcome"],
@@ -1874,6 +1881,8 @@ class S2Runner(ParticipationRunner):
                 )
             except Exception as exc:  # noqa: BLE001
                 self._log("error", "s2_intake_outcome_failed", kind="fast_abstain", error=repr(exc))
+            if progress_fn is not None and (idx + 1) % self.FUNNEL_FLUSH_CHUNK_SIZE == 0:
+                progress_fn()
         return {
             "claims": len(claims),
             "dups": len(dups),
@@ -1906,11 +1915,41 @@ class S2Runner(ParticipationRunner):
         )
         return True
 
-    def record_drop_outcomes(self, records: Sequence[dict]) -> int:
-        # Bulk single-transaction writes (claims first, then outcomes, so no
-        # outcome is ever an orphan): a per-record commit pair here wedged the
-        # main loop past the 240 s liveness bound on thousand-record flushes
-        # (watchdog stack, 2026-12-31 07:53Z), crash-looping the arm.
+    # Wedge fix (OPS-226, 2026-12-31): drop/intake flushes are processed in
+    # bounded chunks with a progress callback between chunks. The watchdog
+    # only beats at the end of a run_s2_loop iteration, so one unbounded
+    # synchronous flush of a post-restart backlog (thousands of records,
+    # reconciliations of 1,352-3,878 stranded claims per restart on
+    # 2026-12-31) could hold the main thread past the 240 s bound even
+    # though each individual bulk write is a single transaction.
+    FUNNEL_FLUSH_CHUNK_SIZE = 500
+
+    def record_drop_outcomes(
+        self,
+        records: Sequence[dict],
+        *,
+        chunk_size: int | None = None,
+        progress_fn: Callable[[], None] | None = None,
+    ) -> int:
+        # Chunked bulk writes (claims first, then outcomes, per chunk, so no
+        # outcome is ever an orphan): a per-record commit pair here wedged
+        # the main loop past the 240 s liveness bound on thousand-record
+        # flushes (watchdog stack, 2026-12-31 07:53Z), crash-looping the arm;
+        # the single-transaction bulk form still wedged it on 0d290bb
+        # (watchdog exits 13:27-13:53Z, 2026-12-31) because the batch itself
+        # was unbounded and the loop could not beat the watchdog mid-flush.
+        chunk = int(chunk_size) if chunk_size else self.FUNNEL_FLUSH_CHUNK_SIZE
+        if chunk < 1:
+            chunk = self.FUNNEL_FLUSH_CHUNK_SIZE
+        records = list(records)
+        total = 0
+        for start in range(0, len(records), chunk):
+            total += self._record_drop_outcomes_chunk(records[start:start + chunk])
+            if progress_fn is not None:
+                progress_fn()
+        return total
+
+    def _record_drop_outcomes_chunk(self, records: Sequence[dict]) -> int:
         now = float(self._clock())
         off = self._clock_offset_s()
         claim_rows: list[dict] = []
@@ -3646,6 +3685,11 @@ def run_s2_loop(
         watchdog.progress()
         watchdog.start()
 
+    # Wedge fix (OPS-226): chunked funnel flushes beat the watchdog between
+    # chunks so a large post-restart backlog cannot hold the main thread
+    # past the liveness bound inside a single flush call.
+    _flush_progress = watchdog.progress if watchdog is not None else None
+
     try:
         while True:
             if stop_checker is not None and stop_checker():
@@ -3672,7 +3716,7 @@ def run_s2_loop(
 
             if intake_sink is not None:
                 if len(intake_sink):
-                    runner.record_intake_outcomes(intake_sink)
+                    runner.record_intake_outcomes(intake_sink, progress_fn=_flush_progress)
                 runner.check_funnel_conservation(float(clock()))
 
             now = float(clock())
@@ -3770,7 +3814,7 @@ def run_s2_loop(
                                     runner.counters["rfq_deleted_evicted"] += 1
                                 else:
                                     runner.counters["stale_at_intake"] += 1
-                            runner.record_drop_outcomes(remaining_records)
+                            runner.record_drop_outcomes(remaining_records, progress_fn=_flush_progress)
                 next_funnel_flush = now + FUNNEL_FLUSH_INTERVAL_S
 
             if funnel_flush_enabled:
@@ -3802,7 +3846,7 @@ def run_s2_loop(
         if watchdog is not None:
             watchdog.stop()
         if intake_sink is not None and len(intake_sink):
-            runner.record_intake_outcomes(intake_sink)
+            runner.record_intake_outcomes(intake_sink, progress_fn=_flush_progress)
         if intake_drain is not None:
             intake_drain.stop()
         if ev_queue is not None and hasattr(ev_queue, "drain_stale_records"):
@@ -3810,7 +3854,7 @@ def run_s2_loop(
                 _pending = ev_queue.drain_stale_records()
                 _pending = [r for r in _pending if str(r.get("reason") or "") != "DUPLICATE_RFQ"]
                 if _pending:
-                    runner.record_drop_outcomes(_pending)
+                    runner.record_drop_outcomes(_pending, progress_fn=_flush_progress)
             except Exception:  # noqa: BLE001
                 pass
         shutdown_cleanup(
