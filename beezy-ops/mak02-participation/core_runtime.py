@@ -7,13 +7,17 @@ NOTE: Intentionally NOT named `s2_*.py` (test_s2_isolation asserts exactly 9
 `python_direct` (the existing `s2_runner.py` main loop + `DeadlineEventQueue`)
 remains completely untouched. This module is entered only when explicitly
 invoked (e.g. `python core_runtime.py --socket-dir D --state-dir S --tape P
-[--shadow]`) with `S2_INTAKE_MODE=rust_uds` (defaulting to `python_direct`
-otherwise).
+[--shadow | --env production --arm]`) with `S2_INTAKE_MODE=rust_uds`
+(defaulting to `python_direct` otherwise).
 
 Architecture:
   * Startup builds `AsyncEventJournal(async_events=True)`, `FunnelWriter`,
     `S2ClvStore`, `TapeSnapshotService`, `S2Engine`, and `S2Runner` (with its
-    queue bypassed).
+    queue bypassed). In non-shadow live mode, `_live_startup_prep()` mirrors
+    `s2_runner.main()`'s manifest, canary, pause, killed-recovery, probe-pending,
+    credential, clock-offset, and pre-arm recovery gates before opening the
+    async runtime and constructing `KalshiRFQTransport` (wrapped by `S2Engine`
+    in `S2TransportGuard` when armed).
   * Phase C invariant: `engine.recovery_protocol(now)` completes BEFORE
     connecting `RustIntakeClient` and issuing the first `work.sock` credits.
   * `lifecycle.sock` (Priority 0): dispatches `quote_accepted`,
@@ -62,6 +66,7 @@ if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
 
 import candidate as cand  # noqa: E402
+import manifest  # noqa: E402
 from consensus_tape import TapeSnapshotService  # noqa: E402
 from engine import ENABLE_ENV_FLAG  # noqa: E402
 from funnel import FunnelStore, FunnelWriter  # noqa: E402
@@ -71,12 +76,30 @@ from intake_client import (  # noqa: E402
     adapt_drop_record,
     build_admission_dict,
 )
-from journal import Q_INTENT, Q_SEND_UNCERTAIN, Q_SENT, Q_UNSENT  # noqa: E402
+from journal import Journal, Q_INTENT, Q_SEND_UNCERTAIN, Q_SENT, Q_UNSENT  # noqa: E402
 from journal_async import AsyncEventJournal  # noqa: E402
+from kalshi_transport import (  # noqa: E402
+    KalshiRFQTransport,
+    measure_server_clock_offset,
+)
+from mlb.execution.kalshi.client import PROD_QUOTES_ARM_ENV  # noqa: E402
 from mlb.execution.kalshi.espn_tipoff import GameState, GameStateSnapshot  # noqa: E402
-from runner import JsonLineLogger, KnownRFQSet, MetricsRecorder, parse_rfq_msg  # noqa: E402
+from runner import (  # noqa: E402
+    JsonLineLogger,
+    KnownRFQSet,
+    MetricsRecorder,
+    _build_client,
+    parse_rfq_msg,
+    write_status_file,
+)
 from s2_clv import PRINT_INTENT, PRINT_VALID, S2ClvStore, normalize_event_id  # noqa: E402
-from s2_config import S2Config, default_s2_config, reserve_cents, s2_candidate_config  # noqa: E402
+from s2_config import (  # noqa: E402
+    S2Config,
+    default_s2_config,
+    read_pause_state,
+    reserve_cents,
+    s2_candidate_config,
+)
 from s2_decide import (  # noqa: E402
     CONSTRUCTED_PRICE_SOURCES,
     FV_PRICE_SOURCES,
@@ -91,14 +114,23 @@ from s2_decide import (  # noqa: E402
     S2RFQInput,
     decide_s2,
 )
-from s2_engine import S2Engine  # noqa: E402
+from s2_engine import (  # noqa: E402
+    KNOWN_UNKNOWN_MARKERS,
+    PROBE_CONFIRMED_MARKERS,
+    PROBE_PENDING,
+    PROBE_PENDING_MARKERS,
+    S2Engine,
+    _write_alert_file,
+)
 from s2_runner import (  # noqa: E402
+    INDEPENDENT_CANCELLATION_WATCHDOG_NOTE,
     S2Runner,
     STATE_PARKED_READ_OUTAGE,
     _record_stale_drops,
     _espn_snapshot_age_sec,
     _espn_snapshot_stale,
 )
+from secrets_loader import load_kalshi_credentials  # noqa: E402
 from speed_core import DEFAULT_POOL_SIZE, S2CorePool  # noqa: E402
 
 INTAKE_MODE_ENV = "S2_INTAKE_MODE"
@@ -260,6 +292,14 @@ def _load_espn_games_snapshot(path: str | None, clock: Callable[[], float]) -> C
     return lambda: GameStateSnapshot(games=games, fetched_at=float(clock()))
 
 
+class LiveStartupExit(Exception):
+    """Raised by `_live_startup_prep` on an early-exit startup condition."""
+
+    def __init__(self, code: int) -> None:
+        super().__init__(f"live startup exit {code}")
+        self.code = int(code)
+
+
 class S2CoreRuntime:
     """Async runtime connecting `RustIntakeClient` to `S2Runner`, `S2CorePool`, and `AsyncEventJournal`."""
 
@@ -270,6 +310,8 @@ class S2CoreRuntime:
         state_dir: str,
         tape_path: str,
         shadow: bool = True,
+        env_name: str = "production",
+        arm: bool = False,
         s2_cfg: S2Config | None = None,
         pool_size: int | None = None,
         serial: bool = False,
@@ -289,6 +331,8 @@ class S2CoreRuntime:
         self.state_dir = os.path.expanduser(state_dir)
         self.tape_path = os.path.expanduser(tape_path)
         self.shadow = bool(shadow)
+        self.env_name = str(env_name)
+        self.arm = bool(arm)
         self.serial = bool(serial)
         self.replay_mode = bool(replay_mode)
         self._reconnect = (not self.replay_mode) if reconnect is None else bool(reconnect)
@@ -305,11 +349,22 @@ class S2CoreRuntime:
             requested_pool = 1
         self.pool_size = 1 if self.serial else requested_pool
 
+        self.startup_exit_code: int | None = None
+        self.status_path = os.path.join(self.state_dir, "runner_status.json")
+        self._rfq_cache: dict[str, dict] = {}
+        self._live_transport: Any = None
+        self._live_recovery_done = False
+        self._canary_applied = False
+        self._status_task: asyncio.Task | None = None
+
         base_cfg = default_s2_config() if s2_cfg is None else s2_cfg
         if self.shadow:
             base_cfg = replace(base_cfg, state_dir=self.state_dir, require_probe_confirmation=False)
         else:
             base_cfg = replace(base_cfg, state_dir=self.state_dir)
+            if self.arm and os.path.exists(os.path.join(self.state_dir, "canary_5usd.active")):
+                base_cfg = replace(base_cfg, per_quote_cap=5.00)
+                self._canary_applied = True
         self.s2_cfg = base_cfg
         self.cand_cfg = s2_candidate_config(self.s2_cfg)
         self._espn_state = espn_state or (lambda: GameStateSnapshot(games={}, fetched_at=float(self._clock())))
@@ -370,6 +425,266 @@ class S2CoreRuntime:
         self._stop_requested = True
         self._stop_event.set()
 
+    def _live_startup_prep(self) -> KalshiRFQTransport:
+        """Mirror `s2_runner.main()` startup gates before opening the async runtime."""
+        os.makedirs(self.state_dir, exist_ok=True)
+        devnull = open(os.devnull, "w", encoding="utf-8")
+        prep_logger = JsonLineLogger(self.log_path, stream=devnull)
+        prep_journal: Journal | None = None
+        try:
+            if not manifest.verify():
+                prep_logger.log("error", "manifest_failed", message="MANIFEST DRIFT")
+                raise LiveStartupExit(1)
+
+            prep_journal = Journal(self.journal_path)
+            if self._canary_applied:
+                prep_journal.event(
+                    "s2_canary_cap_applied",
+                    None,
+                    {
+                        "per_quote_cap": 5.00,
+                        "standing_per_quote_cap": 25.00,
+                        "marker": "canary_5usd.active",
+                    },
+                    float(self._clock()),
+                )
+
+            write_status_file(
+                self.status_path,
+                {
+                    "ts": round(float(self._clock()), 4),
+                    "arm": "ops226_s2",
+                    "candidate_id": self.s2_cfg.candidate_id,
+                    "env": self.env_name,
+                    "mode": "armed" if self.arm else "observation",
+                    "probe_pending": bool(PROBE_PENDING),
+                    "probe_pending_markers": sorted(PROBE_PENDING_MARKERS.keys()),
+                    "probe_confirmed_markers": sorted(PROBE_CONFIRMED_MARKERS.keys()),
+                    "known_unknowns": sorted(KNOWN_UNKNOWN_MARKERS.keys()),
+                    "independent_cancellation_watchdog": INDEPENDENT_CANCELLATION_WATCHDOG_NOTE,
+                    "killed": prep_journal.killed,
+                    "kill_reason": prep_journal.kill_reason,
+                },
+            )
+
+            pause_state = read_pause_state(self.state_dir)
+            if pause_state is not None:
+                prep_journal.event(
+                    "s2_pause_startup_exit", None, pause_state, float(self._clock())
+                )
+                write_status_file(
+                    self.status_path,
+                    {
+                        "ts": round(float(self._clock()), 4),
+                        "arm": "ops226_s2",
+                        "candidate_id": self.s2_cfg.candidate_id,
+                        "env": self.env_name,
+                        "mode": "paused",
+                        "probe_pending": bool(PROBE_PENDING),
+                        "probe_pending_markers": sorted(PROBE_PENDING_MARKERS.keys()),
+                        "probe_confirmed_markers": sorted(PROBE_CONFIRMED_MARKERS.keys()),
+                        "known_unknowns": sorted(KNOWN_UNKNOWN_MARKERS.keys()),
+                        "paused": True,
+                        "pause_reason": pause_state.get("reason"),
+                        "killed": prep_journal.killed,
+                        "kill_reason": prep_journal.kill_reason,
+                    },
+                )
+                prep_logger.log("warning", "startup_paused_exit", pause=pause_state)
+                raise LiveStartupExit(0)
+
+            if prep_journal.killed:
+                rec_transport = None
+                can_arm_recovery = bool(
+                    self.arm and not (self.s2_cfg.require_probe_confirmation and PROBE_PENDING)
+                )
+                if can_arm_recovery:
+                    try:
+                        key_id, pem_bytes = load_kalshi_credentials(self.env_name)
+                        if self.env_name == "production":
+                            os.environ[PROD_QUOTES_ARM_ENV] = "1"
+                        os.environ[ENABLE_ENV_FLAG] = "1"
+                        client, _ws_env = _build_client(self.env_name, True, key_id, pem_bytes)
+                        rec_transport = KalshiRFQTransport(client)
+                    except Exception as exc:  # noqa: BLE001
+                        prep_logger.log(
+                            "warning",
+                            "startup_recovery_creds_unavailable",
+                            error_type=type(exc).__name__,
+                        )
+                rec_engine = S2Engine(
+                    prep_journal,
+                    cfg=self.s2_cfg,
+                    transport=rec_transport,
+                    armed=bool(can_arm_recovery and rec_transport is not None),
+                    env=os.environ,
+                    clock=self._clock,
+                    mono_clock=self._mono_clock,
+                    state_dir=self.state_dir,
+                )
+                try:
+                    recovery = rec_engine.recovery_sweep()
+                    write_status_file(
+                        self.status_path,
+                        {
+                            "ts": round(float(self._clock()), 4),
+                            "arm": "ops226_s2",
+                            "candidate_id": self.s2_cfg.candidate_id,
+                            "env": self.env_name,
+                            "mode": "killed_recovery",
+                            "probe_pending": bool(PROBE_PENDING),
+                            "probe_pending_markers": sorted(PROBE_PENDING_MARKERS.keys()),
+                            "probe_confirmed_markers": sorted(PROBE_CONFIRMED_MARKERS.keys()),
+                            "known_unknowns": sorted(KNOWN_UNKNOWN_MARKERS.keys()),
+                            "killed": True,
+                            "kill_reason": prep_journal.kill_reason,
+                            "kill_recovery": recovery,
+                        },
+                    )
+                    prep_logger.log("warning", "startup_kill_recovery", recovery=recovery)
+                finally:
+                    rec_engine.ledger.close()
+                raise LiveStartupExit(0)
+
+            if self.arm and self.s2_cfg.require_probe_confirmation and PROBE_PENDING:
+                prep_journal.event(
+                    "s2_arm_refused_probe_pending",
+                    None,
+                    {"markers": sorted(PROBE_PENDING_MARKERS.keys())},
+                    float(self._clock()),
+                )
+                prep_logger.log(
+                    "error",
+                    "arm_refused_probe_pending",
+                    markers=sorted(PROBE_PENDING_MARKERS.keys()),
+                )
+                _write_alert_file(
+                    self.state_dir,
+                    "s2_arm_refused_probe_pending.json",
+                    {
+                        "ts": round(float(self._clock()), 4),
+                        "markers": sorted(PROBE_PENDING_MARKERS.keys()),
+                    },
+                )
+                raise LiveStartupExit(1)
+
+            try:
+                key_id, pem_bytes = load_kalshi_credentials(self.env_name)
+            except Exception as exc:  # noqa: BLE001
+                prep_logger.log(
+                    "error",
+                    "credentials_failed",
+                    env=self.env_name,
+                    error_type=type(exc).__name__,
+                )
+                raise LiveStartupExit(1) from exc
+
+            if self.env_name == "production" and self.arm:
+                os.environ[PROD_QUOTES_ARM_ENV] = "1"
+                os.environ[ENABLE_ENV_FLAG] = "1"
+            elif self.env_name == "demo" and self.arm:
+                os.environ[ENABLE_ENV_FLAG] = "1"
+
+            client, _ws_env = _build_client(self.env_name, bool(self.arm), key_id, pem_bytes)
+            transport = KalshiRFQTransport(client, rfq_meta=self._rfq_cache.get)
+            offset = measure_server_clock_offset(client)
+            if offset is not None:
+                transport.clock_tracker.note_offset(offset, float(self._clock()))
+
+            pre = S2Engine(
+                prep_journal,
+                cfg=self.s2_cfg,
+                transport=transport,
+                armed=False,
+                env=os.environ,
+                clock=self._clock,
+                mono_clock=self._mono_clock,
+                state_dir=self.state_dir,
+            )
+            try:
+                rec = pre.recovery_protocol(float(self._clock()))
+                killed = bool(prep_journal.killed)
+                integrity = bool(pre.integrity_halted)
+                envelope = bool(
+                    pre.ledger.envelope_halted or prep_journal.meta_get("s2_envelope_halt")
+                )
+                all_terminal = bool(rec.get("all_terminal", False))
+            finally:
+                pre.ledger.close()
+
+            if killed or integrity or envelope:
+                write_status_file(
+                    self.status_path,
+                    {
+                        "ts": round(float(self._clock()), 4),
+                        "arm": "ops226_s2",
+                        "candidate_id": self.s2_cfg.candidate_id,
+                        "env": self.env_name,
+                        "mode": "halted_before_arm",
+                        "armed": False,
+                        "probe_pending": bool(PROBE_PENDING),
+                        "probe_pending_markers": sorted(PROBE_PENDING_MARKERS.keys()),
+                        "probe_confirmed_markers": sorted(PROBE_CONFIRMED_MARKERS.keys()),
+                        "known_unknowns": sorted(KNOWN_UNKNOWN_MARKERS.keys()),
+                        "killed": killed,
+                        "kill_reason": prep_journal.kill_reason,
+                        "integrity_halted": integrity,
+                        "envelope_halted": envelope,
+                        "pre_arm_recovery": rec,
+                    },
+                )
+                prep_logger.log("warning", "startup_recovery_halted_before_arm", recovery=rec)
+                raise LiveStartupExit(0)
+
+            if not all_terminal:
+                unresolved_detail = {
+                    "all_terminal": all_terminal,
+                    "unresolved_count": rec.get("unresolved_count"),
+                    "unresolved_exposure": rec.get("unresolved_exposure"),
+                    "counts_by_state": rec.get("counts_by_state"),
+                    "orphan_reservations_flagged": rec.get("orphan_reservations_flagged"),
+                    "escalated": rec.get("escalated"),
+                    "recovery": rec,
+                }
+                prep_journal.event(
+                    "s2_arm_blocked_unresolved_recovery",
+                    None,
+                    unresolved_detail,
+                    float(self._clock()),
+                )
+                write_status_file(
+                    self.status_path,
+                    {
+                        "ts": round(float(self._clock()), 4),
+                        "arm": "ops226_s2",
+                        "candidate_id": self.s2_cfg.candidate_id,
+                        "env": self.env_name,
+                        "mode": "arm_blocked_unresolved_recovery",
+                        "armed": False,
+                        "probe_pending": bool(PROBE_PENDING),
+                        "probe_pending_markers": sorted(PROBE_PENDING_MARKERS.keys()),
+                        "probe_confirmed_markers": sorted(PROBE_CONFIRMED_MARKERS.keys()),
+                        "known_unknowns": sorted(KNOWN_UNKNOWN_MARKERS.keys()),
+                        "killed": killed,
+                        "kill_reason": prep_journal.kill_reason,
+                        "pre_arm_recovery": rec,
+                    },
+                )
+                prep_logger.log(
+                    "warning", "s2_arm_blocked_unresolved_recovery", **unresolved_detail
+                )
+                raise LiveStartupExit(0)
+
+            self.recovery_result = rec
+            self._live_recovery_done = True
+            self._live_transport = transport
+            return transport
+        finally:
+            if prep_journal is not None:
+                prep_journal.close()
+            prep_logger.close()
+            devnull.close()
+
     def _build_state(self) -> None:
         # Fork evaluation workers BEFORE spawning AsyncEventJournal / FunnelWriter /
         # TapeSnapshotService background threads so fork() never inherits locked mutexes.
@@ -421,16 +736,18 @@ class S2CoreRuntime:
                 exchange_index=self.s2_cfg.quoting_exchange_index,
                 qty_lookup=_qty_lookup,
             )
+        elif self._live_transport is not None:
+            self.transport = self._live_transport
         else:
             raise RuntimeError(
-                "live non-shadow transport is not wired in core_runtime.py yet; pass --shadow"
+                "live non-shadow transport requires _live_startup_prep() or explicit transport"
             )
 
         self.engine = S2Engine(
             self.journal,
             cfg=self.s2_cfg,
             transport=self.transport,
-            armed=True if self.shadow else False,
+            armed=True if self.shadow else bool(self.arm),
             env={ENABLE_ENV_FLAG: "1"} if self.shadow else os.environ,
             clock=self._clock,
             mono_clock=self._mono_clock,
@@ -439,7 +756,7 @@ class S2CoreRuntime:
         )
 
         # Phase C invariant: hydration/recovery MUST complete before the first credit is issued.
-        if self._run_recovery:
+        if self._run_recovery and not self._live_recovery_done:
             self.recovery_result = self.engine.recovery_protocol(float(self._clock()))
 
         known_rfqs = KnownRFQSet()
@@ -1015,6 +1332,13 @@ class S2CoreRuntime:
         if self._is_stale_gen(dispatch_gen):
             self.stats["abandoned_on_reconnect"] += 1
             return
+        msg = env.get("msg")
+        if isinstance(msg, dict):
+            rid = str(msg.get("id") or msg.get("rfq_id") or "")
+            if rid:
+                if len(self._rfq_cache) >= 4096 and rid not in self._rfq_cache:
+                    self._rfq_cache.pop(next(iter(self._rfq_cache)), None)
+                self._rfq_cache[rid] = msg
         try:
             asm = self._assemble_rfq(seq, env, t_recv, gen=dispatch_gen)
             if asm is None:
@@ -1204,7 +1528,18 @@ class S2CoreRuntime:
 
     async def run(self, *, install_signal_handlers: bool = True) -> dict[str, Any]:
         """Run the full `rust_uds` lifecycle until EOF or SIGTERM."""
-        self._build_state()
+        try:
+            if not self.shadow and self._external_transport is None:
+                self._live_transport = self._live_startup_prep()
+            self._build_state()
+        except LiveStartupExit as exc:
+            self.startup_exit_code = exc.code
+            self._close_state()
+            return {
+                "startup_exit": exc.code,
+                "eval_mode": self.eval_mode,
+                "shadow": self.shadow,
+            }
         assert self.client is None
         self.client = RustIntakeClient(
             self.socket_dir,
@@ -1281,6 +1616,8 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument("--state-dir", required=True, help="State directory for journal/funnel/clv/metrics")
     p.add_argument("--tape", required=True, help="Path to BestBook tape JSONL")
     p.add_argument("--shadow", action="store_true", help="Dry-run sends via recording fake transport")
+    p.add_argument("--env", choices=("production", "demo"), default="production", help="Kalshi environment for live mode")
+    p.add_argument("--arm", action="store_true", help="Arm live quoting (ignored in --shadow mode)")
     p.add_argument("--pool-size", type=int, default=None, help="Worker pool size (default: min(3, cpu_count))")
     p.add_argument("--serial", action="store_true", help="Force in-process serial evaluate_rfq through seam")
     p.add_argument("--replay-now", type=float, default=None, help="Pin clock to virtual timestamp for offline parity")
@@ -1315,6 +1652,8 @@ def main(argv: list[str] | None = None) -> int:
         state_dir=args.state_dir,
         tape_path=args.tape,
         shadow=bool(args.shadow),
+        env_name=args.env,
+        arm=bool(args.arm),
         pool_size=args.pool_size,
         serial=bool(args.serial),
         espn_state=espn_fn,
@@ -1333,7 +1672,7 @@ def main(argv: list[str] | None = None) -> int:
             json.dump(summary, fh, indent=2, sort_keys=True)
             fh.write("\n")
     print(json.dumps(summary, sort_keys=True))
-    return 0
+    return runtime.startup_exit_code if runtime.startup_exit_code is not None else 0
 
 
 if __name__ == "__main__":
