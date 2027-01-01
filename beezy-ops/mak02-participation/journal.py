@@ -365,6 +365,18 @@ class Journal:
                 "SELECT * FROM quotes WHERE state IN (%s)" % ",".join("?" * len(states)), states).fetchall()
         return [dict(r) for r in rows]
 
+    def transmitted_quote_ids(self) -> list[str]:
+        """Quote ids carrying transmission evidence (venue_quote_id or sent_ts).
+
+        mark_sent sets both atomically when the venue returns a quote id, so
+        the evidence survives every later lifecycle state (acked,
+        cancel_pending, executed, cancelled)."""
+        with self._lock:
+            rows = self._c.execute(
+                "SELECT quote_id FROM quotes "
+                "WHERE venue_quote_id IS NOT NULL OR sent_ts IS NOT NULL").fetchall()
+        return [r["quote_id"] for r in rows]
+
     # ---- executions / positions / cash --------------------------------------------------
     def record_execution(self, *, execution_id: str, quote_id: str, venue_execution_id: str | None,
                          side: str, price: float, quantity: float, fee_actual: float | None,

@@ -58,8 +58,11 @@ from journal import (                                              # noqa: E402
     FUNNEL_OUTCOME_SHED_STALE,
     Journal,
     QUOTE_RESERVED_STATES,
+    Q_ACCEPTED,
+    Q_ACKED,
     Q_CANCELLED,
     Q_CANCEL_PENDING,
+    Q_CONFIRMED,
     Q_DECLINED,
     Q_EXECUTED,
     Q_EXPIRED,
@@ -399,6 +402,18 @@ class S2Runner(ParticipationRunner):
         self.counters.setdefault("skipped_already_decided", 0)
         self.counters.setdefault("stale_at_intake", 0)
         self.counters.setdefault("rfq_deleted_evicted", 0)
+        # quotes_sent counts TRANSMITTED quotes (transmission evidence in the
+        # journal), seeded from the journal so the count survives restarts and
+        # includes quotes later deleted out of a resting state.
+        _tx_fn = getattr(self.journal, "transmitted_quote_ids", None)
+        self._transmitted_quote_ids: set[str] = (
+            set(_tx_fn()) if callable(_tx_fn) else set()
+        )
+        if self._transmitted_quote_ids:
+            self.counters["quotes_sent"] = max(
+                int(self.counters.get("quotes_sent", 0)),
+                len(self._transmitted_quote_ids),
+            )
         self.clv_store = clv_store
         self._mono_clock = mono_clock
         self._clv_halt_tripped = False
@@ -2417,8 +2432,8 @@ class S2Runner(ParticipationRunner):
                 self.journal.event("s2_clv_update_failed", rfq_id, {"error": repr(exc)}, entry_ts)
 
         q = self.journal.quote_for_rfq(rfq_id)
-        if q is not None and q["state"] in (Q_SENT, "acked", Q_SEND_UNCERTAIN):
-            self.counters["quotes_sent"] += 1
+        if q is not None:
+            self._note_quote_transmitted(q)
         coverage = self._funnel_finish(
             rfq_id,
             {"check": "s2_engine_decision", "result": decision.reason},
@@ -3303,6 +3318,40 @@ class S2Runner(ParticipationRunner):
                 self.fee_reconciler.clear()
         return len(resolved)
 
+    def _note_quote_transmitted(self, q: dict) -> bool:
+        """Count a quote toward quotes_sent exactly once, on transmission
+        evidence rather than on its current lifecycle state.
+
+        Transmission is evidenced by venue_quote_id / sent_ts (set atomically
+        by Journal.mark_sent when the venue returns a quote id) or by the
+        Q_SEND_UNCERTAIN state (POST attempted, outcome unknown). The old code
+        counted only quotes still resting in (sent, acked, send_uncertain) at
+        this post-decision check, so a quote deleted by the read-back guard
+        into cancel_pending inside the same decision pass (the Dec 31, 2026
+        live send, q:4fc6fb7a) read as quotes_sent = 0 despite having been
+        transmitted. Returns True when this call incremented the counter."""
+        transmitted = (
+            q.get("venue_quote_id") is not None
+            or q.get("sent_ts") is not None
+            or q.get("state") == Q_SEND_UNCERTAIN
+        )
+        if not transmitted:
+            return False
+        qid = q["quote_id"]
+        if qid in self._transmitted_quote_ids:
+            return False
+        self._transmitted_quote_ids.add(qid)
+        self.counters["quotes_sent"] = int(self.counters.get("quotes_sent", 0)) + 1
+        return True
+
+    def _quotes_resting(self) -> int:
+        """Quotes currently resting in a venue-confirmed state (sent, acked,
+        accepted, confirmed), as distinct from quotes ever transmitted."""
+        fn = getattr(self.journal, "quotes_in", None)
+        if not callable(fn):
+            return 0
+        return len(fn((Q_SENT, Q_ACKED, Q_ACCEPTED, Q_CONFIRMED)))
+
     def status_payload(self, now: float | None = None, *, ws_connects: int = 0) -> dict:
         cur_now = float(self._clock()) if now is None else float(now)
         outage = self.outage_tracker.snapshot()
@@ -3325,6 +3374,7 @@ class S2Runner(ParticipationRunner):
             "ws_connects": ws_connects,
             "decisions_total": self.journal.count_decisions(),
             "quotes_sent": self.counters["quotes_sent"],
+            "quotes_resting": self._quotes_resting(),
             "executions": self.counters["executions"],
             "rfqs_seen": self.counters["rfqs_seen"],
             "ledger": self.engine.ledger.snapshot(now=cur_now),
