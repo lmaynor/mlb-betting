@@ -529,7 +529,7 @@ def test_c4_runner_built_model_fv_leg_fields(tmp_path):
         tmp_path, tape_rows=[], snap_games=snap_games, serving_dir=serving_dir
     )
     try:
-        built, _bc, complete, failures = runner._build_leg_inputs_partial(
+        built, _bc, complete, failures, _detail = runner._build_leg_inputs_partial(
             [
                 {"event_ticker": "KXNBAAST-26DEC29GSWNYK", "market_ticker": "KXNBAAST-26DEC29GSWNYK-GSWSCURRY30-6", "side": "yes"},
                 {"event_ticker": "KXNBA3PT-26DEC29LACIND", "market_ticker": "KXNBA3PT-26DEC29LACIND-LACAGORDON32-3", "side": "yes"},
@@ -674,7 +674,7 @@ def test_d1_parlayapi_stale_provider_time_abstains(tmp_path):
     )
     try:
         tk = "KXNBAAST-26DEC29LACIND-LACSCURRY30-6"
-        built, bc, complete, failures = runner._build_leg_inputs_partial(
+        built, bc, complete, failures, _detail = runner._build_leg_inputs_partial(
             [{"event_ticker": "KXNBAAST-26DEC29LACIND", "market_ticker": tk, "side": "yes"}],
             snap,
             now=NOW,
@@ -736,7 +736,7 @@ def test_d2_parlayapi_fresh_provider_time_with_old_fetch_passes(tmp_path):
     )
     try:
         tk = "KXNBAAST-26DEC29LACIND-LACSCURRY30-6"
-        built, bc, complete, failures = runner._build_leg_inputs_partial(
+        built, bc, complete, failures, _detail = runner._build_leg_inputs_partial(
             [{"event_ticker": "KXNBAAST-26DEC29LACIND", "market_ticker": tk, "side": "yes"}],
             snap,
             now=NOW,
@@ -786,7 +786,7 @@ def test_d3_parlayapi_missing_last_update_never_substitutes_fetch_ts(tmp_path):
     )
     try:
         tk = "KXNBAAST-26DEC29LACIND-LACSCURRY30-6"
-        built, bc, complete, failures = runner._build_leg_inputs_partial(
+        built, bc, complete, failures, _detail = runner._build_leg_inputs_partial(
             [{"event_ticker": "KXNBAAST-26DEC29LACIND", "market_ticker": tk, "side": "yes"}],
             snap,
             now=NOW,

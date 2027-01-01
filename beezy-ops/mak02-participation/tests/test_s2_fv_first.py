@@ -702,7 +702,7 @@ def test_runner_traced_f_parlayapi_anchor(tmp_path):
     )
     try:
         tk = "KXNBAAST-26DEC29LACIND-LACSCURRY30-6"  # line 5.5
-        built, bc, complete, failures = runner._build_leg_inputs_partial(
+        built, bc, complete, failures, _detail = runner._build_leg_inputs_partial(
             [{"event_ticker": "KXNBAAST-26DEC29LACIND", "market_ticker": tk, "side": "yes"}],
             snap,
             now=NOW,
@@ -799,6 +799,193 @@ def test_espn_stale_branch_journals_block_audit(tmp_path):
         assert payload["leg_price_sources"] == ["model_fv_prop", "model_fv_prop"]
         assert payload["would_quote"] is True
         assert payload["decision_reason"] == S2_QUOTE
+    finally:
+        eng.ledger.close()
+        j.close()
+
+
+# --- 11. s2_fv_missing_legs journaling (OPS-226 WS4 Part 2) ---
+
+def _fv_missing_events(j: Journal, rfq_id: str) -> list[dict]:
+    rows = j._c.execute(
+        "SELECT payload_json FROM events WHERE kind = 's2_fv_missing_legs' AND ref = ?",
+        (rfq_id,),
+    ).fetchall()
+    return [json.loads(r["payload_json"]) for r in rows]
+
+
+def test_fv_missing_journals_leg_failure_map(tmp_path):
+    tk_ast = "KXNBAAST-26DEC29GSWNYK-GSWSCURRY30-6"
+    tk_3pt = "KXNBA3PT-26DEC29LACIND-LACAGORDON32-3"
+    snap_games = {
+        "nba:2026-12-29:GSW@NYK": GameState(
+            "nba:2026-12-29:GSW@NYK", "e1", TIP, "pre", "STATUS_SCHEDULED", "NYK", "GSW"
+        ),
+        "nba:2026-12-29:LAC@IND": GameState(
+            "nba:2026-12-29:LAC@IND", "e2", TIP, "pre", "STATUS_SCHEDULED", "IND", "LAC"
+        ),
+    }
+    j, t, eng, runner, _snap = _make_runner(tmp_path, tape_rows=[], snap_games=snap_games)
+    try:
+        d = runner.on_rfq_created(
+            {
+                "id": "rfq-fv-missing-map",
+                "market_ticker": "KXMVECROSS-S2",
+                "mve_selected_legs": [
+                    {"event_ticker": "KXNBAAST-26DEC29GSWNYK", "market_ticker": tk_ast, "side": "yes"},
+                    {"event_ticker": "KXNBA3PT-26DEC29LACIND", "market_ticker": tk_3pt, "side": "yes"},
+                ],
+                "target_cost_dollars": "10.00",
+            },
+            received_ts=NOW,
+        )
+        assert d is not None
+        assert d.action == S2_ABSTAIN
+        assert d.reason == S2_FV_MISSING
+        assert t.sent == []
+
+        evs = _fv_missing_events(j, "rfq-fv-missing-map")
+        assert len(evs) == 1
+        assert evs[0]["legs"] == [
+            {
+                "ticker": tk_3pt,
+                "check": "lt2_constituents",
+                "is_prop": True,
+                "prop_refusal": None,
+                "prop_unpriced": True,
+            },
+            {
+                "ticker": tk_ast,
+                "check": "lt2_constituents",
+                "is_prop": True,
+                "prop_refusal": None,
+                "prop_unpriced": True,
+            },
+        ]
+    finally:
+        eng.ledger.close()
+        j.close()
+
+
+def test_fv_missing_fast_screen_journals_leg_failure_map(tmp_path):
+    tk_ast = "KXNBAAST-26DEC29GSWNYK-GSWSCURRY30-6"
+    tk_game = "KXNBAGAME-26DEC29LACIND-LAC"
+    snap_games = {
+        "nba:2026-12-29:GSW@NYK": GameState(
+            "nba:2026-12-29:GSW@NYK", "e1", TIP, "pre", "STATUS_SCHEDULED", "NYK", "GSW"
+        ),
+        "nba:2026-12-29:LAC@IND": GameState(
+            "nba:2026-12-29:LAC@IND", "e2", TIP, "pre", "STATUS_SCHEDULED", "IND", "LAC"
+        ),
+    }
+    j, _t, eng, runner, _snap = _make_runner(tmp_path, tape_rows=[], snap_games=snap_games)
+    try:
+        msg = {
+            "id": "rfq-fv-missing-fast",
+            "market_ticker": "KXMVECROSS-S2",
+            "mve_selected_legs": [
+                {"event_ticker": "KXNBAAST-26DEC29GSWNYK", "market_ticker": tk_ast, "side": "yes"},
+                {"event_ticker": "KXNBAGAME-26DEC29LACIND", "market_ticker": tk_game, "side": "yes"},
+            ],
+            "target_cost_dollars": "10.00",
+        }
+        outcome = runner.fast_screen(msg, received_ts=NOW)
+        assert outcome is not None
+        assert outcome.decision.reason == S2_FV_MISSING
+        assert outcome.leg_failure_detail is not None
+
+        d = runner.record_fast_abstain(outcome, received_ts=NOW)
+        assert d.reason == S2_FV_MISSING
+        evs = _fv_missing_events(j, "rfq-fv-missing-fast")
+        assert len(evs) == 1
+        assert evs[0]["legs"] == [
+            {
+                "ticker": tk_ast,
+                "check": "lt2_constituents",
+                "is_prop": True,
+                "prop_refusal": None,
+                "prop_unpriced": True,
+            },
+            {
+                "ticker": tk_game,
+                "check": "lt2_constituents",
+                "is_prop": False,
+                "prop_refusal": None,
+                "prop_unpriced": False,
+            },
+        ]
+    finally:
+        eng.ledger.close()
+        j.close()
+
+
+def test_non_fv_missing_emits_no_fv_missing_legs_event(tmp_path):
+    serving_dir = tmp_path / "serving"
+    serving_dir.mkdir()
+    _write_serving(
+        serving_dir,
+        "2026-12-29",
+        [
+            {
+                "game": "GSW@NYK",
+                "team": "GSW",
+                "surname": "Stephen Curry",
+                "person_id": 201939,
+                "starter": True,
+                "exp_minutes": 34.0,
+                "minutes_class": "20plus",
+                "injury_tags": [],
+                "reb": None,
+                "ast": SYNTH_AST_ROW,
+                "tpm": None,
+            },
+            {
+                "game": "LAC@IND",
+                "team": "LAC",
+                "surname": "Aaron Gordon",
+                "person_id": 203932,
+                "starter": True,
+                "exp_minutes": 32.0,
+                "minutes_class": "20plus",
+                "injury_tags": [],
+                "reb": None,
+                "ast": None,
+                "tpm": SYNTH_TPM_ROW,
+            },
+        ],
+    )
+    snap_games = {
+        "nba:2026-12-29:GSW@NYK": GameState(
+            "nba:2026-12-29:GSW@NYK", "e1", TIP, "pre", "STATUS_SCHEDULED", "NYK", "GSW"
+        ),
+        "nba:2026-12-29:LAC@IND": GameState(
+            "nba:2026-12-29:LAC@IND", "e2", TIP, "pre", "STATUS_SCHEDULED", "IND", "LAC"
+        ),
+    }
+    j, t, eng, runner, _snap = _make_runner(
+        tmp_path,
+        tape_rows=[],
+        snap_games=snap_games,
+        snap_fetched_at=NOW - 300.0,
+        serving_dir=serving_dir,
+    )
+    try:
+        d = runner.on_rfq_created(
+            {
+                "id": "rfq-non-fv-missing",
+                "market_ticker": "KXMVECROSS-S2",
+                "mve_selected_legs": [
+                    {"event_ticker": "KXNBAAST-26DEC29GSWNYK", "market_ticker": "KXNBAAST-26DEC29GSWNYK-GSWSCURRY30-6", "side": "yes"},
+                    {"event_ticker": "KXNBA3PT-26DEC29LACIND", "market_ticker": "KXNBA3PT-26DEC29LACIND-LACAGORDON32-3", "side": "yes"},
+                ],
+                "target_cost_dollars": "1.00",
+            },
+            received_ts=NOW,
+        )
+        assert d.action == S2_ABSTAIN
+        assert d.reason == S2_ESPN_SNAPSHOT_STALE
+        assert t.sent == []
+        assert _fv_missing_events(j, "rfq-non-fv-missing") == []
     finally:
         eng.ledger.close()
         j.close()

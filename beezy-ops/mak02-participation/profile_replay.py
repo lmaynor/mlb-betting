@@ -559,7 +559,7 @@ class _StageProfiler:
         orig = runner._build_leg_inputs_partial
 
         def wrapped(raw_legs, snap, *, now):
-            built, book_counts, all_complete, leg_failures = orig(raw_legs, snap, now=now)
+            built, book_counts, all_complete, leg_failures, leg_failure_detail = orig(raw_legs, snap, now=now)
             rec = self._active
             if rec is not None and threading.get_ident() == self._owner_tid:
                 rec.legs_total = len(raw_legs)
@@ -567,7 +567,7 @@ class _StageProfiler:
                 failed = set(leg_failures.keys())
                 rec.legs_resolved = sum(1 for lg in built if lg.ticker not in failed)
                 rec.all_legs_resolved = bool(all_complete)
-            return built, book_counts, all_complete, leg_failures
+            return built, book_counts, all_complete, leg_failures, leg_failure_detail
 
         runner._build_leg_inputs_partial = wrapped
         self._restorers.append(lambda: setattr(runner, "_build_leg_inputs_partial", orig))

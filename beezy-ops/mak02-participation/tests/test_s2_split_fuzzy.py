@@ -324,7 +324,7 @@ def test_a1_prop_last_known_only_prices_model_fv_and_journals_shadow(tmp_path):
             family="ast",
             model_row=SYNTH_AST_ROW,
         )
-        built, bc, complete, failures = runner._build_leg_inputs_partial(
+        built, bc, complete, failures, _detail = runner._build_leg_inputs_partial(
             [{"event_ticker": "KXNBAAST-26DEC29LACIND", "market_ticker": tk, "side": "yes"}],
             snap,
             now=NOW,
@@ -443,7 +443,7 @@ def test_a3_prot_prop_last_known_only_prices_prot_model_fv_with_shadow_p_prot(tm
         expected_prot = prop_pricing.prot_adjust(float(lk_exp["p_cons_yes"]), curry_row)
         assert expected_prot[0] is not None
 
-        built, _bc, complete, failures = runner._build_leg_inputs_partial(
+        built, _bc, complete, failures, _detail = runner._build_leg_inputs_partial(
             [{"event_ticker": "KXNBAASTPROT-26DEC29LACIND", "market_ticker": prot_tk, "side": "yes"}],
             snap,
             now=NOW,
@@ -487,7 +487,7 @@ def test_b_prop_fresh_exact_anchor_has_no_shadow_event(tmp_path):
         tmp_path, tape_rows=tape_rows, snap_games=snap_games, serving_dir=serving_dir
     )
     try:
-        built, bc, complete, failures = runner._build_leg_inputs_partial(
+        built, bc, complete, failures, _detail = runner._build_leg_inputs_partial(
             [{"event_ticker": "KXNBAAST-26DEC29LACIND", "market_ticker": tk, "side": "yes"}],
             snap,
             now=NOW,
@@ -597,6 +597,22 @@ def test_c_prop_last_known_shadow_emitted_unpriced_when_model_fv_refuses(tmp_pat
         assert sh["shadow_anchor_age_sec"] == pytest.approx(900.0)
         assert sh["live_basis"] == "unpriced"
         assert sh["live_anchor_source"] is None
+
+        fv_rows = j._c.execute(
+            "SELECT payload_json FROM events WHERE kind = 's2_fv_missing_legs' AND ref = ?",
+            ("rfq-split-c",),
+        ).fetchall()
+        assert len(fv_rows) == 1
+        fv_payload = json.loads(fv_rows[0]["payload_json"])
+        assert fv_payload["legs"] == [
+            {
+                "ticker": prop_tk,
+                "check": "lt2_constituents",
+                "is_prop": True,
+                "prop_refusal": "anchor_books",
+                "prop_unpriced": False,
+            }
+        ]
     finally:
         eng.ledger.close()
         j.close()
@@ -618,7 +634,7 @@ def test_d_game_leg_last_known_beyond_carry_rejected(tmp_path):
     )
     j, _t, eng, runner, snap = _make_runner(tmp_path, tape_rows=tape_rows, snap_games=snap_games)
     try:
-        built, bc, complete, failures = runner._build_leg_inputs_partial(
+        built, bc, complete, failures, _detail = runner._build_leg_inputs_partial(
             [{"event_ticker": "KXNBAGAME-26DEC29GSWNYK", "market_ticker": game_tk, "side": "yes"}],
             snap,
             now=NOW,
@@ -654,7 +670,7 @@ def test_e_game_midpoint_construction_two_books_still_live(tmp_path):
     }
     j, _t, eng, runner, snap = _make_runner(tmp_path, tape_rows=tape_rows, snap_games=snap_games)
     try:
-        built, _bc, complete, failures = runner._build_leg_inputs_partial(
+        built, _bc, complete, failures, _detail = runner._build_leg_inputs_partial(
             [{"event_ticker": "KXNBATOTAL-26DEC29LACIND", "market_ticker": dem_tk, "side": "yes"}],
             snap,
             now=NOW,
