@@ -88,6 +88,7 @@ from runner import (  # noqa: E402
     JsonLineLogger,
     KnownRFQSet,
     MetricsRecorder,
+    STATUS_INTERVAL_S,
     _build_client,
     parse_rfq_msg,
     write_status_file,
@@ -1526,6 +1527,29 @@ class S2CoreRuntime:
             except Exception:  # noqa: BLE001
                 pass
 
+    async def _status_loop(self) -> None:
+        """Write `runner_status.json` immediately and then every `STATUS_INTERVAL_S`."""
+        while not self._stop_requested:
+            if self.runner is not None:
+                try:
+                    write_status_file(
+                        self.status_path,
+                        self.runner.status_payload(float(self._clock())),
+                    )
+                except Exception as exc:  # noqa: BLE001
+                    self.runner._log(
+                        "warning",
+                        "status_file_disabled",
+                        error_type=type(exc).__name__,
+                        detail=str(exc)[:200],
+                    )
+                    return
+            try:
+                await asyncio.wait_for(self._stop_event.wait(), timeout=float(STATUS_INTERVAL_S))
+                return
+            except asyncio.TimeoutError:
+                continue
+
     async def run(self, *, install_signal_handlers: bool = True) -> dict[str, Any]:
         """Run the full `rust_uds` lifecycle until EOF or SIGTERM."""
         try:
@@ -1558,6 +1582,7 @@ class S2CoreRuntime:
 
         try:
             await self.client.connect(stop_event=self._stop_event)
+            self._status_task = asyncio.create_task(self._status_loop())
             lc_task = asyncio.create_task(
                 self.client.run_lifecycle_loop(
                     self._handle_lifecycle,
@@ -1605,6 +1630,10 @@ class S2CoreRuntime:
                 ),
             }
         finally:
+            if self._status_task is not None:
+                self._status_task.cancel()
+                await asyncio.gather(self._status_task, return_exceptions=True)
+                self._status_task = None
             if self.client is not None:
                 await self.client.close()
             self._close_state()
