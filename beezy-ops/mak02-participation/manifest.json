@@ -1,5 +1,5 @@
 {
-  "manifest_hash": "a63967aa2fc6ca5a9768a00ad946df707109257993a9d6ef10e58bb876078f4d",
+  "manifest_hash": "9957d85796399389b42ad779067865b2cd052c4bd5d1ce0697f1e0a114d37917",
   "payload": {
     "candidate_config": {
       "ack_pause_after_ms": 500.0,
@@ -50,7 +50,7 @@
       "risk.py": "2eaf919f121bad9fcbbfa1fa9b2533fc2662d4dc9a7ec44f5733e7e3e161255a",
       "settlement.py": "fbf05d9ff1c4620726c0c2f3069dfd5079ddf300e1da348f11bdcafc6beccc3b"
     },
-    "git_head_at_freeze": "143bfc09d84a21ea4ad41b84269b56998fac034c",
+    "git_head_at_freeze": "67c80b1437a42cde41ebdf626eba3dd5616c187a",
     "risk_config": {
       "campaign_envelope": 60.0,
       "max_concurrent_exposure": 20.0,
