@@ -378,6 +378,7 @@ class _ScreenOutcome:
     created_ts: float | None
     ws_recv_ts: float | None
     via_decide_s2: bool = False
+    leg_failure_detail: dict | None = None
 
 
 class S2Runner(ParticipationRunner):
@@ -1181,17 +1182,19 @@ class S2Runner(ParticipationRunner):
         snap,
         *,
         now: float,
-    ) -> tuple[list[S2LegInput], dict[str, int], bool, dict[str, str]]:
+    ) -> tuple[list[S2LegInput], dict[str, int], bool, dict[str, str], dict[str, dict]]:
         """Build `S2LegInput` list preserving partial legs/timing even if some legs fail.
 
-        Returns `(built_legs, book_counts_by_ticker, all_complete, leg_failures)`.
+        Returns `(built_legs, book_counts_by_ticker, all_complete, leg_failures, leg_failure_detail)`.
         `leg_failures` maps failed tickers to one of `{"fv_missing", "book_count", "other"}`.
+        `leg_failure_detail` maps `"fv_missing"` tickers to structured failure metadata.
         """
         built: list[S2LegInput] = []
         book_counts: dict[str, int] = {}
         prop_refusals: dict[str, str] = {}
         shadow_candidates: dict[str, dict] = {}
         leg_failures: dict[str, str] = {}
+        leg_failure_detail: dict[str, dict] = {}
         all_complete = True
         for raw_leg in raw_legs:
             ticker = str(raw_leg["market_ticker"])
@@ -1506,6 +1509,12 @@ class S2Runner(ParticipationRunner):
                     leg_failures[ticker] = "other"
                 else:
                     leg_failures[ticker] = "fv_missing"
+                    leg_failure_detail[ticker] = {
+                        "check": "lt2_constituents",
+                        "is_prop": bool(is_prop_ticker),
+                        "prop_refusal": prop_refusals.get(ticker),
+                        "prop_unpriced": bool(is_prop_ticker and ticker not in prop_refusals),
+                    }
                 all_complete = False
                 continue
             bb_event = str(cons["bb_event"])
@@ -1580,7 +1589,7 @@ class S2Runner(ParticipationRunner):
 
         if len(built) != len(raw_legs):
             all_complete = False
-        return built, book_counts, all_complete, leg_failures
+        return built, book_counts, all_complete, leg_failures, leg_failure_detail
 
     def _journal_espn_snapshot(self, rfq_id, snap, age_sec, ts, decision) -> None:
         """Audit row for the Jan 20 read: snapshot fetch time and age at decision."""
@@ -1616,6 +1625,7 @@ class S2Runner(ParticipationRunner):
         funnel_check: str = "s2_gate",
         created_ts: float | None = None,
         ws_recv_ts: float | None = None,
+        leg_failure_detail: dict | None = None,
     ) -> S2Decision:
         rfq_id = parsed["rfq_id"]
         self.counters["rfqs_seen"] += 1
@@ -1643,6 +1653,19 @@ class S2Runner(ParticipationRunner):
             )
             self._journal_espn_snapshot(
                 rfq_id, snap, _espn_snapshot_age_sec(snap, entry_ts), now, decision)
+            if decision.reason == S2_FV_MISSING and leg_failure_detail:
+                try:
+                    self.journal.event(
+                        "s2_fv_missing_legs",
+                        rfq_id,
+                        {"legs": [
+                            {"ticker": t, **leg_failure_detail[t]}
+                            for t in sorted(leg_failure_detail)
+                        ]},
+                        now,
+                    )
+                except Exception as exc:  # noqa: BLE001 -- audit write must not break the decision path
+                    self._log("error", "s2_fv_missing_legs_journal_failed", rfq_id=rfq_id, error=repr(exc))
         coverage = self._funnel_finish(
             rfq_id,
             {"check": funnel_check, "result": decision.reason},
@@ -1808,7 +1831,7 @@ class S2Runner(ParticipationRunner):
             self._screen_ctx.active = True
             self._screen_ctx.parlay_consults = 0
             try:
-                built_legs, book_counts, all_complete, leg_failures = (
+                built_legs, book_counts, all_complete, leg_failures, leg_failure_detail = (
                     self._build_leg_inputs_partial(raw_legs, snap, now=now)
                 )
             finally:
@@ -1850,6 +1873,7 @@ class S2Runner(ParticipationRunner):
                     created_ts=created_ts,
                     ws_recv_ts=ws_recv_ts,
                     via_decide_s2=False,
+                    leg_failure_detail=leg_failure_detail,
                 )
 
             rfq_input = S2RFQInput(
@@ -1926,6 +1950,7 @@ class S2Runner(ParticipationRunner):
             funnel_check="s2_engine_decision" if outcome.via_decide_s2 else "s2_gate",
             created_ts=outcome.created_ts,
             ws_recv_ts=outcome.ws_recv_ts,
+            leg_failure_detail=outcome.leg_failure_detail,
         )
 
     def record_intake_outcomes(self, sink, *, progress_fn: Callable[[], None] | None = None) -> dict:
@@ -2298,7 +2323,7 @@ class S2Runner(ParticipationRunner):
         if _espn_snapshot_stale(snap, entry_ts):
             audit_legs: list[S2LegInput] = []
             try:
-                audit_legs, audit_bcs, audit_complete, audit_failures = (
+                audit_legs, audit_bcs, audit_complete, audit_failures, audit_failure_detail = (
                     self._build_leg_inputs_partial(raw_legs, snap, now=entry_ts)
                 )
                 if audit_complete:
@@ -2363,7 +2388,7 @@ class S2Runner(ParticipationRunner):
                 created_ts=created_ts,
                 ws_recv_ts=ws_recv_ts,
             )
-        built_legs, book_counts, all_complete, leg_failures = self._build_leg_inputs_partial(
+        built_legs, book_counts, all_complete, leg_failures, leg_failure_detail = self._build_leg_inputs_partial(
             raw_legs, snap, now=entry_ts
         )
         # Assembly timestamp for this handler entry. On 2026-12-26 wiring RFQ
@@ -2405,6 +2430,7 @@ class S2Runner(ParticipationRunner):
                 decision=d_fail,
                 created_ts=created_ts,
                 ws_recv_ts=ws_recv_ts,
+                leg_failure_detail=leg_failure_detail,
             )
 
         self.counters["rfqs_seen"] += 1

@@ -952,7 +952,7 @@ class S2CoreRuntime:
         if _espn_snapshot_stale(snap, entry_ts):
             audit_legs: list[S2LegInput] = []
             try:
-                audit_legs, audit_bcs, audit_complete, audit_failures = (
+                audit_legs, audit_bcs, audit_complete, audit_failures, _audit_failure_detail = (
                     runner._build_leg_inputs_partial(raw_legs, snap, now=entry_ts)
                 )
                 if audit_complete:
@@ -1017,7 +1017,7 @@ class S2CoreRuntime:
             )
             return None
 
-        built_legs, book_counts, all_complete, leg_failures = runner._build_leg_inputs_partial(
+        built_legs, book_counts, all_complete, leg_failures, _leg_failure_detail = runner._build_leg_inputs_partial(
             raw_legs, snap, now=entry_ts
         )
         snapshot_ts = float(self._clock())

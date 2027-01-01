@@ -527,7 +527,7 @@ def test_runner_try_prop_pricing_anchored_and_prot(tmp_path):
     )
     runner.prop_params = HAND_PARAMS
     try:
-        built, bc, complete, _failures = runner._build_leg_inputs_partial(
+        built, bc, complete, _failures, _detail = runner._build_leg_inputs_partial(
             [
                 {"event_ticker": "KXNBAAST-26DEC26GSWNYK", "market_ticker": plain_tk, "side": "yes"},
                 {"event_ticker": "KXNBAASTPROT-26DEC26GSWNYK", "market_ticker": prot_tk, "side": "yes"},
@@ -632,7 +632,7 @@ def test_runner_prop_refusal_propagates_to_partial_leg(tmp_path):
     )
     runner.prop_params = HAND_PARAMS
     try:
-        built, _bc, complete, _failures = runner._build_leg_inputs_partial(
+        built, _bc, complete, _failures, _detail = runner._build_leg_inputs_partial(
             [
                 {"event_ticker": "KXNBAAST-26DEC26GSWNYK", "market_ticker": far_tk, "side": "yes"},
                 {"event_ticker": "KXNBAASTPROT-26DEC26GSWNYK", "market_ticker": prot_far_tk, "side": "yes"},
