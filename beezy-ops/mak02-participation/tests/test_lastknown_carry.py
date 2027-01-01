@@ -100,7 +100,7 @@ def test_60s_old_two_book_pair_builds_tape_carry_90s(tmp_path):
     assert "tape_carry_90s" in FV_PRICE_SOURCES
     j, eng, runner, snap = _make_runner(tmp_path, {GAME_TK: _two_book_cons(60.0)})
     try:
-        built, bc, complete, failures = runner._build_leg_inputs_partial(
+        built, bc, complete, failures, _detail = runner._build_leg_inputs_partial(
             [{"event_ticker": "KXNBAGAME-26DEC29GSWNYK", "market_ticker": GAME_TK, "side": "yes"}],
             snap,
             now=NOW,
@@ -123,7 +123,7 @@ def test_60s_old_two_book_pair_builds_tape_carry_90s(tmp_path):
 def test_300s_old_two_book_pair_rejects_no_live_two_sided(tmp_path):
     j, eng, runner, snap = _make_runner(tmp_path, {GAME_TK: _two_book_cons(300.0)})
     try:
-        built, bc, complete, failures = runner._build_leg_inputs_partial(
+        built, bc, complete, failures, _detail = runner._build_leg_inputs_partial(
             [{"event_ticker": "KXNBAGAME-26DEC29GSWNYK", "market_ticker": GAME_TK, "side": "yes"}],
             snap,
             now=NOW,
@@ -155,7 +155,7 @@ def test_300s_old_two_book_pair_rejects_no_live_two_sided(tmp_path):
 def test_no_pair_at_all_falls_through_to_fv_missing(tmp_path):
     j, eng, runner, snap = _make_runner(tmp_path, {})
     try:
-        built, bc, complete, failures = runner._build_leg_inputs_partial(
+        built, bc, complete, failures, _detail = runner._build_leg_inputs_partial(
             [{"event_ticker": "KXNBAGAME-26DEC29GSWNYK", "market_ticker": GAME_TK, "side": "yes"}],
             snap,
             now=NOW,
