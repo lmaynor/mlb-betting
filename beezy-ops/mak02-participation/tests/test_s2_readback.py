@@ -8,6 +8,7 @@ from engine import ENABLE_ENV_FLAG
 from journal import Journal, Q_CANCELLED, Q_CANCEL_PENDING, Q_EXECUTED
 from s2_config import S2Config
 from s2_decide import S2LegInput, S2RFQInput, S2_ABSTAIN, S2_QUOTE
+from s2_risk import S2RiskLedger, bound_contracts, fee_bound, worst_case
 from s2_engine import (
     PROBE_PENDING,
     PROBE_PENDING_MARKERS,
@@ -227,10 +228,10 @@ def test_live_breach_cell_2026_12_31_readback_now_verifies(tmp_path):
     # Regression for the Dec 31, 2026 live integrity halt (OPS-226): RFQ
     # 4fc6fb7a-889c-4475-8a61-5a95e2137573, T=$1.00, legs MIA@OKC (p_yes
     # 0.5499045801526717) + NYK@PHX (p_yes 0.5173277355933679) -> fair_no
-    # 0.715519108757197, quote price 0.69. The old quoter-seat bound planned
-    # 1.43 contracts; the venue read back 3.07 (its counter-price derivation:
-    # trunc2(1 / (0.31 + 0.07*0.31*0.69)) = 3.07) and the arm halted. With the
-    # corrected bound (3.12) the same read-back verifies and the quote stands.
+    # 0.715519108757197, quote price 0.69. The venue read back 3.07 (its
+    # counter-price derivation: trunc2(1 / (0.31 + 0.07*0.31*0.69)) = 3.07).
+    # Under the ruled ceil2(T / (1 - p)) bound (3.23), the 3.07 read-back
+    # verifies, the quote stands, and the ledger reservation trues up to 3.07.
     j = Journal(str(tmp_path / "j.sqlite3"))
     t = _FakeReadbackTransport(lambda vid: {"id": vid, "no_contracts_fp": "3.07"})
     eng = S2Engine(j, cfg=_cfg(), transport=t, armed=True, env={ENABLE_ENV_FLAG: "1"}, clock=lambda: NOW)
@@ -246,10 +247,100 @@ def test_live_breach_cell_2026_12_31_readback_now_verifies(tmp_path):
     d = eng.process_rfq(rfq, snapshot_ts=NOW, now=NOW)
     assert d.action == S2_QUOTE
     assert d.quote_price == pytest.approx(0.69)
-    assert d.c_bound == pytest.approx(3.12)
+    assert d.c_bound == pytest.approx(3.23)
     assert t.deleted == []
     assert eng.integrity_halted is False
     rq = eng.ledger.get_quote_row("q:rfq-live-20261231")
     assert rq["readback_count"] == 307
+    assert rq["reserved_wc"] == pytest.approx(worst_case(3.07, 0.69, cfg=_cfg()))
+    assert rq["reserved_fee"] == pytest.approx(fee_bound(3.07, 0.69, cfg=_cfg()))
+    eng.ledger.close()
+    j.close()
+
+
+def test_zero_fee_requester_cell_2026_12_31_readback_verifies(tmp_path):
+    # A requester on a 0% fee schedule derives trunc2(T / (1 - p)); on the
+    # Dec 31 cell (T=$1.00, no_price=0.69) that is trunc2(1 / 0.31) = 3.22.
+    # Under ceil2(1 / 0.31) = 3.23, a "3.22" read-back verifies with no breach/halt.
+    assert 3.22 <= bound_contracts(1.0, 0.69) == 3.23
+    j = Journal(str(tmp_path / "j.sqlite3"))
+    t = _FakeReadbackTransport(lambda vid: {"id": vid, "no_contracts_fp": "3.22"})
+    eng = S2Engine(j, cfg=_cfg(), transport=t, armed=True, env={ENABLE_ENV_FLAG: "1"}, clock=lambda: NOW)
+    rfq = S2RFQInput(
+        rfq_id="rfq-zero-fee-20261231",
+        market_ticker="KXMVECROSS-S2",
+        legs=(
+            S2LegInput("KXNBAGAME-26DEC31MIAOKC-OKC", "yes", "nba", "nba:2026-12-31:MIA@OKC", 0.5499045801526717, NOW, NOW + 3600, "pregame", n_books=4),
+            S2LegInput("KXNBAGAME-26DEC31NYKPHX-NYK", "yes", "nba", "nba:2026-12-31:NYK@PHX", 0.5173277355933679, NOW, NOW + 3600, "pregame", n_books=14),
+        ),
+        target_cost_dollars=1.0,
+    )
+    d = eng.process_rfq(rfq, snapshot_ts=NOW, now=NOW)
+    assert d.action == S2_QUOTE
+    assert d.quote_price == pytest.approx(0.69)
+    assert d.c_bound == pytest.approx(3.23)
+    assert t.deleted == []
+    assert eng.integrity_halted is False
+    rq = eng.ledger.get_quote_row("q:rfq-zero-fee-20261231")
+    assert rq["readback_count"] == 322
+    assert rq["reserved_wc"] == pytest.approx(worst_case(3.22, 0.69, cfg=_cfg()))
+    assert rq["reserved_fee"] == pytest.approx(fee_bound(3.22, 0.69, cfg=_cfg()))
+    eng.ledger.close()
+    j.close()
+
+
+def test_record_readback_trues_up_reserved_fee_and_wc(tmp_path):
+    # Two-stage reserve contract (RUL-20261231-s2-readback-restart Q2):
+    # 1. Pre-send reserves locally on bound_contracts = ceil2(T / (1 - p)) = 3.23.
+    # 2. record_readback(quote_id, 307) trues reserved_wc & reserved_fee down to 3.07.
+    ledger = S2RiskLedger(str(tmp_path / "risk.sqlite3"), cfg=_cfg())
+    try:
+        allowed, reason, c_bound, res_fee, res_wc = ledger.check_and_reserve(
+            quote_id="q-trueup",
+            rfq_id="rfq-trueup",
+            shape="target_cost",
+            T_or_C=1.0,
+            price=0.69,
+            games=("nba:2026-12-31:MIA@OKC", "nba:2026-12-31:NYK@PHX"),
+            event_date="2026-12-31",
+            now=NOW,
+        )
+        assert allowed is True and reason == ""
+        assert c_bound == 3.23
+        assert res_wc == pytest.approx(worst_case(3.23, 0.69, cfg=_cfg()))
+        assert res_fee == pytest.approx(fee_bound(3.23, 0.69, cfg=_cfg()))
+
+        ledger.record_readback("q-trueup", 307, now=NOW + 1.0)
+        row = ledger.get_quote_row("q-trueup")
+        assert row is not None
+        assert row["readback_count"] == 307
+        assert row["reserved_wc"] == pytest.approx(worst_case(3.07, 0.69, cfg=_cfg()))
+        assert row["reserved_fee"] == pytest.approx(fee_bound(3.07, 0.69, cfg=_cfg()))
+
+        # Missing quote row must not raise (0 rows affected).
+        ledger.record_readback("q-nonexistent", 307, now=NOW + 2.0)
+    finally:
+        ledger.close()
+
+
+def test_over_cap_readback_still_deletes_and_halts_on_ceil2_basis(tmp_path):
+    # Regression (e): even when pre-send planning is inside a tight cap or
+    # a read-back count is returned whose worst case exceeds per_quote_cap,
+    # _verify_readback_or_delete must still delete the quote and trip integrity halt.
+    j = Journal(str(tmp_path / "j.sqlite3"))
+    # Canary cap = $5.00. T=$2.00 at quote_price=0.63 -> ceil2(2 / 0.37) = 5.41,
+    # WC(5.41, 0.63) = $3.4525 <= $5.00 (pre-send passes).
+    # Venue read-back "8.00" -> WC(8.00, 0.63) = $5.1053 > $5.00 cap -> DELETE + halt.
+    cfg = S2Config(require_probe_confirmation=False, per_quote_cap=5.00)
+    t = _FakeReadbackTransport(lambda vid: {"id": vid, "no_contracts_fp": "8.00"})
+    eng = S2Engine(j, cfg=cfg, transport=t, armed=True, env={ENABLE_ENV_FLAG: "1"}, clock=lambda: NOW)
+
+    d = eng.process_rfq(_rfq("rfq-over-cap-rb", target_cost=2.0), snapshot_ts=NOW, now=NOW)
+    assert d.action == S2_ABSTAIN
+    assert d.reason == READBACK_BREACH
+    assert "vq-rfq-over-cap-rb" in t.deleted
+    assert j.get_quote("q:rfq-over-cap-rb")["state"] == Q_CANCEL_PENDING
+    assert eng.integrity_halted is True
+    assert j.killed is True
     eng.ledger.close()
     j.close()

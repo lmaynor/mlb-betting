@@ -125,57 +125,44 @@ def test_frozen_prereg_constants_and_strict_config_load(tmp_path):
 
 
 def test_worked_points_from_envelope_scope():
-    # Worked points from the envelope scope, recomputed under the venue-derived
-    # bound basis at the verified 0.035 maker fee coefficient (W-P3 Dec 29, 2026;
-    # Astra fee unification, Dec 30, 2026). Under the superseded ceil(T / (1 - p))
-    # estimator these were 29 / $19.3119, 23 / ~$18.22, 15 / ~$9.99; the venue
-    # derivation sizes the count so WC lands at the budget.
-    # Corrected Dec 31, 2026: the venue derives the count on the counter
-    # price (1 - p), so our worst case is count * p at OUR price and is NOT
-    # sized to the requester's budget (the old quoter-seat estimator wrongly
-    # landed WC at the budget).
-    # $10 budget at p=0.65 -> count = trunc2(10 / (0.35 + 0.01)) = 27.77, WC = 18.2717
+    # Worked points from the envelope scope, recomputed under ceil2(T / (1 - p))
+    # per RUL-20261231-s2-readback-restart Q2.
+    # $10 budget at p=0.65 -> count = ceil2(10 / 0.35) = 28.58, WC = 18.8046
     ok, c_bound, wc = pre_quote_check("target_cost", 10.0, 0.65)
     assert ok is True
-    assert c_bound == 27.77
-    assert wc == pytest.approx(27.77 * 0.65 + cand.fee_max(27.77, 0.65, s2_candidate_config()), abs=1e-4)
-    assert wc == pytest.approx(18.2717, abs=1e-4)
+    assert c_bound == 28.58
+    assert wc == pytest.approx(28.58 * 0.65 + cand.fee_max(28.58, 0.65, s2_candidate_config()), abs=1e-4)
+    assert wc == pytest.approx(18.8046, abs=1e-4)
 
-    # $5 budget at p=0.78 -> count = trunc2(5 / (0.22 + 0.01)) = 21.73, WC = 17.08
+    # $5 budget at p=0.78 -> count = ceil2(5 / 0.22) = 22.73, WC = 17.8660
     ok2, c2, wc2 = pre_quote_check("target_cost", 5.0, 0.78)
     assert ok2 is True
-    assert c2 == 21.73
-    assert wc2 == pytest.approx(17.08, abs=1e-4)
+    assert c2 == 22.73
+    assert wc2 == pytest.approx(17.8660, abs=1e-4)
 
-    # $5 budget at p=0.65 -> count = trunc2(5 / (0.35 + 0.01)) = 13.88, WC = 9.1326
+    # $5 budget at p=0.65 -> count = ceil2(5 / 0.35) = 14.29, WC = 9.4023
     ok3, c3, wc3 = pre_quote_check("target_cost", 5.0, 0.65)
     assert ok3 is True
-    assert c3 == 13.88
-    assert wc3 == pytest.approx(9.1326, abs=1e-4)
+    assert c3 == 14.29
+    assert wc3 == pytest.approx(9.4023, abs=1e-4)
 
 
 def test_target_cost_just_over_25_cap_rejected_and_excludes_fees_bounded():
-    # Venue-derived basis (verified 0.035 maker fee): at p=0.65 the derived
-    # count sizes WC to the budget, so the cap binds on budget, not on the old estimator.
-    # At p=0.65 (counter 0.35) our WC runs about 1.83x the requester budget:
-    # T = 13.50 -> count = 37.50 -> WC = 24.6736 (<= 25) -> fits
-    # T = 14.50 -> count = 40.27 -> WC = 26.47 (> 25) -> REJECTED
-    ok_fit, c_fit, wc_fit = pre_quote_check("target_cost", 13.50, 0.65)
-    assert c_fit == 37.50
+    # Under unified ceil2(T / (1 - p)) at p=0.65 (counter 0.35):
+    # Resized fit fixture from 13.50 to 13.25 for the ceil2 bound:
+    # T = 13.25 -> count = ceil2(13.25 / 0.35) = 37.86 -> WC = 24.9105 (<= 25) -> fits
+    # T = 14.50 -> count = ceil2(14.50 / 0.35) = 41.43 -> WC = 27.2594 (> 25) -> REJECTED
+    ok_fit, c_fit, wc_fit = pre_quote_check("target_cost", 13.25, 0.65)
+    assert c_fit == 37.86
     assert wc_fit <= 25.00
     assert ok_fit is True
 
     ok_over, c_over, wc_over = pre_quote_check("target_cost", 14.50, 0.65)
-    assert c_over == 40.27
+    assert c_over == 41.43
     assert wc_over > 25.00
     assert ok_over is False
 
-    # Excludes-fees mode: the venue derives trunc2(T / p) with the fee on top
-    # (probe-measured), NOT the fee-inclusive count. This test previously
-    # asserted the excludes-fees count equals the fee-inclusive count (15.01 /
-    # 39.04); that assertion encoded the defect the Dec 26, 2026 gate-integrity
-    # audit proved (planning WC understated in excludes-fees mode) and is
-    # corrected here to the probe's derivation.
+    # Excludes-fees mode uses the same unified ceil2(T / (1 - p)) bound.
     # Choose legs with raw NO fair = 0.65 (e.g. p1=0.70, p2=0.50 -> 1 - 0.35 = 0.65)
     d_excl_fit = decide_s2(
         S2RFQInput(
@@ -189,7 +176,7 @@ def test_target_cost_just_over_25_cap_rejected_and_excludes_fees_bounded():
     )
     assert d_excl_fit.action == S2_QUOTE
     assert d_excl_fit.quote_price == pytest.approx(0.63)
-    assert d_excl_fit.c_bound == 27.02  # trunc2(10 / (1 - 0.63)), fee charged on top
+    assert d_excl_fit.c_bound == 27.03  # ceil2(10 / (1 - 0.63))
     assert d_excl_fit.target_cost_excludes_fees == 1
 
     d_excl_over = decide_s2(
@@ -204,7 +191,7 @@ def test_target_cost_just_over_25_cap_rejected_and_excludes_fees_bounded():
     )
     assert d_excl_over.action == S2_ABSTAIN
     assert d_excl_over.reason == S2_PER_QUOTE_CAP
-    assert d_excl_over.c_bound == 70.27  # trunc2(26 / (1 - 0.63)), fee charged on top
+    assert d_excl_over.c_bound == 70.28  # ceil2(26 / (1 - 0.63))
     assert d_excl_over.worst_case > 25.00
 
 

@@ -22,15 +22,14 @@ NOW = 1798300000.0  # 2026-12-26 ET
 
 
 def _clip_params():
-    # Venue-derived bound basis (corrected Dec 31, 2026): the venue derives
-    # the count on the counter price 0.35, so a ~$25 quoter clip at
-    # price=0.65 needs only a ~$13.50 requester budget:
-    # target_cost=13.50 at price=0.65 -> count = trunc2(13.50 / 0.36) = 37.50
-    # -> WC = 24.6736 (~$25 clip!)
-    wc = worst_case(37.50, 0.65)
-    assert wc == pytest.approx(24.6736, abs=1e-4)
+    # Under ceil2(T / (1 - p)) (RUL-20261231-s2-readback-restart Q2):
+    # Resized from 13.50 to 13.25 for the ceil2 bound:
+    # target_cost=13.25 at price=0.65 (counter 0.35) -> ceil2(13.25 / 0.35) = 37.86
+    # -> WC = 24.9105 (~$25 clip!)
+    wc = worst_case(37.86, 0.65)
+    assert wc == pytest.approx(24.9105, abs=1e-4)
     assert 24.5 < wc <= 25.00
-    return 13.50, 0.65, 37.50, wc
+    return 13.25, 0.65, 37.86, wc
 
 
 def test_per_quote_and_per_game_4_clip_concurrent_and_cumulative_caps(tmp_path):

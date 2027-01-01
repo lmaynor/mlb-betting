@@ -59,6 +59,7 @@ from s2_risk import (
     contracts_to_hundredths,
     fee_bound,
     hundredths_to_contracts,
+    worst_case,
 )
 from s2_runner import (
     INDEPENDENT_CANCELLATION_WATCHDOG_NOTE,
@@ -254,7 +255,8 @@ def test_shared2_injected_queue_delay_declines_and_within_budget_confirms_and_mi
     t.venue_quotes["vq-r-no-anchor"]["status"] = "cancelled"
     eng._process_decline_holds(NOW)
     assert eng.ledger.get_quote_row("q:r-no-anchor")["state"] == "released"
-    assert eng.ledger.snapshot(NOW)["concurrent_wc"] == pytest.approx(d2.worst_case)
+    # Quote 2's reservation trued up from planning d2.worst_case to venue read-back 15.00
+    assert eng.ledger.snapshot(NOW)["concurrent_wc"] == pytest.approx(worst_case(15.0, d2.quote_price))
     assert len(t.confirmed) == 1  # unchanged
     anchor_evs = j._c.execute("SELECT kind FROM events WHERE kind = 's2_confirm_anchor_unavailable'").fetchall()
     assert len(anchor_evs) == 1
@@ -525,10 +527,10 @@ def test_s2_code2_fractional_breach_and_over_2dp_rejected(tmp_path):
     assert d1.reason == READBACK_UNAVAILABLE
     assert "vq-r-3dp" in t.deleted
 
-    # 26.32 vs venue-derived bound 26.31 (at margin-floor price 0.63, counter
-    # price 0.37: trunc2(10 / (0.37 + 0.01)) = 26.31) breaches on count alone
-    # (WC ~ $16.70 <= $25) and triggers integrity halt
-    t.readback_fp = "26.32"
+    # 27.04 vs ceil2 bound 27.03 (at margin-floor price 0.63, counter
+    # price 0.37: ceil2(10 / 0.37) = 27.03) breaches on count alone
+    # (WC ~ $17.26 <= $25) and triggers integrity halt
+    t.readback_fp = "27.04"
     rfq2 = S2RFQInput("r-frac-breach", "MVE", (
         S2LegInput("L1", "yes", "nba", "nba:2026-12-26:CHI@MIA", 0.70, NOW, NOW + 3600, "pregame", n_books=3),
         S2LegInput("L2", "yes", "nba", "nba:2026-12-26:POR@BOS", 0.50, NOW, NOW + 3600, "pregame", n_books=3),
@@ -588,15 +590,14 @@ def test_s2_code3_envelope_headroom_reserves_outstanding_wc_against_500(tmp_path
         )
 
     day_last = NOW + 10 * 86400
-    # Open a ~$20.01 worst-case position (475 + 20.0087 = 495.0087 <= 500).
-    # Venue-derived basis (corrected Dec 31, 2026): T=$10.95 at 0.65 ->
-    # count 30.41, WC 20.0087.
+    # Open a ~$20.59 worst-case position (475 + 20.5877 = 495.5877 <= 500).
+    # Under ceil2(T / (1 - p)): T=$10.95 at 0.65 -> count 31.29, WC 20.5877.
     ok_open, _, _, _, _ = ledger.check_and_reserve(
         quote_id="q-open", rfq_id="r-open", shape="target_cost", T_or_C=10.95,
         price=0.65, games=("ga", "gb"), event_date="2026-12-20", now=day_last,
     )
     assert ok_open is True
-    # Attempting another identical reservation (475 + 20.0087 + 20.0087 > 500) MUST BE REJECTED with REJ_ENVELOPE_HALT!
+    # Attempting another identical reservation (475 + 20.5877 + 20.5877 > 500) MUST BE REJECTED with REJ_ENVELOPE_HALT!
     ok_over, why_over, _, _, _ = ledger.check_and_reserve(
         quote_id="q-over-env", rfq_id="r-over-env", shape="target_cost", T_or_C=10.95,
         price=0.65, games=("gc", "gd"), event_date="2026-12-20", now=day_last,
@@ -609,7 +610,7 @@ def test_s2_code3_envelope_headroom_reserves_outstanding_wc_against_500(tmp_path
         price=0.65, games=("ge", "gf"), event_date="2026-12-20", now=day_last,
     )
     assert ok_small is True
-    assert 475.0 + 20.0087 + small_wc <= 500.0 + 1e-6
+    assert 475.0 + 20.5877 + small_wc <= 500.0 + 1e-6
     ledger.close()
 
 

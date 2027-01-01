@@ -4,13 +4,14 @@ OPS-226 S2 worst-case bound and durable atomic caps ledger (`s2_risk.py`).
 Implements:
   * `fee_bound(count, price)`: reuses frozen `candidate.fee_max` by import; fails hard
     on unknown/missing/non-finite fee inputs rather than defaulting to zero.
-  * `bound_contracts(target_cost, no_price)`: the venue-derived planning count
-    (OPS-226 Amendment 1, Dec 26, 2026; corrected Dec 31, 2026): the venue
-    derives the count on the counter price `1 - no_price` at the requester's
-    fee shapes, `trunc2(T / (p_counter + min(0.07 * p_counter * (1 -
-    p_counter), 0.01)))`. Supersedes Neon's original planning bound
-    `ceil(T / (1 - p))` as the estimator only; the $25 cap and the read-back
-    enforcement are unchanged.
+  * `bound_contracts(target_cost, no_price)`: the fee-schedule-free fractional
+    upper bound `ceil2(T / (1 - p)) = ceil(100 * T / (1 - p)) / 100`, computed
+    in exact Decimal arithmetic (`ROUND_CEILING` to 0.01 contracts) and unified
+    across fee-inclusive and fee-exclusive target-cost RFQs per ruling
+    `RUL-20261231-s2-readback-restart` Q2. For any requester fee `f_req >= 0`,
+    `N_venue <= T / ((1 - p) + f_req) <= T / (1 - p) <= ceil2(T / (1 - p))`
+    (e.g. T=$1.00, no_price=0.69 -> bound 3.23; Dec 31 venue read-back 3.07).
+    The $25 cap and post-send read-back authority are unchanged.
   * `worst_case(count, price)`: `count * price + fee_bound(count, price)`.
   * `fee_cushion(count, cfg=None)`: explicit capital-layer reserve cushion
     (`count * cfg.fee_reserve_cushion_per_contract`), rounded to 4dp; NOT a fee
@@ -39,7 +40,7 @@ import sqlite3
 import threading
 import time
 from datetime import datetime
-from decimal import Decimal, ROUND_DOWN
+from decimal import Decimal, ROUND_CEILING, localcontext
 from typing import Iterable
 
 import candidate as cand
@@ -184,93 +185,71 @@ def fee_bound(
     return float(cand.fee_max(c_val, p_val, cand_cfg))
 
 
-# Venue count derivation (corrected Dec 31, 2026, OPS-226 read-back breach):
-# the venue derives the contract count from the REQUESTER's side of the quote,
-# not the quoter's. The Dec 26, 2026 demo probe measured this directly
-# (KALSHI-DEMO-PROBE-2026-12-26.md): the price in the derivation is the counter
-# price `p_counter = 1 - no_bid` (what the requester pays per contract), and
-# the fee term follows the REQUESTER's account: the percentage taker shape
-# `0.07 * p_counter * (1 - p_counter)` for some requesters, a flat $0.01 per
-# contract for others. The Dec 30, 2026 Astra fee unification replaced this
-# with a quoter-seat prediction at the maker coefficient (0.035) applied to
-# the NO price itself; that is the defect that produced the Dec 31, 2026 live
-# breach (T=$1.00 at no_price 0.69 planned 1.43; the venue read back 3.07,
-# exactly `trunc2(1 / (0.31 + 0.07*0.31*0.69))`). A planning bound must cover
-# BOTH observed requester shapes, so the fee term here is the SMALLER of the
-# two (smaller fee term -> larger count -> conservative bound):
-# `min(0.07 * p_counter * (1 - p_counter), 0.01)`. The post-send
+# Target-cost planning bound (RUL-20261231-s2-readback-restart Q2):
+# For a target-cost RFQ at our NO quote price p (counter price 1 - p), the
+# requester's fee schedule f_req is unobservable pre-send. For any
+# non-negative requester fee f_req >= 0, the venue enforces
+# N * ((1 - p) + f_req) <= T, so
+#
+#     N_venue <= T / ((1 - p) + f_req) <= T / (1 - p) <= ceil2(T / (1 - p))
+#
+# where ceil2(x) = ceil(100 * x) / 100 in exact Decimal arithmetic
+# (ROUND_CEILING to 0.01 contracts), unified across both fee-inclusive and
+# fee-exclusive target-cost RFQs. This replaces the Dec 31 dual-fee-schedule
+# estimator (303d3c3), which still hard-coded an unobservable requester fee
+# floor. On the Dec 31, 2026 live cell (T=$1.00, no_price=0.69), the bound is
+# ceil2(1.00 / 0.31) = 3.23 while the venue read back 3.07. The post-send
 # `no_contracts_fp` read-back remains the authority, and any read-back count
-# or worst case above the plan or the cap deletes the quote. Our own maker
-# fee (0.035) still applies in `fee_bound` / `worst_case`, which price OUR
-# exposure on the contracts the venue actually creates; it plays no part in
-# predicting how many contracts the venue creates.
-
-#: Requester taker-fee coefficient in the venue's count derivation (probe).
-REQUESTER_FEE_COEF = 0.07
-#: Flat per-contract fee term the venue applied for other requester accounts (probe).
-REQUESTER_FLAT_FEE_PER_CONTRACT = 0.01
+# or worst case above the plan or the cap deletes the quote and halts. Our
+# own maker fee (0.035) still applies in `fee_bound` / `worst_case`, which price
+# OUR exposure on the contracts; it plays no part in bounding N_venue.
 
 
 def venue_derived_count(
     target_cost: float,
     no_price: float,
-    fee_rate: float = REQUESTER_FEE_COEF,
+    fee_rate: float | None = None,
     *,
     excludes_fees: bool = False,
 ) -> float:
-    """Venue-derived planning count for a target-cost quote (2-decimal float).
+    """Fee-schedule-free fractional upper bound `ceil2(T / (1 - no_price))`.
 
-    `no_price` is OUR quote price (the NO bid). The venue derives the count
-    from the counter price `p_counter = 1 - no_price` and the requester's
-    budget: fee-inclusive `trunc2(T / (p_counter + fee_term))` with
-    `fee_term = min(fee_rate * p_counter * (1 - p_counter), 0.01)` (the
-    smaller of the two requester fee shapes the probe observed, so the bound
-    covers both); excludes-fees `trunc2(T / p_counter)` with the fee charged
-    on top. `fee_rate` is the REQUESTER's taker coefficient (default 0.07,
-    probe-measured), never our maker coefficient.
+    Computed in exact Decimal arithmetic with `ROUND_CEILING` to `0.01`
+    contracts, unified across fee-inclusive and fee-exclusive target-cost RFQs
+    per ruling `RUL-20261231-s2-readback-restart` Q2.
 
-    Uses Decimal arithmetic so the truncation lands exactly on the venue's
-    0.01 grid without binary float noise.
+    Both `fee_rate` and `excludes_fees` are retained in the signature for
+    call-site compatibility and are intentionally unused for the count because
+    the requester's fee schedule is unobservable pre-send and the bound must
+    cover the supremum at `f_req = 0`.
     """
+    del fee_rate, excludes_fees
     t_val = _validate_positive_finite("target_cost", target_cost)
     p_val = _validate_price(no_price)
-    r_val = _validate_positive_finite("fee_rate", fee_rate)
-    if r_val >= 1.0:
-        raise ValueError(f"fee_rate must be in (0, 1), got {fee_rate!r}")
     t_dec = Decimal(str(t_val))
     counter_dec = Decimal("1") - Decimal(str(p_val))
-    if excludes_fees:
+    with localcontext() as ctx:
+        ctx.rounding = ROUND_CEILING
         ratio = t_dec / counter_dec
-        return float(ratio.quantize(Decimal("0.01"), rounding=ROUND_DOWN))
-    r_dec = Decimal(str(r_val))
-    pct_term = r_dec * counter_dec * (Decimal("1") - counter_dec)
-    fee_term = min(pct_term, Decimal(str(REQUESTER_FLAT_FEE_PER_CONTRACT)))
-    ratio = t_dec / (counter_dec + fee_term)
-    return float(ratio.quantize(Decimal("0.01"), rounding=ROUND_DOWN))
+    return float(ratio.quantize(Decimal("0.01"), rounding=ROUND_CEILING))
 
 
 def bound_contracts(
     target_cost: float,
     no_price: float,
-    fee_rate: float = REQUESTER_FEE_COEF,
+    fee_rate: float | None = None,
     *,
     excludes_fees: bool = False,
 ) -> float:
-    """Planning contract count for a target-cost quote: the venue-derived count.
+    """Planning contract upper bound for a target-cost quote: `ceil2(T / (1 - p))`.
 
-    OPS-226 Amendment 1 (Luc's decision, Dec 26, 2026, 19:04 CT) replaced the
-    original planning estimator, Neon's `ceil(T / (1 - p))`, with the venue's
-    own derivation as measured by the demo probe (`venue_derived_count`). The
-    $25 per-quote cap itself is unchanged: it is tested against the worst case
-    computed from this count (at OUR no_price, in `worst_case`), and the
-    post-send read-back + delete-on-breach enforcement is unchanged and
-    load-bearing, because this count is an estimator of the venue's
-    derivation, not a promise of it. The estimator branches on the RFQ's
-    `target_cost_excludes_fees` flag (`excludes_fees`), because the venue's
-    two derivations differ and the excludes-fees count is the larger one.
-    Corrected Dec 31, 2026: the derivation runs on the counter price
-    (1 - no_price) at the requester's fee shapes, per the probe and the
-    Dec 31 live read-back (see `venue_derived_count`).
+    Unified across fee-inclusive and fee-exclusive target-cost RFQs per ruling
+    `RUL-20261231-s2-readback-restart` Q2 (see `venue_derived_count`). Both
+    `fee_rate` and `excludes_fees` are retained for call-site compatibility and
+    are intentionally unused for the count because the requester's fee schedule
+    is unobservable pre-send and the bound must cover the supremum at
+    `f_req = 0`. The $25 per-quote cap and post-send read-back enforcement are
+    unchanged.
     """
     return venue_derived_count(target_cost, no_price, fee_rate=fee_rate, excludes_fees=excludes_fees)
 
@@ -369,8 +348,8 @@ def pre_quote_check(
 
     Returns `(allowed, C_bound, WC)`:
       * `shape == "target_cost"`: `C_bound = bound_contracts(T, price)` (the
-        venue-derived count, a 2-decimal float since OPS-226 Amendment 1,
-        branching on `excludes_fees` per the RFQ's flag),
+        unified `ceil2(T / (1 - price))` planning upper bound per
+        `RUL-20261231-s2-readback-restart` Q2),
         `WC = worst_case(C_bound, price)`, `allowed = (WC <= cap)`.
       * `shape == "resolved"`: `C_bound = int(C)` (must be an integer in `2..25`),
         `WC = worst_case(C_bound, price)`, `allowed = (2 <= C <= 25 and WC <= cap)`.
@@ -761,17 +740,41 @@ class S2RiskLedger:
                 raise
 
     def record_readback(self, quote_id: str, readback_hundredths: int, now: float | None = None) -> None:
-        """Persist venue read-back contract count as exact integer hundredths (e.g. 21.39 -> 2139)."""
+        """Persist venue read-back count and true up the local reserve (two-stage contract).
+
+        Mandatory two-stage reserve contract per ruling
+        `RUL-20261231-s2-readback-restart` Q2:
+          1. Pre-send: gate against the per-quote cap and reserve locally on
+             `bound_contracts = ceil2(T / (1 - p))`.
+          2. Post-read-back: on a passing read-back, record `readback_count` as
+             exact integer hundredths (e.g. 3.07 -> 307) and true up the row's
+             `reserved_fee` and `reserved_wc` to `rb_contracts =
+             hundredths_to_contracts(readback_hundredths)` in the same
+             `BEGIN IMMEDIATE` transaction so the canary's exact-cent reserve
+             match compares the trued-up reserve against Kalshi's actual held
+             collateral. If the quote row does not exist, 0 rows are affected.
+        """
         if isinstance(readback_hundredths, bool) or not isinstance(readback_hundredths, int) or readback_hundredths <= 0:
             raise ValueError(f"readback_hundredths must be a positive int, got {readback_hundredths!r}")
         cur_now = time.time() if now is None else float(now)
+        rb_contracts = hundredths_to_contracts(readback_hundredths)
         with self._lock:
             self._conn.execute("BEGIN IMMEDIATE")
             try:
-                self._conn.execute(
-                    "UPDATE risk_quotes SET readback_count = ?, updated_ts = ? WHERE quote_id = ?",
-                    (int(readback_hundredths), cur_now, str(quote_id)),
-                )
+                row = self._conn.execute(
+                    "SELECT price FROM risk_quotes WHERE quote_id = ?",
+                    (str(quote_id),),
+                ).fetchone()
+                if row is not None:
+                    price = float(row["price"])
+                    res_fee = fee_bound(rb_contracts, price, cfg=self.cfg)
+                    res_wc = worst_case(rb_contracts, price, cfg=self.cfg)
+                    self._conn.execute(
+                        "UPDATE risk_quotes "
+                        "SET readback_count = ?, reserved_fee = ?, reserved_wc = ?, updated_ts = ? "
+                        "WHERE quote_id = ?",
+                        (int(readback_hundredths), float(res_fee), float(res_wc), cur_now, str(quote_id)),
+                    )
                 self._conn.commit()
             except Exception:
                 self._conn.rollback()

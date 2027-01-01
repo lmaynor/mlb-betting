@@ -40,38 +40,36 @@ def _trunc2(x: Decimal) -> Decimal:
 
 
 def test_case_a_canary_target_cost_decomposition(tmp_path):
-    # Case A (target_cost, the canary arm's primary shape), corrected
-    # Dec 31, 2026 to the venue's counter-price derivation, using the exact
-    # Dec 31, 2026 live breach cell:
-    #   T = 1.00, p (our NO price) = 0.69, excludes_fees = False
-    #   counter price = 1 - 0.69 = 0.31
-    #   fee_term = min(0.07 * 0.31 * 0.69, 0.01) = 0.01 (flat shape binds)
-    #   count = trunc2(1 / (0.31 + 0.01)) = 3.12 (venue read back 3.07, covered)
-    #   principal (our exposure) = 3.12 * 0.69 = 2.1528
-    #   fee (our maker fee) = ceil_centicent(0.035 * 3.12 * 0.69 * 0.31)
-    #                       = ceil_centicent(0.02335788) = 0.0234
-    #   predicted worst case = 2.1528 + 0.0234 = 2.1762
-    #   cushion = 3.12 * 0.01 = 0.0312
-    #   reserve requirement = 2.1762 + 0.0312 = 2.2074
-    exp_count = Decimal("3.12")
-    exp_principal = Decimal("2.1528")
-    exp_fee = Decimal("0.0234")
-    exp_wc = Decimal("2.1762")
-    exp_cushion = Decimal("0.0312")
-    exp_req = Decimal("2.2074")
+    # Case A (target_cost, the canary arm's primary shape), under the
+    # ceil2(T / (1 - p)) bound (RUL-20261231-s2-readback-restart Q2), using the
+    # Dec 31, 2026 live cell:
+    #   T = 1.00, p (our NO price) = 0.69, counter price = 1 - 0.69 = 0.31
+    #   count = ceil2(1 / 0.31) = 3.23 (venue read back 3.07, covered)
+    #   principal (our exposure) = 3.23 * 0.69 = 2.2287
+    #   fee (our maker fee) = ceil_centicent(0.035 * 3.23 * 0.69 * 0.31)
+    #                       = ceil_centicent(0.024181415) = 0.0242
+    #   predicted worst case = 2.2287 + 0.0242 = 2.2529
+    #   cushion = 3.23 * 0.01 = 0.0323
+    #   reserve requirement = 2.2529 + 0.0323 = 2.2852
+    exp_count = Decimal("3.23")
+    exp_principal = Decimal("2.2287")
+    exp_fee = Decimal("0.0242")
+    exp_wc = Decimal("2.2529")
+    exp_cushion = Decimal("0.0323")
+    exp_req = Decimal("2.2852")
     # Independent Decimal recomputation of the fee line at the maker coef:
     raw_fee = _COEF * exp_count * Decimal("0.69") * Decimal("0.31")
     assert _ceil_centicent(raw_fee) == exp_fee
     assert exp_count * Decimal("0.69") == exp_principal
 
     assert bound_contracts(1.00, 0.69) == float(exp_count)
-    assert fee_bound(3.12, 0.69, CANARY_CFG) == float(exp_fee)
-    assert worst_case(3.12, 0.69, cfg=CANARY_CFG) == float(exp_wc)
-    assert fee_cushion(3.12, CANARY_CFG) == float(exp_cushion)
-    assert reserve_requirement(3.12, 0.69, CANARY_CFG) == float(exp_req)
+    assert fee_bound(3.23, 0.69, CANARY_CFG) == float(exp_fee)
+    assert worst_case(3.23, 0.69, cfg=CANARY_CFG) == float(exp_wc)
+    assert fee_cushion(3.23, CANARY_CFG) == float(exp_cushion)
+    assert reserve_requirement(3.23, 0.69, CANARY_CFG) == float(exp_req)
 
-    # Cap test passes on the fee-only worst case (2.1762 <= 5.00 canary cap).
-    assert pre_quote_check("target_cost", 1.00, 0.69, cfg=CANARY_CFG) == (True, 3.12, 2.1762)
+    # Cap test passes on the fee-only worst case (2.2529 <= 5.00 canary cap).
+    assert pre_quote_check("target_cost", 1.00, 0.69, cfg=CANARY_CFG) == (True, 3.23, 2.2529)
 
     # Through S2RiskLedger with tmp sqlite and canary cfg:
     ledger = S2RiskLedger(str(tmp_path / "canary_risk.sqlite3"), cfg=CANARY_CFG)
@@ -88,14 +86,14 @@ def test_case_a_canary_target_cost_decomposition(tmp_path):
         )
         assert allowed is True
         assert reason == ""
-        assert c_bound == 3.12
-        assert res_fee == 0.0234
-        assert res_wc == 2.1762
+        assert c_bound == 3.23
+        assert res_fee == 0.0242
+        assert res_wc == 2.2529
 
         row = ledger.get_quote_row("q-canary-a")
         assert row is not None
-        assert row["reserved_fee"] == 0.0234
-        assert row["reserved_wc"] == 2.1762
+        assert row["reserved_fee"] == 0.0242
+        assert row["reserved_wc"] == 2.2529
     finally:
         ledger.close()
 
