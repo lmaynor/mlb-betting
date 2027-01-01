@@ -68,6 +68,7 @@ from journal import (                                              # noqa: E402
     Q_SENT,
     Q_UNSENT,
 )
+from journal_async import AsyncEventJournal                        # noqa: E402
 from kalshi_transport import (                                     # noqa: E402
     KalshiRFQTransport,
     measure_server_clock_offset,
@@ -144,9 +145,12 @@ from s2_decide import (                                            # noqa: E402
     S2_KILLED,
     S2_LEG_BUILD_FAILED,
     S2_NOT_NBA,
+    S2_NO_LIVE_TWO_SIDED,
     S2_QUOTE,
     S2_QUOTES_STOPPED,
+    S2_READER_LAG_STALE,
     S2_STALE_INPUT,
+    S2_TAPE_SILENT,
     S2_TIMING,
     S2_ESPN_SNAPSHOT_STALE,
     WITNESS_FUZZ,
@@ -154,6 +158,7 @@ from s2_decide import (                                            # noqa: E402
     decide_s2,
     leg_freshness_rule,
 )
+from tape_reader import TapeReaderService                          # noqa: E402
 from s2_engine import (                                            # noqa: E402
     KNOWN_UNKNOWN_MARKERS,
     OPEN_MARKET_STATUSES,
@@ -486,6 +491,8 @@ class S2Runner(ParticipationRunner):
         book_counts: dict[str, int],
         built_legs: list[S2LegInput],
     ) -> str:
+        if any(v == "no_live_two_sided" for v in leg_failures.values()):
+            return S2_NO_LIVE_TWO_SIDED
         if any(v == "fv_missing" for v in leg_failures.values()):
             return S2_FV_MISSING
         constructed = {
@@ -1380,54 +1387,67 @@ class S2Runner(ParticipationRunner):
                 except Exception:  # noqa: BLE001
                     single_game_key = None
 
-            # G.5.a: Game-leg last-known tape fallback (bounded staleness, min_books=2)
+            # G.5.a: Game-leg two-regime last-known tape rule (RUL-20261231 Q3)
             if not is_prop_ticker and cons is not None:
-                q2 = self._qualify_constituents(
+                q_carry = self._qualify_constituents(
                     ticker,
                     now,
-                    max_age=self.s2_cfg.approx_anchor_max_age_s,
+                    max_age=self.s2_cfg.lastknown_carry_max_absence_s,
                     min_books=2,
                 )
-                if q2 is not None:
-                    q2_bb_event = str(q2["bb_event"])
-                    q2_game_key = bb_event_to_game_key(q2_bb_event)
-                    q2_gs = _espn_game_state(snap, q2_game_key) if q2_game_key else None
-                    q2_start_ts = (
-                        float(q2_gs.start_ts) if (q2_gs is not None and q2_gs.start_ts) else None
+                if q_carry is not None:
+                    q_bb_event = str(q_carry["bb_event"])
+                    q_game_key = bb_event_to_game_key(q_bb_event)
+                    q_gs = _espn_game_state(snap, q_game_key) if q_game_key else None
+                    q_start_ts = (
+                        float(q_gs.start_ts) if (q_gs is not None and q_gs.start_ts) else None
                     )
-                    if q2_game_key and q2_gs is not None and q2_start_ts is not None:
-                        q2_anchor_ts = float(q2["conservative_ts"])
-                        q2_p = float(q2["p_cons_yes"])
-                        q2_w = self._game_tape_witness(ticker, single_game_key, now)
-                        book_counts[ticker] = int(q2["n_books"])
+                    if q_game_key and q_gs is not None and q_start_ts is not None:
+                        q_anchor_ts = float(q_carry["conservative_ts"])
+                        q_p = float(q_carry["p_cons_yes"])
+                        q_w = self._game_tape_witness(ticker, single_game_key, now)
+                        book_counts[ticker] = int(q_carry["n_books"])
                         built.append(S2LegInput(
                             ticker=ticker,
                             side=side,
                             sport="nba",
-                            game_key=q2_game_key,
-                            p_cons_yes=q2_p,
-                            source_ts=q2_anchor_ts,
-                            game_start_ts=q2_start_ts,
-                            game_status=map_espn_status(q2_gs.state),
+                            game_key=q_game_key,
+                            p_cons_yes=q_p,
+                            source_ts=q_anchor_ts,
+                            game_start_ts=q_start_ts,
+                            game_status=map_espn_status(q_gs.state),
                             player_norm=self.tape.player_for(ticker),
                             event_ticker=raw_leg.get("event_ticker") or None,
-                            n_books=int(q2["n_books"]),
-                            price_source="lastknown_tape",
+                            n_books=int(q_carry["n_books"]),
+                            price_source="tape_carry_90s",
                             anchor_source="last_known_tape",
                             approx_kind="last_known_anchor",
-                            anchor_ts=q2_anchor_ts,
-                            anchor_age_sec=float(now) - q2_anchor_ts,
+                            anchor_ts=q_anchor_ts,
+                            anchor_age_sec=float(now) - q_anchor_ts,
                             assembled_ts=float(now),
-                            **_witness_fields(q2_p, q2_w),
+                            **_witness_fields(q_p, q_w),
                             **_book_age_fields(
-                                q2["oldest_quote_ts"],
-                                q2["newest_quote_ts"],
-                                q2["n_quote_missing"],
+                                q_carry["oldest_quote_ts"],
+                                q_carry["newest_quote_ts"],
+                                q_carry["n_quote_missing"],
                                 now,
                             ),
                         ))
                         continue
                     leg_failures[ticker] = "other"
+                    all_complete = False
+                    continue
+                # Existence check only: the inf-bound qualify's pricing fields are never used.
+                if (
+                    self._qualify_constituents(
+                        ticker,
+                        now,
+                        max_age=float("inf"),
+                        min_books=2,
+                    )
+                    is not None
+                ):
+                    leg_failures[ticker] = "no_live_two_sided"
                     all_complete = False
                     continue
 
@@ -1600,6 +1620,44 @@ class S2Runner(ParticipationRunner):
         except Exception as exc:  # noqa: BLE001 -- audit write must not break the decision path
             self._log("error", "espn_snapshot_journal_failed", rfq_id=rfq_id, error=repr(exc))
 
+    def _tape_gate_reason(self, now: float) -> str | None:
+        gate = getattr(self.tape, "gate_reason", None)
+        if not callable(gate):
+            return None
+        return gate(now)
+
+    def _tape_clocks(self, now: float, leg_inputs: Sequence[S2LegInput]) -> dict:
+        health_fn = getattr(self.tape, "health", None)
+        health = health_fn(now) if callable(health_fn) else None
+        freshest_fn = getattr(self.tape, "freshest_stamp", None)
+        tape_head_ts = health.get("tape_head_ts") if isinstance(health, dict) else None
+        tape_head_age_s = (
+            float(now) - float(tape_head_ts) if tape_head_ts is not None else None
+        )
+        legs_info = []
+        for leg in leg_inputs:
+            acted_on_age_s = (
+                float(now) - float(leg.source_ts) if leg.source_ts is not None else None
+            )
+            tape_held_age_s = None
+            if callable(freshest_fn):
+                stamp = freshest_fn(leg.ticker)
+                if stamp is not None:
+                    tape_held_age_s = float(now) - float(stamp)
+            legs_info.append({
+                "ticker": leg.ticker,
+                "acted_on_age_s": acted_on_age_s,
+                "tape_held_age_s": tape_held_age_s,
+                "price_source": leg.price_source,
+            })
+        return {
+            "reader_lag_s": health.get("reader_lag_s") if isinstance(health, dict) else None,
+            "reader_lag_p95_s": health.get("reader_lag_p95_s") if isinstance(health, dict) else None,
+            "tape_head_age_s": tape_head_age_s,
+            "tape_silent_s": health.get("tape_silent_s") if isinstance(health, dict) else None,
+            "legs": legs_info,
+        }
+
     def _record_abstain_with_funnel(
         self,
         *,
@@ -1643,6 +1701,15 @@ class S2Runner(ParticipationRunner):
             )
             self._journal_espn_snapshot(
                 rfq_id, snap, _espn_snapshot_age_sec(snap, entry_ts), now, decision)
+            try:
+                self.journal.event(
+                    "s2_tape_clocks",
+                    rfq_id,
+                    self._tape_clocks(now, leg_inputs),
+                    now,
+                )
+            except Exception as exc:  # noqa: BLE001 -- telemetry must never break a decision
+                self._log("error", "s2_tape_clocks_failed", rfq_id=rfq_id, error=repr(exc))
         coverage = self._funnel_finish(
             rfq_id,
             {"check": funnel_check, "result": decision.reason},
@@ -1786,12 +1853,38 @@ class S2Runner(ParticipationRunner):
             if _espn_snapshot_stale(snap, now):
                 return None
 
+            created_ts = parse_venue_created_ts(msg)
+            ws_recv_ts = msg.get("_s2_ws_recv_ts") if isinstance(msg, dict) else None
+            if ws_recv_ts is None:
+                ws_recv_ts = received_ts
+
+            gate_reason = self._tape_gate_reason(now)
+            if gate_reason is not None:
+                d_gate = S2Decision(
+                    action=S2_ABSTAIN,
+                    reason=gate_reason,
+                    rfq_id=parsed["rfq_id"],
+                    target_cost_dollars=parsed["target_cost_dollars"],
+                    target_cost_excludes_fees=parsed["target_cost_excludes_fees"],
+                    component_games=(),
+                    minutes_out=None,
+                    timing_known=False,
+                )
+                return _ScreenOutcome(
+                    decision=d_gate,
+                    leg_inputs=[],
+                    book_counts={},
+                    snap=snap,
+                    eval_start_ts=now,
+                    parsed=parsed,
+                    raw_legs=raw_legs,
+                    created_ts=created_ts,
+                    ws_recv_ts=ws_recv_ts,
+                    via_decide_s2=False,
+                )
+
             prepass_decision = self._timing_block_prepass(parsed, snap, now)
             if prepass_decision is not None:
-                created_ts = parse_venue_created_ts(msg)
-                ws_recv_ts = msg.get("_s2_ws_recv_ts") if isinstance(msg, dict) else None
-                if ws_recv_ts is None:
-                    ws_recv_ts = received_ts
                 return _ScreenOutcome(
                     decision=prepass_decision,
                     leg_inputs=[],
@@ -1816,11 +1909,6 @@ class S2Runner(ParticipationRunner):
 
             if getattr(self._screen_ctx, "parlay_consults", 0) > 0:
                 return None
-
-            created_ts = parse_venue_created_ts(msg)
-            ws_recv_ts = msg.get("_s2_ws_recv_ts") if isinstance(msg, dict) else None
-            if ws_recv_ts is None:
-                ws_recv_ts = received_ts
 
             rfq_id = parsed["rfq_id"]
             if not all_complete:
@@ -2294,6 +2382,32 @@ class S2Runner(ParticipationRunner):
             return S2Decision(existing["action"], existing["reason"], rfq_id)
 
         snap = self._espn_state()
+        gate_reason = self._tape_gate_reason(entry_ts)
+        if gate_reason is not None:
+            d_gate = S2Decision(
+                action=S2_ABSTAIN,
+                reason=gate_reason,
+                rfq_id=rfq_id,
+                target_cost_dollars=parsed["target_cost_dollars"],
+                target_cost_excludes_fees=parsed["target_cost_excludes_fees"],
+                component_games=(),
+                minutes_out=None,
+                timing_known=False,
+            )
+            return self._record_abstain_with_funnel(
+                parsed=parsed,
+                raw_legs=raw_legs,
+                snap=snap,
+                received_ts=received_ts,
+                entry_ts=entry_ts,
+                latency_base=latency_base,
+                admission=admission,
+                leg_inputs=[],
+                decision=d_gate,
+                created_ts=created_ts,
+                ws_recv_ts=ws_recv_ts,
+            )
+
         snap_age = _espn_snapshot_age_sec(snap, entry_ts)
         if _espn_snapshot_stale(snap, entry_ts):
             audit_legs: list[S2LegInput] = []
@@ -2477,6 +2591,15 @@ class S2Runner(ParticipationRunner):
             book_counts=book_counts,
         )
         self._journal_espn_snapshot(rfq_id, snap, snap_age, entry_ts, decision)
+        try:
+            self.journal.event(
+                "s2_tape_clocks",
+                rfq_id,
+                self._tape_clocks(entry_ts, built_legs),
+                entry_ts,
+            )
+        except Exception as exc:  # noqa: BLE001 -- telemetry must never break a decision
+            self._log("error", "s2_tape_clocks_failed", rfq_id=rfq_id, error=repr(exc))
         self._check_429()
 
         if self.clv_store is not None:
@@ -3435,6 +3558,11 @@ class S2Runner(ParticipationRunner):
             "sends_paused": self.journal.meta_get("sends_paused"),
             "killed": self.journal.killed,
             "kill_reason": self.journal.kill_reason,
+            "tape_reader": (
+                self.tape.health(cur_now)
+                if callable(getattr(self.tape, "health", None))
+                else None
+            ),
         }
 
 
@@ -3521,6 +3649,13 @@ def shutdown_cleanup(
         if clv_store is not None:
             try:
                 clv_store.close()
+            except Exception:  # noqa: BLE001
+                pass
+        tape_obj = getattr(runner, "tape", None)
+        stop_tape = getattr(tape_obj, "stop", None)
+        if callable(stop_tape):
+            try:
+                stop_tape()
             except Exception:  # noqa: BLE001
                 pass
         runner.engine.ledger.close()
@@ -4039,7 +4174,7 @@ def main(argv: list[str] | None = None, *, cfg: S2Config | None = None) -> int:
         logger.close()
         return 1
 
-    journal = Journal(journal_path)
+    journal = AsyncEventJournal(journal_path, async_events=True, async_records=True)
     if canary_applied:
         journal.event(
             "s2_canary_cap_applied",
@@ -4268,7 +4403,10 @@ def main(argv: list[str] | None = None, *, cfg: S2Config | None = None) -> int:
         env=os.environ,
         state_dir=journal_dir,
     )
-    tape = TapeConsensus(tape_path)
+    tape = TapeReaderService(tape_path)
+    tape.start()
+    warmed = tape.wait_caught_up(timeout_s=120.0)
+    logger.log("info" if warmed else "warning", "s2_tape_reader_warmup", caught_up=warmed)
     espn = EspnGameStatePoller(
         leagues=("nba",),
         poll_interval_sec=ESPN_POLL_INTERVAL_S,

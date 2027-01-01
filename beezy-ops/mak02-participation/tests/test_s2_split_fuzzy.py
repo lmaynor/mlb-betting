@@ -602,9 +602,9 @@ def test_c_prop_last_known_shadow_emitted_unpriced_when_model_fv_refuses(tmp_pat
         j.close()
 
 
-# --- (d) Game leg last-known (G.5.a) still live ---
+# --- (d) Game leg last-known beyond carry window rejected (RUL-20261231 Q3) ---
 
-def test_d_game_leg_last_known_still_live(tmp_path):
+def test_d_game_leg_last_known_beyond_carry_rejected(tmp_path):
     ev_game = "nba:2026-12-29-GSW-NYK"
     game_tk = "KXNBAGAME-26DEC29GSWNYK-GSW"
     snap_games = {
@@ -623,15 +623,12 @@ def test_d_game_leg_last_known_still_live(tmp_path):
             snap,
             now=NOW,
         )
-        assert complete is True
-        assert failures == {}
-        assert len(built) == 1
-        leg = built[0]
-        assert leg.price_source == "lastknown_tape"
-        assert leg.approx_kind == "last_known_anchor"
-        assert leg.anchor_age_sec == pytest.approx(900.0)
-        assert leg.source_ts == pytest.approx(NOW - 900.0)
-        assert bc[game_tk] == 2
+        # RUL-20261231 Q3: 900s-old 2-book pair exceeds the 90s carry window
+        # and is rejected as no_live_two_sided instead of carrying lastknown_tape.
+        assert complete is False
+        assert failures == {game_tk: "no_live_two_sided"}
+        assert built == []
+        assert bc == {}
     finally:
         eng.ledger.close()
         j.close()

@@ -643,9 +643,9 @@ def test_direct_two_books_no_construction_book_count(tmp_path):
             now=NOW,
         )
         assert len(built) == 1
-        # OPS-226 FV-first re-aim (G.5.a): 2-book direct game leg is priced via lastknown_tape
-        # rather than constructed from brackets or left unpriced.
-        assert built[0].price_source == "lastknown_tape"
+        # OPS-226 RUL-20261231 Q3 (G.5.a): fresh 2-book direct game leg (<= 90s carry)
+        # is priced via tape_carry_90s rather than constructed from brackets or left unpriced.
+        assert built[0].price_source == "tape_carry_90s"
         assert built[0].anchor_source == "last_known_tape"
         assert built[0].approx_kind == "last_known_anchor"
         assert built[0].n_books == 2
