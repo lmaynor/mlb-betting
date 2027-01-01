@@ -275,8 +275,9 @@ def test_deadline_queue_freshness_shed_and_drain():
     assert msg["id"] == "fresh-1"
     assert ts == pytest.approx(NOW + 25.0)
     assert meta["sampled"] is False
-    # Newest-first pops fresh-1 immediately; stale-1 is shed on the next pop attempt.
-    assert dq.stale_shed == 0
+    # OPS-226 Step 2b (Step 1 audit §3 eviction decomposition): earliest-created-first
+    # pops stale-1 first, sheds it, and then returns fresh-1.
+    assert dq.stale_shed == 1
     with pytest.raises(queue.Empty):
         dq.get(timeout=0)
     assert dq.stale_shed == 1
@@ -318,7 +319,8 @@ def test_deadline_queue_freshness_shed_applies_to_sampled_items():
     clock[0] = NOW + 31.0
     typ, msg, _ts, _meta = dq.get(timeout=0)
     assert typ == "rfq_created" and msg["id"] == "fresh-2"
-    # Newest-first pops fresh-2 first; stale-sampled is shed on the next pop attempt.
+    # OPS-226 Step 2b (Step 1 audit §3 eviction decomposition): earliest-created-first
+    # pops and sheds stale-sampled before returning fresh-2.
     with pytest.raises(queue.Empty):
         dq.get(timeout=0)
     assert dq.stale_shed == 1
@@ -385,7 +387,8 @@ def test_deadline_queue_freshness_shed_lifecycle_still_first():
 
     typ2, msg2, _ts2, _meta2 = dq.get(timeout=0)
     assert typ2 == "rfq_created" and msg2["id"] == "fresh-behind"
-    # Newest-first pops fresh-behind first; stale-behind is shed on the next pop attempt.
+    # OPS-226 Step 2b (Step 1 audit §3 eviction decomposition): earliest-created-first
+    # pops and sheds stale-behind before returning fresh-behind.
     with pytest.raises(queue.Empty):
         dq.get(timeout=0)
     assert dq.stale_shed == 1
@@ -407,7 +410,8 @@ def test_deadline_queue_freshness_shed_burst_100_stale_then_fresh():
     )
 
     clock[0] = NOW + 50.0
-    # With newest-first ordering, fresh-winner pops immediately before any stale item.
+    # OPS-226 Step 2b (Step 1 audit §3 eviction decomposition): earliest-created-first
+    # pops and sheds the 100 stale items before returning fresh-winner.
     typ, msg, _ts, _meta = dq.get(timeout=0)
     assert typ == "rfq_created" and msg["id"] == "fresh-winner"
     with pytest.raises(queue.Empty):
@@ -517,16 +521,24 @@ def test_deadline_queue_pop_recheck_venue_age_separates_queue_wait():
     assert records[0]["reason"] == "STALE_AT_INTAKE"
 
 
-def test_deadline_queue_newest_first_when_bound_set_vs_legacy_order():
+def test_deadline_queue_earliest_created_first_when_bound_set_vs_legacy_order():
+    # OPS-226 Step 2b: under a freshness bound, klass-0 items serve
+    # earliest-created-first (closest to expiry first) instead of newest-first,
+    # addressing the starvation seen in the Step 1 audit §3 eviction decomposition.
+    # Without a freshness bound (legacy/S1/control), sort_key ordering is unchanged.
     clock = [NOW + 10.0]
     dq_v2 = adm.DeadlineEventQueue(maxsize=10, clock=lambda: clock[0], freshness_bound_s=15.0)
-    for rid, rts in [("oldest", NOW + 1.0), ("mid", NOW + 5.0), ("newest", NOW + 9.0)]:
-        # Passed sort_key intentionally favors oldest (ascending deadline).
+    for rid, rts, sk in [
+        ("oldest", NOW + 1.0, NOW + 90.0),
+        ("mid", NOW + 5.0, NOW + 50.0),
+        ("newest", NOW + 9.0, NOW + 10.0),
+    ]:
+        # Passed sort_key intentionally favors newest; bound forces created/receipt ascending.
         assert dq_v2.put_rfq_status(
             ("rfq_created", {"id": rid}, rts),
-            klass=0, sort_key=rts, deadline=None, sampled=False,
+            klass=0, sort_key=sk, deadline=None, sampled=False,
         ) == "enqueued"
-    assert [dq_v2.get(timeout=0)[1]["id"] for _ in range(3)] == ["newest", "mid", "oldest"]
+    assert [dq_v2.get(timeout=0)[1]["id"] for _ in range(3)] == ["oldest", "mid", "newest"]
 
     dq_legacy = adm.DeadlineEventQueue(maxsize=10, clock=lambda: clock[0], freshness_bound_s=None)
     for rid, rts in [("oldest", NOW + 1.0), ("mid", NOW + 5.0), ("newest", NOW + 9.0)]:

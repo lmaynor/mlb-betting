@@ -504,7 +504,7 @@ class DeadlineEventQueue:
                 return "full"
             self._seq += 1
             heap_key = (
-                -receipt_ts
+                (venue_created_ts if venue_created_ts is not None else receipt_ts)
                 if (self._freshness_bound_s is not None and klass == 0)
                 else sort_key
             )
@@ -569,7 +569,7 @@ class DeadlineEventQueue:
                 return "full"
             self._seq += 1
             heap_key = (
-                -receipt_ts
+                (venue_created_ts if venue_created_ts is not None else receipt_ts)
                 if (self._freshness_bound_s is not None and klass == 0)
                 else sort_key
             )

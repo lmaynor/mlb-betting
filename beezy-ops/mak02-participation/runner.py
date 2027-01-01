@@ -16,7 +16,9 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import heapq
 import json
+import math
 import os
 import queue
 import signal
@@ -1050,16 +1052,67 @@ class IntakeOutcomeSink:
 class IntakeDrain:
     """Dedicated intake thread: processes raw rfq_created frames off the WS thread."""
 
-    def __init__(self, process_fn=None, *, maxsize: int = 50_000, log_fn=None):
+    def __init__(
+        self,
+        process_fn=None,
+        *,
+        maxsize: int = 50_000,
+        log_fn=None,
+        newest_first: bool = False,
+    ):
         self.process_fn = process_fn
-        self._queue: queue.Queue = queue.Queue(maxsize=int(maxsize))
+        self._maxsize = int(maxsize)
+        self._newest_first = bool(newest_first)
+        if self._newest_first:
+            self._queue: queue.Queue | None = None
+            self._cond: threading.Condition | None = threading.Condition()
+            self._heap: list[tuple[float, int, object]] = []
+            self._seq = 0
+        else:
+            self._queue = queue.Queue(maxsize=self._maxsize)
+            self._cond = None
+            self._heap = []
+            self._seq = 0
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self.dropped = 0
         self.errors = 0
         self._log = log_fn or (lambda *a, **kw: None)
 
+    @staticmethod
+    def _extract_event_ts(item) -> float:
+        try:
+            if not isinstance(item, tuple) or len(item) != 3:
+                return 0.0
+            raw_ts = item[2]
+            if isinstance(raw_ts, bool) or not isinstance(raw_ts, (int, float)):
+                return 0.0
+            val = float(raw_ts)
+            return val if math.isfinite(val) else 0.0
+        except Exception:  # noqa: BLE001 -- never raise in submit
+            return 0.0
+
+    def qsize(self) -> int:
+        if self._newest_first:
+            assert self._cond is not None
+            with self._cond:
+                return len(self._heap)
+        assert self._queue is not None
+        return self._queue.qsize()
+
     def submit(self, item) -> bool:
+        if self._newest_first:
+            event_ts = self._extract_event_ts(item)
+            assert self._cond is not None
+            with self._cond:
+                if self._maxsize > 0 and len(self._heap) >= self._maxsize:
+                    self.dropped += 1
+                    return False
+                self._seq += 1
+                heapq.heappush(self._heap, (-event_ts, self._seq, item))
+                self._cond.notify()
+                return True
+        assert self._queue is not None
         try:
             self._queue.put_nowait(item)
             return True
@@ -1075,12 +1128,24 @@ class IntakeDrain:
 
     def _run(self) -> None:
         while True:
-            if self._stop.is_set() and self._queue.empty():
-                return
-            try:
-                item = self._queue.get(timeout=0.05)
-            except queue.Empty:
-                continue
+            if self._newest_first:
+                assert self._cond is not None
+                with self._cond:
+                    if not self._heap:
+                        if self._stop.is_set():
+                            return
+                        self._cond.wait(timeout=0.05)
+                        if not self._heap:
+                            continue
+                    _neg_ts, _seq, item = heapq.heappop(self._heap)
+            else:
+                assert self._queue is not None
+                if self._stop.is_set() and self._queue.empty():
+                    return
+                try:
+                    item = self._queue.get(timeout=0.05)
+                except queue.Empty:
+                    continue
             try:
                 if self.process_fn is not None:
                     self.process_fn(item)
@@ -1093,6 +1158,9 @@ class IntakeDrain:
 
     def stop(self, timeout: float = 5.0) -> None:
         self._stop.set()
+        if self._newest_first and self._cond is not None:
+            with self._cond:
+                self._cond.notify_all()
         if self._thread is not None:
             self._thread.join(timeout=timeout)
 

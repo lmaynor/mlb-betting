@@ -71,6 +71,7 @@ from journal import (                                              # noqa: E402
     Q_SENT,
     Q_UNSENT,
 )
+from journal_async import AsyncEventJournal                        # noqa: E402
 from kalshi_transport import (                                     # noqa: E402
     KalshiRFQTransport,
     measure_server_clock_offset,
@@ -3994,7 +3995,7 @@ def main(argv: list[str] | None = None, *, cfg: S2Config | None = None) -> int:
         logger.close()
         return 1
 
-    journal = Journal(journal_path)
+    journal = AsyncEventJournal(journal_path, async_events=True)
     if canary_applied:
         journal.event(
             "s2_canary_cap_applied",
@@ -4280,7 +4281,7 @@ def main(argv: list[str] | None = None, *, cfg: S2Config | None = None) -> int:
         intake_sink.add_fast_abstain({"outcome": outcome, "meta": meta, "received_ts": event_ts})
         return True
 
-    intake_drain = IntakeDrain(log_fn=logger.log)
+    intake_drain = IntakeDrain(log_fn=logger.log, newest_first=True)
     base_prefilter = WSEventPrefilter(
         ev_queue,
         runner.known_rfqs,
