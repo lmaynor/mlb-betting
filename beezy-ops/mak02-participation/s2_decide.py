@@ -58,6 +58,9 @@ S2_PER_QUOTE_CAP = "S2_ABSTAIN_PER_QUOTE_CAP"
 S2_COMPONENT_BRIDGE = cand.R_COMPONENT_BRIDGE
 S2_LEG_BUILD_FAILED = "S2_LEG_BUILD_FAILED"
 S2_FV_MISSING = "S2_ABSTAIN_FV_MISSING"
+S2_NO_LIVE_TWO_SIDED = "S2_ABSTAIN_NO_LIVE_TWO_SIDED"
+S2_READER_LAG_STALE = "S2_READER_LAG_STALE"
+S2_TAPE_SILENT = "S2_TAPE_SILENT"
 S2_QUOTES_STOPPED = "S2_QUOTES_STOPPED"
 S2_KILLED = "S2_STOP_KILLED"
 
@@ -97,7 +100,7 @@ CONSTRUCTED_PRICE_SOURCES = frozenset({
 # `midpoint_single_book_shadow` is intentionally absent from both sets.
 FV_PRICE_SOURCES = frozenset({
     "model_fv_prop", "prot_model_fv",
-    "lastknown_tape", "parlayapi_ref"})
+    "lastknown_tape", "tape_carry_90s", "parlayapi_ref"})
 
 # OPS-226 timestamp-integrity fix (Astra D4/D5): explicit freshness-rule markers
 # distinguishing legs with an external market observation from model-implied legs.

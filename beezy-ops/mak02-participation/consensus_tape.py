@@ -1193,6 +1193,24 @@ class TapeConsensus:
         with self._lock:
             return self._keyed.get(key)
 
+    def freshest_book_stamp(self, ticker: str) -> float | None:
+        """Return the newest raw-book side timestamp `t` for `ticker`, or `None`."""
+        with self._lock:
+            books = self.raw_books_for_ticker(ticker)
+            if not books:
+                return None
+            newest: float | None = None
+            for sides in books.values():
+                if not isinstance(sides, dict):
+                    continue
+                for row in sides.values():
+                    if row is None:
+                        continue
+                    t = float(row.t)
+                    if math.isfinite(t) and (newest is None or t > newest):
+                        newest = t
+            return newest
+
     def prop_identity(self, ticker: str) -> dict | None:
         """Parse `ticker` into identity candidates and PROT flag without claiming or poisoning."""
         parsed = _ticker_key_candidates(ticker, self._catalog_floors)
