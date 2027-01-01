@@ -93,7 +93,7 @@ KXNBATOTAL-26DEC31MIAOKC-213 (over 212.5), t2 = the strike's first print after i
 
 ## Records
 
-- Code: ev/ladder_extrapolation.py + ev/test_ladder_extrapolation.py, branch beezy-ops/ops-226-alt-extrapolation, commit fb8d699 (not pushed as a PR; nothing deployed).
+- Code: ev/ladder_extrapolation.py + ev/test_ladder_extrapolation.py, branch beezy-ops/ops-226-alt-extrapolation, commit fb8d699, held in this VM's worktree (~/workspace/mlb-betting-ops226-altex); nothing deployed, and the branch has not been pushed to GitHub — the docs-branch push below is this lane's git record, and the code branch push is part of the admission/wiring step if Neon admits the class.
 - Grading harness and rows: ~/workspace/beezy/alt-extrapolation-state/ (grade.py, sweep.py, final_grade.py, grade_rows_frozen.json).
 - Registry: step note appended to the OPS-226 row in WORKSTREAMS.md (no new row: this is a step of OPS-226 Workstream 5, and the class name is recorded there and in the module docstring).
 - This report pushes to beezy-ops/reference-docs-2026-12-27 (beezy-docs/) via the Git Data API route, read-back verified.
