@@ -196,4 +196,4 @@ modeled values are this lane's pre-live evidence for the package:
   (guard-restored after the Jan 1 machine replacement), `canary_5usd.active`
   present, quotes_sent = 0, conservation clean per the Step 0 read-back.
   Records: this report and the OPS-226 registry row updated and pushed to
-  `beezy-ops/reference-docs-2026-12-27`.
+  `beezy-ops/reference-docs-2026-12-27` (docs commit de2a6c5e; this addendum re-pushed).
