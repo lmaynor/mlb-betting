@@ -221,3 +221,35 @@ def test_normal_path_books_fill_at_executed_count(tmp_path):
     assert eng.integrity_halted is False
     eng.ledger.close()
     j.close()
+
+
+def test_live_breach_cell_2026_12_31_readback_now_verifies(tmp_path):
+    # Regression for the Dec 31, 2026 live integrity halt (OPS-226): RFQ
+    # 4fc6fb7a-889c-4475-8a61-5a95e2137573, T=$1.00, legs MIA@OKC (p_yes
+    # 0.5499045801526717) + NYK@PHX (p_yes 0.5173277355933679) -> fair_no
+    # 0.715519108757197, quote price 0.69. The old quoter-seat bound planned
+    # 1.43 contracts; the venue read back 3.07 (its counter-price derivation:
+    # trunc2(1 / (0.31 + 0.07*0.31*0.69)) = 3.07) and the arm halted. With the
+    # corrected bound (3.12) the same read-back verifies and the quote stands.
+    j = Journal(str(tmp_path / "j.sqlite3"))
+    t = _FakeReadbackTransport(lambda vid: {"id": vid, "no_contracts_fp": "3.07"})
+    eng = S2Engine(j, cfg=_cfg(), transport=t, armed=True, env={ENABLE_ENV_FLAG: "1"}, clock=lambda: NOW)
+    rfq = S2RFQInput(
+        rfq_id="rfq-live-20261231",
+        market_ticker="KXMVECROSS-S2",
+        legs=(
+            S2LegInput("KXNBAGAME-26DEC31MIAOKC-OKC", "yes", "nba", "nba:2026-12-31:MIA@OKC", 0.5499045801526717, NOW, NOW + 3600, "pregame", n_books=4),
+            S2LegInput("KXNBAGAME-26DEC31NYKPHX-NYK", "yes", "nba", "nba:2026-12-31:NYK@PHX", 0.5173277355933679, NOW, NOW + 3600, "pregame", n_books=14),
+        ),
+        target_cost_dollars=1.0,
+    )
+    d = eng.process_rfq(rfq, snapshot_ts=NOW, now=NOW)
+    assert d.action == S2_QUOTE
+    assert d.quote_price == pytest.approx(0.69)
+    assert d.c_bound == pytest.approx(3.12)
+    assert t.deleted == []
+    assert eng.integrity_halted is False
+    rq = eng.ledger.get_quote_row("q:rfq-live-20261231")
+    assert rq["readback_count"] == 307
+    eng.ledger.close()
+    j.close()

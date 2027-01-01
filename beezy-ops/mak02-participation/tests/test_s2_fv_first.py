@@ -376,7 +376,7 @@ def test_runner_traced_a_empty_tape_model_fv_quotes(tmp_path):
                     {"event_ticker": "KXNBAAST-26DEC29GSWNYK", "market_ticker": tk1, "side": "yes"},
                     {"event_ticker": "KXNBA3PT-26DEC29LACIND", "market_ticker": tk2, "side": "yes"},
                 ],
-                "target_cost_dollars": "10.00",
+                "target_cost_dollars": "1.00",
             },
             received_ts=NOW,
         )
@@ -781,7 +781,7 @@ def test_espn_stale_branch_journals_block_audit(tmp_path):
                     {"event_ticker": "KXNBAAST-26DEC29GSWNYK", "market_ticker": "KXNBAAST-26DEC29GSWNYK-GSWSCURRY30-6", "side": "yes"},
                     {"event_ticker": "KXNBA3PT-26DEC29LACIND", "market_ticker": "KXNBA3PT-26DEC29LACIND-LACAGORDON32-3", "side": "yes"},
                 ],
-                "target_cost_dollars": "10.00",
+                "target_cost_dollars": "1.00",
             },
             received_ts=NOW,
         )

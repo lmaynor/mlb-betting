@@ -40,43 +40,38 @@ def _trunc2(x: Decimal) -> Decimal:
 
 
 def test_case_a_canary_target_cost_decomposition(tmp_path):
-    # Case A (target_cost, the canary arm's primary shape):
-    #   T = 5.00, p = 0.75, excludes_fees = False
-    #   fee_term = 0.035 * 0.75 * 0.25 = 0.0065625
-    #   count = trunc2(5 / 0.7565625) = 6.60
-    #   principal = 6.60 * 0.75 = 4.95
-    #   fee = ceil_centicent(0.035 * 6.60 * 0.1875) = ceil_centicent(0.0433125) = 0.0434
-    #   predicted venue reserve = 4.95 + 0.0434 = 4.9934
-    #   cushion = 6.60 * 0.01 = 0.066
-    #   reserve requirement = 4.9934 + 0.066 = 5.0594
-    t = Decimal("5.00")
-    p = Decimal("0.75")
-    fee_term = _COEF * p * (Decimal("1") - p)
-    assert fee_term == Decimal("0.0065625")
-    exp_count = _trunc2(t / (p + fee_term))
-    assert exp_count == Decimal("6.60")
-    exp_principal = exp_count * p
-    assert exp_principal == Decimal("4.95")
-    raw_fee = _COEF * exp_count * p * (Decimal("1") - p)
-    assert raw_fee == Decimal("0.0433125")
-    exp_fee = _ceil_centicent(raw_fee)
-    assert exp_fee == Decimal("0.0434")
-    exp_wc = exp_principal + exp_fee
-    assert exp_wc == Decimal("4.9934")
-    exp_cushion = exp_count * _CUSHION_PER_CONTRACT
-    assert exp_cushion == Decimal("0.0660")
-    exp_req = exp_wc + exp_cushion
-    assert exp_req == Decimal("5.0594")
+    # Case A (target_cost, the canary arm's primary shape), corrected
+    # Dec 31, 2026 to the venue's counter-price derivation, using the exact
+    # Dec 31, 2026 live breach cell:
+    #   T = 1.00, p (our NO price) = 0.69, excludes_fees = False
+    #   counter price = 1 - 0.69 = 0.31
+    #   fee_term = min(0.07 * 0.31 * 0.69, 0.01) = 0.01 (flat shape binds)
+    #   count = trunc2(1 / (0.31 + 0.01)) = 3.12 (venue read back 3.07, covered)
+    #   principal (our exposure) = 3.12 * 0.69 = 2.1528
+    #   fee (our maker fee) = ceil_centicent(0.035 * 3.12 * 0.69 * 0.31)
+    #                       = ceil_centicent(0.02335788) = 0.0234
+    #   predicted worst case = 2.1528 + 0.0234 = 2.1762
+    #   cushion = 3.12 * 0.01 = 0.0312
+    #   reserve requirement = 2.1762 + 0.0312 = 2.2074
+    exp_count = Decimal("3.12")
+    exp_principal = Decimal("2.1528")
+    exp_fee = Decimal("0.0234")
+    exp_wc = Decimal("2.1762")
+    exp_cushion = Decimal("0.0312")
+    exp_req = Decimal("2.2074")
+    # Independent Decimal recomputation of the fee line at the maker coef:
+    raw_fee = _COEF * exp_count * Decimal("0.69") * Decimal("0.31")
+    assert _ceil_centicent(raw_fee) == exp_fee
+    assert exp_count * Decimal("0.69") == exp_principal
 
-    assert bound_contracts(5.00, 0.75, fee_rate=CANARY_CFG.fee_rate) == float(exp_count)
-    assert fee_bound(6.60, 0.75, CANARY_CFG) == float(exp_fee)
-    assert worst_case(6.60, 0.75, cfg=CANARY_CFG) == float(exp_wc)
-    assert fee_cushion(6.60, CANARY_CFG) == float(exp_cushion)
-    assert reserve_requirement(6.60, 0.75, CANARY_CFG) == float(exp_req)
+    assert bound_contracts(1.00, 0.69) == float(exp_count)
+    assert fee_bound(3.12, 0.69, CANARY_CFG) == float(exp_fee)
+    assert worst_case(3.12, 0.69, cfg=CANARY_CFG) == float(exp_wc)
+    assert fee_cushion(3.12, CANARY_CFG) == float(exp_cushion)
+    assert reserve_requirement(3.12, 0.69, CANARY_CFG) == float(exp_req)
 
-    # Cap test passes on the fee-only worst case (4.9934 <= 5.00) even though
-    # the shard-cash requirement (5.0594) exceeds $5.00; that separation is by design.
-    assert pre_quote_check("target_cost", 5.00, 0.75, cfg=CANARY_CFG) == (True, 6.60, 4.9934)
+    # Cap test passes on the fee-only worst case (2.1762 <= 5.00 canary cap).
+    assert pre_quote_check("target_cost", 1.00, 0.69, cfg=CANARY_CFG) == (True, 3.12, 2.1762)
 
     # Through S2RiskLedger with tmp sqlite and canary cfg:
     ledger = S2RiskLedger(str(tmp_path / "canary_risk.sqlite3"), cfg=CANARY_CFG)
@@ -85,22 +80,22 @@ def test_case_a_canary_target_cost_decomposition(tmp_path):
             quote_id="q-canary-a",
             rfq_id="rfq-canary-a",
             shape="target_cost",
-            T_or_C=5.00,
-            price=0.75,
+            T_or_C=1.00,
+            price=0.69,
             games=("nba:2026-12-26:MEM@LAC", "nba:2026-12-26:PHX@DAL"),
             event_date="2026-12-26",
             now=NOW,
         )
         assert allowed is True
         assert reason == ""
-        assert c_bound == 6.60
-        assert res_fee == 0.0434
-        assert res_wc == 4.9934
+        assert c_bound == 3.12
+        assert res_fee == 0.0234
+        assert res_wc == 2.1762
 
         row = ledger.get_quote_row("q-canary-a")
         assert row is not None
-        assert row["reserved_fee"] == 0.0434
-        assert row["reserved_wc"] == 4.9934
+        assert row["reserved_fee"] == 0.0234
+        assert row["reserved_wc"] == 2.1762
     finally:
         ledger.close()
 

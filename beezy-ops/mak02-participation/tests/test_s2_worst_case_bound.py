@@ -130,38 +130,43 @@ def test_worked_points_from_envelope_scope():
     # Astra fee unification, Dec 30, 2026). Under the superseded ceil(T / (1 - p))
     # estimator these were 29 / $19.3119, 23 / ~$18.22, 15 / ~$9.99; the venue
     # derivation sizes the count so WC lands at the budget.
-    # $10 budget at p=0.65 -> count = trunc2(10 / 0.6579625) = 15.19, WC = 9.9945
+    # Corrected Dec 31, 2026: the venue derives the count on the counter
+    # price (1 - p), so our worst case is count * p at OUR price and is NOT
+    # sized to the requester's budget (the old quoter-seat estimator wrongly
+    # landed WC at the budget).
+    # $10 budget at p=0.65 -> count = trunc2(10 / (0.35 + 0.01)) = 27.77, WC = 18.2717
     ok, c_bound, wc = pre_quote_check("target_cost", 10.0, 0.65)
     assert ok is True
-    assert c_bound == 15.19
-    assert wc == pytest.approx(15.19 * 0.65 + cand.fee_max(15.19, 0.65, s2_candidate_config()), abs=1e-4)
-    assert 9.90 <= wc <= 10.10
+    assert c_bound == 27.77
+    assert wc == pytest.approx(27.77 * 0.65 + cand.fee_max(27.77, 0.65, s2_candidate_config()), abs=1e-4)
+    assert wc == pytest.approx(18.2717, abs=1e-4)
 
-    # $5 budget at p=0.78 -> count = trunc2(5 / 0.786006) = 6.36, WC = 4.9990
+    # $5 budget at p=0.78 -> count = trunc2(5 / (0.22 + 0.01)) = 21.73, WC = 17.08
     ok2, c2, wc2 = pre_quote_check("target_cost", 5.0, 0.78)
     assert ok2 is True
-    assert c2 == 6.36
-    assert 4.90 <= wc2 <= 5.10
+    assert c2 == 21.73
+    assert wc2 == pytest.approx(17.08, abs=1e-4)
 
-    # $5 budget at p=0.65 -> count = trunc2(5 / 0.6579625) = 7.59, WC = 4.9940
+    # $5 budget at p=0.65 -> count = trunc2(5 / (0.35 + 0.01)) = 13.88, WC = 9.1326
     ok3, c3, wc3 = pre_quote_check("target_cost", 5.0, 0.65)
     assert ok3 is True
-    assert c3 == 7.59
-    assert 4.90 <= wc3 <= 5.10
+    assert c3 == 13.88
+    assert wc3 == pytest.approx(9.1326, abs=1e-4)
 
 
 def test_target_cost_just_over_25_cap_rejected_and_excludes_fees_bounded():
     # Venue-derived basis (verified 0.035 maker fee): at p=0.65 the derived
     # count sizes WC to the budget, so the cap binds on budget, not on the old estimator.
-    # T = 24.90 -> count = 37.84 -> WC = 24.8974 (<= 25) -> fits
-    # T = 26.00 -> count = 39.51 -> WC = 25.9961 (> 25) -> REJECTED
-    ok_fit, c_fit, wc_fit = pre_quote_check("target_cost", 24.90, 0.65)
-    assert c_fit == 37.84
+    # At p=0.65 (counter 0.35) our WC runs about 1.83x the requester budget:
+    # T = 13.50 -> count = 37.50 -> WC = 24.6736 (<= 25) -> fits
+    # T = 14.50 -> count = 40.27 -> WC = 26.47 (> 25) -> REJECTED
+    ok_fit, c_fit, wc_fit = pre_quote_check("target_cost", 13.50, 0.65)
+    assert c_fit == 37.50
     assert wc_fit <= 25.00
     assert ok_fit is True
 
-    ok_over, c_over, wc_over = pre_quote_check("target_cost", 26.00, 0.65)
-    assert c_over == 39.51
+    ok_over, c_over, wc_over = pre_quote_check("target_cost", 14.50, 0.65)
+    assert c_over == 40.27
     assert wc_over > 25.00
     assert ok_over is False
 
@@ -184,7 +189,7 @@ def test_target_cost_just_over_25_cap_rejected_and_excludes_fees_bounded():
     )
     assert d_excl_fit.action == S2_QUOTE
     assert d_excl_fit.quote_price == pytest.approx(0.63)
-    assert d_excl_fit.c_bound == 15.87  # trunc2(10 / 0.63), fee charged on top
+    assert d_excl_fit.c_bound == 27.02  # trunc2(10 / (1 - 0.63)), fee charged on top
     assert d_excl_fit.target_cost_excludes_fees == 1
 
     d_excl_over = decide_s2(
@@ -199,7 +204,7 @@ def test_target_cost_just_over_25_cap_rejected_and_excludes_fees_bounded():
     )
     assert d_excl_over.action == S2_ABSTAIN
     assert d_excl_over.reason == S2_PER_QUOTE_CAP
-    assert d_excl_over.c_bound == 41.26  # trunc2(26 / 0.63), fee charged on top
+    assert d_excl_over.c_bound == 70.27  # trunc2(26 / (1 - 0.63)), fee charged on top
     assert d_excl_over.worst_case > 25.00
 
 

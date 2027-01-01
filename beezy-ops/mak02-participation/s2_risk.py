@@ -5,11 +5,12 @@ Implements:
   * `fee_bound(count, price)`: reuses frozen `candidate.fee_max` by import; fails hard
     on unknown/missing/non-finite fee inputs rather than defaulting to zero.
   * `bound_contracts(target_cost, no_price)`: the venue-derived planning count
-    (OPS-226 Amendment 1, Dec 26, 2026): `trunc2(T / (p + fee_term))` with
-    `fee_term = fee_rate * p * (1 - p)` at the verified maker fee coefficient
-    (0.035, W-P3 Dec 29, 2026; unified under Astra Dec 30, 2026). Supersedes
-    Neon's original planning bound `ceil(T / (1 - p))` as the estimator only;
-    the $25 cap and the read-back enforcement are unchanged.
+    (OPS-226 Amendment 1, Dec 26, 2026; corrected Dec 31, 2026): the venue
+    derives the count on the counter price `1 - no_price` at the requester's
+    fee shapes, `trunc2(T / (p_counter + min(0.07 * p_counter * (1 -
+    p_counter), 0.01)))`. Supersedes Neon's original planning bound
+    `ceil(T / (1 - p))` as the estimator only; the $25 cap and the read-back
+    enforcement are unchanged.
   * `worst_case(count, price)`: `count * price + fee_bound(count, price)`.
   * `fee_cushion(count, cfg=None)`: explicit capital-layer reserve cushion
     (`count * cfg.fee_reserve_cushion_per_contract`), rounded to 4dp; NOT a fee
@@ -183,46 +184,50 @@ def fee_bound(
     return float(cand.fee_max(c_val, p_val, cand_cfg))
 
 
-# Quoter-seat fee-reserve derivation (Astra fee unification, Dec 30, 2026):
-# the Dec 26, 2026 demo probe measured REQUESTER-seat derivations (the fee term
-# there was the requester's taker fee). S2 predicts its own QUOTER-seat
-# derivation at the verified maker coefficient (0.035, W-P3 Dec 29, 2026), so
-# the estimator's fee term is that coefficient's percentage shape
-# `fee_rate * p * (1 - p)`. The flat $0.01 shape's conservatism is preserved as
-# the named capital-layer cushion (`S2Config.fee_reserve_cushion_per_contract`),
-# deliberately NOT inside the count prediction, so the predicted reserve stays
-# an exact fee-only decomposition. The post-send `no_contracts_fp` read-back
-# remains the authority, and any read-back count or worst case above the plan
-# or the $25 cap deletes the quote.
+# Venue count derivation (corrected Dec 31, 2026, OPS-226 read-back breach):
+# the venue derives the contract count from the REQUESTER's side of the quote,
+# not the quoter's. The Dec 26, 2026 demo probe measured this directly
+# (KALSHI-DEMO-PROBE-2026-12-26.md): the price in the derivation is the counter
+# price `p_counter = 1 - no_bid` (what the requester pays per contract), and
+# the fee term follows the REQUESTER's account: the percentage taker shape
+# `0.07 * p_counter * (1 - p_counter)` for some requesters, a flat $0.01 per
+# contract for others. The Dec 30, 2026 Astra fee unification replaced this
+# with a quoter-seat prediction at the maker coefficient (0.035) applied to
+# the NO price itself; that is the defect that produced the Dec 31, 2026 live
+# breach (T=$1.00 at no_price 0.69 planned 1.43; the venue read back 3.07,
+# exactly `trunc2(1 / (0.31 + 0.07*0.31*0.69))`). A planning bound must cover
+# BOTH observed requester shapes, so the fee term here is the SMALLER of the
+# two (smaller fee term -> larger count -> conservative bound):
+# `min(0.07 * p_counter * (1 - p_counter), 0.01)`. The post-send
+# `no_contracts_fp` read-back remains the authority, and any read-back count
+# or worst case above the plan or the cap deletes the quote. Our own maker
+# fee (0.035) still applies in `fee_bound` / `worst_case`, which price OUR
+# exposure on the contracts the venue actually creates; it plays no part in
+# predicting how many contracts the venue creates.
+
+#: Requester taker-fee coefficient in the venue's count derivation (probe).
+REQUESTER_FEE_COEF = 0.07
+#: Flat per-contract fee term the venue applied for other requester accounts (probe).
+REQUESTER_FLAT_FEE_PER_CONTRACT = 0.01
 
 
 def venue_derived_count(
     target_cost: float,
     no_price: float,
-    fee_rate: float = 0.035,
+    fee_rate: float = REQUESTER_FEE_COEF,
     *,
     excludes_fees: bool = False,
 ) -> float:
     """Venue-derived planning count for a target-cost quote (2-decimal float).
 
-    The demo probe measured the venue's fee-inclusive derivation as the largest
-    0.01-grid count whose principal plus fee fits the budget:
-    `trunc2(T / (p + fee_rate * p * (1 - p)))`. For S2's quoter-seat prediction
-    the fee term is the percentage shape at the passed maker coefficient
-    (default 0.035); the flat $0.01 reserve conservatism lives separately in
-    `S2Config.fee_reserve_cushion_per_contract` / `fee_cushion()`.
-
-    Excludes-fees mode (`target_cost_excludes_fees` set on the RFQ): the probe
-    measured the venue's derivation as exactly `trunc2(T / p)`, with the fee
-    charged on top of the budget. That count is LARGER than the fee-inclusive
-    count, and the worst case (`count * p + fee`) can exceed T itself, so the
-    planning count MUST branch on the flag: planning an excludes-fees request
-    with the fee-inclusive count understates the true worst case and can pass
-    the $25 cap gate for a quote whose venue-derived worst case breaches it
-    (gate-integrity audit, Dec 26, 2026: T=$25 at p=0.65 planned 37.54 /
-    $24.9989 fee-inclusive, but the venue derives 38.46 in excludes-fees mode
-    for a true worst case of $25.6115). The post-send read-back remains the
-    authority in both modes.
+    `no_price` is OUR quote price (the NO bid). The venue derives the count
+    from the counter price `p_counter = 1 - no_price` and the requester's
+    budget: fee-inclusive `trunc2(T / (p_counter + fee_term))` with
+    `fee_term = min(fee_rate * p_counter * (1 - p_counter), 0.01)` (the
+    smaller of the two requester fee shapes the probe observed, so the bound
+    covers both); excludes-fees `trunc2(T / p_counter)` with the fee charged
+    on top. `fee_rate` is the REQUESTER's taker coefficient (default 0.07,
+    probe-measured), never our maker coefficient.
 
     Uses Decimal arithmetic so the truncation lands exactly on the venue's
     0.01 grid without binary float noise.
@@ -233,20 +238,21 @@ def venue_derived_count(
     if r_val >= 1.0:
         raise ValueError(f"fee_rate must be in (0, 1), got {fee_rate!r}")
     t_dec = Decimal(str(t_val))
-    p_dec = Decimal(str(p_val))
+    counter_dec = Decimal("1") - Decimal(str(p_val))
     if excludes_fees:
-        ratio = t_dec / p_dec
+        ratio = t_dec / counter_dec
         return float(ratio.quantize(Decimal("0.01"), rounding=ROUND_DOWN))
     r_dec = Decimal(str(r_val))
-    fee_term = r_dec * p_dec * (Decimal("1") - p_dec)
-    ratio = t_dec / (p_dec + fee_term)
+    pct_term = r_dec * counter_dec * (Decimal("1") - counter_dec)
+    fee_term = min(pct_term, Decimal(str(REQUESTER_FLAT_FEE_PER_CONTRACT)))
+    ratio = t_dec / (counter_dec + fee_term)
     return float(ratio.quantize(Decimal("0.01"), rounding=ROUND_DOWN))
 
 
 def bound_contracts(
     target_cost: float,
     no_price: float,
-    fee_rate: float = 0.035,
+    fee_rate: float = REQUESTER_FEE_COEF,
     *,
     excludes_fees: bool = False,
 ) -> float:
@@ -256,13 +262,15 @@ def bound_contracts(
     original planning estimator, Neon's `ceil(T / (1 - p))`, with the venue's
     own derivation as measured by the demo probe (`venue_derived_count`). The
     $25 per-quote cap itself is unchanged: it is tested against the worst case
-    computed from this count, and the post-send read-back + delete-on-breach
-    enforcement is unchanged and load-bearing, because this count is an
-    estimator of the venue's derivation, not a promise of it. The estimator
-    branches on the RFQ's `target_cost_excludes_fees` flag (`excludes_fees`),
-    because the venue's two derivations differ and the excludes-fees count is
-    the larger one. The estimator now runs at the verified maker coefficient
-    (0.035, W-P3 Dec 29, 2026; Astra fee unification, Dec 30, 2026).
+    computed from this count (at OUR no_price, in `worst_case`), and the
+    post-send read-back + delete-on-breach enforcement is unchanged and
+    load-bearing, because this count is an estimator of the venue's
+    derivation, not a promise of it. The estimator branches on the RFQ's
+    `target_cost_excludes_fees` flag (`excludes_fees`), because the venue's
+    two derivations differ and the excludes-fees count is the larger one.
+    Corrected Dec 31, 2026: the derivation runs on the counter price
+    (1 - no_price) at the requester's fee shapes, per the probe and the
+    Dec 31 live read-back (see `venue_derived_count`).
     """
     return venue_derived_count(target_cost, no_price, fee_rate=fee_rate, excludes_fees=excludes_fees)
 
@@ -370,7 +378,7 @@ def pre_quote_check(
     c = default_s2_config() if cfg is None else cfg
     p_val = _validate_price(price)
     if shape == "target_cost":
-        c_bound = bound_contracts(float(T_or_C), p_val, fee_rate=c.fee_rate, excludes_fees=excludes_fees)
+        c_bound = bound_contracts(float(T_or_C), p_val, excludes_fees=excludes_fees)
         wc = worst_case(c_bound, p_val, cfg=c)
         return wc <= c.per_quote_cap + EPS, c_bound, wc
     if shape == "resolved":

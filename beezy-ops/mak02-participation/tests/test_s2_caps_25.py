@@ -22,24 +22,24 @@ NOW = 1798300000.0  # 2026-12-26 ET
 
 
 def _clip_params():
-    # Venue-derived bound basis at verified 0.035 maker fee coefficient: the
-    # derived count sizes WC to the budget, so a ~$25 clip at price=0.65 needs
-    # a ~$25 budget:
-    # target_cost=24.90 at price=0.65 -> count = trunc2(24.90 / 0.6579625) = 37.84
-    # -> WC = 24.8974 (~$25 clip!)
-    wc = worst_case(37.84, 0.65)
-    assert wc == pytest.approx(24.8974, abs=1e-4)
+    # Venue-derived bound basis (corrected Dec 31, 2026): the venue derives
+    # the count on the counter price 0.35, so a ~$25 quoter clip at
+    # price=0.65 needs only a ~$13.50 requester budget:
+    # target_cost=13.50 at price=0.65 -> count = trunc2(13.50 / 0.36) = 37.50
+    # -> WC = 24.6736 (~$25 clip!)
+    wc = worst_case(37.50, 0.65)
+    assert wc == pytest.approx(24.6736, abs=1e-4)
     assert 24.5 < wc <= 25.00
-    return 24.90, 0.65, 37.84, wc
+    return 13.50, 0.65, 37.50, wc
 
 
 def test_per_quote_and_per_game_4_clip_concurrent_and_cumulative_caps(tmp_path):
     ledger = S2RiskLedger(str(tmp_path / "risk.sqlite3"))
     t_cost, price, c_bound, wc = _clip_params()
 
-    # Over $25 per quote rejected (T=26.00 at 0.65 -> WC = 25.9961 > 25)
+    # Over $25 per quote rejected (T=14.50 at 0.65 -> WC = 26.47 > 25)
     ok_over, why_over, _, _, _ = ledger.check_and_reserve(
-        quote_id="q-over", rfq_id="r-over", shape="target_cost", T_or_C=26.00,
+        quote_id="q-over", rfq_id="r-over", shape="target_cost", T_or_C=14.50,
         price=0.65, games=("g1", "g2"), event_date="2026-12-26", now=NOW,
     )
     assert not ok_over and why_over == REJ_PER_QUOTE_CAP
@@ -91,7 +91,7 @@ def test_concurrent_cap_200_and_active_slate_enforcement(tmp_path):
     ledger = S2RiskLedger(str(tmp_path / "risk.sqlite3"))
     t_cost, price, _, _ = _clip_params()
 
-    # 8 full ~$25 resting clips across disjoint game pairs = ~$197.11 (<= $200)
+    # 8 full ~$25 resting clips across disjoint game pairs = ~$197.39 (<= $200)
     for i in range(8):
         ok, why, _, _, _ = ledger.check_and_reserve(
             quote_id=f"qc-{i}", rfq_id=f"rc-{i}", shape="target_cost", T_or_C=t_cost,

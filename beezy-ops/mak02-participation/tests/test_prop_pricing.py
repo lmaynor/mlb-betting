@@ -410,7 +410,7 @@ def test_decide_s2_accepts_anchored_and_prot_with_two_books():
         rfq_id="rfq-prop-quote",
         market_ticker="KXMVECROSS-S2",
         legs=(leg1, leg2),
-        target_cost_dollars=10.0,
+        target_cost_dollars=5.0,
     )
     d = decide_s2(rfq, NOW, book_counts={leg1.ticker: 2, leg2.ticker: 2})
     assert d.reason != S2_BOOK_COUNT

@@ -525,10 +525,10 @@ def test_s2_code2_fractional_breach_and_over_2dp_rejected(tmp_path):
     assert d1.reason == READBACK_UNAVAILABLE
     assert "vq-r-3dp" in t.deleted
 
-    # 15.68 vs venue-derived bound 15.67 (at margin-floor price 0.63, verified
-    # 0.035 maker fee: trunc2(10 / (0.63 + 0.035*0.63*0.37)) = 15.67) breaches
-    # on count alone (WC ~ $10.00 <= $25) and triggers integrity halt
-    t.readback_fp = "15.68"
+    # 26.32 vs venue-derived bound 26.31 (at margin-floor price 0.63, counter
+    # price 0.37: trunc2(10 / (0.37 + 0.01)) = 26.31) breaches on count alone
+    # (WC ~ $16.70 <= $25) and triggers integrity halt
+    t.readback_fp = "26.32"
     rfq2 = S2RFQInput("r-frac-breach", "MVE", (
         S2LegInput("L1", "yes", "nba", "nba:2026-12-26:CHI@MIA", 0.70, NOW, NOW + 3600, "pregame", n_books=3),
         S2LegInput("L2", "yes", "nba", "nba:2026-12-26:POR@BOS", 0.50, NOW, NOW + 3600, "pregame", n_books=3),
@@ -588,16 +588,17 @@ def test_s2_code3_envelope_headroom_reserves_outstanding_wc_against_500(tmp_path
         )
 
     day_last = NOW + 10 * 86400
-    # Open a $19.99 worst-case position (475 + 19.9978 = 494.9978 <= 500).
-    # Venue-derived basis (Amendment 1): T=$20 at 0.65 -> count 30.03, WC 19.9978.
+    # Open a ~$20.01 worst-case position (475 + 20.0087 = 495.0087 <= 500).
+    # Venue-derived basis (corrected Dec 31, 2026): T=$10.95 at 0.65 ->
+    # count 30.41, WC 20.0087.
     ok_open, _, _, _, _ = ledger.check_and_reserve(
-        quote_id="q-open", rfq_id="r-open", shape="target_cost", T_or_C=20.0,
+        quote_id="q-open", rfq_id="r-open", shape="target_cost", T_or_C=10.95,
         price=0.65, games=("ga", "gb"), event_date="2026-12-20", now=day_last,
     )
     assert ok_open is True
-    # Attempting another $20 reservation (475 + 19.9978 + 19.9978 > 500) MUST BE REJECTED with REJ_ENVELOPE_HALT!
+    # Attempting another identical reservation (475 + 20.0087 + 20.0087 > 500) MUST BE REJECTED with REJ_ENVELOPE_HALT!
     ok_over, why_over, _, _, _ = ledger.check_and_reserve(
-        quote_id="q-over-env", rfq_id="r-over-env", shape="target_cost", T_or_C=20.0,
+        quote_id="q-over-env", rfq_id="r-over-env", shape="target_cost", T_or_C=10.95,
         price=0.65, games=("gc", "gd"), event_date="2026-12-20", now=day_last,
     )
     assert not ok_over and why_over == REJ_ENVELOPE_HALT
@@ -608,7 +609,7 @@ def test_s2_code3_envelope_headroom_reserves_outstanding_wc_against_500(tmp_path
         price=0.65, games=("ge", "gf"), event_date="2026-12-20", now=day_last,
     )
     assert ok_small is True
-    assert 475.0 + 19.9978 + small_wc <= 500.0 + 1e-6
+    assert 475.0 + 20.0087 + small_wc <= 500.0 + 1e-6
     ledger.close()
 
 

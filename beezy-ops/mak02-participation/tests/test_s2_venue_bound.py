@@ -27,35 +27,47 @@ NOW = 1798300000.0  # 2026-12-26
 
 
 def test_verified_maker_derivation_cells():
-    # Quoter-seat derivation at verified 0.035 maker fee coefficient:
-    # $10 at 0.45 -> trunc2(10 / (0.45 + 0.035*0.45*0.55)) = 21.80
-    # $5  at 0.45 -> trunc2(5  / (0.45 + 0.035*0.45*0.55)) = 10.90
-    assert venue_derived_count(10.0, 0.45) == 21.80
-    assert venue_derived_count(5.0, 0.45) == 10.90
+    # Venue derivation on the counter price (corrected Dec 31, 2026). The
+    # bound covers both probe-observed requester fee shapes (percentage
+    # 0.07 * pc * (1 - pc) and flat $0.01) via the smaller fee term.
+    # $10 at no_price 0.55 (counter 0.45) -> trunc2(10 / (0.45 + 0.01)) = 21.73,
+    # which covers the probe's flat-shape read-back 21.73 and its
+    # percentage-shape read-back 21.39 at the same prices.
+    assert venue_derived_count(10.0, 0.55) == 21.73
+    assert venue_derived_count(5.0, 0.55) == 10.86
+    # Probe maker-seat cells reproduced as bounds (bound >= venue read-back):
+    assert venue_derived_count(10.0, 0.65) == 27.77  # venue read back 27.77
+    assert venue_derived_count(10.0, 0.78) == 43.47  # venue read back 43.47
+    # The Dec 31, 2026 live breach cell: T=$1 at no_price 0.69 read back 3.07;
+    # the bound is 3.12, so the read-back would NOT have tripped.
+    assert venue_derived_count(1.0, 0.69) == 3.12
+    assert venue_derived_count(1.0, 0.69) >= 3.07
     for target in (5.0, 10.0, 20.0, 25.0):
         for price in (0.45, 0.55, 0.65, 0.73, 0.78):
             est = venue_derived_count(target, price)
-            exact = target / (price + 0.035 * price * (1.0 - price))
+            counter = 1.0 - price
+            fee_term = min(0.07 * counter * (1.0 - counter), 0.01)
+            exact = target / (counter + fee_term)
             assert est <= exact + 1e-9
             assert est > exact - 0.011
-    # High price: flat $0.01 reserve moved out to the named cushion, so the
-    # estimator follows the verified 0.035 percentage shape directly.
-    assert venue_derived_count(10.0, 0.90) == 11.07
 
 
 def test_tonights_closest_basket_named_case():
     # Dec 26, 2026 first-take basket: MEM yes + DAL yes + ORL yes legs,
     # fair NO 0.7275 -> quote 0.73, target cost $20, ~25 minutes out.
     # Superseded estimator: 75 contracts, $55.78 worst case -> cap abstain.
-    # Verified 0.035 maker basis: 27.14 contracts, $19.9995 worst case -> inside cap.
-    assert bound_contracts(20.0, 0.73) == 27.14
-    assert worst_case(27.14, 0.73) == pytest.approx(19.9995, abs=1e-4)
+    # Corrected venue basis (Dec 31, 2026): the venue derives on the counter
+    # price 0.27, so this $20 requester budget creates 71.42 contracts and a
+    # $52.6293 quoter worst case -> the cap abstain is CORRECT and now happens
+    # pre-send instead of via the post-send read-back breach.
+    assert bound_contracts(20.0, 0.73) == 71.42
+    assert worst_case(71.42, 0.73) == pytest.approx(52.6293, abs=1e-4)
 
     ok, c_bound, wc = pre_quote_check("target_cost", 20.0, 0.73)
-    assert ok is True
-    assert c_bound == 27.14
-    assert wc == pytest.approx(19.9995, abs=1e-4)
-    assert wc <= 25.00
+    assert ok is False
+    assert c_bound == 71.42
+    assert wc == pytest.approx(52.6293, abs=1e-4)
+    assert wc > 25.00
 
     # Same basket through the native decision path (legs multiply to fair 0.7275)
     legs = (
@@ -64,40 +76,41 @@ def test_tonights_closest_basket_named_case():
         S2LegInput("L3", "yes", "nba", "nba:2026-12-26:ORL@MIA", 0.645, NOW, NOW + 1500, "pregame", n_books=3),
     )
     d = decide_s2(
-        S2RFQInput("rfq-named-basket", "MVE", legs, target_cost_dollars=20.0),
+        S2RFQInput("rfq-named-basket", "MVE", legs, target_cost_dollars=7.0),
         NOW,
     )
     assert d.action == S2_QUOTE
     assert d.fair_no == pytest.approx(0.7275, abs=2e-4)
     # OPS-226 FV-first margin floor: 0.7275 -> 0.71 (fee 0.0073, margin 0.0102 >= 0.01)
     assert d.quote_price == pytest.approx(0.71)
-    assert d.c_bound == 27.88
-    assert d.worst_case == pytest.approx(19.9958, abs=1e-4)
+    # Counter price 0.29: trunc2(7 / (0.29 + 0.01)) = 23.33; WC at our 0.71.
+    assert d.c_bound == 23.33
+    assert d.worst_case == pytest.approx(16.7325, abs=1e-4)
 
 
 def test_envelope_scope_worked_points_recomputed():
     # OPS-223-S2-ENVELOPE-SCOPE-2026-12-25.md points under the verified 0.035 basis
     # (old ceil estimator in parentheses): the venue count sizes WC to the budget.
     ok, c, wc = pre_quote_check("target_cost", 10.0, 0.65)   # was 29 / $19.3119
-    assert ok is True and c == 15.19
-    assert wc == pytest.approx(9.9945, abs=1e-4)
+    assert ok is True and c == 27.77
+    assert wc == pytest.approx(18.2717, abs=1e-4)
 
     ok, c, wc = pre_quote_check("target_cost", 5.0, 0.78)    # was 23 / ~$18.22
-    assert ok is True and c == 6.36
-    assert wc == pytest.approx(4.9990, abs=1e-4)
+    assert ok is True and c == 21.73
+    assert wc == pytest.approx(17.08, abs=1e-4)
 
     ok, c, wc = pre_quote_check("target_cost", 5.0, 0.65)    # was 15 / ~$9.99
-    assert ok is True and c == 7.59
-    assert wc == pytest.approx(4.9940, abs=1e-4)
+    assert ok is True and c == 13.88
+    assert wc == pytest.approx(9.1326, abs=1e-4)
 
 
 def test_venue_derived_worst_case_over_cap_still_abstains():
     # Same price as tonight's basket, bigger budget: the venue basis is not a
-    # rubber stamp. T=$30 at p=0.73 -> 40.71 contracts, WC $29.9992 > $25.
+    # rubber stamp. T=$30 at p=0.73 -> 107.14 contracts, WC $78.9514 > $25.
     ok, c_bound, wc = pre_quote_check("target_cost", 30.0, 0.73)
     assert ok is False
-    assert c_bound == 40.71
-    assert wc == pytest.approx(29.9992, abs=1e-4)
+    assert c_bound == 107.14
+    assert wc == pytest.approx(78.9514, abs=1e-4)
     assert wc > 25.00
 
 
@@ -129,14 +142,14 @@ def _named_basket_rfq(rfq_id: str) -> S2RFQInput:
         S2LegInput("L2", "yes", "nba", "nba:2026-12-26:PHX@DAL", 0.65, NOW, NOW + 1500, "pregame", n_books=3),
         S2LegInput("L3", "yes", "nba", "nba:2026-12-26:ORL@MIA", 0.645, NOW, NOW + 1500, "pregame", n_books=3),
     )
-    return S2RFQInput(rfq_id, "MVE", legs, target_cost_dollars=20.0)
+    return S2RFQInput(rfq_id, "MVE", legs, target_cost_dollars=7.0)
 
 
 def test_readback_one_cent_contract_over_venue_bound_deletes(tmp_path):
-    # At margin-floor price 0.71, planned count 27.88 (WC $19.9958, inside the cap).
-    # Read-back returns 27.89: one cent-contract over the plan -> delete-on-breach must fire.
+    # At margin-floor price 0.71, planned count 23.33 (WC $16.7325, inside the cap).
+    # Read-back returns 23.34: one cent-contract over the plan -> delete-on-breach must fire.
     j = Journal(str(tmp_path / "j.sqlite3"))
-    t = _FakeReadbackTransport(lambda vid: {"id": vid, "no_contracts_fp": "27.89"})
+    t = _FakeReadbackTransport(lambda vid: {"id": vid, "no_contracts_fp": "23.34"})
     eng = S2Engine(
         j, cfg=S2Config(require_probe_confirmation=False), transport=t,
         armed=True, env={ENABLE_ENV_FLAG: "1"}, clock=lambda: NOW,
@@ -152,9 +165,9 @@ def test_readback_one_cent_contract_over_venue_bound_deletes(tmp_path):
 
 
 def test_readback_at_venue_bound_verifies(tmp_path):
-    # Read-back exactly at the planned 27.88 (at margin-floor price 0.71) -> verified, quote stands.
+    # Read-back exactly at the planned 23.33 (at margin-floor price 0.71) -> verified, quote stands.
     j = Journal(str(tmp_path / "j.sqlite3"))
-    t = _FakeReadbackTransport(lambda vid: {"id": vid, "no_contracts_fp": "27.88"})
+    t = _FakeReadbackTransport(lambda vid: {"id": vid, "no_contracts_fp": "23.33"})
     eng = S2Engine(
         j, cfg=S2Config(require_probe_confirmation=False), transport=t,
         armed=True, env={ENABLE_ENV_FLAG: "1"}, clock=lambda: NOW,
@@ -164,7 +177,7 @@ def test_readback_at_venue_bound_verifies(tmp_path):
     assert t.deleted == []
     assert eng.integrity_halted is False
     rq = eng.ledger.get_quote_row("q:rfq-rb-exact")
-    assert rq["readback_count"] == 2788
-    assert float(rq["c_bound"]) == pytest.approx(27.88)
+    assert rq["readback_count"] == 2333
+    assert float(rq["c_bound"]) == pytest.approx(23.33)
     eng.ledger.close()
     j.close()

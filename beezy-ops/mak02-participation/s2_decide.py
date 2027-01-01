@@ -447,7 +447,7 @@ def decide_s2(
 
     # 5. Inherited fee + winning-payoff entry tests and S2 per-quote worst-case check
     assert t_or_c is not None and shape is not None
-    c_bound = bound_contracts(float(t_or_c), price, fee_rate=c.fee_rate, excludes_fees=(excl_flag == 1)) if shape == "target_cost" else int(round(float(t_or_c)))
+    c_bound = bound_contracts(float(t_or_c), price, excludes_fees=(excl_flag == 1)) if shape == "target_cost" else int(round(float(t_or_c)))
     wc = worst_case(c_bound, price, cfg=c)
     cand_cfg = s2_candidate_config(c)
     fee_ok, _fee_why = cand.fee_bound_ok(c_bound, price, cand_cfg)

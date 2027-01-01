@@ -56,60 +56,63 @@ NAMED_LEGS = (
 
 
 def test_excludes_fees_count_is_trunc2_T_over_p():
-    # Probe excludes-fees fit: exactly trunc2(T / p), fee charged on top.
-    assert venue_derived_count(25.0, 0.65, excludes_fees=True) == 38.46
-    assert venue_derived_count(25.0, 0.73, excludes_fees=True) == 34.24
-    # Fee-inclusive default at verified 0.035 maker coefficient:
-    # trunc2(25 / (0.65 + 0.035*0.65*0.35)) = trunc2(25 / 0.6579625) = 37.99
-    assert venue_derived_count(25.0, 0.65) == 37.99
-    assert bound_contracts(25.0, 0.65, excludes_fees=True) == 38.46
-    assert bound_contracts(25.0, 0.65) == 37.99
+    # Probe excludes-fees fit: exactly trunc2(T / p_counter), fee charged on
+    # top, where p_counter = 1 - no_price is what the requester pays.
+    assert venue_derived_count(25.0, 0.65, excludes_fees=True) == 71.42
+    assert venue_derived_count(25.0, 0.73, excludes_fees=True) == 92.59
+    # Fee-inclusive default (corrected Dec 31, 2026): the venue derives on
+    # the counter price at the requester's fee shapes; the bound covers both
+    # observed shapes via the smaller fee term ($0.01 flat here):
+    # trunc2(25 / (0.35 + 0.01)) = 69.44.
+    assert venue_derived_count(25.0, 0.65) == 69.44
+    assert bound_contracts(25.0, 0.65, excludes_fees=True) == 71.42
+    assert bound_contracts(25.0, 0.65) == 69.44
 
 
 def test_excludes_fees_counterexample_breaches_cap_at_planning_gate():
-    # Counterexample at T=$25, p=0.65 under verified 0.035 maker fee:
-    # Fee-inclusive planning: 37.99 contracts, WC $24.9960 -> allowed.
-    ok, c_bound, wc = pre_quote_check("target_cost", 25.0, 0.65)
-    assert ok is True and c_bound == 37.99
-    assert wc == pytest.approx(24.9960, abs=1e-4)
-    # Excludes-fees planning: the venue derives 38.46 and charges the fee on
-    # top, so the true worst case is $25.3053 -> the gate must refuse BEFORE
+    # Counterexample at T=$13.50, no_price=0.65 (counter price 0.35):
+    # Fee-inclusive planning: 37.50 contracts, WC $24.6736 -> allowed.
+    ok, c_bound, wc = pre_quote_check("target_cost", 13.5, 0.65)
+    assert ok is True and c_bound == 37.50
+    assert wc == pytest.approx(24.6736, abs=1e-4)
+    # Excludes-fees planning: the venue derives 38.57 and charges the fee on
+    # top, so the true worst case is $25.3777 -> the gate must refuse BEFORE
     # send, not rely on the post-send read-back halt.
-    assert worst_case(38.46, 0.65) == pytest.approx(25.3053, abs=1e-4)
-    ok, c_bound, wc = pre_quote_check("target_cost", 25.0, 0.65, excludes_fees=True)
-    assert ok is False and c_bound == 38.46
-    assert wc == pytest.approx(25.3053, abs=1e-4)
+    assert worst_case(38.57, 0.65) == pytest.approx(25.3777, abs=1e-4)
+    ok, c_bound, wc = pre_quote_check("target_cost", 13.5, 0.65, excludes_fees=True)
+    assert ok is False and c_bound == 38.57
+    assert wc == pytest.approx(25.3777, abs=1e-4)
     assert wc > 25.00
 
 
 def test_decide_path_branches_on_the_flag():
-    # Named basket at T=$25 (fair_no ~0.7275 -> margin-floor quote 0.71):
-    # fee-inclusive plans 34.85 / ~$24.9947 (inside cap -> QUOTE);
-    # excludes-fees plans 35.21 / ~$25.2529 (over cap -> per-quote-cap abstain).
+    # Named basket at T=$10.30 (fair_no ~0.7275 -> margin-floor quote 0.71,
+    # counter price 0.29): fee-inclusive plans 34.33 / $24.6217 (inside cap
+    # -> QUOTE); excludes-fees plans 35.51 / $25.4681 (over cap -> abstain).
     rfq_incl = S2RFQInput(
         rfq_id="audit-excl-incl", market_ticker="KXNBACOMBO-TEST",
-        legs=NAMED_LEGS, target_cost_dollars=25.0, target_cost_excludes_fees=0,
+        legs=NAMED_LEGS, target_cost_dollars=10.3, target_cost_excludes_fees=0,
     )
     d = decide_s2(rfq_incl, DECISION_TS)
     assert d.action == S2_QUOTE
     assert d.quote_price == pytest.approx(0.71)
-    assert d.c_bound == 34.85
+    assert d.c_bound == 34.33
     assert d.worst_case <= 25.00
 
     rfq_unset = S2RFQInput(
         rfq_id="audit-excl-unset", market_ticker="KXNBACOMBO-TEST",
-        legs=NAMED_LEGS, target_cost_dollars=25.0, target_cost_excludes_fees=None,
+        legs=NAMED_LEGS, target_cost_dollars=10.3, target_cost_excludes_fees=None,
     )
     d = decide_s2(rfq_unset, DECISION_TS)
     assert d.action == S2_QUOTE  # unset flag = venue default (fee-inclusive)
 
     rfq_excl = S2RFQInput(
         rfq_id="audit-excl-excl", market_ticker="KXNBACOMBO-TEST",
-        legs=NAMED_LEGS, target_cost_dollars=25.0, target_cost_excludes_fees=1,
+        legs=NAMED_LEGS, target_cost_dollars=10.3, target_cost_excludes_fees=1,
     )
     d = decide_s2(rfq_excl, DECISION_TS)
     assert d.action == S2_ABSTAIN
     assert d.reason == S2_PER_QUOTE_CAP
-    assert d.c_bound == 35.21
-    assert d.worst_case == pytest.approx(25.2529, abs=1e-3)
+    assert d.c_bound == 35.51
+    assert d.worst_case == pytest.approx(25.4681, abs=1e-3)
     assert d.worst_case > 25.00
