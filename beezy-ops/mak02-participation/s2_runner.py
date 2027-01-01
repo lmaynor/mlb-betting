@@ -150,6 +150,7 @@ from s2_decide import (                                            # noqa: E402
     S2_TIMING,
     S2_ESPN_SNAPSHOT_STALE,
     WITNESS_FUZZ,
+    _parse_shape,
     decide_s2,
     leg_freshness_rule,
 )
@@ -1671,6 +1672,81 @@ class S2Runner(ParticipationRunner):
             self.metrics.record_decision(rfq_id, now, deadline)
         return decision
 
+    # Q1 gate-ordering fix per RUL-20261231-lakers-pilot-postmortem: sequence the
+    # TIMING live-game block ahead of pricing in fast_screen so in-progress
+    # baskets never burn Python evaluator cycles. Fires only when a leg's game
+    # is already known non-pregame from the ESPN snapshot and every decide_s2
+    # prefix gate is provably passed from raw values; any doubt returns None
+    # and the normal build decides. The priced-leg records for these baskets
+    # are intentionally not built (the decision record is unchanged).
+    def _timing_block_prepass(self, parsed: dict, snap, now: float) -> S2Decision | None:
+        raw_legs = parsed["legs"]
+        game_keys: list[str] = []
+        starts: list[float] = []
+        statuses: list[str] = []
+        for raw_leg in raw_legs:
+            cons = self.tape.leg_constituents(str(raw_leg["market_ticker"]))
+            if cons is None:
+                return None
+            game_key = bb_event_to_game_key(str(cons["bb_event"]))
+            if not game_key:
+                return None
+            gs = _espn_game_state(snap, game_key)
+            if gs is None or not gs.start_ts:
+                return None
+            st_f = float(gs.start_ts)
+            if not math.isfinite(st_f) or st_f <= 0.0:
+                return None
+            game_keys.append(game_key)
+            starts.append(st_f)
+            statuses.append(map_espn_status(gs.state))
+
+        if all(st == "pregame" for st in statuses):
+            return None
+
+        probe = S2RFQInput(
+            rfq_id=parsed["rfq_id"],
+            market_ticker=parsed["market_ticker"],
+            legs=(),
+            contracts=parsed["contracts"],
+            target_cost_dollars=parsed["target_cost_dollars"],
+            target_cost_excludes_fees=parsed["target_cost_excludes_fees"],
+        )
+        shape, _t_or_c, excl_flag, shape_err = _parse_shape(probe, self.s2_cfg)
+        if shape_err is not None:
+            return None
+
+        if len(raw_legs) < self.s2_cfg.min_legs or (
+            self.s2_cfg.max_legs is not None and len(raw_legs) > self.s2_cfg.max_legs
+        ):
+            return None
+        if len(set(game_keys)) != len(game_keys):
+            return None
+        if any(str(l["side"]).lower() not in ("yes", "no") for l in raw_legs):
+            return None
+
+        minutes_out = (min(starts) - float(now)) / 60.0
+        slate_dates = {datetime.fromtimestamp(s, cand.ET).date().isoformat() for s in starts}
+        event_date = next(iter(slate_dates)) if len(slate_dates) == 1 else None
+        raw_tc = parsed["target_cost_dollars"]
+        tc_val = (
+            float(raw_tc)
+            if (raw_tc is not None and isinstance(raw_tc, (int, float)) and math.isfinite(float(raw_tc)))
+            else None
+        )
+        return S2Decision(
+            action=S2_ABSTAIN,
+            reason=S2_TIMING,
+            rfq_id=parsed["rfq_id"],
+            shape=shape,
+            target_cost_excludes_fees=excl_flag,
+            target_cost_dollars=tc_val,
+            component_games=tuple(sorted(set(game_keys))),
+            minutes_out=minutes_out,
+            timing_known=True,
+            event_date=event_date,
+        )
+
     def fast_screen(
         self,
         msg: dict,
@@ -1709,6 +1785,25 @@ class S2Runner(ParticipationRunner):
             snap = self._espn_state()
             if _espn_snapshot_stale(snap, now):
                 return None
+
+            prepass_decision = self._timing_block_prepass(parsed, snap, now)
+            if prepass_decision is not None:
+                created_ts = parse_venue_created_ts(msg)
+                ws_recv_ts = msg.get("_s2_ws_recv_ts") if isinstance(msg, dict) else None
+                if ws_recv_ts is None:
+                    ws_recv_ts = received_ts
+                return _ScreenOutcome(
+                    decision=prepass_decision,
+                    leg_inputs=[],
+                    book_counts={},
+                    snap=snap,
+                    eval_start_ts=now,
+                    parsed=parsed,
+                    raw_legs=raw_legs,
+                    created_ts=created_ts,
+                    ws_recv_ts=ws_recv_ts,
+                    via_decide_s2=True,
+                )
 
             self._screen_ctx.active = True
             self._screen_ctx.parlay_consults = 0
