@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -76,11 +77,23 @@ def surname_of(full_name: str | None) -> str:
 
     Takes the last whitespace token after dropping trailing suffix tokens
     {"jr", "sr", "ii", "iii", "iv", "v"} (case-insensitive, stripping trailing
-    periods/commas).
+    periods/commas). Diacritics are stripped first (NFKD ASCII fold, the same
+    fold reb_row_builder.surname and prop_forward.normalize_surname apply to
+    the DUCK-02 token), so the token is identical whether a source writes the
+    name with diacritics ("Dončić") or plain ASCII ("Doncic"). Folding is a
+    pure function applied to both sides of every comparison through this
+    function, so previously-equal pairs stay equal; two distinct players whose
+    names fold to the same token collide here and fail closed at the caller's
+    unique-match check, never resolve to a guess.
     """
     if not full_name:
         return ""
-    toks = [t.rstrip(".,").lower() for t in str(full_name).split()]
+    folded = (
+        unicodedata.normalize("NFKD", str(full_name))
+        .encode("ascii", "ignore")
+        .decode()
+    )
+    toks = [t.rstrip(".,").casefold() for t in folded.split()]
     toks = [t for t in toks if t]
     while toks and toks[-1] in _NAME_SUFFIXES:
         toks.pop()

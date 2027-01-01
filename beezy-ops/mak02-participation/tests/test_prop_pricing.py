@@ -108,6 +108,15 @@ SYNTH_AST_ROW = {
         ("Lonnie Walker IV", "walker"),
         ("Michael Porter SR.", "porter"),
         ("Nickeil Alexander-Walker", "alexander-walker"),
+        ("Luka Dončić", "doncic"),
+        ("Luka Doncic", "doncic"),
+        ("Nikola Jokić", "jokic"),
+        ("Nikola Vučević", "vucevic"),
+        ("Nikola Jović", "jovic"),
+        ("Egor Dëmin", "demin"),
+        ("Moussa Diabaté", "diabate"),
+        ("Dario Šarić", "saric"),
+        ("Jonas Valančiūnas", "valanciunas"),
         ("Kevin Durant", "durant"),
         ("Player V", "player"),
         ("", ""),
@@ -231,6 +240,67 @@ def test_prop_serving_store_duplicate_surname_fails_closed(tmp_path):
     )
     store = prop_pricing.PropServingStore(tmp_path)
     assert store.row_for("nba:2026-12-26-ORL-CHA", "Carter", "reb") is None
+
+
+def _diacritic_row(surname: str, person_id: int, team: str = "ORL") -> dict:
+    return {
+        "game": "ORL@IND",
+        "team": team,
+        "surname": surname,
+        "person_id": person_id,
+        "starter": True,
+        "exp_minutes": 30.0,
+        "minutes_class": "20plus",
+        "injury_tags": [],
+        "reb": SYNTH_REB_ROW,
+        "ast": None,
+        "tpm": None,
+    }
+
+
+def test_prop_serving_store_diacritic_forms_match_both_directions(tmp_path):
+    # Artifact carries the diacritic form (as prop_forward writes it from the
+    # banked roster name); queries arrive in either form.
+    _write_serving(
+        tmp_path,
+        "2026-12-26",
+        [_diacritic_row("Nikola Vučević", 202696)],
+    )
+    store = prop_pricing.PropServingStore(tmp_path)
+    for query in ("Vucevic", "Vučević", "Nikola Vucevic", "Nikola Vučević"):
+        hit = store.row_for("nba:2026-12-26-ORL-IND", query, "reb")
+        assert hit is not None, query
+        assert hit["model_row"] == SYNTH_REB_ROW
+
+
+def test_prop_serving_store_ascii_artifact_matches_diacritic_query(tmp_path):
+    # The reverse direction: an ASCII artifact row must also resolve when the
+    # tape-side name carries diacritics (books differ in which form they send).
+    _write_serving(
+        tmp_path,
+        "2026-12-26",
+        [_diacritic_row("Luka Doncic", 1629029, team="ORL")],
+    )
+    store = prop_pricing.PropServingStore(tmp_path)
+    hit = store.row_for("nba:2026-12-26-ORL-IND", "Luka Dončić", "reb")
+    assert hit is not None
+    assert hit["model_row"] == SYNTH_REB_ROW
+
+
+def test_prop_serving_store_fold_collision_fails_closed(tmp_path):
+    # Two DISTINCT players whose names fold to the same surname token in one
+    # game: the normalized match is ambiguous and must refuse, never guess.
+    _write_serving(
+        tmp_path,
+        "2026-12-26",
+        [
+            _diacritic_row("Dario Šarić", 1628651),
+            _diacritic_row("Dario Saric", 9990001),
+        ],
+    )
+    store = prop_pricing.PropServingStore(tmp_path)
+    assert store.row_for("nba:2026-12-26-ORL-IND", "Saric", "reb") is None
+    assert store.row_for("nba:2026-12-26-ORL-IND", "Šarić", "reb") is None
 
 
 # ------------------------------------------------------------- anchored_price
