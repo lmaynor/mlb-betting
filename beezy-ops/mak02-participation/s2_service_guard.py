@@ -62,6 +62,10 @@ import health_check as hc  # noqa: E402
 from s2_config import PAUSE_MARKER_NAME, S2_STATE_DIR, read_pause_state  # noqa: E402
 
 UNIT_NAME = "ops-226-runner.service"
+CORE_UNIT_NAME = "ops-226-core.service"
+INTAKE_MODE_FILENAME = "intake_mode"
+MODE_PYTHON_DIRECT = "python_direct"
+MODE_RUST_UDS = "rust_uds"
 DEFAULT_STATE_DIR = os.path.expanduser(S2_STATE_DIR)
 DEFAULT_UNIT_DEST = os.path.join("/etc/systemd/system", UNIT_NAME)
 
@@ -82,13 +86,28 @@ def _status_ts_age_s(state_dir: str) -> float | None:
     return time.time() - ts
 
 
-def _service_age_s(run_fn) -> float | None:
+def read_intake_mode(state_dir: str) -> str:
+    """Return `'rust_uds'` iff `<state_dir>/intake_mode` strips to `'rust_uds'`.
+
+    Every other case (missing, unreadable, other content) returns `'python_direct'`,
+    failing safe to the incumbent Python runner.
+    """
+    path = os.path.join(os.path.abspath(os.path.expanduser(state_dir)), INTAKE_MODE_FILENAME)
+    try:
+        with open(path, encoding="utf-8") as fh:
+            raw = fh.read().strip()
+    except OSError:
+        return MODE_PYTHON_DIRECT
+    return MODE_RUST_UDS if raw == MODE_RUST_UDS else MODE_PYTHON_DIRECT
+
+
+def _service_age_s(run_fn, unit_name: str = UNIT_NAME) -> float | None:
     """Seconds since the service's main process started, or None if unknown."""
     rc, output = run_fn(
         [
             "systemctl",
             "show",
-            UNIT_NAME,
+            unit_name,
             "--property=ExecMainStartTimestampMonotonic",
             "--value",
         ]
@@ -123,7 +142,9 @@ def ensure_service(
     *,
     state_dir: str,
     journal_path: str,
-    unit_dest: str = DEFAULT_UNIT_DEST,
+    unit_dest: str | None = None,
+    unit_name: str | None = None,
+    canonical_unit: str | None = None,
     run_fn=_default_run,
     stdout=None,
 ) -> int:
@@ -132,7 +153,31 @@ def ensure_service(
     state_dir = os.path.abspath(os.path.expanduser(state_dir))
     journal_path = os.path.abspath(os.path.expanduser(journal_path))
     health_log_path = os.path.join(state_dir, "health.log")
-    canonical = os.path.join(state_dir, UNIT_NAME)
+
+    if unit_name is None:
+        mode = read_intake_mode(state_dir)
+        if mode == MODE_RUST_UDS:
+            selected_unit = CORE_UNIT_NAME
+            state_canonical = os.path.join(state_dir, CORE_UNIT_NAME)
+            default_canonical = (
+                state_canonical
+                if os.path.exists(state_canonical)
+                else os.path.join(HERE, "shadow_tools", CORE_UNIT_NAME)
+            )
+        else:
+            selected_unit = UNIT_NAME
+            default_canonical = os.path.join(state_dir, UNIT_NAME)
+    else:
+        selected_unit = unit_name
+        default_canonical = os.path.join(state_dir, selected_unit)
+
+    other_unit = UNIT_NAME if selected_unit == CORE_UNIT_NAME else CORE_UNIT_NAME
+    canonical = canonical_unit if canonical_unit is not None else default_canonical
+    resolved_unit_dest = (
+        unit_dest
+        if unit_dest is not None
+        else os.path.join("/etc/systemd/system", selected_unit)
+    )
 
     def _alert(event: str, **fields) -> None:
         rec = hc.append_health_log(health_log_path, "alert", event, **fields)
@@ -149,17 +194,17 @@ def ensure_service(
 
     # 2. Unit installed and identical to the canonical copy?
     installed = False
-    if os.path.exists(unit_dest) and os.path.exists(canonical):
-        with open(unit_dest, "rb") as a, open(canonical, "rb") as b:
+    if os.path.exists(resolved_unit_dest) and os.path.exists(canonical):
+        with open(resolved_unit_dest, "rb") as a, open(canonical, "rb") as b:
             installed = a.read() == b.read()
     if not installed:
-        shutil.copyfile(canonical, unit_dest)
+        shutil.copyfile(canonical, resolved_unit_dest)
         run_fn(["systemctl", "daemon-reload"])
-        run_fn(["systemctl", "enable", UNIT_NAME])
+        run_fn(["systemctl", "enable", selected_unit])
         actions.append("unit_installed")
 
     # 3. Service active?
-    rc, output = run_fn(["systemctl", "is-active", UNIT_NAME])
+    rc, output = run_fn(["systemctl", "is-active", selected_unit])
     is_active = rc == 0 and output.strip() == "active"
 
     # 3b. Deliberate pause: while the marker exists, no start path below
@@ -187,11 +232,28 @@ def ensure_service(
             )
         return 0
 
+    # 3c. Cross-unit cutover stop: never let both python_direct and rust_uds run together.
+    # In python_direct with no intake_mode file and no installed core unit, skip checking
+    # ops-226-core so the legacy systemctl call sequence remains untouched.
+    check_other = (selected_unit == CORE_UNIT_NAME) or (
+        os.path.exists(os.path.join(state_dir, INTAKE_MODE_FILENAME))
+        or os.path.exists(os.path.join(os.path.dirname(resolved_unit_dest), CORE_UNIT_NAME))
+    )
+    if check_other:
+        rc_other, out_other = run_fn(["systemctl", "is-active", other_unit])
+        if rc_other == 0 and out_other.strip() == "active":
+            run_fn(["systemctl", "stop", other_unit])
+            actions.append(
+                "python_unit_stopped"
+                if selected_unit == CORE_UNIT_NAME
+                else "core_unit_stopped"
+            )
+
     if killed:
         if is_active:
             _alert("service_guard_killed_no_start", kill_reason=kill_reason, actions=actions)
             return 3
-        rc2, _ = run_fn(["systemctl", "start", UNIT_NAME])
+        rc2, _ = run_fn(["systemctl", "start", selected_unit])
         actions.append("service_started" if rc2 == 0 else "service_start_failed")
         _alert(
             "service_guard_killed_recovery_start",
@@ -201,7 +263,7 @@ def ensure_service(
         return 3
 
     if not is_active:
-        rc2, _ = run_fn(["systemctl", "start", UNIT_NAME])
+        rc2, _ = run_fn(["systemctl", "start", selected_unit])
         actions.append("service_started" if rc2 == 0 else "service_start_failed")
 
     if is_active:
@@ -213,10 +275,10 @@ def ensure_service(
         # service-age check and, if both bounds are exceeded, a restart.
         status_age = _status_ts_age_s(state_dir)
         if status_age is not None and status_age > STALL_STATUS_BOUND_S:
-            service_age = _service_age_s(run_fn)
+            service_age = _service_age_s(run_fn, selected_unit)
             if service_age is not None and service_age > STALL_STATUS_BOUND_S:
                 try:
-                    rc3, _ = run_fn(["systemctl", "restart", UNIT_NAME])
+                    rc3, _ = run_fn(["systemctl", "restart", selected_unit])
                     restart_action = (
                         "stall_restart" if rc3 == 0 else "stall_restart_failed"
                     )
@@ -245,7 +307,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Restore/verify the ops-226-runner systemd service.")
     p.add_argument("--state-dir", default=DEFAULT_STATE_DIR)
     p.add_argument("--journal", default=None)
-    p.add_argument("--unit-dest", default=DEFAULT_UNIT_DEST)
+    p.add_argument("--unit-dest", default=None)
     p.add_argument("--ensure", action="store_true", help="Run one guard cycle.")
     p.add_argument("--set-pause", action="store_true",
                    help="Write the deliberate-pause marker and exit (no guard cycle).")
