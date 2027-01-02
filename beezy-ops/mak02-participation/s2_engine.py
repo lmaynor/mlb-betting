@@ -140,6 +140,8 @@ READBACK_BREACH = "READBACK_BREACH"
 SEND_FRESHNESS_ABORTED = "S2_SEND_FRESHNESS_ABORTED"
 SEND_REJECTED_FINAL = "S2_SEND_REJECTED_FINAL"
 SHARD_BALANCE_ABSTAIN = "S2_ABSTAIN_SHARD_BALANCE"
+CANARY_IN_FLIGHT = "S2_ABSTAIN_CANARY_IN_FLIGHT"
+CANARY_25_MARKER = "canary_25usd.active"
 
 # Unsent proof constants mirroring S1 (s1_runner.py): require >= 2 clean absent
 # venue lookups spanning >= 120s before releasing Q_SEND_UNCERTAIN as Q_UNSENT.
@@ -933,6 +935,10 @@ class S2Engine(Engine):
         self._pending_balance_refresh: bool = False
         # R3 write-path rate-limit backoff
         self._write_backoff_until: float = 0.0
+        # Branch B canary (Jan 1, 2027): set once one venue-confirmed send
+        # (HTTP 201 + read-back verified + reserve trued up) clears the
+        # canary; the in-flight limit then lapses for this process.
+        self._canary_cleared: bool = False
         # R5 account limits snapshot (queried once at boot)
         self.account_limits: dict = dict(CONSERVATIVE_ACCOUNT_LIMITS)
         self.refresh_shard_balance(force=True)
@@ -1440,6 +1446,36 @@ class S2Engine(Engine):
         assert t_or_c is not None and d.shape is not None and d.quote_price is not None and d.event_date is not None
 
         with self._decision_lock:
+            # Branch B canary in-flight gate (Luc's order, Jan 1, 2027;
+            # RUL-20261231 Branch B): while the $25 canary is uncleared, at
+            # most `canary_max_in_flight` quotes may be active/sent at once.
+            # Checked inside the decision lock, before reserving, against
+            # the ledger's reserved set: a quote that passes holds its
+            # reservation before any other commit can check, so the count
+            # is race-free on this path. Fail-closed: a stale reservation
+            # blocks new canary sends until it terminates or is reconciled.
+            canary_limit = self.s2_cfg.canary_max_in_flight
+            if canary_limit is not None and not self._canary_cleared:
+                others = [
+                    row for row in self.ledger.reserved_quotes()
+                    if row.get("quote_id") != quote_id
+                ]
+                if len(others) >= canary_limit:
+                    rej_d = dataclasses.replace(
+                        d, action=S2_ABSTAIN, reason=CANARY_IN_FLIGHT, arm=None
+                    )
+                    self.journal.record_decision(rej_d, leg_dicts, cur_now)
+                    self.journal.event(
+                        "s2_canary_in_flight_abstain",
+                        d.rfq_id,
+                        {
+                            "quote_id": quote_id,
+                            "canary_max_in_flight": canary_limit,
+                            "active_quote_ids": [row.get("quote_id") for row in others],
+                        },
+                        cur_now,
+                    )
+                    return rej_d
             ok, rej_reason, c_bound, res_fee, res_wc = self.ledger.check_and_reserve(
                 quote_id=quote_id,
                 rfq_id=ev.rfq_id,
@@ -1792,6 +1828,29 @@ class S2Engine(Engine):
             self.journal.meta_set("sends_paused", f"ack_unresolved_{ack_ms:.0f}ms")
         else:
             self.journal.mark_acked(quote_id, send_now)
+        # Reaching here means the send is venue-confirmed: HTTP 201,
+        # read-back verified against the ceil2 bound, and the reserve
+        # trued up to the venue count by record_readback. That is the
+        # canary-clearing event (Branch B, Jan 1, 2027).
+        if self.s2_cfg.canary_max_in_flight is not None and not self._canary_cleared:
+            self._canary_cleared = True
+            self.journal.event(
+                "s2_canary_outcome",
+                ev.rfq_id,
+                {
+                    "outcome": "cleared",
+                    "quote_id": quote_id,
+                    "venue_quote_id": venue_quote_id,
+                    "per_quote_cap": self.s2_cfg.per_quote_cap,
+                    "marker": CANARY_25_MARKER,
+                },
+                send_now,
+            )
+            if self._state_dir is not None:
+                try:
+                    os.remove(os.path.join(self._state_dir, CANARY_25_MARKER))
+                except OSError:
+                    pass
         self._drain_pending_acceptance(str(ev.rfq_id))
         return d
 

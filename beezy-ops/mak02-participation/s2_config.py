@@ -173,6 +173,13 @@ class S2Config:
     # calculation, a cap's worst case, or the venue-reserve prediction the
     # canary compares against.
     fee_reserve_cushion_per_contract: float = 0.01
+    # Branch B canary (Luc's order, Jan 1, 2027, 19:03 CT; Neon ruling
+    # RUL-20261231-s2-tfresh-canary-coupling): while the canary_25usd.active
+    # marker is present, at most this many canary quotes may be active/sent
+    # at once until one venue-confirmed send clears the canary. None means
+    # no canary in-flight limit (the standing regime, and the $5 canary,
+    # which is bound by per_quote_cap alone).
+    canary_max_in_flight: int | None = None
     require_probe_confirmation: bool = REQUIRE_PROBE_CONFIRMATION
     quoting_exchange_index: int = 1  # KXMVECROSSCATEGORY's shard, verified 2026-12-29
     shard_balance_refresh_s: float = 300.0
@@ -281,6 +288,8 @@ class S2Config:
         frc = _check_finite_float("fee_reserve_cushion_per_contract", self.fee_reserve_cushion_per_contract)
         if frc < 0.0 or frc >= 1.0:
             raise ValueError("fee_reserve_cushion_per_contract must be in [0, 1)")
+        if self.canary_max_in_flight is not None and _check_int("canary_max_in_flight", self.canary_max_in_flight) < 1:
+            raise ValueError("canary_max_in_flight must be None or >= 1")
         _check_bool("require_probe_confirmation", self.require_probe_confirmation)
         if _check_int("quoting_exchange_index", self.quoting_exchange_index) < 0:
             raise ValueError("quoting_exchange_index must be >= 0")
@@ -330,6 +339,7 @@ class S2Config:
             "resolved_max_qty": self.resolved_max_qty,
             "fee_rate": self.fee_rate,
             "fee_reserve_cushion_per_contract": self.fee_reserve_cushion_per_contract,
+            "canary_max_in_flight": self.canary_max_in_flight,
             "require_probe_confirmation": self.require_probe_confirmation,
             "quoting_exchange_index": self.quoting_exchange_index,
             "shard_balance_refresh_s": self.shard_balance_refresh_s,
@@ -378,6 +388,7 @@ _OPTIONAL_OVERRIDE_KEYS = (
     "resolved_max_qty",
     "fee_rate",
     "fee_reserve_cushion_per_contract",
+    "canary_max_in_flight",
     "quoting_exchange_index",
     "shard_balance_refresh_s",
 )

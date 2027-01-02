@@ -4178,8 +4178,26 @@ def main(argv: list[str] | None = None, *, cfg: S2Config | None = None) -> int:
     canary_marker = os.path.join(
         os.path.expanduser(s2_cfg.state_dir), "canary_5usd.active"
     )
-    canary_applied = bool(args.arm) and os.path.exists(canary_marker)
-    if canary_applied:
+    # Branch B (Luc's order, Jan 1, 2027, 19:03 CT; Neon ruling
+    # RUL-20261231-s2-tfresh-canary-coupling, pulled forward from the
+    # Jan 2 gate): while canary_25usd.active exists, the canary per-quote
+    # bound is the standing $25.00 and at most one canary quote may be
+    # active/sent at a time (canary_max_in_flight=1) until one
+    # venue-confirmed send clears the canary, at which point the engine
+    # journals s2_canary_outcome and removes the marker. The $25 marker
+    # takes precedence over the $5 marker. No other cap or stop changes;
+    # T_fresh stays 15s (the 45s step is interlocked with the Rust
+    # cutover and is not part of this order).
+    canary25_marker = os.path.join(
+        os.path.expanduser(s2_cfg.state_dir), "canary_25usd.active"
+    )
+    canary25_applied = bool(args.arm) and os.path.exists(canary25_marker)
+    canary_applied = (
+        bool(args.arm) and not canary25_applied and os.path.exists(canary_marker)
+    )
+    if canary25_applied:
+        s2_cfg = replace(s2_cfg, per_quote_cap=25.00, canary_max_in_flight=1)
+    elif canary_applied:
         s2_cfg = replace(s2_cfg, per_quote_cap=5.00)
     journal_path = os.path.expanduser(args.journal)
     journal_dir = os.path.dirname(os.path.abspath(journal_path))
@@ -4201,7 +4219,16 @@ def main(argv: list[str] | None = None, *, cfg: S2Config | None = None) -> int:
         return 1
 
     journal = AsyncEventJournal(journal_path, async_events=True, async_records=True)
-    if canary_applied:
+    if canary25_applied:
+        journal.event(
+            "s2_canary_cap_applied",
+            None,
+            {"per_quote_cap": 25.00, "standing_per_quote_cap": 25.00,
+             "max_in_flight_canary_quotes": 1,
+             "marker": "canary_25usd.active"},
+            time.time(),
+        )
+    elif canary_applied:
         journal.event(
             "s2_canary_cap_applied",
             None,
