@@ -67,6 +67,12 @@ function fold(bets: PlacedBet[]): Row[] {
 
 const BTN: React.CSSProperties = { fontSize: 12, fontWeight: 600, padding: '6px 10px', minHeight: 44, borderRadius: 6, border: '1px solid #2e3446', background: '#171a24', color: '#f3f4f6' }
 
+/** A refused cash out is explained HERE, under the bet it belongs to. Before this, the
+ * refusal went to the one notice line at the end of the whole bets list while the
+ * confirm control silently collapsed back to the plain button, so the member saw the
+ * tap "do nothing" (Bry, Jan 1, 2027). */
+const ROW_ERROR_STYLE: React.CSSProperties = { fontSize: 12, color: '#f87171', marginTop: 6 }
+
 function CashoutControl({
   row,
   rules,
@@ -75,6 +81,7 @@ function CashoutControl({
   confirming,
   setConfirming,
   onConfirm,
+  error,
 }: {
   row: Row
   rules: ContestRules
@@ -83,9 +90,18 @@ function CashoutControl({
   confirming: boolean
   setConfirming: (key: string | null) => void
   onConfirm: (row: Row, offers: { id: string; cents: number }[], cents: number, stake: number) => void | Promise<void>
+  error?: string | null
 }) {
   const c = cashoutGroup(row.bets, byId, rules, now)
-  if (!c.ok) return c.reason === 'disabled' || c.reason === 'settled' ? null : <div className="mono" style={{ fontSize: 12, color: '#7d8596', marginTop: 6 }}>{CASHOUT_REASON_TEXT[c.reason]}</div>
+  if (!c.ok) {
+    if (!error && (c.reason === 'disabled' || c.reason === 'settled')) return null
+    return (
+      <div style={{ marginTop: 6 }}>
+        {c.reason !== 'disabled' && c.reason !== 'settled' && <div className="mono" style={{ fontSize: 12, color: '#7d8596' }}>{CASHOUT_REASON_TEXT[c.reason]}</div>}
+        {error && <div role="alert" className="mono" style={ROW_ERROR_STYLE}>{error}</div>}
+      </div>
+    )
+  }
   const delta = c.cents - c.stakeCents
   return (
     <div style={{ marginTop: 6 }}>
@@ -101,6 +117,7 @@ function CashoutControl({
         <button type="button" className="contest-chip" style={BTN} aria-label={`Cash out ${fmtMoney(c.cents)}`} onClick={e => { e.stopPropagation(); setConfirming(row.key) }}>Cash Out {fmtMoney(c.cents)}</button>
       )}
       <div className="mono" style={{ fontSize: 12, marginTop: 4, color: delta >= 0 ? '#57f287' : '#9ca3af' }}>{fmtMoney(delta, { sign: true })} vs risk</div>
+      {error && <div role="alert" className="mono" style={ROW_ERROR_STYLE}>{error}</div>}
     </div>
   )
 }
@@ -127,6 +144,7 @@ export function MyBets({
   const [open, setOpen] = useState<string | null>(null)
   const [confirming, setConfirming] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [rowError, setRowError] = useState<{ key: string; text: string } | null>(null)
   const [filter, setFilter] = useState<'all' | 'open' | 'settled'>('all')
   const [expandedLegs, setExpandedLegs] = useState<Record<string, boolean>>({})
   const { format } = useOddsFormat()
@@ -152,10 +170,11 @@ export function MyBets({
   }
 
   const confirm = async (row: Row, offers: { id: string; cents: number }[], cents: number, stake: number) => {
+    setRowError(null)
     const r = onCashOut(offers)
     const refused = r instanceof Promise ? await r : r
     setConfirming(null)
-    if (refused) { setNotice(refused); return }
+    if (refused) { setRowError({ key: row.key, text: refused }); return }
     setNotice(`Cashed out ${row.label} for ${fmtMoney(cents)} (${fmtMoney(cents - stake, { sign: true })} vs risk).`)
   }
   const paid = (r: Row) => r.bets.filter(b => b.status === 'cashed_out').reduce((a, b) => a + (b.payoutCents ?? 0), 0)
@@ -492,6 +511,7 @@ export function MyBets({
                       </span>
                     </button>
                   )}
+                  {rowError?.key === r.key && <div role="alert" className="mono" style={ROW_ERROR_STYLE}>{rowError.text}</div>}
                 </div>
               )}
 
@@ -554,7 +574,7 @@ export function MyBets({
                       {!archived && r.status !== 'pending' && onRebet && r.bets.length === 1 && !r.bets[0].groupId && (rebettable(r.bets[0])
                         ? <button type="button" onClick={e => { e.stopPropagation(); onRebet(r.bets[0]) }} className="contest-chip" style={{ ...BTN, marginTop: 6 }}>Bet Again</button>
                         : <div className="mono" style={{ fontSize: 12, color: '#7d8596', marginTop: 6 }}>Games closed</div>)}
-                      {!archived && r.status === 'pending' && <CashoutControl row={r} rules={rules} byId={byId} now={now} confirming={confirming === r.key} setConfirming={setConfirming} onConfirm={confirm} />}
+                      {!archived && r.status === 'pending' && <CashoutControl row={r} rules={rules} byId={byId} now={now} confirming={confirming === r.key} setConfirming={setConfirming} onConfirm={confirm} error={rowError?.key === r.key ? rowError.text : null} />}
                     </td>
                   </tr>
                   {r.children && open === r.key && (

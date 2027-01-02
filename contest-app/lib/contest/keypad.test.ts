@@ -54,12 +54,30 @@ describe('fresh entry replaces the pre-filled default stake (OPS-222)', () => {
     assert.equal(keypadQuickAdd('4', 5000), '54')
   })
 
-  it('quick-add chips were never the defect: they add numerically from the pre-fill', () => {
+  it('quick-add chips add numerically once the stake is the player\u2019s own', () => {
     assert.equal(keypadQuickAdd('50', 2500), '75')
     assert.equal(keypadQuickAdd('50', 5000), '100')
     assert.equal(keypadQuickAdd('100', 5000), '150')
     assert.equal(keypadQuickAdd('50', 10000), '150')
     assert.equal(keypadQuickAdd('50', 25000), '300')
+  })
+
+  it('the first chip tap on the untouched pre-fill starts from the chip, like the first digit (Luc, Jan 1, 2027)', () => {
+    // The OPS-222 fix covered digits, backspace and clear, but the chips kept
+    // summing the untouched $50 pre-fill in: one +$50 tap showed $100, which is
+    // the December complaint ("the +50 button") surviving on the chip path.
+    assert.equal(keypadQuickAdd('50', 2500, true), '25')
+    assert.equal(keypadQuickAdd('50', 5000, true), '50')
+    assert.equal(keypadQuickAdd('50', 10000, true), '100')
+    assert.equal(keypadQuickAdd('50', 25000, true), '250')
+    // The component consumes freshness on the first tap; later taps add:
+    let raw = '50'
+    raw = keypadQuickAdd(raw, 5000, true)
+    assert.equal(raw, '50')
+    raw = keypadQuickAdd(raw, 5000, false)
+    assert.equal(raw, '100')
+    raw = keypadQuickAdd(raw, 10000, false)
+    assert.equal(raw, '200')
   })
 
   it('fresh backspace rejects the whole pre-fill; fresh clear and digit-0 behave', () => {
@@ -79,6 +97,10 @@ describe('fresh-entry wiring (OPS-222)', () => {
   it('the keypad component consumes freshEntry and passes it to keypadPress', () => {
     assert.ok(keypadSrc.includes('freshEntry'))
     assert.ok(keypadSrc.includes('keypadPress(raw, k, fresh)'))
+  })
+
+  it('the keypad component passes the fresh flag to the quick-add chips too', () => {
+    assert.ok(keypadSrc.includes('keypadQuickAdd(raw, c, fresh)'))
   })
 
   it('the slip passes freshEntry only while the stake is the untouched pre-fill', () => {

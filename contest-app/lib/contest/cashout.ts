@@ -91,6 +91,32 @@ export const CASHOUT_REASON_TEXT: Record<CashoutReason, string> = {
   settled: '', disabled: 'Cash out is off', teaser: 'Not offered on teasers', sgp: 'Not offered on same-game parlays', dead: 'A leg has already lost', closed: 'Closed for cash out', no_quote: 'No price to cash out against', too_low: 'Worth too little to cash out',
 }
 
+/**
+ * What the page tells the player when the SERVER refuses a cash out the preview had offered.
+ * The preview prices from the feed snapshot it holds; the server re-prices at confirm time and
+ * refuses when the quote behind the offer is no longer usable: a live quote past the 80 s
+ * availability cutoff (QUOTE_UNAVAILABLE) or the 90 s stale backstop (QUOTE_STALE), or no
+ * two-sided price at all (NO_QUOTE, whose server message names a game id and a market, which
+ * reads as gibberish to a member). Each code gets a plain sentence here; anything unlisted
+ * falls back to the server's message, then to a generic line. `movedTo` is the formatted new
+ * value for VALUE_CHANGED (the one refusal that carries a number the player needs).
+ */
+export function cashoutRefusalText(code: string | undefined, message: string | undefined, movedTo: string | null): string {
+  switch (code) {
+    case 'VALUE_CHANGED': return movedTo ? `Cash-out value moved to ${movedTo}. Review and try again.` : 'The cash-out value moved. Review and try again.'
+    case 'QUOTE_UNAVAILABLE': return 'The live odds for this bet are being refreshed, so cash out is paused for a few seconds. Try again shortly.'
+    case 'QUOTE_STALE': return 'The odds for this bet are too old to cash out against. Try again once they refresh.'
+    case 'NO_QUOTE': return 'The odds for this bet are not available right now, so it cannot be cashed out.'
+    case 'GAME_CLOSED': return 'This bet\u2019s game has closed to cash out.'
+    case 'LEG_LOST': return 'A leg of this bet has already lost.'
+    case 'DEAD': return 'This position is worth too little to cash out.'
+    case 'TEASER': return 'Cash out is not offered on teasers.'
+    case 'DISABLED': return 'Cash out is off right now.'
+    case 'NOT_PENDING': return 'That bet is no longer open.'
+    default: return message || 'That bet cannot be cashed out right now.'
+  }
+}
+
 /** What cashing out one open bet pays right now, or why it cannot be cashed out. */
 export function cashoutOffer(bet: PlacedBet, games: ReadonlyMap<number, BoardGame>, rules: ContestRules, now: number): CashoutResult {
   if (bet.status !== 'pending') return { ok: false, reason: 'settled' }

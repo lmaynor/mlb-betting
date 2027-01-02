@@ -1,6 +1,8 @@
 import { describe, it } from 'node:test'
 import * as assert from 'node:assert/strict'
-import { cashoutGroup, cashoutOffer, legProbability } from './cashout'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { cashoutGroup, cashoutOffer, cashoutRefusalText, legProbability } from './cashout'
 import { parlayDecimal, payoutCents } from './odds'
 import { groupConditionsHeld, jointProb } from './sgp'
 import { SAMPLE_RULES } from './fixture'
@@ -277,5 +279,43 @@ describe('contest cashout live grading', () => {
       ],
     }
     assert.deepEqual(cashoutOffer(bet, games, LIVE_RULES, NOW), { ok: false, reason: 'too_low' })
+  })
+})
+
+describe('cashout refusal text (the server refusing a confirm the preview offered)', () => {
+  it('maps the quote refusals to plain sentences a member can act on', () => {
+    // The server's own NO_QUOTE message names a game id and a market; Bry's report
+    // ("it said something about odds unknown", Jan 1, 2027) is what that reads as.
+    assert.equal(
+      cashoutRefusalText('NO_QUOTE', 'no two-sided price for game 401 spread', null),
+      'The odds for this bet are not available right now, so it cannot be cashed out.')
+    assert.match(cashoutRefusalText('QUOTE_UNAVAILABLE', 'this live price is being refreshed; cash out is suspended until it refreshes', null), /being refreshed/)
+    assert.match(cashoutRefusalText('QUOTE_STALE', 'prices are too old to cash out against', null), /too old/)
+    assert.match(cashoutRefusalText('GAME_CLOSED', 'game 401 is closed to cash out', null), /closed to cash out/)
+    assert.match(cashoutRefusalText('LEG_LOST', 'a leg has already lost', null), /already lost/)
+  })
+
+  it('keeps the moved value for VALUE_CHANGED and falls back to the server message, then a generic line', () => {
+    assert.equal(
+      cashoutRefusalText('VALUE_CHANGED', 'the cash-out value moved', '$123.45'),
+      'Cash-out value moved to $123.45. Review and try again.')
+    assert.equal(cashoutRefusalText('UNLISTED_CODE', 'a server sentence', null), 'a server sentence')
+    assert.equal(cashoutRefusalText(undefined, undefined, null), 'That bet cannot be cashed out right now.')
+  })
+})
+
+describe('cashout refusal wiring (Bry, Jan 1, 2027)', () => {
+  const clientSrc = readFileSync(resolve(__dirname, '../components/contest/contest-client.tsx'), 'utf8')
+  const betsSrc = readFileSync(resolve(__dirname, '../components/contest/bets-table.tsx'), 'utf8')
+
+  it('the client turns a refused cash out into refusal text', () => {
+    assert.ok(clientSrc.includes('cashoutRefusalText(e.code, e.message'))
+  })
+
+  it('a refusal is stored against the bet row and rendered there as an alert', () => {
+    assert.ok(betsSrc.includes('setRowError({ key: row.key, text: refused })'))
+    assert.ok(betsSrc.includes('role="alert"'))
+    // ...and no longer ONLY into the end-of-list notice:
+    assert.ok(!betsSrc.includes('if (refused) { setNotice(refused); return }'))
   })
 })

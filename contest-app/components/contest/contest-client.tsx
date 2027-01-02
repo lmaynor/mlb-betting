@@ -13,6 +13,7 @@ import { MobileBottomSheet, useIsMobile } from '@/components/ui/mobile-sheet'
 import { formatAmericanOdds } from '@/lib/contest/format'
 import { applyAltToggle } from '@/lib/contest/ladder'
 import { nameKey, validateName } from '@/lib/contest/names'
+import { cashoutRefusalText } from '@/lib/contest/cashout'
 import { fmtMoney, parseDollars } from '@/lib/contest/odds'
 import { sgpPrice, ticketPrice } from '@/lib/contest/sgp'
 import {
@@ -226,8 +227,7 @@ function ContestBody({
         if (r.ok) { applyFeed(r.json as ContestFeed); return null }
         const e = errorOf(r.json)
         await refresh()
-        if (e.code === 'VALUE_CHANGED') return `Cash-out value moved to ${fmtMoney(Number(e.detail?.cents ?? 0))}. Review and try again.`
-        return e.message || 'That bet cannot be cashed out right now.'
+        return cashoutRefusalText(e.code, e.message, e.code === 'VALUE_CHANGED' ? fmtMoney(Number(e.detail?.cents ?? 0)) : null)
       })()
     }
     const paid = new Map(offers.map(o => [o.id, o.cents]))

@@ -17,7 +17,12 @@ export function keypadPress(raw: string, key: KeypadKey, freshEntry = false): st
   return `${raw}${key}`
 }
 
-export function keypadQuickAdd(raw: string, addCents: number): string {
+export function keypadQuickAdd(raw: string, addCents: number, freshEntry = false): string {
+  // Fresh entry: the pre-fill is not the player's money yet, so the first chip tap
+  // starts from the chip amount alone, exactly like the first digit replaces the
+  // pre-fill in keypadPress. Summing the untouched pre-fill in (the shipped
+  // behaviour) made one +$50 tap on the $50 pre-fill show $100.
+  if (freshEntry) return centsToStakeInput(addCents)
   return centsToStakeInput((parseDollars(raw) ?? 0) + addCents)
 }
 

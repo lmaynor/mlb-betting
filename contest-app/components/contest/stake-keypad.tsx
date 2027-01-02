@@ -47,7 +47,7 @@ export function CustomStakeKeypad({
     setFresh(false)
   }
   const quickAdd = (c: number) => {
-    onRaw(keypadQuickAdd(raw, c))
+    onRaw(keypadQuickAdd(raw, c, fresh))
     setFresh(false)
   }
   const max = () => {
